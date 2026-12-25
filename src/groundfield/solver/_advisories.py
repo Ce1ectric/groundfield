@@ -44,6 +44,11 @@ _MU_0 = 4.0e-7 * math.pi
 #: this close to a segment.
 POINT_KERNEL_REACH = 0.5
 
+#: Change of the largest touch or step voltage of a call, points against lines
+#: with the same currents, from which the safety functions raise
+#: :class:`PointKernelDistanceWarning`.
+POINT_FIELD_TOLERANCE = 0.05
+
 #: Segments count as parallel within about 18 degrees, and as beside each
 #: other when their projections on the axis overlap by this share of the
 #: shorter one (the next segment of the same wire does not overlap).
@@ -79,7 +84,9 @@ class PointKernelDistanceWarning(UserWarning):
       live one reads 40 % / 14 % / 3 % too much potential;
     * **surface potentials** (the helpers of :mod:`groundfield.safety`): 0.8 m
       above a bare conductor with pieces of 10 / 5 / 2 / 1 m the touch voltage
-      is off by up to 50 % / 50 % / 12 % / 3 %.
+      is off by up to 50 % / 50 % / 12 % / 3 %. The helpers warn when line
+      sources with the same currents change the largest voltage of the call by
+      5 % or more, and give both values.
 
     Remedy: a segment length (for a conductor
     ``Conductor.discretize_segment_length``) of at most twice the distance,

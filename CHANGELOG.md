@@ -91,7 +91,8 @@ insulated conductors and of worlds in homogeneous soil are unchanged.
   model that gave no sign now warn once per solve:
   `solver.PointKernelDistanceWarning` (point kernel, parallel wires closer
   than half a segment length: +16.8 % impedance at 0.1 segment lengths; the
-  safety functions raise it for a foot that close to a segment),
+  safety functions raise it for a foot that close to a segment where line
+  sources change the largest voltage by 5 % or more, and name both values),
   `solver.GalvanicFrequencyWarning` (layered soil: the leakage part stays at
   direct current, which reads $|Z|$ of networks over a conductive top layer
   5 … 16 % too high at 1 kHz; the message estimates the size for the solved

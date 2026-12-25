@@ -86,7 +86,9 @@ rings with a bare conductor its surface potentials are impedance-grade, not
 field-grade, and the safety helpers warn with `UniformCurrentFieldWarning`
 (re-solve with `backend="mom"` for field-grade values). `mom` takes one point
 per segment: with a foot closer to a segment than half its length the helpers
-warn with `PointKernelDistanceWarning` (shorter segments). `FieldResult.potential` and everything built on it
+evaluate line sources with the same currents as well and warn with
+`PointKernelDistanceWarning` (shorter segments) where the largest voltage
+changes by 5 % or more. `FieldResult.potential` and everything built on it
 support homogeneous and two-layer soil only.
 
 ## Example

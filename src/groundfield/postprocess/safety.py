@@ -123,7 +123,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -439,18 +439,41 @@ def _meets_bare_conductor(electrode, world: "World") -> bool:
 
 
 def _field_caveats(
-    result: "FieldResult", world: "World | None", points: np.ndarray, *, caller: str
+    result: "FieldResult",
+    world: "World | None",
+    points: np.ndarray,
+    phi: np.ndarray,
+    voltage: "Callable[[np.ndarray], np.ndarray]",
+    frequency_index: int,
+    *,
+    caller: str,
 ) -> None:
-    """Warn once per call where the source model is too coarse at ``points``."""
+    """Warn once per call where the source model is too coarse at ``points``.
+
+    ``phi`` holds the potentials there in V; ``voltage`` turns potentials into
+    the voltages that the caller returns.
+    """
     _uniform_current_caveat(result, world, points, caller=caller)
-    _point_kernel_caveat(result, points, caller=caller)
+    _point_kernel_caveat(result, points, phi, voltage, frequency_index, caller=caller)
 
 
 def _point_kernel_caveat(
-    result: "FieldResult", points: np.ndarray, *, caller: str
+    result: "FieldResult",
+    points: np.ndarray,
+    phi: np.ndarray,
+    voltage: "Callable[[np.ndarray], np.ndarray]",
+    frequency_index: int,
+    *,
+    caller: str,
 ) -> None:
-    """Warn once if a point-kernel result is evaluated too close to a segment."""
+    """Warn once if points instead of lines move the largest voltage.
+
+    Only where a foot lies closer to a segment than half its length: the
+    field is evaluated a second time with line sources that carry the solved
+    currents.
+    """
     from groundfield.solver._advisories import (
+        POINT_FIELD_TOLERANCE,
         POINT_KERNEL_REACH,
         PointKernelDistanceWarning,
         _owner,
@@ -474,15 +497,28 @@ def _point_kernel_caveat(
             ratio, index, distance = float(d[k] / length[k]), k, float(d[k])
     if ratio >= POINT_KERNEL_REACH * (1.0 - 1e-9):
         return
+    lines = result.model_copy(
+        update={"metadata": {**result.metadata, "kernel": "line"}}
+    )
+    exact = lines.potential(points, frequency_index=frequency_index)
+    before = float(np.max(np.abs(voltage(np.asarray(phi)))))
+    after = float(np.max(np.abs(voltage(np.asarray(exact)))))
+    if not abs(before - after) >= POINT_FIELD_TOLERANCE * after:
+        return
+    # A foot on the wire itself has no sensible segment length.
+    remedy = (
+        f"Use segments of at most {2.0 * distance:.2g} m (Engine.segment_length, "
+        "Conductor.discretize_segment_length); "
+        if distance >= 0.05
+        else ""
+    )
     warnings.warn(
         f"{caller}: a foot position lies {distance:.3g} m from a segment of "
         f"'{_owner(result.point_sources[index].electrode_name)}' that is "
         f"{length[index]:.3g} m long, and backend '{result.backend}' evaluates "
-        "its field as that of one point: 0.8 m above a bare conductor with "
-        "pieces of 5 / 2 / 1 m the touch voltage is off by up to 50 / 12 / 3 %. "
-        "Use segments of at most twice the distance (Engine.segment_length, "
-        "Conductor.discretize_segment_length) or backend='image', whose line "
-        "kernel integrates the segments exactly.",
+        "its field as that of one point. With line sources and the same currents "
+        f"the largest voltage of this call is {after:.4g} V instead of "
+        f"{before:.4g} V. {remedy}backend='image' integrates the segments exactly.",
         PointKernelDistanceWarning,
         stacklevel=4,
     )
@@ -635,8 +671,9 @@ def touch_voltage(
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) evaluated closer
-        to a segment than half its length.
+        Once per call, for a point-kernel result (``mom``) with a foot closer
+        to a segment than half its length, where line sources with the same
+        currents move the largest voltage by 5 % or more.
 
     Notes
     -----
@@ -652,10 +689,18 @@ def touch_voltage(
     e_h = _horizontal(direction)
     feet_xy = _feet_xy(world, electrode, e_h[None, :2], distance, anchor, result)[0]
     feet = np.array([[feet_xy[0], feet_xy[1], surface_z]])
-    _field_caveats(result, world, feet, caller="touch_voltage")
-    phi_feet = complex(result.potential(feet, frequency_index=frequency_index)[0])
+    phi_feet = result.potential(feet, frequency_index=frequency_index)
     U_E = _cluster_potential(result, electrode, frequency_index)
-    return U_E - phi_feet
+    _field_caveats(
+        result,
+        world,
+        feet,
+        phi_feet,
+        lambda phi: U_E - phi,
+        frequency_index,
+        caller="touch_voltage",
+    )
+    return U_E - complex(phi_feet[0])
 
 
 def touch_voltage_envelope(
@@ -770,8 +815,9 @@ def touch_voltage_envelope(
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) evaluated closer
-        to a segment than half its length.
+        Once per call, for a point-kernel result (``mom``) with a foot closer
+        to a segment than half its length, where line sources with the same
+        currents move the largest voltage by 5 % or more.
 
     Notes
     -----
@@ -818,9 +864,17 @@ def touch_voltage_envelope(
             angles = np.concatenate([angles, az])
             feet_xy = np.vstack([feet_xy, inner])
     feet = np.column_stack([feet_xy, np.full(len(feet_xy), surface_z, dtype=float)])
-    _field_caveats(result, world, feet, caller="touch_voltage_envelope")
     phi_feet = result.potential(feet, frequency_index=frequency_index)
     U_E = _cluster_potential(result, electrode, frequency_index)
+    _field_caveats(
+        result,
+        world,
+        feet,
+        phi_feet,
+        lambda phi: U_E - phi,
+        frequency_index,
+        caller="touch_voltage_envelope",
+    )
     voltages = U_E - phi_feet
     if return_points:
         return angles, voltages, feet
@@ -935,8 +989,9 @@ def touch_voltage_at_part(
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) evaluated closer
-        to a segment than half its length.
+        Once per call, for a point-kernel result (``mom``) with a foot closer
+        to a segment than half its length, where line sources with the same
+        currents move the largest voltage by 5 % or more.
 
     Notes
     -----
@@ -961,8 +1016,17 @@ def touch_voltage_at_part(
     angles, feet_xy = angles[keep], origin + distance * unit[keep]
     u_part = _node_potential(result, bonded_to, frequency_index)
     feet = np.column_stack([feet_xy, np.full(len(feet_xy), surface_z, dtype=float)])
-    _field_caveats(result, world, feet, caller="touch_voltage_at_part")
-    voltages = u_part - result.potential(feet, frequency_index=frequency_index)
+    phi_feet = result.potential(feet, frequency_index=frequency_index)
+    _field_caveats(
+        result,
+        world,
+        feet,
+        phi_feet,
+        lambda phi: u_part - phi,
+        frequency_index,
+        caller="touch_voltage_at_part",
+    )
+    voltages = u_part - phi_feet
     if return_points:
         return angles, voltages, feet
     return angles, voltages
@@ -1037,8 +1101,9 @@ def step_voltage(
         step voltage by 21 % (feet 1 m and 2 m outside the corner) to 28 %
         (feet above the corner and 1 m outside), with either kernel.
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) evaluated closer
-        to a segment than half its length.
+        Once per call, for a point-kernel result (``mom``) with a foot closer
+        to a segment than half its length, where line sources with the same
+        currents move the largest voltage by 5 % or more.
     """
     if not math.isfinite(step) or step <= 0.0:
         raise ValueError(f"step must be > 0, got {step!r}.")
@@ -1048,9 +1113,16 @@ def step_voltage(
     p1 = np.array([float(position[0]), float(position[1]), z0])
     p2 = p1 + step * e_h
     pts = np.stack([p1, p2])
-    _field_caveats(result, world, pts, caller="step_voltage")
-
     phi = result.potential(pts, frequency_index=frequency_index)
+    _field_caveats(
+        result,
+        world,
+        pts,
+        phi,
+        lambda values: values[:1] - values[1:],
+        frequency_index,
+        caller="step_voltage",
+    )
     return complex(phi[0] - phi[1])
 
 
@@ -1224,12 +1296,20 @@ def touch_voltage_spectrum(
     warned = set()
     total = 0.0
     for (res, k, _), i_fault in zip(pairs, i_k, strict=True):
+        u_e = _cluster_potential(res, electrode, k)
+        phi = res.potential(feet, frequency_index=k)
         if res.backend not in warned:
-            _field_caveats(res, world, feet, caller="touch_voltage_spectrum")
+            _field_caveats(
+                res,
+                world,
+                feet,
+                phi,
+                lambda values, u_e=u_e: u_e - values,
+                k,
+                caller="touch_voltage_spectrum",
+            )
             warned.add(res.backend)
-        u_t = _cluster_potential(res, electrode, k) - complex(
-            res.potential(feet, frequency_index=k)[0]
-        )
+        u_t = u_e - complex(phi[0])
         total += abs(u_t * i_fault / _source_current(res, source, k)) ** 2
     return math.sqrt(total)
 

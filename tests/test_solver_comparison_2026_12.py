@@ -19,6 +19,7 @@ reference, 12 long strips.
 from __future__ import annotations
 
 import math
+import re
 import warnings
 
 import numpy as np
@@ -681,6 +682,43 @@ def test_finding_7_touch_voltage_at_a_bare_pen_warns() -> None:
         assert [r.category.__name__ for r in record] == [category] * bool(category)
         if category == "PointKernelDistanceWarning":
             assert "'PEN'" in str(record[0].message)
+
+
+def test_finding_7_the_message_gives_the_voltage_of_line_sources() -> None:
+    """The value named in the message agrees with a solve with 0.25 m pieces."""
+    engine = gf.create_engine(backend="mom", segment_length=0.5)
+    coarse, fine = _station_with_bare_pen(2.0), _station_with_bare_pen(0.25)
+    result = coarse.solve(engine)
+    touched, record = _recorded(
+        lambda: safety.touch_voltage(result, coarse, electrode="A")
+    )
+    named = re.search(r"call is (\S+) V instead of (\S+) V", str(record[0].message))
+    expected = abs(safety.touch_voltage(fine.solve(engine), fine, electrode="A"))
+    assert float(named[2]) == pytest.approx(abs(touched), rel=1e-3)
+    assert abs(touched) < 0.93 * expected
+    assert float(named[1]) == pytest.approx(expected, rel=0.015)
+
+
+def test_finding_7_a_close_foot_that_does_not_govern_does_not_warn() -> None:
+    """A foot on the head of a coarse rod: the largest touch voltage is elsewhere."""
+    w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
+    gf.create_electrode(
+        w, "ring", name="A", center=(0, 0, 0.8), radius=3.0, wire_radius=0.005
+    )
+    gf.create_electrode(
+        w, "rod", name="C", position=(4, 0, 0), length=1.5, wire_radius=0.01
+    )
+    gf.create_conductor(w, start="A", end="C")
+    gf.create_source(w, attached_to="A", magnitude=1.0)
+    result = w.solve(gf.create_engine(backend="mom", segment_length=1.0))
+    _, record = _recorded(
+        lambda: safety.touch_voltage_envelope(result, w, electrode="A", distance=1.0)
+    )
+    assert not _of(record, "PointKernelDistanceWarning")
+    _, record = _recorded(
+        lambda: safety.touch_voltage(result, w, electrode="A", distance=1.0)
+    )
+    assert len(_of(record, "PointKernelDistanceWarning")) == 1
 
 
 # ---------------------------------------------------------------------

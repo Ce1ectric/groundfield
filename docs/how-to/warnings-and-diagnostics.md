@@ -150,7 +150,7 @@ information.
 | `UserWarning` "resolution: … shorter than segment_length" | an electrode feature is shorter than the segment length | refine `segment_length`, or accept it for small parts |
 | `UserWarning` "image_2layer: deepest segment ends … above the layer interface" | point kernel: the deepest segment ends less than two segment lengths above the interface | refine near the interface, or use the line kernel |
 | `ShallowSegmentWarning` | segments longer than four times their depth (point kernel, `mom` family) | the default line kernel, or shorter segments |
-| `PointKernelDistanceWarning` | the point kernel (`mom`) sees a parallel wire or a foot closer than half a segment length | shorter segments, or `backend="image"` |
+| `PointKernelDistanceWarning` | the point kernel (`mom`) sees a parallel wire closer than half a segment length, or a touch or step voltage is 5 % or more off because a foot is that close | shorter segments, or `backend="image"` |
 | `GalvanicFrequencyWarning` | high frequency over a conductive top layer: the impedance reads too high by the stated amount | frequencies below the one it names |
 | `LongElectrodeWarning` | a strip so long that its own voltage drop matters | a galvanic conductor instead of the strip |
 | `SeriesTruncationWarning` | the two-layer image series stopped at `image_max_terms` | raise `Engine(image_max_terms=...)` |

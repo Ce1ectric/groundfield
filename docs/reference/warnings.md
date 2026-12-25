@@ -226,7 +226,9 @@ or segments shorter than the distance of the wire to the interface.
 run beside each other closer than half the length of the longer segment, and
 once per call by the safety functions (`touch_voltage`, `step_voltage` and
 their variants) when a foot lies closer to a segment of such a result than
-half its length.
+half its length **and** line sources with the same currents change the
+largest voltage of the call by 5 % or more. The message of the safety
+functions names both voltages.
 
 **What it means:** each segment acts as one point source at its midpoint,
 which is accurate from about one segment length on. Two bonded 10 m strips
