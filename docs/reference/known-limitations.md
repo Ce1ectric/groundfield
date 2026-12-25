@@ -218,6 +218,7 @@ solve.
     lengths of the interface warns with
     [`PointKernelInterfaceWarning`](warnings.md#pointkernelinterfacewarning);
     one closer than 0.387 segment lengths raises `BackendCapabilityError`.
+    Wires beside each other are the next entry.
 
     ??? note "Details and audit trail"
 
@@ -231,6 +232,50 @@ solve.
         `BackendCapabilityError` (a ring 1 µm above the interface read
         −1931 Ω instead of 4.18 Ω before).
 
+- **Point kernel closer than half a segment length.** One point per segment
+  is accurate from about one segment length on. A parallel wire or a field
+  point closer than half a segment length sees the midpoint, not the wire.
+
+    **How large:** two bonded 10 m strips in 100 Ω·m with 0.5 m segments
+    read the impedance +16.8 / +5.0 / +0.7 % and the touch voltage 1 m
+    beside them +33 / +9.8 / +1 % at 5 / 10 / 20 cm distance, a passive
+    strip beside a live one +40 / +14 / +3 % potential. The touch voltage
+    0.8 m above a bare conductor with pieces of 10 / 5 / 2 / 1 m is off by
+    up to 50 / 50 / 12 / 3 %.
+
+    **Instead:** segments of at most twice the distance
+    (`Engine.segment_length`, `Conductor.discretize_segment_length`), or
+    `backend="image"`. The solve and the safety functions warn with
+    [`PointKernelDistanceWarning`](warnings.md#pointkerneldistancewarning),
+    `diagnose()` lists the wires under `segment_spacing`.
+
+- **Passive wires in the image family.** An electrode without a source has
+  no net current. With one uniform current per wire that means no current at
+  all, while the real wire takes current up at its near end and gives it back
+  at its far end. The potential it carries to the far end is missing.
+
+    **How large:** its own potential is right within 0.3 % (ring) and 5 %
+    (strip). The surface potential is not: near a passive ring of 5 m radius
+    beside a station it is up to 35 % too low on the far side and up to 29 %
+    too high on the near side (four soils), above a passive 50 m strip up to
+    53 % off in either direction. Rods stay within 0.8 %.
+
+    **Instead:** `backend="mom"` for transferred potentials (within 0.6 % in
+    the same cases). `diagnose()` lists such electrodes under `passive`; the
+    safety functions warn with
+    [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning).
+
+- **A bare conductor at a ring (image family).** A galvanic PEN that leaves
+  a ring takes over part of the current there. The ring keeps its uniform
+  current.
+
+    **How large:** the touch voltage above the connection is 2 … 44 % too
+    low (the unsafe side); elsewhere along the PEN the values are within
+    0.2 %.
+
+    **Instead:** `backend="mom"` with conductor pieces of at most 1 m. The
+    safety functions warn with `UniformCurrentFieldWarning`.
+
 - **Line kernel in two-layer soil.** The exact line kernel leaves three
   small remainders in two-layer soil: the ends of a finite wire next to the
   interface, the reduced kernel of direct pairs of different wires, and the
@@ -243,9 +288,7 @@ solve.
     interface is up to 3.0e-4 apart between the two paths (the default:
     1.3e-6).
 
-    **Instead:** keep the default `Engine.image_far_field`. With an
-    electrode through the interface, give a galvanic distributed conductor
-    sub-pieces of the order of $h_1$.
+    **Instead:** keep the default `Engine.image_far_field`.
 
     ??? note "Details and audit trail"
 
@@ -279,10 +322,14 @@ solve.
         (ds 1 … 0.25 m; the default 4e-7).
 
         The field of sources in the lower layer (`FieldResult.potential`,
-        `solve_mutual_field`) is evaluated in point form by the spectral
-        kernel. With an electrode through the interface, a galvanic
-        distributed conductor needs sub-pieces of the order of $h_1$
-        (changelog 2026.11.0, finding 10.24).
+        `solve_mutual_field`) is evaluated with line sources as well since
+        the release after 2026.11.0; up to then it took one point per
+        segment. The number of pieces of a galvanic distributed conductor
+        beside an electrode through the interface matters by at most 0.8 %
+        (a 30 m bare wire between two 3 m rods, one piece against 64, in
+        300 / 50, 1000 / 30 and 30 / 1000 Ω·m), because the reaction matrix
+        has the line form since 2026.11.0; the advice of finding 10.24
+        (pieces of the order of $h_1$) is out of date.
 
 - **Cost of the line kernel.** The near pairs and the quadrupole far field
   over all pairs make the line kernel more expensive than the point kernel;
@@ -343,6 +390,10 @@ solve.
     model of the solid rod (4.5 m, $a$ = 8 mm, 1000 / 30 Ω·m) the thin wire
     reads +22 % with its tip at the interface, +7.2 % 1 mm above it and
     −4.4 % 1 mm below it (+3.3 % / +2.1 % 16 mm above / below).
+
+    The 3-D `fem` smears the current over a disc and does not resolve a
+    short end either: it reads +6.7 / +3.1 / +1.7 / +1.0 % when 2 / 5 / 10 /
+    20 cm of a rod reach into the 30 Ω·m of 1000 / 30 Ω·m.
 
     **Instead:** keep rod ends a few wire radii from an interface, or
     bracket the result by moving the end by ±2 wire radii; the axisymmetric
@@ -607,6 +658,19 @@ those at layer interfaces under [soil layers](#soil-layers).
         separate port entries are not resolved. Audits W4R2B-03, W4R2A-01,
         W4R3B-01, W4R3B-05.
 
+- **3-D model: encased wires in resistive soil.** The disc of radius
+  `source_radius` lies partly inside the concrete shell, which the model
+  corrects by a negative resistance per length. In resistive soil that
+  correction would outweigh the shell, so the model enlarges the disc by
+  itself.
+
+    **How large:** a 5 mm bar in 5 cm of 100 Ω·m concrete takes the default
+    6 cm in 100 Ω·m and 10.1 cm from 200 Ω·m on, solved up to 3000 Ω·m
+    (between `mom` and `image`, which lie 4 % apart there).
+
+    **Instead:** leave `FemOptions.source_radius` at `None`; a requested
+    value that is too small is refused with the smallest one that works.
+
 - **3-D model: layer contrast.** Its conjugate gradients are tested up to a
   layer contrast of about 300.
 
@@ -698,6 +762,46 @@ those at layer interfaces under [soil layers](#soil-layers).
         sign (audit W4B-05) — so no correction is applied.
 
 ## Earth return and conductors
+
+- **Galvanic kernel of layered soil at frequency.** The impedance of an
+  earthed line has a part per length, evaluated at every frequency, and a
+  part of its ends, which the solve keeps at direct current. The difference
+  is small in homogeneous soil and over a more conductive lower layer. Below
+  a conductive top layer the current stops spreading in the resistive soil
+  underneath as the frequency rises.
+
+    **How large:** networks of ten and twenty electrodes read $|Z|$
+    5 … 16 % too high at 1 kHz (30 / 200, 100 / 1000 and 30 / 1000 Ω·m) and
+    0.2 … 0.8 % at 50 Hz; at most 0.4 % over a more conductive lower layer
+    (1000 / 30 Ω·m) and about 0.2 % in homogeneous soil at 1 kHz.
+
+    **Instead:** read results at power frequency, or subtract the estimate.
+    From 5 % on the solve warns with
+    [`GalvanicFrequencyWarning`](warnings.md#galvanicfrequencywarning), which
+    names the size and the lowest frequency concerned
+    ([earth return](../explanation/earth-return.md#line-ends-in-layered-soil)).
+
+- **Long strips are equipotential.** Every electrode is one equipotential
+  body. The voltage drop along a strip or an open polyline of some 100 m is
+  missing.
+
+    **How large:** a 300 m steel strip in 100 Ω·m, fed at one end, reads the
+    impedance 19 % too low at 50 Hz and 49 % at 1 kHz; a 100 m strip 3 and
+    5 %.
+
+    **Instead:** a conductor with `coupling_to_soil="galvanic"`,
+    `inductance_model="neumann"` and `discretize_segment_length`. From 10 %
+    on the solve warns with
+    [`LongElectrodeWarning`](warnings.md#longelectrodewarning).
+
+- **Bare conductors need a piece length.** A conductor with
+  `coupling_to_soil="galvanic"` leaks through its sub-pieces. Without
+  `discretize_segment_length` it has none, and the solve raises `ValueError`
+  (up to 2026.11.0 it was solved as an insulated wire: 22.1 instead of 3.6 Ω
+  for a 50 m wire between two 2 m rods in 100 Ω·m).
+
+    **Instead:** pieces of 1 … 2 m. Pieces that cross a layer interface are
+    cut there.
 
 - **`carson_series`** is a per-metre approximation for long parallel
   conductors over homogeneous soil; in layered soil it uses $\rho_1$

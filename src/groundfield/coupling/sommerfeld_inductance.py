@@ -345,6 +345,22 @@ _ASSEMBLIES: tuple[str, ...] = ("exact", "tabulated")
 # millimetres of the surface or of a layer interface).
 _TAIL_EPS = 1e-10
 
+# Shortest decay length that sets lambda_max = 30 / z. A spectral weight
+# without exponential decay (conductors at a layer interface or at the
+# surface, z = 0) still falls like 2 p_max^2 / lam^2, so its tail beyond
+# Lambda adds at most about 2 p_max^2 / Lambda to S(rho), over distances
+# rho <~ 1 / Lambda only. Integrated along a wire that is about
+# (p_max / Lambda)^2 of its self inductance, below 1.1e-9 for
+# Lambda >= _DECAY_FLOOR_RATIO * p_max. The floor is therefore the largest
+# length that keeps this Lambda and eight times the largest layer scale, at
+# most _DECAY_FLOOR_MAX and never below _DECAY_FLOOR_MIN, the fixed floor of
+# the releases up to 2026.11.0: it took lambda to 3e4 /m, at which the nodes
+# of a 20 m conductor buried exactly at h_1 needed 15 s instead of 0.5 s for
+# the same impedance to 1e-9.
+_DECAY_FLOOR_MIN = 1e-3
+_DECAY_FLOOR_MAX = 0.05
+_DECAY_FLOOR_RATIO = 3e4
+
 
 @lru_cache(maxsize=None)
 def _leggauss(n: int) -> tuple[np.ndarray, np.ndarray]:
@@ -846,9 +862,15 @@ def _grid_params(
     wavenumbers (other layers' skin wavenumbers, 1/thickness).
     ``rho_min`` (m) and ``p_max`` (the largest skin wavenumber of the
     earth, 1/m) enable the oscillatory tail cap of ``lambda_max`` for
-    weights that decay like $1/\\lambda^2$; ``p_max = 0`` disables it.
+    weights that decay like $1/\\lambda^2$; ``p_max = 0`` disables it and
+    keeps the shortest decay length at :data:`_DECAY_FLOOR_MIN`, as does a
+    pair on one vertical line, whose grid needs no $J_0$ resolution.
     """
-    z_eff = max(z_sum, 1e-3)
+    floor = _DECAY_FLOOR_MIN
+    if p_max > 0.0 and rho_max > 1e-6:
+        reach = max(_DECAY_FLOOR_RATIO * p_max, 8.0 * max([p_max, *scales]))
+        floor = min(max(30.0 / reach, floor), _DECAY_FLOOR_MAX)
+    z_eff = max(z_sum, floor)
     lambda_max = 30.0 / z_eff
     if rho_min > 0.0 and p_max > 0.0:
         # |w| <= 2 p_max^2 / lam^2 beyond 8 p_max, and the J0 oscillation

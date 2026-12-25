@@ -59,6 +59,7 @@ from groundfield.solver._kernels import (
     DEFAULT_KERNEL,
     HalfSpaceKernel,
     _line_field_correction,
+    _lower_layer_field,
     _point_field_kernel,
     _series_field,
 )
@@ -179,12 +180,10 @@ def _probe_potential_two_layer(
     h_1 = soil.h_1
     rho_1 = soil.rho_1
 
-    M = probe_points.shape[0]
     currents = np.atleast_2d(currents)
     if currents.shape[0] != source_points.shape[0]:
         # accept a single column passed as shape (N,) -> (1, N)
         currents = currents.T
-    J = currents.shape[1]
 
     # ------------------------------------------------------------------
     # Layer dispatch (audit 2026-07-08, WP-D1). The Tagg/Sunde image
@@ -193,15 +192,21 @@ def _probe_potential_two_layer(
     # z = 7 m, +25 % at z = 12 m for K = +0.818, h_1 = 5 m). Pure
     # upper-layer evaluations keep the historic fast path bit-exact;
     # any pair involving layer 2 goes through the rigorous spectral
-    # kernel of coupling.layered_green.
+    # kernel of coupling.layered_green, with line sources like the uu
+    # block since the release after 2026.11.0.
     # ------------------------------------------------------------------
     probe_l1 = probe_points[:, 2] < h_1
     src_l1 = source_points[:, 2] < h_1
     if not (probe_l1.all() and src_l1.all()):
-        from groundfield.coupling.layered_green import two_layer_probe_matrix
-
-        rho_2 = soil.rho_2
-        phi = np.zeros((M, J), dtype=complex)
+        phi = _lower_layer_field(
+            probe_points,
+            source_points,
+            currents,
+            soil,
+            min_distance,
+            line=line,
+            far_field=far_field,
+        )
         # uu block — fast image series on the sub-arrays.
         if probe_l1.any() and src_l1.any():
             phi[probe_l1] += _probe_potential_two_layer(
@@ -215,28 +220,6 @@ def _probe_potential_two_layer(
                 line=None if line is None else line.subset(src_l1),
                 far_field=far_field,
             )
-        # Remaining blocks via the spectral kernel: layer-2 sources to
-        # all probes, layer-1 sources to layer-2 probes.
-        if (~src_l1).any():
-            G = two_layer_probe_matrix(
-                probe_points,
-                source_points[~src_l1],
-                rho_1=rho_1,
-                rho_2=rho_2,
-                h_1=h_1,
-                min_distance=min_distance,
-            )
-            phi += G @ currents[~src_l1]
-        if (~probe_l1).any() and src_l1.any():
-            G = two_layer_probe_matrix(
-                probe_points[~probe_l1],
-                source_points[src_l1],
-                rho_1=rho_1,
-                rho_2=rho_2,
-                h_1=h_1,
-                min_distance=min_distance,
-            )
-            phi[~probe_l1] += G @ currents[src_l1]
         return phi
 
     series = ImageSeries.for_soil(soil, max_terms, tol)

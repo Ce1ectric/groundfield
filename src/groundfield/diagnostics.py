@@ -288,7 +288,8 @@ class Diagnostic:
     ----------
     category
         Cause: ``"coordinates"``, ``"thin_wire"``, ``"resolution"``,
-        ``"budget"``, ``"proximity"``, ``"overlap"``,
+        ``"budget"``, ``"proximity"``, ``"segment_spacing"``,
+        ``"passive"``, ``"overlap"``,
         ``"interface_contact"``, ``"inert"`` or ``"series"``.
     severity
         ``"warning"`` (the result is likely biased or the setting has no
@@ -340,6 +341,25 @@ _CAUSES: dict[str, tuple[str, tuple[str, str], str, str]] = {
         "finding 10.44); use Engine(kernel='line'), whose exact near-pair "
         "integrals stay physical (0.998 times), or merge such wires into "
         "one electrode",
+    ),
+    "segment_spacing": (
+        "segment spacing",
+        ("pair of parallel wires is", "pairs of parallel wires are"),
+        "closer than half a segment length",
+        "the point kernel takes every segment as one point (two bonded strips "
+        "at 0.1 / 0.2 / 0.4 segment lengths: +16.8 / +5.0 / +0.7 % impedance, "
+        "+33 / +9.8 / +1 % touch voltage); use a segment length of at most "
+        "twice the distance, or the line kernel of backend 'image'",
+    ),
+    "passive": (
+        "passive",
+        ("electrode without a source has", "electrodes without a source have"),
+        "one uniform current, which is zero",
+        "the image family cannot show how such a wire carries potential from "
+        "one end to the other: near a passive 50 m strip the surface potential "
+        "is 9 % … 53 % off, near a passive ring r = 5 m up to 35 %; its own "
+        "potential is right to 0.3 % (ring) and 5 % (strip); use backend='mom' for "
+        "transferred potentials",
     ),
     "overlap": (
         "overlap",
@@ -581,7 +601,7 @@ def _electrode_segment_count(
     return int(e.segment_count(ds, layer_interfaces))
 
 
-def _conductor_segment_count(c) -> int:
+def _conductor_segment_count(c, layer_interfaces=None) -> int:
     """Point-source segments contributed by a conductor.
 
     Lumped conductors (``discretize_segment_length is None``)
@@ -596,22 +616,28 @@ def _conductor_segment_count(c) -> int:
     represented by interior KCL nodes that do **not** appear in
     :attr:`FieldResult.point_sources` because they cannot leak
     current to the soil.
+
+    A sub-piece through one of the ``layer_interfaces`` (depths in m) is
+    cut there and counts twice.
     """
+    from groundfield.solver._discretize import _conductor_interface_cuts
+
     if not c.is_distributed:
         return 0
     if c.coupling_to_soil != "galvanic":
         return 0
-    return int(c.n_segments)
+    return int(c.n_segments) + len(_conductor_interface_cuts(c, layer_interfaces))
 
 
-def _conductor_unknowns(c) -> int:
+def _conductor_unknowns(c, layer_interfaces=None) -> int:
     """Unknowns a conductor adds to the dense nodal system (upper bound).
 
     A lumped (or single isolated) conductor is one branch. A conductor
     chain (:func:`groundfield.solver._discretize._is_conductor_chain`) of
     $n$ sub-pieces adds, when isolated, $n$ branches and $n - 1$ interior
     nodes ($2n - 1$) and, when galvanic, $n$ leaking owners with their $n$
-    midpoint nodes and $n + 1$ branches ($3n + 1$). Closed form: nothing
+    midpoint nodes and $n + 1$ branches ($3n + 1$), with $n$ counting the
+    cuts at the ``layer_interfaces`` (depths in m). Closed form: nothing
     is discretised (a sub-piece length in mm instead of m must not
     allocate the chain just to count it).
     """
@@ -619,10 +645,9 @@ def _conductor_unknowns(c) -> int:
 
     if not _is_conductor_chain(c):
         return 1
-    n = int(c.n_segments)
     if c.coupling_to_soil == "galvanic":
-        return 3 * n + 1
-    return 2 * n - 1
+        return 3 * _conductor_segment_count(c, layer_interfaces) + 1
+    return 2 * int(c.n_segments) - 1
 
 
 def _straight_wire_count(electrode) -> int:
@@ -691,7 +716,7 @@ def _nodal_unknowns(world: "World", layer_interfaces=None) -> int:
             lower, upper = e.bounds()
             crossings = sum(1 for h in interfaces if lower[2] < h < upper[2])
         n += 1 + _straight_wire_count(e) * (1 + crossings)
-    n += sum(_conductor_unknowns(c) for c in world.conductors)
+    n += sum(_conductor_unknowns(c, interfaces) for c in world.conductors)
     # Modified nodal analysis: one current unknown per voltage source.
     n += sum(1 for s in world.sources if s.kind == "voltage")
     return n
@@ -885,7 +910,7 @@ def expected_segments(
     per_conductor: dict[str, int] = {}
     c_total = 0
     for c in world.conductors:
-        n = _conductor_segment_count(c)
+        n = _conductor_segment_count(c, layer_interfaces)
         if n > 0:
             per_conductor[c.name] = n
         c_total += n
@@ -957,7 +982,9 @@ def check_segment_budget(
             "Check discretize_segment_length of the conductors (metres); "
             f"{_RAISE_THE_LIMIT}."
         )
-    conductors = sum(_conductor_segment_count(c) for c in world.conductors)
+    conductors = sum(
+        _conductor_segment_count(c, layer_interfaces) for c in world.conductors
+    )
     lower = conductors + sum(_segment_lower_bound(e, ds) for e in world.electrodes)
     if lower > limit:
         n, exact = lower, False
@@ -1242,6 +1269,105 @@ def _leakage_wires(world: "World", engine: "Engine | None"):
     return np.concatenate(ends, axis=0), np.asarray(radii), names
 
 
+def _solves_with(
+    world: "World", engine: "Engine | None"
+) -> tuple[str | None, str | None]:
+    """Backend and source kernel that ``engine`` solves ``world`` with."""
+    from groundfield.solver import registry
+    from groundfield.solver._kernels import DEFAULT_KERNEL
+
+    if engine is None:
+        return None, None
+    try:
+        spec = registry.resolve_backend(engine.backend, world).spec
+    except ValueError:  # an unknown backend: the solve reports it
+        return None, engine.kernel
+    return spec.name, registry.effective_kernel(spec, engine.kernel or DEFAULT_KERNEL)
+
+
+def _spacing_findings(world: "World", engine: "Engine | None") -> list[Diagnostic]:
+    """Parallel wires closer than half a segment length (point kernel)."""
+    import numpy as np
+
+    from groundfield.solver._advisories import close_parallel_segments
+
+    if engine is None or _solves_with(world, engine)[1] != "point":
+        return []
+    ends, _, names = _leakage_wires(world, engine)
+    if len(names) < 2:
+        return []
+    axis = ends[:, 1] - ends[:, 0]
+    lengths = np.linalg.norm(axis, axis=1)
+    pairs = close_parallel_segments(
+        0.5 * (ends[:, 0] + ends[:, 1]), axis / lengths[:, None], lengths
+    )
+    worst: dict[tuple[str, ...], Any] = {}
+    for pair in pairs:  # sorted worst first
+        key = tuple(sorted({names[pair.first], names[pair.second]}))
+        worst.setdefault(key, pair)
+    return [
+        Diagnostic(
+            "segment_spacing",
+            "warning",
+            key,
+            f"{'–'.join(repr(n) for n in key)}: {pair.distance:.3g} m between "
+            f"parallel wires, segments of {pair.length:.3g} m",
+            {"distance_m": pair.distance, "segment_length_m": pair.length},
+        )
+        for key, pair in worst.items()
+    ]
+
+
+def _passive_findings(world: "World", engine: "Engine | None") -> list[Diagnostic]:
+    """Passive strips and rings of a uniform-current backend."""
+    from groundfield.postprocess.safety import _UNIFORM_CURRENT_BACKENDS
+
+    if engine is None or _solves_with(world, engine)[0] not in (
+        _UNIFORM_CURRENT_BACKENDS
+    ):
+        return []
+    # Union of everything a conductor joins, whatever its impedance.
+    root = {n.name: n.name for n in (*world.electrodes, *world.junctions)}
+
+    def find(name: str) -> str:
+        while root[name] != name:
+            root[name] = root[root[name]]
+            name = root[name]
+        return name
+
+    for c in world.conductors:
+        if c.start_electrode in root and c.end_electrode in root:
+            root[find(c.start_electrode)] = find(c.end_electrode)
+    fed = {
+        find(name)
+        for source in world.sources
+        for name in (source.attached_to, source.return_to)
+        if name in root
+    }
+    leaking = [c for c in world.conductors if _conductor_segment_count(c) > 0]
+    owners: dict[str, int] = {}
+    for e in world.electrodes:
+        key = find(e.name)
+        owners[key] = owners.get(key, 0) + _straight_wire_count(e)
+    for c in leaking:
+        if c.start_electrode in root:
+            key = find(c.start_electrode)
+            owners[key] = owners.get(key, 0) + _conductor_segment_count(c)
+    return [
+        Diagnostic(
+            "passive",
+            "warning",
+            (e.name,),
+            f"{e.kind} '{e.name}' has no source and no other wire bonded to it",
+            {"kind": e.kind},
+        )
+        for e in world.electrodes
+        if e.kind not in ("rod",)
+        and find(e.name) not in fed
+        and owners[find(e.name)] == 1
+    ]
+
+
 def _proximity_findings(world: "World", engine: "Engine | None") -> list[Diagnostic]:
     import numpy as np
 
@@ -1279,8 +1405,9 @@ def _proximity_findings(world: "World", engine: "Engine | None") -> list[Diagnos
             key = tuple(sorted((root_a, root_b)))
         worst.setdefault(key, h)  # type: ignore[arg-type]
     # The exact line kernel integrates near pairs (finding 10.28) and
-    # stays physical for close parallel wires; the point kernel does not.
-    point_kernel = engine is None or engine.kernel == "point"
+    # stays physical for close parallel wires; the point kernel does not
+    # (the mom family has no other, whatever Engine.kernel says).
+    point_kernel = engine is None or _solves_with(world, engine)[1] == "point"
     out = []
     for (a, b), h in worst.items():
         severity: Severity = (
@@ -1518,6 +1645,18 @@ def _inert_findings(world: "World") -> list[Diagnostic]:
 
     out: list[Diagnostic] = []
     for c in world.conductors:
+        if c.coupling_to_soil == "galvanic" and not c.is_distributed:
+            out.append(
+                Diagnostic(
+                    "inert",
+                    "warning",
+                    (c.name,),
+                    f"conductor '{c.name}': coupling_to_soil='galvanic' without "
+                    "discretize_segment_length leaks no current; the solve "
+                    "refuses the world.",
+                    {"coupling_to_soil": c.coupling_to_soil},
+                )
+            )
         ends = (c.start_electrode, c.end_electrode)
         if all(n is not None for n in ends):
             continue
@@ -1681,6 +1820,18 @@ def diagnose(
         kernel and information with the exact line kernel (which
         integrates near pairs), ``crossing`` / ``touching`` (wires that
         meet without a bond in the model) are information.
+    ``segment_spacing``
+        Parallel wires closer than half the length of the segments that
+        ``engine`` cuts them into, with a backend that uses the point kernel
+        (``mom``, ``mom_sommerfeld``, ``kernel="point"``); warning. The solve
+        warns with :class:`~groundfield.solver.PointKernelDistanceWarning`
+        too. ``proximity`` compares the distance with the radii instead.
+    ``passive``
+        A strip, a ring or another single wire without a source and without
+        another wire bonded to it, solved by a backend of the image family
+        (warning): one uniform current per wire means no current at all on
+        it, so the potential it transfers to its far end is missing from the
+        field. Rods are too short for the effect.
     ``overlap``
         Two conductors with an ``inductance_model`` (insulated or bare) that
         lie beside each other closer than touching — axis distance below
@@ -1719,6 +1870,9 @@ def diagnose(
         (audit W4R2A-05).
     ``inert``
         Settings the solve ignores: conductors not attached at both ends,
+        bare conductors without ``discretize_segment_length`` (they leak
+        nothing, and :meth:`World.solve <groundfield.world.World.solve>`
+        refuses them),
         the deprecated concrete-shell registry, non-default boundary
         conditions, a non-default soil permittivity.
     ``series``
@@ -1740,6 +1894,8 @@ def diagnose(
         report.findings.extend(_resolution_findings(world, engine))
     if proximity and (engine is None or check_budget_ok(world, engine)):
         report.findings.extend(_proximity_findings(world, engine))
+        report.findings.extend(_spacing_findings(world, engine))
+    report.findings.extend(_passive_findings(world, engine))
     report.findings.extend(_overlap_findings(world))
     report.findings.extend(_interface_contact_findings(world, engine))
     report.findings.extend(_inert_findings(world))

@@ -232,6 +232,41 @@ straightforward extension once Phase A is stable.
 - The new `_Segment.layer_index` field is exposed but not
   documented as a public API — internal solver detail.
 
+## Amendment 2026-12 — line form of the field, cut conductors
+
+Findings 4 and 5 of the solver comparison of December 2026.
+
+1. **Field of sources in the lower layer.** `FieldResult.potential` and
+   `solve_mutual_field` took one point per segment for every pair that
+   involves layer 2. They now add the line-kernel correction of point 1 of
+   the wave-3 amendment to the spectral point values, per image generation,
+   like the reaction matrix. With the image depths $z'$ of that list the
+   potential of a segment with current $I$, length $L$ and centre
+   $\mathbf r_c$ is
+
+   $$
+   \varphi(\mathbf r) = \sum_g \frac{w_g I}{4\pi L} \int_{-L/2}^{L/2}
+   \frac{\mathrm ds}{\lvert\mathbf r - \mathbf r_c^{(g)}(s)\rvert} ,
+   $$
+
+   with $w_g$ the weight of image $g$ in Ω·m and $\mathbf r_c^{(g)}(s)$ the
+   point at the arc length $s$ of its axis.
+   Against an independent evaluation it is exact to 3e-6 in three soils; the
+   points were off by up to 68 % 0.8 m above 10 m pieces and by 4 % at 2 m
+   pieces. Tests:
+   `tests/test_solver_comparison_2026_12.py::test_finding_4_potential_of_sources_in_the_lower_layer`,
+   `::test_finding_4_mutual_field_agrees_with_the_solve`.
+2. **Bare conductors are cut at the interfaces.** A leaking sub-piece of a
+   distributed conductor (ADR-0003) that crosses a layer interface had one
+   current density in both layers and was evaluated in the layer of its
+   midpoint. It is now cut there, as electrodes are; each part is an owner of
+   its own, and the longitudinal resistance is shared by length. A 30 m wire
+   sloping from 0.8 m to 2 m through $h_1$ = 1.5 m in 300 / 50 Ω·m read
+   −4 … +68 % with 1 … 6 pieces and reads +0.4 … +1.0 % now (against an
+   independent Galerkin solution with 48 segments). `mom` solves a steep bare
+   conductor through an interface, which its guard refused before. Test:
+   `::test_finding_5_bare_conductor_through_the_interface`.
+
 ## References
 
 - **Sunde, E. D.** (1968). *Earth Conduction Effects in

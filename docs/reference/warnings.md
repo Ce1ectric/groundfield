@@ -43,7 +43,10 @@ meaning.
 | [`EngineFrequencyOrderWarning`](#enginefrequencyorderwarning) | warning | frequencies not increasing |
 | [`ShallowSegmentWarning`](#shallowsegmentwarning) | warning | point kernel, segment long against its depth |
 | [`PointKernelInterfaceWarning`](#pointkernelinterfacewarning) | warning | point kernel, wire next to the layer interface |
+| [`PointKernelDistanceWarning`](#pointkerneldistancewarning) | warning | point kernel closer to a wire than half a segment |
 | [`InterfaceContactWarning`](#interfacecontactwarning) | warning | rod end or wire at a layer interface |
+| [`GalvanicFrequencyWarning`](#galvanicfrequencywarning) | warning | high frequency over a conductive top layer |
+| [`LongElectrodeWarning`](#longelectrodewarning) | warning | long strip without its voltage drop |
 | [`SeriesTruncationWarning`](#seriestruncationwarning) | warning | image series cut at its cap |
 | [`SommerfeldConvergenceWarning`](#sommerfeldconvergencewarning) | warning | layered quadrature not converged |
 | [`FemReductionWarning`](#femreductionwarning) | warning | never emitted since 2026.11 |
@@ -56,7 +59,7 @@ meaning.
 | [`DiagnosticsWarning`](#diagnosticswarning) | warning | the findings of `diagnose(...).warn()` |
 | [`MixedCoordinatesWarning`](#mixedcoordinateswarning) | warning | projected and local coordinates mixed |
 | [`ResourceLimitError`](#resourcelimiterror) | error | too many segments, nodes or ports |
-| [`UniformCurrentFieldWarning`](#uniformcurrentfieldwarning) | warning | image-family field values near grids and stars |
+| [`UniformCurrentFieldWarning`](#uniformcurrentfieldwarning) | warning | image-family field values near grids, stars, passive rings |
 | [`VectorFitQualityWarning`](#vectorfitqualitywarning) | warning | vector fit misses its rms tolerance |
 | [`VectorFitConvergenceWarning`](#vectorfitconvergencewarning) | warning | poles still moving |
 | [`VectorFitUnderdeterminedWarning`](#vectorfitunderdeterminedwarning) | warning | more poles than samples |
@@ -214,6 +217,30 @@ or segments shorter than the distance of the wire to the interface.
     The refusal below 0.387 segment lengths follows audit A3S-02: a ring
     1 µm above $h_1$ read −1931 Ω where the line kernel gives 4.18 Ω.
 
+### `PointKernelDistanceWarning`
+
+`groundfield.solver.PointKernelDistanceWarning`.
+
+**When:** emitted once per solve with the point kernel (`mom`,
+`mom_sommerfeld`, `kernel="point"` of the image family) when parallel wires
+run beside each other closer than half the length of the longer segment, and
+once per call by the safety functions (`touch_voltage`, `step_voltage` and
+their variants) when a foot lies closer to a segment of such a result than
+half its length.
+
+**What it means:** each segment acts as one point source at its midpoint,
+which is accurate from about one segment length on. Two bonded 10 m strips
+in 100 Ω·m with 0.5 m segments read the impedance +16.8 / +5.0 / +0.7 % at
+5 / 10 / 20 cm distance and the touch voltage 1 m beside them +33 / +9.8 /
++1 %. The touch voltage 0.8 m above a bare conductor with pieces of 10 / 5 /
+2 / 1 m is off by up to 50 / 50 / 12 / 3 %.
+
+**What to do:** a segment length (`Engine.segment_length`, for a conductor
+`Conductor.discretize_segment_length`) of at most twice the distance, better
+the distance itself; or `backend="image"`, whose line kernel integrates close
+wires exactly. `diagnose()` lists the wires before the solve
+(`segment_spacing`).
+
 ### `InterfaceContactWarning`
 
 `groundfield.solver.InterfaceContactWarning`.
@@ -233,6 +260,12 @@ a layer interface:
   a contrasting interface (table below). A piece of a galvanic distributed
   conductor counts as horizontal while its slope $\lvert e_z\rvert$ is at
   most 0.1 (5.7°).
+- **Short rod ends in the 3-D `fem`:** a rod end that reaches less than
+  three source radii (18 cm at the default) into a layer at least five times
+  more conductive. The model spreads the current over a disc of that radius
+  and does not resolve the crowding at the end: +6.7 / +3.1 / +1.7 / +1.0 %
+  for 2 / 5 / 10 / 20 cm of an 8 mm rod in the 30 Ω·m of 1000 / 30 Ω·m,
+  against the axisymmetric model.
 
 **What it means:** the result carries the thin-wire error next to the
 interface. The thin-wire model has no end face: a rod that ends exactly at
@@ -278,7 +311,9 @@ resolves rod end faces and ring wires.
 contrasting interface; bracket a rod end by moving it by ±2 wire radii;
 check a ring with `fem`'s axisymmetric model
 (`FemOptions.model="axisymmetric"`), which solves the wire as the solid
-torus and does not warn.
+torus and does not warn. For a short rod end in the 3-D model a
+`FemOptions.source_radius` of a third of the length beyond the interface
+(at least 2.2 wire radii) keeps the error near 1 %.
 
 ??? note "How the reach was measured, and audit trail"
 
@@ -446,6 +481,47 @@ tolerance.
 **What to do:** lower `lambda_max_factor` (fewer image terms are then
 needed) or reduce the horizontal distance range of the group.
 
+### `GalvanicFrequencyWarning`
+
+`groundfield.solver.GalvanicFrequencyWarning`.
+
+**When:** emitted once per solve in layered soil with inductive conductors
+when the missing frequency dependence of the soil kernel changes the
+impedance by an estimated 5 % or more at one of the frequencies.
+
+**What it means:** the solve keeps the leakage part of the soil at direct
+current. Over a more conductive top layer the current stops spreading in the
+resistive soil below as the frequency rises, so the true impedance is lower:
+$|Z|$ of networks of ten and twenty electrodes reads 5 … 16 % too high at
+1 kHz (30 / 200, 100 / 1000, 30 / 1000 Ω·m), 0.2 … 0.8 % at 50 Hz. The
+message gives the change of magnitude and angle for the solved world, a
+first-order estimate from the solved leakage currents, and the lowest
+frequency it concerns.
+
+**What to do:** restrict `Engine.frequencies` to the range below that
+frequency, or read the values above it with the stated error. The term and
+its check against `empymod` are under
+[earth return](../explanation/earth-return.md#line-ends-in-layered-soil).
+
+### `LongElectrodeWarning`
+
+`groundfield.solver.LongElectrodeWarning`.
+
+**When:** emitted once per solve when a strip or an open polyline is so long
+that its own voltage drop, fed at one end, would raise the impedance by an
+estimated 10 % or more of the true value.
+
+**What it means:** every electrode is one equipotential body. A 300 m steel
+strip in 100 Ω·m reads 19 % too low at 50 Hz and 49 % at 1 kHz, a 100 m
+strip 3 and 5 % (against the same wire as a galvanic conductor). The
+estimate takes a round steel wire of the electrode's radius with earth
+return; copper drops less at 50 Hz.
+
+**What to do:** model the strip as a conductor with
+`coupling_to_soil="galvanic"`, `inductance_model="neumann"` and
+`discretize_segment_length`. A strip fed at its middle or at both ends is
+affected less than the message says.
+
 ## Model and input
 
 ### `DeprecationWarning`
@@ -490,9 +566,10 @@ which would make the conductor a near-ideal short.
 
 **When:** emitted by `diagnose(...).warn()`: one aggregated warning with
 all findings, one line per cause (mixed coordinates, thin-wire ratio,
-resolution, problem size, close or interpenetrating wires, overlapping
-inductive conductors, rod ends and horizontal wires next to a layer
-interface, inert settings, series truncation).
+resolution, problem size, close or interpenetrating wires, wires closer
+than half a segment with the point kernel, passive wires of the image family,
+overlapping inductive conductors, rod ends and horizontal wires next to a
+layer interface, inert settings, series truncation).
 
 **What it means:** the solve emits the discretisation findings as
 individual warnings; this class collects them before a solve.
@@ -571,13 +648,16 @@ segments of the integral engines.
 `touch_voltage_spectrum` when a result of the image family (one uniform
 current per straight wire of an electrode) is evaluated within 5 m
 (`NEAR_FIELD_DISTANCE_M`) of a grid, mesh, star, strip, open polyline or
-bonded multi-electrode cluster. Without the world the point sources of the
-result stand in for the wires.
+bonded multi-electrode cluster, of a passive ring (no source reaches it) or
+of a ring with a bare conductor at it. Without the world the point sources of
+the result stand in for the wires, and a bare conductor is not seen.
 
 **What it means:** the real current crowds to edges and tips, so the field
 values there are impedance-grade, not field-grade (against `mom`: a 20 m
 grid corner +6 % in the touch voltage 1 m outside and −8 % in the step from
-1 m to 2 m outside; see
+1 m to 2 m outside; a passive ring up to −35 % in the surface potential
+behind it; a ring with a bare PEN up to −44 % in the touch voltage above the
+connection; see
 [Known limitations](known-limitations.md#current-ansatz-and-source-kernels)).
 
 **What to do:** re-solve with `backend="mom"` for those quantities.

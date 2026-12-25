@@ -284,7 +284,8 @@ Every electrode is a chain of straight pieces along its wire axis (a ring a
 polygon of 1° chords), every leaking piece of a galvanic distributed
 conductor one more. A piece leaks the current density $j(s)$ in A/m ($s$
 the position along the wire), spread over the disc of radius $R$
-(`FemOptions.source_radius`, default 6 cm) perpendicular to the axis with
+(`FemOptions.source_radius`, default 6 cm, larger for encased wires in
+resistive soil, see below) perpendicular to the axis with
 the bump density
 
 $$
@@ -356,6 +357,19 @@ reaches its outer shell radius $r_b$, which is what the soil sees: two
 encased wires of different ports whose shells touch count as one conductor
 in the radius correction, so their separate port entries are not
 resolved.
+
+**Encased wires in resistive soil.** The soil sees an encased wire at the
+outer radius $r_b$ of its shell. With $r_\eta < r_b$ the smoothed source lies
+inside the shell, the mesh counts soil where the concrete is, and
+$\Delta C \approx -\frac{\rho}{2\pi}\ln(r_b/r_\eta)$ takes it off again. In
+resistive soil that outweighs $C$, and the metal would be coupled to the soil
+by a negative resistance. Where the correction exceeds a quarter of $C$ the
+model therefore takes $R = r_b/0.5442$, for which it vanishes. A 5 mm bar in
+5 cm of 100 Ω·m concrete keeps $R$ = 6 cm in 100 Ω·m and takes 10.1 cm from
+200 Ω·m on. A 3 m strip reads 246.06 Ω in 1000 Ω·m and 708.80 Ω in
+3000 Ω·m, between `mom` (242.76, 700.74) and `image` (251.72, 728.80); up to
+2026.11.0 soils from about 470 Ω·m on raised a bare `ValueError` after meshing
+(`tests/test_solver_comparison_2026_12.py::test_finding_10_encased_wire_in_resistive_soil`).
 
 Farther than $1.5\,R$ the disc average of a smoothed line is its line field
 (the 2-D mean-value property of the radial bump), so the mesh already gives
@@ -926,6 +940,7 @@ errors are described in the [warnings reference](../../reference/warnings.md).
 | 3-D wires beside each other | at least $1.5\,R$ apart, so at least 3.3 radii of the thickest bare wire | `BackendCapabilityError` before meshing | an integral engine |
 | 3-D wires end to end | gap at least $5\,R$, so at least 11 radii of the thickest bare wire | `BackendCapabilityError` before meshing | an integral engine |
 | 3-D wires meeting at less than 10° | treated as running beside each other | `BackendCapabilityError` closer than 3.3 radii | an integral engine |
+| 3-D rod ends | not less than $3\,R$ (18 cm) into a layer five times more conductive | `InterfaceContactWarning`; +6.7 / +3.1 / +1.0 % at 2 / 5 / 20 cm, 1000 / 30 Ω·m | the axisymmetric model, or `source_radius` a third of the end's length |
 | 3-D wire next to an interface | axis outside the reach of the interface (3.9 wire radii at a contrast of 33) | `InterfaceContactWarning`; thin-wire error (+9.2e-3 at 3 radii, 1000 / 30 Ω·m) | the axisymmetric model where it applies |
 | Soil | any number of horizontal layers; any contrast in the axisymmetric model, up to about 300 tested in the 3-D model | 3-D: `BackendCapabilityError` when its conjugate gradients do not converge | the axisymmetric model or the integral engines |
 | 3-D ports | at most `max_ports_3d` = 100 (electrodes and leaking pieces of galvanic conductors) | `ResourceLimitError` before meshing | coarser `discretize_segment_length`, or raise the limit |
@@ -1024,7 +1039,13 @@ What the dispatch and the axisymmetric model check before they solve:
   above that limit. Where the source radius was limited by wires beside
   each other, the message says so.
 - `ValueError`: a `source_radius` that does not reach beyond the bare
-  wire (it must be at least 2.2 wire radii).
+  wire (it must be at least 2.2 wire radii), or one so small that an encased
+  wire's radial resistance $C + \Delta C$ is not positive (the message names
+  the smallest value that works).
+- [`InterfaceContactWarning`](../../reference/warnings.md#interfacecontactwarning)
+  for a rod end that reaches less than $3\,R$ into a layer at least five
+  times more conductive: its axial cells end at the interface, but the disc
+  is wider than the end is long.
 - [`InterfaceContactWarning`](../../reference/warnings.md#interfacecontactwarning)
   (the solve goes on): a horizontal wire whose axis lies within the reach
   of a contrasting layer interface (3.9 wire radii at a contrast of 33;

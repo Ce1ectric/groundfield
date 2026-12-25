@@ -66,6 +66,7 @@ from pydantic import (
 )
 
 from groundfield.solver import registry as _registry
+from groundfield.solver._advisories import advise
 from groundfield.solver._kernels import DEFAULT_KERNEL
 from groundfield.solver.registry import (
     DEFAULT_IMAGE_MAX_TERMS,
@@ -1300,6 +1301,7 @@ class Engine(BaseModel):
         )
         md["max_segments"] = max_segments
         md["provenance"] = provenance
+        advise(world, result)
         return result
 
 

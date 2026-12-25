@@ -43,6 +43,7 @@ import numpy as np
 
 from groundfield.solver._guards import _MIN_DISTANCE, _require_image_separation
 from groundfield.solver._line_kernel import (
+    IMAGE_QUADRUPOLE_REACH,
     FarImages,
     LineSegments,
     SparseCorrection,
@@ -62,6 +63,7 @@ from groundfield.solver._line_kernel import (
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Sequence
 
+    from groundfield.soil.models import TwoLayerSoil
     from groundfield.solver._series import ImageSeries
 
 __all__ = [
@@ -1061,3 +1063,216 @@ def _line_field_correction(
             for out, c in zip(outs, real_parts, strict=True):
                 out[sl] += C @ c
     return outs
+
+
+# ---------------------------------------------------------------------
+# Field of two-layer soil with a source or a field point below h_1
+# ---------------------------------------------------------------------
+
+
+def _lower_layer_images(
+    soil: TwoLayerSoil, obs_lower: bool, src_lower: bool, reach: float
+) -> tuple[float, list[tuple[float, float, float]]]:
+    r"""Images of a source seen from one layer, when a side lies below :math:`h_1`.
+
+    The exact image expansion of the two-layer Green's function
+    (:func:`groundfield.coupling.layered_green._image_generation`), written
+    as a half-space pair plus further images: with
+    :math:`K = (\rho_2 - \rho_1)/(\rho_2 + \rho_1)` and :math:`q = 2h_1`
+    the potential of 1 A at depth :math:`z_s` is
+
+    .. math::
+        \varphi = \frac{\rho}{4\pi} \Bigl(\frac1{R(z_s)} + \frac1{R(-z_s)}
+        + \sum_k \frac{w_k}{R(o_k + \sigma_k z_s)}\Bigr),
+
+    :math:`R(\zeta)` the distance to the point at depth :math:`\zeta` on the
+    vertical line of the source:
+
+    * both sides in layer 2: :math:`\rho = \rho_2`; :math:`-K` at
+      :math:`q - z_s`, :math:`-K^2` at :math:`-z_s` and
+      :math:`(1 - K^2) K^m` at :math:`-z_s - mq`;
+    * different layers: :math:`\rho = 2\rho_1\rho_2/(\rho_1 + \rho_2)`;
+      :math:`K^m` at :math:`z_s + mq` (source in layer 2) or
+      :math:`z_s - mq` (source in layer 1) and at :math:`-z_s - mq`
+      (:math:`m \ge 1`).
+
+    Parameters
+    ----------
+    soil
+        Two-layer soil.
+    obs_lower, src_lower
+        Whether the field points and the sources lie at or below
+        :math:`h_1`; at least one of them is true.
+    reach
+        Images with :math:`mq` beyond this distance in m are left out.
+
+    Returns
+    -------
+    rho : float
+        Resistivity :math:`\rho` in Ω·m.
+    images : list of tuple
+        ``(weight, offset, sign)`` of the images after the half-space pair.
+    """
+    rho_1, rho_2 = float(soil.rho_1), float(soil.rho_2)
+    K = (rho_2 - rho_1) / (rho_2 + rho_1)
+    q = 2.0 * float(soil.h_1)
+    weights: list[tuple[int, float]] = []
+    m = 1
+    while m * q <= reach + q and abs(K) ** m >= 1e-17:
+        weights.append((m, K**m))
+        m += 1
+    if obs_lower and src_lower:
+        images = [(-K, q, -1.0), (-K * K, 0.0, -1.0)]
+        images += [((1.0 - K * K) * w, -m * q, -1.0) for m, w in weights]
+        return rho_2, images
+    up = 1.0 if src_lower else -1.0
+    images = []
+    for m, w in weights:
+        images += [(w, up * m * q, 1.0), (w, -m * q, -1.0)]
+    return 2.0 * rho_1 * rho_2 / (rho_1 + rho_2), images
+
+
+def _lower_layer_line_correction(
+    points: np.ndarray,
+    line: LineSegments,
+    real_parts: Sequence[np.ndarray],
+    soil: TwoLayerSoil,
+    min_distance: float,
+    far_field: str,
+    *,
+    obs_lower: bool,
+    src_lower: bool,
+) -> list[np.ndarray]:
+    """Line minus point sources, in V, of one pair of layers.
+
+    The spectral kernel evaluates the point form of the two-layer Green's
+    function; its images (:func:`_lower_layer_images`) turn into line
+    sources with the near and far terms of the upper-layer series
+    (:func:`_line_field_correction`).
+    """
+    from scipy.sparse import csr_matrix
+    from scipy.spatial import cKDTree
+
+    z_max = max(float(points[:, 2].max()), float(line.mid[:, 2].max()))
+    reach = IMAGE_QUADRUPOLE_REACH[1] * float(line.length.max()) + 2.0 * z_max
+    rho, images = _lower_layer_images(soil, obs_lower, src_lower, reach)
+    outs = _line_field_correction(
+        points, line, real_parts, min_distance, images, far_field
+    )
+    # Next to a segment midpoint the spectral kernel clamps the horizontal
+    # distance at ``min_distance``, the line correction subtracts the point
+    # value clamped at the distance ``min_distance``: exchange the two for the
+    # images that can be that close (the source and its image in h_1).
+    hits = cKDTree(points).sparse_distance_matrix(
+        cKDTree(line.mid), 2.0 * min_distance, output_type="coo_matrix"
+    )
+    i, j = hits.row, hits.col
+    d = points[i] - line.mid[j]
+    s = np.hypot(d[:, 0], d[:, 1])
+    inside = (s < min_distance) & (np.abs(d[:, 2]) < min_distance)
+    if inside.any():
+        i, j, s = i[inside], j[inside], s[inside]
+        near = [(1.0, 0.0, 1.0)]
+        if obs_lower and src_lower:
+            near.append(images[0])
+        value = np.zeros(i.size)
+        for weight, offset, sign in near:
+            dz = points[i, 2] - (offset + sign * line.mid[j, 2])
+            value += weight * (
+                1.0 / np.maximum(np.hypot(s, dz), min_distance)
+                - 1.0 / np.hypot(min_distance, dz)
+            )
+        exchange = csr_matrix(
+            (value, (i, j)), shape=(points.shape[0], line.mid.shape[0])
+        )
+        for out, c in zip(outs, real_parts, strict=True):
+            out += exchange @ c
+    return [(rho / (4.0 * np.pi)) * out for out in outs]
+
+
+def _lower_layer_field(
+    points: np.ndarray,
+    sources: np.ndarray,
+    currents: np.ndarray,
+    soil: TwoLayerSoil,
+    min_distance: float,
+    line: LineSegments | None = None,
+    far_field: str = "quadrupole",
+) -> np.ndarray:
+    """Potential in V of the source / point pairs that involve layer 2.
+
+    The Tagg/Sunde series of :func:`_series_field` holds for sources and
+    field points in the upper layer only (audit 2026-07-08, WP-D1); every
+    other pair goes through the spectral kernel of
+    :mod:`groundfield.coupling.layered_green`, with the line kernel
+    corrected from point to line sources
+    (:func:`_lower_layer_line_correction`). Up to 2026.11.0 the line kernel
+    kept the point form here: above 5 m pieces of a bare conductor 0.3 m below
+    a 0.5 m top layer the touch voltage was up to 40 % off.
+
+    Parameters
+    ----------
+    points
+        Field points in m, shape ``(M, 3)``.
+    sources
+        Source positions (segment midpoints) in m, shape ``(N, 3)``.
+    currents
+        Complex source currents in A, shape ``(N,)`` or ``(N, J)``.
+    soil
+        Two-layer soil.
+    min_distance
+        Distance clamp in m.
+    line
+        Source segments for the exact line-source kernel; ``None``
+        (default) evaluates point sources.
+    far_field
+        Form of the far images with the line kernel
+        (``Engine.image_far_field``).
+
+    Returns
+    -------
+    numpy.ndarray
+        Complex potential in V, shape ``(M,)`` or ``(M, J)``, without the
+        pairs inside the upper layer.
+    """
+    from groundfield.coupling.layered_green import two_layer_probe_matrix
+
+    phi = np.zeros((points.shape[0],) + currents.shape[1:], dtype=complex)
+    obs_l2 = points[:, 2] >= soil.h_1
+    src_l2 = sources[:, 2] >= soil.h_1
+    every = np.ones(points.shape[0], dtype=bool)
+    for rows, cols in ((every, src_l2), (obs_l2, ~src_l2)):
+        if not rows.any() or not cols.any():
+            continue
+        G = two_layer_probe_matrix(
+            points[rows],
+            sources[cols],
+            rho_1=soil.rho_1,
+            rho_2=soil.rho_2,
+            h_1=soil.h_1,
+            min_distance=min_distance,
+        )
+        phi[rows] += G @ currents[cols]
+    if line is None:
+        return phi
+    for obs_lower, src_lower in ((False, True), (True, True), (True, False)):
+        rows = obs_l2 if obs_lower else ~obs_l2
+        cols = src_l2 if src_lower else ~src_l2
+        if not rows.any() or not cols.any():
+            continue
+        c = currents[cols]
+        parts = [c.real]
+        if np.any(c.imag):
+            parts.append(c.imag)
+        sums = _lower_layer_line_correction(
+            points[rows],
+            line.subset(cols),
+            parts,
+            soil,
+            min_distance,
+            far_field,
+            obs_lower=obs_lower,
+            src_lower=src_lower,
+        )
+        phi[rows] += sums[0] + 1j * sums[1] if len(sums) > 1 else sums[0]
+    return phi

@@ -8,8 +8,8 @@ These tests keep the pieces consistent:
   ``CHANGELOG.md`` between the snippet markers, and both files define the
   reference-style links into the audit history (``CHANGELOG.md`` relative to
   the repository root for reading on GitHub, the page relative to ``docs/``);
-* the ``[Unreleased]`` block carries the blocks every release must have
-  (*Numbers that change*; a test for every *Fixed* entry);
+* the ``[Unreleased]`` block carries the blocks a release must have
+  (*Numbers that change* where numbers move; a test for every *Fixed* entry);
 * the 0.15.0 statements corrected by review pass 10 keep their footnotes
   (finding 10.82);
 * the pass-10 page holds every changelog fragment verbatim while
@@ -56,17 +56,7 @@ def _section(version: str) -> str:
 
 
 def _notes_2026_11() -> str:
-    """Release notes of the first calendar release (planned as 2026.11.0).
-
-    The ``[Unreleased]`` block until the release tool turns it into
-    ``## [YYYY.M.MICRO] - <date>``; afterwards the oldest calendar-versioned
-    section, whatever its number. The tests below therefore hold before and
-    after the release commit, so the release workflow, which runs them on
-    the tag, passes.
-    """
-    body = _unreleased()
-    if "\n### " in body:
-        return body
+    """Release notes of the first calendar release, the oldest such section."""
     calver = [
         v
         for v, _ in _HEADING_RE.findall(_text(CHANGELOG))
@@ -114,7 +104,7 @@ def test_release_headings_follow_keep_a_changelog() -> None:
 
 
 @pytest.mark.finding("10.93")
-def test_unreleased_block_has_the_mandatory_blocks() -> None:
+def test_first_calendar_release_has_the_mandatory_blocks() -> None:
     body = _notes_2026_11()
     for heading in (
         "### Numbers that change",
@@ -132,11 +122,23 @@ def test_unreleased_block_has_the_mandatory_blocks() -> None:
 
 @pytest.mark.finding("10.93")
 def test_every_fixed_entry_names_its_test() -> None:
-    fixed = _notes_2026_11().split("\n### Fixed\n", 1)[1].split("\n### ", 1)[0]
-    entries = re.split(r"\n- ", "\n" + fixed)[1:]
-    assert entries
-    for entry in entries:
-        assert "`tests/" in entry, entry.split("\n", 1)[0]
+    """In 2026.11.0 and, as long as it has a *Fixed* block, in ``[Unreleased]``."""
+    notes = [_notes_2026_11()]
+    if "\n### Fixed\n" in _unreleased():
+        notes.append(_unreleased())
+    for body in notes:
+        fixed = body.split("\n### Fixed\n", 1)[1].split("\n### ", 1)[0]
+        entries = re.split(r"\n- ", "\n" + fixed)[1:]
+        assert entries
+        for entry in entries:
+            assert "`tests/" in entry, entry.split("\n", 1)[0]
+
+
+def test_unreleased_changes_of_numbers_open_with_their_block() -> None:
+    """An entry marked ⚠ needs *Numbers that change* at the top of the block."""
+    body = _unreleased()
+    if "\n- ⚠" in body:
+        assert re.findall(r"\n### (.+)", body)[0] == "Numbers that change"
 
 
 @pytest.mark.finding("10.93")

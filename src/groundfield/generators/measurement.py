@@ -424,7 +424,8 @@ class MeasurementLeadConfig(GeneratorConfig):
         default=5.0,
         description=(
             "Discretisation segment length in m. ``None`` keeps the "
-            "lead lumped (one segment for the whole length)."
+            "lead lumped (one segment for the whole length); a galvanic "
+            "lead needs a value to leak along its length."
         ),
     )
     inductance_model: Optional[str] = Field(

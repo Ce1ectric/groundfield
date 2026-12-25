@@ -549,7 +549,8 @@ class PenConfig(GeneratorConfig):
         default=5.0,
         description=(
             "Discretisation segment length in m for the distributed "
-            "conductor model. None keeps the conductor lumped."
+            "conductor model. None keeps the conductor lumped; a "
+            "'galvanic' one needs a value to leak along its length."
         ),
     )
     inductance_model: Optional[str] = Field(

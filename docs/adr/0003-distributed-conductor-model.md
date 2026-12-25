@@ -254,6 +254,24 @@ ends are always anchored to electrodes.
   — readers familiar with the previous formulation will recognise
   the same pattern.
 
+## Amendment 2026-12 — a bare conductor needs pieces
+
+Finding 2 of the solver comparison of December 2026.
+
+`coupling_to_soil="galvanic"` with `discretize_segment_length=None` was a
+valid world in which the conductor leaked nothing: the leakage acts through
+the midpoints of the sub-pieces, and there are none. A 50 m bare wire between
+two 2 m rods in 100 Ω·m read 22.1 instead of 3.6 Ω without a warning. Such a
+world now raises `ValueError` at the solve, naming the conductor and both ways
+out (a piece length, or `coupling_to_soil="isolated"`, which gives the old
+numbers); `diagnose()` lists it under `inert`. No default piece length is
+assumed, because it would decide the accuracy and the cost without a word.
+Pieces that cross a layer interface are cut there
+([ADR-0007](0007-cross-layer-electrodes.md)).
+
+The last sentence of the decision above, "midpoint-only leakage" for
+`None`, therefore holds for isolated conductors only.
+
 ## References
 
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission

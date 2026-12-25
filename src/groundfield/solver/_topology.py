@@ -17,7 +17,7 @@ Moved out of :mod:`groundfield.solver.image` (review pass 10, 10.75 /
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
@@ -36,6 +36,7 @@ __all__: list[str] = []
 def _build_distributed_topology(
     conductors,
     cluster_id: dict[str, str],
+    layer_interfaces: Sequence[float] | None = None,
 ) -> tuple[list[_Segment], list[_DistributedBranch], set[str]]:
     """Aggregate the per-conductor discretisations into one set.
 
@@ -48,6 +49,9 @@ def _build_distributed_topology(
         identifiers in the resulting branch list are translated to
         their cluster roots so that ideal-galvanic shortcuts of the
         end electrodes are honoured automatically.
+    layer_interfaces
+        Interface depths in m at which leaking sub-pieces are cut
+        (:func:`~groundfield.solver._discretize._discretize_conductor`).
 
     Returns
     -------
@@ -64,12 +68,21 @@ def _build_distributed_topology(
         discretisation (midpoint nodes + isolated interior nodes).
         Used by the solver to know which nodes are *not* derived
         from real electrodes.
+
+    Raises
+    ------
+    ValueError
+        If a galvanic conductor has no sub-pieces
+        (``discretize_segment_length=None``) or a distributed one a
+        floating end.
     """
     seg_list: list[_Segment] = []
     branches: list[_DistributedBranch] = []
     interior_nodes: set[str] = set()
     for c in conductors:
-        if not getattr(c, "is_distributed", False):
+        # solve_mutual_* reach this step without World.check
+        c._check_leakage_pieces()
+        if not c.is_distributed:
             continue
         if c.start_electrode is None or c.end_electrode is None:
             # Floating endpoints — defer until the measurement-lead
@@ -81,7 +94,7 @@ def _build_distributed_topology(
                 "start_electrode and end_electrode set; floating "
                 "endpoints are not yet supported."
             )
-        segs, brs = _discretize_conductor(c)
+        segs, brs = _discretize_conductor(c, layer_interfaces)
         for s in segs:
             seg_list.append(s)
             interior_nodes.add(s.electrode_name)

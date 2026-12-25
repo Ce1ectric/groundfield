@@ -1290,12 +1290,14 @@ def _point_matching_result(
         n_freq=n_freq,
     )
     sc_per_freq = solution.segment_currents
+    directions = arrays.directions
     point_sources = [
         PointSource(
             position=tuple(arrays.points[i].tolist()),
             current=[complex(sc_per_freq[k][i]) for k in range(n_freq)],
             electrode_name=disc.segments[i].electrode_name,
             length=float(arrays.lengths[i]),
+            direction=None if directions is None else tuple(directions[i].tolist()),
         )
         for i in range(len(disc.segments))
     ]
