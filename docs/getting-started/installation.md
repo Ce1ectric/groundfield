@@ -58,9 +58,9 @@ poetry install --extras "geo fast" # optional extras
 poetry install --all-extras        # every extra, fem3d included
 ```
 
-The `dev` group contains pytest (with pytest-cov and pytest-xdist),
-ruff, mypy, ipykernel, and `groundinsight`, `requests`, `shapely` and
-`pyproj`, so the bridge and OSM tests run end to end.
+The `dev` group contains pytest (with pytest-cov, pytest-xdist and
+pytest-split), ruff, mypy, ipykernel, and `groundinsight`, `requests`,
+`shapely` and `pyproj`, so the bridge and OSM tests run end to end.
 
 ### Tests
 
@@ -73,7 +73,23 @@ poetry run pytest --run-network            # tests that query Overpass
 
 The markers `finding`, `slow`, `network`, `benchmark` and `golden` are
 registered in `pyproject.toml`; `pytest --finding 10.28` selects the
-tests of one review finding.
+tests of one review finding. Tests that need an extra which is not
+installed are skipped; `poetry install --all-extras` runs them all.
+
+The tests use one BLAS thread per process (`tests/conftest.py`): with
+OpenBLAS (Linux and Windows), parallel test processes with several threads
+each slow one another down. Set `OPENBLAS_NUM_THREADS` to choose another
+number.
+
+CI runs the whole suite on every supported Python version, split over
+three machines with pytest-split. `.test_durations` lists the slow tests
+with their times and balances the three parts; new tests need no entry. If
+the parts of a CI run differ by minutes, update the file:
+
+```bash
+poetry run pytest -n auto --store-durations --clean-durations
+python scripts/trim_test_durations.py
+```
 
 ### Code standards
 

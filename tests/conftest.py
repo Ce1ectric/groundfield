@@ -29,10 +29,25 @@ Options
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import asdict
 
 import pytest
+
+# One thread per process for the matrix library (BLAS), set before numpy is
+# imported; the workers of pytest-xdist and the notebook kernels inherit it.
+# With OpenBLAS (Linux, Windows) every worker starts one thread per core by
+# default, and the workers slow each other down: 57 tests in 4 workers on 4
+# Linux cores take 142 s instead of 62 s. With Accelerate (macOS) it makes no
+# difference. A value set by the caller is kept.
+for _name in (
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+):
+    os.environ.setdefault(_name, "1")
 
 # Import the package once, before any worker reports back. With
 # pytest-xdist the controller rebuilds every warning a worker sends by

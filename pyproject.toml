@@ -72,6 +72,9 @@ ipykernel = "^6.29.5"
 pytest = "^9.0.3"
 pytest-cov = "^5.0.0"
 pytest-xdist = "^3.8.0"
+# Splits the suite over several CI machines, balanced by the stored times in
+# `.test_durations`.
+pytest-split = "^0.11.0"
 # Formatter / linter and type checker, pinned exactly so that local runs,
 # pre-commit (.pre-commit-config.yaml) and CI agree (finding 10.94). black
 # is gone: the code base is formatted with `ruff format`.

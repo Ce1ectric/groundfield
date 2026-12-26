@@ -29,6 +29,7 @@ env:
   POETRY_VERSION: "2.4.3"
   POETRY_VIRTUALENVS_IN_PROJECT: "true"
   RUFF_VERSION: "0.17.4"
+  COVERAGE_VERSION: "7.13.5"
 
 jobs:
   lint:
@@ -87,8 +88,11 @@ jobs:
       - name: Type check
         run: poetry run mypy
 
+  # Every Python version runs the whole suite, split over three machines (a
+  # public repository may use up to 20 at a time); `.test_durations` holds the
+  # times that balance the parts.
   test:
-    name: Tests (Python ${{ matrix.python-version }})
+    name: Tests (Python ${{ matrix.python-version }}, part ${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -96,6 +100,13 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.12", "3.13", "3.14"]
+        part: [1, 2, 3]
+        include:
+          # Python 3.12 has every extra, so the tests that need scikit-fem or
+          # numba run there. The others have none and test the fallbacks.
+          - python-version: "3.12"
+            extras: "--all-extras"
+            coverage: "--cov=groundfield --cov-report="
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,30 +126,49 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .venv
-          key: venv-${{ runner.os }}-py${{ steps.python.outputs.python-version }}-${{ hashFiles('poetry.lock') }}
+          key: venv${{ matrix.extras }}-${{ runner.os }}-py${{ steps.python.outputs.python-version }}-${{ hashFiles('poetry.lock') }}
 
       - name: Install project
-        run: poetry install --no-interaction --with dev
+        env:
+          EXTRAS: ${{ matrix.extras }}
+        run: poetry install --no-interaction --with dev $EXTRAS
 
-      - name: Run tests (parallel, with coverage)
-        run: poetry run pytest -n auto --cov=groundfield --cov-report=term --cov-report=xml
+      # `-n logical`: one process per logical core (four). `-n auto` counts the
+      # physical cores and starts two. tests/conftest.py limits each process to
+      # one BLAS thread. The sysmon core measures coverage at almost no cost.
+      - name: Run tests (parallel)
+        env:
+          PART: ${{ matrix.part }}
+          COVERAGE_ARGS: ${{ matrix.coverage }}
+          COVERAGE_CORE: sysmon
+        run: >-
+          poetry run pytest -n logical --dist worksteal
+          --splits 3 --group "$PART" --splitting-algorithm least_duration
+          $COVERAGE_ARGS
 
       - name: Build the wheel and check its contents
-        if: matrix.python-version == '3.12'
+        if: matrix.python-version == '3.12' && matrix.part == 1
         run: |
           poetry build --format wheel --output dist
           GF_WHEEL="$(ls dist/*.whl)" poetry run pytest -q -p no:cacheprovider tests/test_packaging.py
 
-      - name: Upload coverage report
-        if: matrix.python-version == '3.12'
+      - name: Rename the coverage data
+        if: matrix.coverage
+        env:
+          PART: ${{ matrix.part }}
+        run: mv .coverage "coverage-data.$PART"
+
+      - name: Upload the coverage data
+        if: matrix.coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: coverage-xml
-          path: coverage.xml
-          if-no-files-found: ignore
+          name: coverage-data-${{ matrix.part }}
+          path: coverage-data.${{ matrix.part }}
+          retention-days: 1
 
-  test-fem3d:
-    name: Tests of the 3-D fem model (fem3d extra)
+  coverage:
+    name: Coverage report
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -149,27 +179,30 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python 3.12
-        id: python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
-      - name: Install Poetry
-        run: python -m pip install "poetry==${POETRY_VERSION}"
+      - name: Install coverage
+        run: python -m pip install "coverage==${COVERAGE_VERSION}"
 
-      - name: Cache virtualenv
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Download the coverage data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: .venv
-          key: venv-fem3d-${{ runner.os }}-py${{ steps.python.outputs.python-version }}-${{ hashFiles('poetry.lock') }}
+          pattern: coverage-data-*
+          merge-multiple: true
 
-      - name: Install project with the fem3d extra
-        run: poetry install --no-interaction --with dev --extras fem3d
+      - name: Combine the parts and report
+        run: |
+          python -m coverage combine coverage-data.*
+          python -m coverage report
+          python -m coverage xml
 
-      # The test job above runs without the extra, where tests/test_fem_3d.py
-      # is skipped; this one runs the 3-D model and the axisymmetric one.
-      - name: Run the fem tests (parallel)
-        run: poetry run pytest -n auto -q tests/test_fem_3d.py tests/test_fem.py
+      - name: Upload coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-xml
+          path: coverage.xml
 
   docs:
     name: Docs (mkdocs build --strict)
