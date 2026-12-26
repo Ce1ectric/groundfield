@@ -1087,6 +1087,7 @@ def _resolution_findings(world: "World", engine: "Engine") -> list[Diagnostic]:
     for c in world.conductors:
         if not c.is_distributed:
             continue
+        assert c.discretize_segment_length is not None  # c.is_distributed
         ratio = float(c.discretize_segment_length) / float(c.wire_radius)
         if ratio < MIN_THINWIRE_RATIO:
             out.append(
@@ -1218,7 +1219,7 @@ def _shared_vertices(world: "World", owner: dict[str, str]):
     for members in groups.values():
         if len(members) < 2:
             continue
-        where: dict[tuple[float, float, float], set[str]] = {}
+        where: dict[tuple[float, ...], set[str]] = {}
         for e in members:
             for run in e.wire_polylines():
                 for v in np.asarray(run, dtype=float):
@@ -1503,7 +1504,8 @@ def _overlap_findings(world: "World") -> list[Diagnostic]:
     out: list[Diagnostic] = []
     seen: set[tuple[str, str]] = set()
     for h in hits:  # worst first; one finding per pair
-        key = tuple(sorted((h.name_a, h.name_b)))
+        first, second = sorted((h.name_a, h.name_b))
+        key = (first, second)
         if key in seen:
             continue
         a, b = by_name[h.name_a], by_name[h.name_b]
@@ -1535,7 +1537,7 @@ def _overlap_findings(world: "World") -> list[Diagnostic]:
             Diagnostic(
                 "overlap",
                 "warning",
-                key,  # type: ignore[arg-type]
+                key,
                 f"'{key[0]}'–'{key[1]}' beside each other over {length:.3g} m, "
                 f"axis distance {h.distance * 1e3:.3g} mm (touching "
                 f"{touch * 1e3:.3g} mm)",

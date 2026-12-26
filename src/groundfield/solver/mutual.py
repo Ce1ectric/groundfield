@@ -82,6 +82,7 @@ from groundfield.solver.image_2layer import _two_layer_self_kernel_factory
 
 if TYPE_CHECKING:  # pragma: no cover
     from groundfield.solver.engine import Engine
+    from groundfield.solver.image_2layer import _TwoLayerKernel
     from groundfield.world import World
 
 __all__ = [
@@ -407,6 +408,7 @@ def _prepare(
     # one (exact line sources) — for the reaction matrix and the field
     # evaluation alike.
     line = arrays.line_segments() if kernel_name == "line" else None
+    kernel: HalfSpaceKernel | _TwoLayerKernel
     if soil_two_layer is not None:
         # 2-layer reaction operator: feed the engine's image-series
         # truncation, exactly like ``solve_image_2layer``.
@@ -434,6 +436,7 @@ def _prepare(
             directions=arrays.directions,
         )
     else:
+        assert rho_homog is not None  # soil dispatch above
         kernel = HalfSpaceKernel(float(rho_homog), line=line)
 
     # 3) Reaction matrix ONCE, assembled directly (10.59): the N×N
@@ -555,6 +558,7 @@ def _field_of_columns(
             line=problem.line,
             far_field=problem.far_field,
         )
+    assert problem.rho_homog is not None  # one of the two soils is set
     K_probe = _probe_kernel_homogeneous(
         field_points, seg_points, float(problem.rho_homog), min_distance
     )
@@ -795,6 +799,7 @@ def solve_mutual_matrix(
         # conjugation: reciprocity holds for the complex system too).
         Phi = T.T @ PH
     else:
+        assert probe_points is not None  # checked above for offdiag="probe"
         Phi = _field_of_columns(
             problem,
             probe_points,

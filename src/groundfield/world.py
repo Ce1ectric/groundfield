@@ -34,10 +34,10 @@ from groundfield.conductors.conductor import Conductor
 from groundfield.conductors.conductor import (
     _IDEAL_RESISTANCE_THRESHOLD as _IDEAL_BOND_OHM,
 )
-from groundfield.geometry.electrodes import Electrode, _ElectrodeBase
+from groundfield.geometry.electrodes import Electrode
 from groundfield.geometry.junction import Junction
 from groundfield.soil.models import SoilModel
-from groundfield.sources import Source, _internal_impedance_problem
+from groundfield.sources import Source, VoltageSource, _internal_impedance_problem
 from groundfield.utils.suggest import did_you_mean
 
 # Boundary-condition values that the v0.2.0 integral / image-charge
@@ -156,7 +156,7 @@ class World(BaseModel):
                 return j
         raise KeyError(f"Junction '{name}' not found in world.")
 
-    def add_electrode(self, electrode: _ElectrodeBase) -> _ElectrodeBase:
+    def add_electrode(self, electrode: Electrode) -> Electrode:
         """Add an electrode and check for unique name.
 
         Electrodes and junctions share one node namespace.
@@ -505,6 +505,7 @@ class World(BaseModel):
             self.electrodes, self.conductors, junctions=self.junctions
         )
         for src in two_terminal:
+            assert src.return_to is not None  # filter of two_terminal
             ra = cluster_id.get(src.attached_to, src.attached_to)
             rb = cluster_id.get(src.return_to, src.return_to)
             if ra == rb:
@@ -531,7 +532,9 @@ class World(BaseModel):
         self._check_voltage_loops(voltage, cluster_id)
 
     @staticmethod
-    def _check_voltage_loops(voltage, cluster_id: dict[str, str]) -> None:
+    def _check_voltage_loops(
+        voltage: list[VoltageSource], cluster_id: dict[str, str]
+    ) -> None:
         """Reject ideal voltage sources that close a loop.
 
         The sources are edges of a forest over cluster roots and remote
@@ -555,8 +558,8 @@ class World(BaseModel):
                 here = queue.pop(0)
                 if here == goal:
                     names: list[str] = []
-                    while previous[here] is not None:
-                        here, source = previous[here]
+                    while (step := previous[here]) is not None:
+                        here, source = step
                         names.append(source)
                     return names[::-1]
                 for there, source in adjacency.get(here, []):
@@ -839,14 +842,14 @@ class World(BaseModel):
         )
 
 
-def _behind_impedance(source: Source) -> bool:
+def _behind_impedance(source: VoltageSource) -> bool:
     """Whether a voltage source has an internal impedance $Z_q \\ne 0$ (D1)."""
     return bool(
         float(source.internal_resistance_ohm) or float(source.internal_inductance_h)
     )
 
 
-def _internal_impedance_text(source: Source) -> str:
+def _internal_impedance_text(source: VoltageSource) -> str:
     """``"R = 5 Ω, L = 0 H"``: the internal impedance of a voltage source."""
     return (
         f"R = {float(source.internal_resistance_ohm):g} Ω, "

@@ -146,7 +146,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple, TypedDict
 
 import numpy as np
 from scipy.special import j0
@@ -274,6 +274,15 @@ _POLE_MARGIN = 0.25
 _REFINEMENTS = (1, 2, 4, 8)
 
 _GL_NODES, _GL_WEIGHTS = np.polynomial.legendre.leggauss(_GAUSS_ORDER)
+
+
+class _QuadratureControls(TypedDict):
+    """Quadrature keywords of :func:`_reflected_parts` and its callers."""
+
+    lambda_max_factor: float
+    epsabs: float
+    epsrel: float
+    max_osc_panels: int
 
 
 class _PanelGrid(NamedTuple):
@@ -1129,7 +1138,7 @@ def _tabulated_kernel(
     abs_dz: float,
     z_plus: float,
     s_values: np.ndarray,
-    quad: dict,
+    quad: _QuadratureControls,
 ) -> tuple[np.ndarray, float, int] | None:
     """Kernel of one depth group from a table of the quadrature remainder.
 
@@ -1224,7 +1233,7 @@ class _TableFailure(Exception):
 def _kernel_matrix(
     seg_points: np.ndarray,
     stack: LayerStack,
-    quad: dict,
+    quad: _QuadratureControls,
     *,
     tabulate: bool,
     report: dict,
@@ -1305,8 +1314,8 @@ def _kernel_matrix(
                 if table is not None:
                     values = np.empty(s_unique.size)
                     values[positive] = table[0]
-                    for k in np.flatnonzero(~positive):
-                        values[k] = sommerfeld_kernel_value(
+                    for k_zero in np.flatnonzero(~positive):
+                        values[k_zero] = sommerfeld_kernel_value(
                             stack, s=0.0, z=z_i, z_s=z_j, **quad
                         )
                     report["groups_tabulated"] += 1
@@ -1428,7 +1437,7 @@ def _build_Z_sommerfeld(
     if stack.n_layers <= 1:
         return HalfSpaceKernel(rho_1).matrix(seg_points, seg_lengths, wire_radii)
 
-    quad = {
+    quad: _QuadratureControls = {
         "lambda_max_factor": lambda_max_factor,
         "epsabs": epsabs,
         "epsrel": epsrel,
@@ -1472,13 +1481,13 @@ def _build_Z_sommerfeld(
         for i in range(n):
             z_plus = 2.0 * float(seg_points[i, 2])
             reference = 4.0 * np.pi * homogeneous[i, i] / rho_1
-            key = (z_plus, float(reference))
-            if key not in diag_cache:
+            diag_key = (z_plus, float(reference))
+            if diag_key not in diag_cache:
                 g_analytic, value, issue = _reflected_parts(
                     stack, 0.0, 0.0, z_plus, reference=reference, **quad
                 )
-                diag_cache[key] = (g_analytic + value, issue)
-            refl, issue = diag_cache[key]
+                diag_cache[diag_key] = (g_analytic + value, issue)
+            refl, issue = diag_cache[diag_key]
             if issue is not None:
                 found.append(issue)
             layered_offset = rho_1 / (4.0 * np.pi) * refl
