@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import warnings
 from itertools import chain
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -104,7 +104,7 @@ USE_NUMBA: bool = True
 #: below it the one-off compilation (about 1 s) would not pay off.
 NUMBA_MIN_WORK: int = 50_000_000
 
-DEFAULT_KERNEL = "line"
+DEFAULT_KERNEL: Literal["point", "line"] = "line"
 """Kernel an engine requests when it leaves the choice to the backend.
 
 Applies to ``Engine.kernel = None``, the default since 2026.11 (review

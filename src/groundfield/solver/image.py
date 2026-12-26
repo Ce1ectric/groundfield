@@ -143,7 +143,7 @@ class _HalfSpaceGreen:
 
     backend = "image"
     where = "solve_image"
-    layer_interfaces = None
+    layer_interfaces: tuple[float, ...] | None = None
 
     def __init__(self, rho: float, kernel: str = "point") -> None:
         self.rho = rho
@@ -215,8 +215,10 @@ def solve_image(world: "World", engine: "Engine") -> FieldResult:
         )
     if not world.electrodes:
         raise ValueError("World contains no electrodes.")
-    if engine.kernel is None:
+    kernel = engine.kernel
+    if kernel is None:
         # A direct call resolves the default like Engine.solve (10.28).
-        engine = engine._with(kernel=DEFAULT_KERNEL)
-    green = _HalfSpaceGreen(world.soil.rho, engine.kernel)
+        kernel = DEFAULT_KERNEL
+        engine = engine._with(kernel=kernel)
+    green = _HalfSpaceGreen(world.soil.rho, kernel)
     return solve_image_family(world, engine, green, stacklevel=3)

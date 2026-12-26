@@ -1600,7 +1600,7 @@ class _SommerfeldGreen(_PointMatchingGreen):
                 segments,
                 arrays.points,
                 arrays.lengths,
-                arrays.directions,
+                arrays.tangents(),
                 float(stack.h[0]),
                 backend="'mom_sommerfeld'",
                 remedy="Use backend='image_2layer' with its default line kernel, "

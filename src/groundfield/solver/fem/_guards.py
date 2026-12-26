@@ -257,14 +257,14 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
                 disc.segments,
                 arrays.points,
                 arrays.lengths,
-                arrays.directions,
+                arrays.tangents(),
                 h_1,
                 backend=f"'{backend}'",
                 remedy="Use another backend",
                 cross_layer=cross_layer,
             )
         except (ValueError, NotImplementedError) as exc:
-            slope = np.abs(arrays.directions[:, 2])
+            slope = np.abs(arrays.tangents()[:, 2])
             _, _, finer = _close_to_interface(
                 z, arrays.lengths, slope, arrays.radii, h_1, cross_layer
             )

@@ -1450,7 +1450,7 @@ class _TwoLayerGreen:
                 segments,
                 arrays.points,
                 arrays.lengths,
-                arrays.directions,
+                arrays.tangents(),
                 h_1,
                 backend="'image_2layer' (kernel='point')",
                 remedy="Use the default kernel (kernel=None or 'line'), which "

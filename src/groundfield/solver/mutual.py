@@ -417,7 +417,7 @@ def _prepare(
                 disc.segments,
                 arrays.points,
                 arrays.lengths,
-                arrays.directions,
+                arrays.tangents(),
                 float(soil_two_layer.h_1),
                 backend=f"{where} (kernel='point')",
                 remedy="Use the default kernel (kernel=None or 'line'), which "

@@ -990,7 +990,7 @@ class _MomGreen(_PointMatchingGreen):
             segments,
             arrays.points,
             arrays.lengths,
-            arrays.directions,
+            arrays.tangents(),
             float(soil.h_1),
             backend=repr(self.backend),
             remedy="Use backend='image_2layer' with its default line kernel, "

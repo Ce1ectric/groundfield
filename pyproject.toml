@@ -205,15 +205,22 @@ warn_redundant_casts = true
 # module, starting with the public layer.
 
 [[tool.mypy.overrides]]
-# Third-party packages without inline types or installed stubs
-# (scipy-stubs, pandas-stubs and types-shapely are not dependencies).
+# Third-party packages without inline types or installed stubs (the stub
+# packages, e.g. scipy-stubs and pandas-stubs, are not dependencies), and
+# optional extras that the lint environment does not install.
 module = [
     "groundinsight.*",
     "mpl_toolkits.*",
+    "mpmath.*",
+    "numba.*",
     "pandas.*",
+    "pyamg.*",
+    "requests.*",
     "scipy.*",
     "shapely.*",
+    "skfem.*",
     "sympy.*",
+    "threadpoolctl.*",
 ]
 ignore_missing_imports = true
 

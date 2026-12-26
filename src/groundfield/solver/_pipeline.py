@@ -274,6 +274,23 @@ class SegmentArrays:
             directions=directions,
         )
 
+    def tangents(self) -> np.ndarray:
+        """The unit tangents, for a rule that needs them for every segment.
+
+        Returns
+        -------
+        np.ndarray
+            :attr:`directions`, shape ``(N, 3)``.
+
+        Raises
+        ------
+        ValueError
+            If a segment has no recorded orientation.
+        """
+        if self.directions is None:
+            raise ValueError("A segment without a direction was discretised.")
+        return self.directions
+
     def line_segments(self) -> LineSegments:
         """The segments as uniform line sources (``kernel="line"``).
 
