@@ -9,7 +9,6 @@
 
 from __future__ import annotations
 
-import math
 import re
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
@@ -137,9 +136,9 @@ class _Refusal(NamedTuple):
     kind: str
     #: The backend's own reason: the first clause of its message.
     reason: str
-    #: For ``"segment_length"``: the segment length in m below which the
-    #: point form accepts every segment (the hint of its guard; 0: none).
-    finer: float = math.nan
+    #: For ``"segment_length"``: the longest segment length in m at which the
+    #: point form accepts the refused wires (the hint of its guard; 0: none).
+    finer: float = 0.0
 
 
 def _below_the_top_layer(world: "World", h_1: float) -> tuple[str, float] | None:
@@ -202,8 +201,7 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
     from groundfield.solver._guards import (
         _check_point_interface_diagonal,
         _check_segment_depths,
-        _finer_length,
-        _slopes,
+        _close_to_interface,
     )
     from groundfield.solver._kernels import DEFAULT_KERNEL
     from groundfield.solver._pipeline import (
@@ -262,16 +260,15 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
                 arrays.directions,
                 h_1,
                 backend=f"'{backend}'",
-                remedy="",
+                remedy="Use another backend",
                 cross_layer=cross_layer,
             )
         except (ValueError, NotImplementedError) as exc:
-            slope = _slopes(arrays.directions, z.size)
-            return _Refusal(
-                "segment_length",
-                _first_clause(str(exc), backend),
-                _finer_length(z, arrays.lengths, slope, h_1, cross_layer),
+            slope = np.abs(arrays.directions[:, 2])
+            _, _, finer = _close_to_interface(
+                z, arrays.lengths, slope, arrays.radii, h_1, cross_layer
             )
+            return _Refusal("segment_length", _first_clause(str(exc), backend), finer)
     return None
 
 
@@ -294,18 +291,14 @@ def remedy(world: "World", engine: "Engine") -> str:
     )
     refusals = {b: _backend_refusal(world, engine, b) for b in candidates}
     # A finer segment length lifts a point-form refusal only if the backend
-    # accepts the world at it (or stops at the resource limit there) and it
-    # keeps the thin-wire limit (segments of at least ds/2 longer than the
-    # wire radius).
-    widest = max(float(e.wire_radius) for e in world.electrodes)
+    # accepts the world at it (or stops at the resource limit there).
     needs_limit: set[str] = set()
     for b, r in refusals.items():
         if r is None or r.kind != "segment_length":
             continue
-        ds = 0.99 * r.finer
-        if math.isfinite(ds) and ds > 2.0 * widest:
+        if r.finer > 0.0:
             again = _backend_refusal(
-                world, engine.model_copy(update={"segment_length": ds}), b
+                world, engine.model_copy(update={"segment_length": r.finer}), b
             )
             if again is None or again.kind == "limit":
                 if again is not None:

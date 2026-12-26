@@ -250,13 +250,14 @@ def solve_fem(
         3-D model: radius in m of the disc over which each wire's leakage
         is smoothed; ``None`` (default) takes 0.06 m, at least 2.205 bare
         wire radii, and in resistive soil as much more as concrete-encased
-        wires need: the smallest radius that leaves the metal a positive
-        resistance to the soil at every point, at most 1.84 outer radii of
-        the shell (a 5 mm bar in 5 cm of 100 Ω·m concrete: 0.06 m up to
-        about 320 Ω·m, 0.085 m in 1000 Ω·m, 0.096 m in 3000 Ω·m). A value or
-        the default is at most what the depth of the wires, their gap to the
-        interfaces and the distance of wires that run beside each other
-        (kept 1.5 source radii apart) allow; a value too small for an
+        wires need: the smallest radius that leaves the metal 2 % of
+        $\\rho/(2\\pi)$ of resistance to the soil at every point, at most
+        2.205 outer radii of the shell (a 5 mm bar in 5 cm of 100 Ω·m
+        concrete: 0.06 m up to about 440 Ω·m, 0.081 m in 1000 Ω·m, 0.095 m
+        in 3000 Ω·m). A value or the default is at most what the depth of the
+        wires, their gap to the interfaces, sloping ends a little inside a
+        more conductive layer and the distance of wires that run beside each
+        other (kept 1.5 source radii apart) allow; a value too small for an
         encased wire is refused with one that works.
     growth
         3-D model: growth of the element size per metre away from the

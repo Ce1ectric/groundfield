@@ -412,7 +412,7 @@ def _prepare(
         # truncation, exactly like ``solve_image_2layer``.
         z_max = float(arrays.points[:, 2].max())
         if line is None and interfaces:
-            # Both sides of h_1 (audit A3S-02), as in ``image_2layer``.
+            # As in ``image_2layer``.
             _check_point_interface_diagonal(
                 disc.segments,
                 arrays.points,
@@ -421,7 +421,7 @@ def _prepare(
                 float(soil_two_layer.h_1),
                 backend=f"{where} (kernel='point')",
                 remedy="Use the default kernel (kernel=None or 'line'), which "
-                "integrates these segments exactly, or a finer segment_length",
+                "integrates these segments exactly",
                 cross_layer=z_max >= soil_two_layer.h_1,
             )
         kernel = _two_layer_self_kernel_factory(
@@ -431,6 +431,7 @@ def _prepare(
             allow_cross_layer=bool(z_max >= soil_two_layer.h_1),
             line=line,
             far_field=engine.image_far_field,
+            directions=arrays.directions,
         )
     else:
         kernel = HalfSpaceKernel(float(rho_homog), line=line)

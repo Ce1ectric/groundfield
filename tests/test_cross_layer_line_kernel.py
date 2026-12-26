@@ -57,21 +57,17 @@ def test_rod_through_the_interface_is_independent_of_ds() -> None:
     assert max(values) / min(values) - 1.0 < 5e-4, values
 
 
-def test_point_kernel_keeps_its_numbers_near_the_interface() -> None:
-    """``kernel="point"`` reproduces 0.15.0 where its diagonal rule fits.
+@pytest.mark.parametrize("ds", [0.5, 0.1, 0.05])
+def test_point_kernel_near_the_interface(ds: float) -> None:
+    """The ring 5 cm below the interface with ``kernel="point"``.
 
-    At ds = 0.5 m the point form's diagonal rule (+-0.19 m in depth) reaches
-    across the interface 5 cm above the ring: 0.15.0 returned 29.68 Ohm
-    (line kernel 55.64 Ohm, -47 %); since audit round 2 the solve raises
-    (docb item, ``tests/test_cross_layer_point_form.py``). At ds = 0.05 m
-    the number is that of 0.15.0.
+    A Galerkin thin-wire solution gives 55.71 Ohm. The nodes of the diagonal
+    lay on a vertical line up to 2026.11.0: 29.68 Ohm at ds = 0.5 m in 0.15.0
+    (then refused), 53.656 Ohm at 0.1 m, 54.643 Ohm at 0.05 m; on the segment
+    they give 56.162, 54.937 and 54.756 Ohm.
     """
-    from groundfield.solver.registry import BackendCapabilityError
-
-    with pytest.raises(BackendCapabilityError, match="kernel=None or 'line'"):
-        _z(_ring_below_interface(), "g", 0.5, "point")
-    assert _z(_ring_below_interface(), "g", 0.05, "point") == pytest.approx(
-        54.6429, abs=5e-4
+    assert _z(_ring_below_interface(), "g", ds, "point") == pytest.approx(
+        55.71, rel=0.018
     )
 
 

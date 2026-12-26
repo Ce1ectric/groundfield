@@ -150,11 +150,11 @@ information.
 | `UserWarning` "resolution: … shorter than segment_length" | an electrode feature is shorter than the segment length | refine `segment_length`, or accept it for small parts |
 | `UserWarning` "image_2layer: deepest segment ends … above the layer interface" | point kernel: the deepest segment ends less than two segment lengths above the interface | refine near the interface, or use the line kernel |
 | `ShallowSegmentWarning` | segments longer than four times their depth (point kernel, `mom` family) | the default line kernel, or shorter segments |
-| `PointKernelDistanceWarning` | the point kernel (`mom`) sees a parallel or crossing wire too close for the segment length and moves a potential by 3 % or more, or a touch or step voltage by 5 % or more because a foot is that close | shorter segments; without stars and passive wires also `backend="image"` |
-| `GalvanicFrequencyWarning` | high frequency over a conductive top layer: the impedance reads too high by the stated amount | frequencies below the one it names |
+| `PointKernelDistanceWarning` | the point kernel (`mom`) sees a parallel or crossing wire too close for the segment length and changes the potential along a wire by 3 % or more, or a touch or step voltage by 5 % or more because a foot is that close | shorter segments; without stars and passive wires also `backend="image"` |
+| `GalvanicFrequencyWarning` | high frequency over a conductive top layer: the impedance reads too high by the stated amount | frequencies up to the one it names |
 | `LongElectrodeWarning` | a strip or a star so long that its own voltage drop matters | galvanic conductors instead of the electrode |
 | `SeriesTruncationWarning` | the two-layer image series stopped at `image_max_terms` | raise `Engine(image_max_terms=...)` |
-| `UniformCurrentFieldWarning` | touch or step voltages of the image family near grids, stars, strips, bonded clusters, passive rings, rings that a bare PEN leaves or crosses | `backend="mom"` for field quantities |
+| `UniformCurrentFieldWarning` | touch or step voltages of the image family near grids, stars, strips, bonded clusters, passive rings, rings and closed polylines near a bare PEN | `backend="mom"` for field quantities |
 | `ExperimentalBackendWarning` | the first solve with the experimental `fem` backend | use `fem` as a reference next to a production engine |
 | `InterfaceContactWarning` | a rod end or a horizontal wire very close to a layer interface; in the 3-D `fem` a short wire end in a more conductive layer | keep wires a few radii from the interface |
 | `BackendCapabilityWarning` | the backend simplifies the world (for example lumped conductors) | choose a backend that supports the feature |
@@ -175,7 +175,7 @@ Details of some rows:
 - **`UniformCurrentFieldWarning`**: the image family carries one uniform
   current per straight wire, which is right for impedances but not for
   the local field next to grids, meshes, stars, strips or bonded clusters,
-  near a passive ring and at a ring that a bare PEN leaves or crosses.
+  near a passive ring and at a ring or closed polyline near a bare PEN.
   Tutorial [T08](../tutorials/T08_touch_and_step_assessment.ipynb) shows
   the assessment with `mom`.
 - **`ExperimentalBackendWarning`** is emitted once per process; filter the

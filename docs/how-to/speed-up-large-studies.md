@@ -276,8 +276,7 @@ Independent solves of a parameter study run in parallel with
 The image-family kernels never build per-pair difference tensors, switch
 to row blocks for very large matrices, and evaluate `result.potential`
 on large grids in blocks, so memory grows with $N^2$ for the reaction
-matrix itself and not with the number of field points. With metal in the
-lower soil layer the blocks are larger, up to about 540 MB. If memory is the
+matrix itself and not with the number of field points. If memory is the
 limit, reduce $N$ (segment length, fewer electrodes per solve) first.
 
 ??? note "Changes since 0.15.0"

@@ -1101,6 +1101,10 @@ class FieldResult(BaseModel):
 
         Raises
         ------
+        ValueError
+            If ``points`` does not have the shape ``(M, 3)``, or if a
+            coordinate is nan or inf. (The point kernel gives nan or 0 V
+            for such a point where nothing lies in a lower layer.)
         NotImplementedError
             If ``self.soil`` is a :class:`MultiLayerSoil` with three or
             more distinct layers. The post-solve potential path does not yet

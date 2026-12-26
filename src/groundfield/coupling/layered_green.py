@@ -110,8 +110,7 @@ $t = \\ln(s + c)$ — and, after the image split above, has no scale
 shorter than $d_\\text{rest}$, which is what $c$ is set to —
 reaction blocks with many distance pairs at one $(z, z_s)$ are
 evaluated on a range-sized log grid and cubic-spline interpolated
-instead of pair by pair (~1e-6 relative, worst case 3e-5; see
-:func:`two_layer_layered_correction_group`).
+instead of pair by pair (:func:`two_layer_layered_correction_group`).
 
 Limit checks (in the test suite)
 --------------------------------
@@ -140,12 +139,14 @@ from __future__ import annotations
 
 import math
 import warnings
+from collections.abc import Callable, Iterator, Sequence
 from typing import NamedTuple
 
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.special import j0
 from functools import lru_cache
+from itertools import product
 
 
 class SommerfeldResolutionWarning(UserWarning):
@@ -208,19 +209,16 @@ class SommerfeldTailTruncationWarning(UserWarning):
     """
 
 
-# Peak-memory budget (bytes) for the dense ``J0(lambda * s)`` Bessel
-# matrix that the Hankel contractions below would otherwise materialise
-# in one shot. For a cross-layer grounding grid the number of distance
-# pairs is ``n_seg**2`` and the oscillation-resolved lambda grid reaches
-# ~5e4 nodes, so the full matrix can exceed 100 GiB. The contraction is
-# blocked over the distance axis to keep the transient allocation below
-# this budget. Row-blocking the matrix-vector product is bit-for-bit
-# identical to the single-shot form with OpenBLAS (``tests/
-# test_layered_green_chunking.py``); Accelerate (macOS arm64) may sum a row
-# in another order depending on the block (up to 2e-13 absolute measured,
-# stream w3xl ``item3_blas_row_independence.py``), so callers that must be
-# bit-identical evaluate a pair-by-pair group in one piece.
-_HANKEL_MATMUL_BUDGET_BYTES = 512 * 1024 * 1024
+# Peak-memory budget (bytes) of the dense tables that the contractions below
+# would otherwise materialise in one shot: ``J0(lambda * s)`` of the Hankel
+# contraction (over 100 GiB for the ``n_seg**2`` pairs of a cross-layer
+# grid) and the image terms over the lambda grid or over the pairs (8 GiB for
+# one field point 6000 km away above a top layer of 0.05 m). Larger tables
+# are built and applied in row blocks (:func:`_table_product`).
+_HANKEL_MATMUL_BUDGET_BYTES = 128 * 1024 * 1024
+
+#: Pairs of field point and source evaluated at a time by :func:`_probe_blocks`.
+_PROBE_BLOCK_PAIRS: int = 1 << 18
 
 # --- Oscillation resolution of the linear (large-lambda) region -------
 #
@@ -325,97 +323,62 @@ _HANKEL_PANEL_TARGET_AT = 200.0
 # need at least as many nodes as there are pairs, so the switch at the
 # threshold is not observable at the module's tolerance.
 #
-# Measured agreement between the two branches (0.15.0, ten geometries
-# incl. surface, interface, near-interface and cross-layer pairs, spans
-# up to 4 km, and every group size from 60 to 129 pairs): ~1e-6
-# typical, worst case 1.1e-5. The worst case is a surface pair at
-# ``s -> 0``, where the *scalar* branch is the less accurate of the two
-# (the 32-node logarithmic region under-resolves a sharply decaying
-# integrand there); against an independently derived closed form the
-# interpolated branch is 4e-7 on that same geometry. Do not restate
-# this as "~1e-8" — that claim was in the source at 0.15.0.dev and was
-# 2–3 orders optimistic.
+# Accuracy against the image series: about 1e-6 of the potential as a rule,
+# but this is no bound. Over a lower layer that conducts much better the
+# spline is off by some 1e-4 near ``s = 0`` (3.7e-4 at the surface in
+# 100 / 1.02 Ω·m, h_1 = 7.825 m, source on the interface, ``s`` up to 400 m;
+# 1.4e-5 with twice the nodes, which would change every solve on this path).
 _HANKEL_INTERP_THRESHOLD = 64
 _HANKEL_INTERP_NODES_PER_LN = 12.0
 _HANKEL_INTERP_NODES_MIN = 48
 _HANKEL_INTERP_NODES_MAX = 4096
 
 
+def _table_product(
+    table: Callable[[np.ndarray], np.ndarray], x: np.ndarray, weights: np.ndarray
+) -> np.ndarray:
+    """``table(x[..., None]) @ weights`` in blocks of bounded memory.
+
+    ``table`` returns one entry per weight along the last axis. Tables beyond
+    :data:`_HANKEL_MATMUL_BUDGET_BYTES` are built and applied in blocks of
+    eight or a multiple of eight rows, which OpenBLAS sums bit for bit like
+    the whole table; Accelerate (macOS arm64) may order the sums of a row by
+    block (up to 2e-13 absolute measured, stream w3xl
+    ``item3_blas_row_independence.py``).
+    """
+    step = max(8, _HANKEL_MATMUL_BUDGET_BYTES // (64 * max(weights.size, 1)) * 8)
+    if x.size <= step:
+        return table(x[..., None]) @ weights
+    flat = x.ravel()
+    out = np.empty(flat.size)
+    for a in range(0, flat.size, step):
+        out[a : a + step] = table(flat[a : a + step, None]) @ weights
+    return out.reshape(x.shape)
+
+
 def _hankel_contract(
     lambdas: np.ndarray, s_values: np.ndarray, w_phi: np.ndarray
 ) -> np.ndarray:
-    """Blocked evaluation of ``J0(lambdas * s) @ w_phi`` over ``s``.
+    """``J0(lambda * s) @ w_phi`` for distances ``s_values`` of any shape.
 
-    Equivalent to ``j0(lambdas[None, :] * s_values[:, None]) @ w_phi``
-    but never materialises the full ``(n_s, n_lambda)`` Bessel matrix:
-    the distance axis is processed in row blocks sized so each transient
-    ``J0`` block stays within :data:`_HANKEL_MATMUL_BUDGET_BYTES`. The
-    result equals the single-shot contraction to round-off (bit for bit
-    with OpenBLAS; Accelerate may order the sums of a row by block), so
-    accuracy is unchanged; only peak memory is bounded. ``s_values`` of any shape is accepted and the
-    original shape is preserved on return.
+    In row blocks of bounded memory, see :func:`_table_product`.
     """
-    orig_shape = s_values.shape
-    flat = np.ascontiguousarray(s_values, dtype=float).ravel()
-    n_lambda = int(lambdas.shape[0])
-    chunk = max(1, _HANKEL_MATMUL_BUDGET_BYTES // (8 * max(n_lambda, 1)))
-    if flat.shape[0] <= chunk:
-        return (j0(lambdas[None, :] * flat[:, None]) @ w_phi).reshape(orig_shape)
-    out = np.empty(flat.shape[0], dtype=float)
-    for a in range(0, flat.shape[0], chunk):
-        b = a + chunk
-        out[a:b] = j0(lambdas[None, :] * flat[a:b, None]) @ w_phi
-    return out.reshape(orig_shape)
 
+    def bessel(s: np.ndarray) -> np.ndarray:
+        x = lambdas * s
+        return j0(x, out=x)
 
-def _hankel_contract_smooth(
-    lambdas: np.ndarray,
-    s_values: np.ndarray,
-    w_phi: np.ndarray,
-    *,
-    c: float,
-) -> np.ndarray:
-    """Contract a **smooth** Hankel weight over many distances.
-
-    Mathematically identical to :func:`_hankel_contract`; the only
-    difference is that for large groups the result is obtained from a
-    cubic spline through log-spaced sample distances instead of one
-    ``J0`` evaluation per pair. Admissible only for weights whose
-    Hankel transform is analytic in ``s`` — i.e. after the singular
-    primary term has been split off by
-    :func:`_primary_term_real_space`.
-
-    Parameters
-    ----------
-    lambdas, w_phi
-        Quadrature nodes and the pre-multiplied weight
-        ``Phi_reflected * weights * lambdas``.
-    s_values
-        Horizontal distances of the group, any shape.
-    c
-        Offset of the log coordinate $t = \\ln(s + c)$. Chosen as the
-        vertical separation (floored at 1 mm) so that $t$ resolves both
-        the plateau at $s \\ll |z - z_s|$ and the $1/s$ decay beyond.
-
-    Returns
-    -------
-    np.ndarray
-        Same shape as ``s_values``.
-    """
     s_values = np.asarray(s_values, dtype=float)
-    contraction = _SmoothContraction(
-        lambdas,
-        w_phi,
-        c=c,
-        s_min=float(s_values.min()),
-        s_max=float(s_values.max()),
-        n_pairs=int(s_values.size),
-    )
-    return contraction(s_values)
+    return _table_product(bessel, s_values.ravel(), w_phi).reshape(s_values.shape)
 
 
 class _SmoothContraction:
-    """:func:`_hankel_contract_smooth` split into its plan and its evaluation.
+    """:func:`_hankel_contract` of a **smooth** weight over many distances.
+
+    Large groups take a cubic spline through log-spaced sample distances
+    instead of one ``J0`` evaluation per pair. Admissible only for weights
+    whose Hankel transform is analytic in ``s``, i.e. after the singular
+    primary term has been split off by :func:`_primary_term_real_space`.
 
     The branch (constant, exact contraction or cubic spline) and the spline
     depend only on the range ``[s_min, s_max]`` and the number of pairs of a
@@ -431,10 +394,11 @@ class _SmoothContraction:
     Parameters
     ----------
     lambdas, w_phi
-        Quadrature nodes and the pre-multiplied weight, as in
-        :func:`_hankel_contract_smooth`.
+        Quadrature nodes and the pre-multiplied weight
+        ``Phi_reflected * weights * lambdas``.
     c
-        Offset of the log coordinate in m.
+        Offset in m of the log coordinate $t = \\ln(s + c)$
+        (:func:`_log_grid_offset`), at least 1 mm.
     s_min, s_max
         Smallest and largest horizontal distance of the group in m.
     n_pairs
@@ -467,11 +431,7 @@ class _SmoothContraction:
         n_nodes = _interp_node_count(t_lo, t_hi)
         if n_pairs <= _HANKEL_INTERP_THRESHOLD or n_nodes >= n_pairs:
             # Interpolation would cost at least as much as the exact
-            # contraction — take the exact branch. This also keeps the step
-            # at the threshold below the module's tolerance: the two
-            # branches only ever meet where they agree to ~1e-6 (worst
-            # measured 1.1e-5, see _HANKEL_INTERP_* above) — *not* to
-            # ~1e-8, as this comment claimed at 0.15.0.dev.
+            # contraction — take the exact branch.
             return
         t_nodes = np.linspace(t_lo, t_hi, n_nodes)
         s_nodes = np.maximum(np.exp(t_nodes) - self.c, 0.0)
@@ -591,7 +551,6 @@ def _log_grid_offset(
     z: float,
     z_s: float,
     h_1: float,
-    floor: float = 1e-3,
     *,
     d_rest: float = math.inf,
 ) -> float:
@@ -621,10 +580,6 @@ def _log_grid_offset(
         Observer / source depth in m.
     h_1
         Upper-layer thickness in m.
-    floor
-        Lower bound on the returned offset (the caller's near-field
-        regularisation length). Prevents $c = 0$ when an image
-        distance degenerates, e.g. $z = z_s = h_1$.
     d_rest
         Decay length of what actually goes through the interpolation,
         from :func:`_plan_truncation`. Since 0.15.0 every image term
@@ -639,10 +594,11 @@ def _log_grid_offset(
     Returns
     -------
     float
-        Offset $c > 0$ in m.
+        Offset $c$ in m, at least 1 mm (an image distance can vanish, e.g.
+        at $z = z_s = h_1$).
     """
     d_image = min(abs(z + z_s), abs(2.0 * h_1 - z - z_s))
-    c = max(abs(z - z_s), d_image, floor)
+    c = max(abs(z - z_s), d_image, 1e-3)
     if math.isfinite(d_rest):
         c = max(c, d_rest)
     return c
@@ -975,7 +931,12 @@ def _image_spectral_sum(
     """$\\sum_j c_j/(2\\lambda)\\,e^{-\\lambda d_j}$ on the grid."""
     if coeffs.size == 0:
         return np.zeros_like(lambdas)
-    return (np.exp(-lambdas[:, None] * dists[None, :]) @ coeffs) / (2.0 * lambdas)
+
+    def decay(lam: np.ndarray) -> np.ndarray:
+        x = -lam * dists
+        return np.exp(x, out=x)
+
+    return _table_product(decay, lambdas, coeffs) / (2.0 * lambdas)
 
 
 def _regularisation_wavenumber(
@@ -1042,10 +1003,14 @@ def _image_real_space_sum(
     """
     if coeffs.size == 0:
         return np.zeros_like(np.asarray(s, dtype=float))
-    s_arr = np.asarray(s, dtype=float)
-    R = np.hypot(s_arr[..., None], dists)
-    R = np.maximum(R, 1.0 / max(lambda_clamp, 1e-300))
-    return 0.5 * ((1.0 / R) @ coeffs)
+    shortest = 1.0 / max(lambda_clamp, 1e-300)
+
+    def inverse_distance(s_col: np.ndarray) -> np.ndarray:
+        R = np.hypot(s_col, dists)
+        np.maximum(R, shortest, out=R)
+        return np.divide(1.0, R, out=R)
+
+    return 0.5 * _table_product(inverse_distance, np.asarray(s, dtype=float), coeffs)
 
 
 def _plan_truncation(
@@ -1765,9 +1730,9 @@ def two_layer_layered_correction_group(
     Groups above :data:`_HANKEL_INTERP_THRESHOLD` pairs are sampled on
     a log-spaced ``s``-grid and interpolated. Three changes make that
     branch agree with the exact per-pair contraction to ~1e-6 relative
-    (worst case measured 1.1e-5, over ten geometries and every group
-    size from 60 to 129 pairs; previously up to 1 % for a 400 m span
-    and 17 % when ``rho_baseline`` did not match the source layer):
+    as a rule, and to some 1e-4 over a lower layer that conducts much
+    better (previously up to 1 % for a 400 m span and 17 % when
+    ``rho_baseline`` did not match the source layer):
 
     1. the residual primary term
        $(\\rho_\\text{src} - \\rho_\\text{baseline})/(2\\lambda)\\,
@@ -1791,9 +1756,8 @@ def two_layer_layered_correction_group(
 
     Because interpolation is skipped whenever it would need at least as
     many nodes as the group has pairs, the exact and the interpolated
-    branch also no longer differ observably at the threshold (the
-    historic ~3 % jump between a 64-pair and a 65-pair block is gone;
-    worst deviation over every size from 60 to 129 pairs is 1.1e-5).
+    branch also no longer jump at the threshold (historically by ~3 %
+    between a 64-pair and a 65-pair block).
 
     Parameters
     ----------
@@ -1864,7 +1828,7 @@ def layered_correction_group_plan(
     n_lin: int = 96,
     min_distance: float | None = None,
     warn_stacklevel: int = 3,
-) -> _CorrectionGroup | None:
+) -> _KernelGroup | None:
     """Plan of :func:`two_layer_layered_correction_group` for one depth group.
 
     The λ-grid, the spectral amplitudes, the closed-form image split and the
@@ -1902,7 +1866,7 @@ def layered_correction_group_plan(
         rho_baseline - rho_1
     ) < 1e-12 * max(rho_1, 1.0):
         return None
-    return _CorrectionGroup(
+    return _KernelGroup(
         z,
         z_s,
         rho_1=rho_1,
@@ -1920,8 +1884,12 @@ def layered_correction_group_plan(
     )
 
 
-class _CorrectionGroup:
-    """Layered correction of one ``(z, z_s)`` group (see the plan function)."""
+class _KernelGroup:
+    """Two-layer kernel of one ``(z, z_s)`` group, less a homogeneous baseline.
+
+    The plan of :func:`layered_correction_group_plan`; ``rho_baseline=None``
+    subtracts nothing (the whole kernel).
+    """
 
     def __init__(
         self,
@@ -1931,7 +1899,7 @@ class _CorrectionGroup:
         rho_1: float,
         rho_2: float,
         h_1: float,
-        rho_baseline: float,
+        rho_baseline: float | None,
         s_min: float,
         s_max: float,
         n_pairs: int,
@@ -1962,59 +1930,25 @@ class _CorrectionGroup:
             warn_stacklevel=warn_stacklevel,
         )
         A, B, _, C = _spectral_amplitudes(lambdas, z_s, rho_1, rho_2, h_1)
-        A_h, B_h, _, C_h = _spectral_amplitudes(
-            lambdas,
-            z_s,
-            rho_baseline,
-            rho_baseline,
-            h_1,
+        soil = (rho_1, rho_2, h_1)
+        phi = _phi_from_stable_amplitudes(
+            lambdas, A, B, C, z, z_s, *soil, include_primary=False
         )
-        Phi_lay = _phi_from_stable_amplitudes(
-            lambdas,
-            A,
-            B,
-            C,
-            z,
-            z_s,
-            rho_1,
-            rho_2,
-            h_1,
-            include_primary=False,
-        )
-        Phi_hom = _phi_from_stable_amplitudes(
-            lambdas,
-            A_h,
-            B_h,
-            C_h,
-            z,
-            z_s,
-            rho_baseline,
-            rho_baseline,
-            h_1,
-            include_primary=False,
-        )
-        w_phi = (
-            (
-                Phi_lay
-                - Phi_hom
-                - _image_spectral_sum(
-                    lambdas,
-                    plan.coeffs,
-                    plan.dists,
-                )
+        self.d_rho = _primary_rho(z, z_s, *soil)
+        if rho_baseline is not None:
+            homogeneous = (rho_baseline, rho_baseline, h_1)
+            A, B, _, C = _spectral_amplitudes(lambdas, z_s, *homogeneous)
+            phi = phi - _phi_from_stable_amplitudes(
+                lambdas, A, B, C, z, z_s, *homogeneous, include_primary=False
             )
+            # Zero, bit-exactly, whenever the caller follows the ADR-0007
+            # recommendation and matches ``rho_baseline`` to the resistivity
+            # of the source layer.
+            self.d_rho -= _primary_rho(z, z_s, *homogeneous)
+        w_phi = (
+            (phi - _image_spectral_sum(lambdas, plan.coeffs, plan.dists))
             * weights
             * lambdas
-        )
-        # The residual primary term. Zero — bit-exactly — whenever the
-        # caller follows the ADR-0007 recommendation and matches
-        # ``rho_baseline`` to the resistivity of the source layer.
-        self.d_rho = _primary_rho(z, z_s, rho_1, rho_2, h_1) - _primary_rho(
-            z,
-            z_s,
-            rho_baseline,
-            rho_baseline,
-            h_1,
         )
         self.dz = z - z_s
         self.coeffs = plan.coeffs
@@ -2107,12 +2041,9 @@ def two_layer_probe_matrix(
 
     Notes
     -----
-    The near-singularity is regularised like the image-series paths:
-    the horizontal distance is clamped at ``min_distance`` whenever
-    the vertical separation is below ``min_distance`` as well, and the
-    closed-form $1/R$ terms are clamped at no more than ``min_distance``
-    (they were clamped at $h_1/200$, 25 mm for $h_1 = 5$ m, up to this
-    release; audit A3S-01).
+    The near-singularity is regularised like the image-series paths: the
+    closed-form $1/R$ terms take ``max(R, min_distance)``. With
+    ``min_distance = 0`` they keep the clamp $h_1/200$ (audit A3S-01).
 
     Cost control: probe/source pairs are grouped by their (z, z_s)
     depth combination (rounded to 1 µm). Within a group the primary
@@ -2123,134 +2054,115 @@ def two_layer_probe_matrix(
     ``s``-grid whose node count is derived from the group's dynamic
     range (:func:`_interp_node_count`) and interpolated with a cubic
     spline, keeping surface-grid evaluations tractable.
-
-    Accuracy (review pass 9, finding F15)
-    -------------------------------------
-    The historic fixed 48-node linear interpolation of the *total*
-    kernel was documented at "relative error ≲ 1e-4" but measured
-    2.1e-3, because (a) the node count ignored the dynamic range of
-    ``s`` and (b) the total kernel contains the $1/R$ primary term
-    whose λ-truncated quadrature ripples in ``s`` with period
-    $2\\pi/\\lambda_\\text{max}$ — a ripple no coarse interpolant can
-    follow. With the primary term and the degenerate image terms in
-    closed form and range-sized cubic nodes, the interpolated and the
-    exact per-pair branch agree to **8e-7** relative (measured over
-    surface, equal-depth-in-layer-2 and cross-layer probe/source
-    combinations, 400 probes over a 90 m square), i.e. the documented
-    1e-4 holds with two orders of margin — not the "four orders" and
-    "~1e-8" that stood here at 0.15.0.dev, which were 2–3 orders
-    optimistic and contradicted both the module header and
-    ``docs/api/coupling.md``.
     """
-    M = probe_points.shape[0]
-    N = source_points.shape[0]
-    if M and N:
-        _validate_depths(
-            float(np.min(probe_points[:, 2])),
-            float(np.min(source_points[:, 2])),
-            labels=("min(probe_points[:, 2])", "min(source_points[:, 2])"),
-        )
-    G = np.zeros((M, N), dtype=float)
+    G = np.zeros((probe_points.shape[0], source_points.shape[0]), dtype=float)
+    for rows, cols, values in _probe_blocks(
+        probe_points,
+        source_points,
+        rho_1=rho_1,
+        rho_2=rho_2,
+        h_1=h_1,
+        min_distance=min_distance,
+        lambda_max_factor=lambda_max_factor,
+    ):
+        G[np.ix_(rows, cols)] = values
+    return G
 
-    def _group_values(
-        s_flat: np.ndarray,
-        zm: float,
-        zn: float,
-    ) -> np.ndarray:
-        """Vectorised kernel over many s at one (z, z_s) pair.
 
-        The spectral amplitudes depend on (λ-grid, z, z_s) only, so
-        they are solved **once per group** on a shared λ-grid built
-        for the most demanding radius (λ_max from the smallest s,
-        oscillation resolution and log-region cap from the largest);
-        all s-values then reduce to one ``J0``-matrix contraction of
-        the reflected part plus a closed-form primary term.
-        """
-        plan = _plan_truncation(
-            z=zm,
-            z_s=zn,
-            rho_1=rho_1,
-            rho_2=rho_2,
-            h_1=h_1,
-            rho_baseline=None,
-            s_near=float(s_flat.min()),
-            s_far=float(s_flat.max()),
-            lambda_max_factor=lambda_max_factor,
-            # 4 frames: _plan_truncation -> _group_values ->
-            # two_layer_probe_matrix -> user.
-            warn_stacklevel=4,
-        )
-        lambdas, weights = _hankel_lambda_grid(
-            lambda_max=plan.lambda_max,
-            char_length=plan.char_length,
-            s=float(s_flat.max()),
-            n_log=32,
-            n_lin=96,
-            warn_stacklevel=4,
-        )
-        A, B, _, C = _spectral_amplitudes(lambdas, zn, rho_1, rho_2, h_1)
-        Phi_refl = _phi_from_stable_amplitudes(
-            lambdas,
-            A,
-            B,
-            C,
-            zm,
-            zn,
-            rho_1,
-            rho_2,
-            h_1,
-            include_primary=False,
-        ) - _image_spectral_sum(lambdas, plan.coeffs, plan.dists)
-        w_phi = Phi_refl * weights * lambdas
-        c = _log_grid_offset(
-            zm,
-            zn,
-            h_1,
-            floor=min_distance,
-            d_rest=plan.d_rest,
-        )
-        vals = _hankel_contract_smooth(lambdas, s_flat, w_phi, c=c)
-        # The closed-form 1/R terms are regularised at ``min_distance``
-        # like the image-series paths, not at the h_1/200 of the
-        # truncation plan (audit A3S-01); ``min_distance = 0`` keeps it.
-        lambda_clamp = _regularisation_wavenumber(
-            plan.lambda_clamp, min_distance if min_distance > 0.0 else None
-        )
-        vals = vals + _image_real_space_sum(
-            plan.coeffs,
-            plan.dists,
-            s_flat,
-            lambda_clamp,
-        )
-        rho_primary = _primary_rho(zm, zn, rho_1, rho_2, h_1)
-        if rho_primary == 0.0:
-            return vals
-        return vals + _primary_term_real_space(
-            rho_primary,
-            s_flat,
-            zm - zn,
-            lambda_clamp,
-        )
+def _probe_sums(
+    points: np.ndarray,
+    sources: np.ndarray,
+    real_parts: Sequence[np.ndarray],
+    **soil: float,
+) -> list[np.ndarray]:
+    """``G @ c`` with :func:`two_layer_probe_matrix` for every real current array.
 
-    # Group by the (z, z_s) pair — the kernel then depends on s only.
-    z_keys = np.round(probe_points[:, 2] / 1e-6).astype(np.int64)
-    zs_keys = np.round(source_points[:, 2] / 1e-6).astype(np.int64)
-    for zk in np.unique(z_keys):
-        rows = np.where(z_keys == zk)[0]
-        zm = float(probe_points[rows[0], 2])
-        for zsk in np.unique(zs_keys):
-            cols = np.where(zs_keys == zsk)[0]
-            zn = float(source_points[cols[0], 2])
-            dxy = probe_points[rows][:, None, 0:2] - source_points[cols][None, :, 0:2]
-            s_grid = np.sqrt(np.einsum("mnk,mnk->mn", dxy, dxy))
-            if abs(zm - zn) < min_distance:
-                np.maximum(s_grid, min_distance, out=s_grid)
-            vals = _group_values(s_grid.ravel(), zm, zn)
-            G[np.ix_(rows, cols)] = vals.reshape(s_grid.shape)
-    # Physical prefactor: phi = G_phys / (2π) per unit current (the
-    # spectral kernel carries the rho/2 convention — see
-    # solver/mom_sommerfeld.py for the bookkeeping).
-    return G / (2.0 * math.pi)
+    The matrix is not kept, so that the memory does not depend on the number
+    of points, sources and depths. Potentials in V, shape ``(M,)`` or
+    ``(M, J)`` like the current arrays in A; ``soil`` holds ``rho_1``,
+    ``rho_2``, ``h_1`` and ``min_distance``.
+    """
+    outs = [np.zeros((points.shape[0],) + c.shape[1:]) for c in real_parts]
+    for rows, cols, values in _probe_blocks(points, sources, **soil):
+        for out, c in zip(outs, real_parts, strict=True):
+            out[rows] += values @ c[cols]
+    return outs
+
+
+def _probe_blocks(
+    probe_points: np.ndarray,
+    source_points: np.ndarray,
+    *,
+    rho_1: float,
+    rho_2: float,
+    h_1: float,
+    min_distance: float,
+    lambda_max_factor: float = 200.0,
+) -> Iterator[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """Blocks ``(rows, cols, values)`` of :func:`two_layer_probe_matrix`.
+
+    The pairs of one combination of depths (rounded to 1 µm) share a spectrum
+    and are evaluated :data:`_PROBE_BLOCK_PAIRS` at a time. Points far beyond
+    the others get a spectrum of their own: classes of a factor 4 in the
+    distance to the farthest source.
+    """
+    if not (probe_points.shape[0] and source_points.shape[0]):
+        return
+    _validate_depths(
+        float(np.min(probe_points[:, 2])),
+        float(np.min(source_points[:, 2])),
+        labels=("min(probe_points[:, 2])", "min(source_points[:, 2])"),
+    )
+
+    def distances(rows: np.ndarray, cols: np.ndarray) -> np.ndarray:
+        dx = np.subtract.outer(probe_points[rows, 0], source_points[cols, 0])
+        dy = np.subtract.outer(probe_points[rows, 1], source_points[cols, 1])
+        return np.sqrt(dx * dx + dy * dy)
+
+    z_keys, zs_keys = (
+        np.round(pts[:, 2] / 1e-6).astype(np.int64)
+        for pts in (probe_points, source_points)
+    )
+    for zk, zsk in product(np.unique(z_keys), np.unique(zs_keys)):
+        rows, cols = np.flatnonzero(z_keys == zk), np.flatnonzero(zs_keys == zsk)
+        z, z_s = float(probe_points[rows[0], 2]), float(source_points[cols[0], 2])
+        step = max(1, _PROBE_BLOCK_PAIRS // cols.size)
+        nearest, farthest = np.empty(rows.size), np.empty(rows.size)
+        for a in range(0, rows.size, step):
+            s = distances(rows[a : a + step], cols)
+            nearest[a : a + step] = s.min(axis=1)
+            farthest[a : a + step] = s.max(axis=1)
+        reach = np.maximum(farthest, h_1)
+        level = np.floor(0.5 * np.log2(reach / reach.min()))
+        for members in (np.flatnonzero(level == k) for k in np.unique(level)):
+            group = _KernelGroup(
+                z,
+                z_s,
+                rho_1=rho_1,
+                rho_2=rho_2,
+                h_1=h_1,
+                rho_baseline=None,
+                s_min=float(nearest[members].min()),
+                s_max=float(farthest[members].max()),
+                n_pairs=members.size * cols.size,
+                lambda_max_factor=lambda_max_factor,
+                n_log=32,
+                n_lin=96,
+                min_distance=None,
+                # _plan_truncation, __init__, _probe_blocks, its caller, user
+                warn_stacklevel=5,
+            )
+            if min_distance > 0.0:
+                # As the image series, also where h_1/200 is shorter.
+                group.lambda_clamp = 1.0 / min_distance
+            for a in range(0, members.size, step):
+                block = rows[members[a : a + step]]
+                s = distances(block, cols)
+                values = group(s.ravel()).reshape(s.shape)
+                # The spectral kernel carries the rho/2 convention (see
+                # solver/mom_sommerfeld.py): 2 pi to V/A.
+                values /= 2.0 * math.pi
+                yield block, cols, values
 
 
 def two_layer_layered_correction_real_space(

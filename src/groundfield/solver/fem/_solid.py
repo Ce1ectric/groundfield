@@ -34,9 +34,9 @@ converges at first order (audit W4B-02).
 Before anything is meshed the solve checks the display segments against
 ``Engine.max_segments``, the number of ports against
 ``FemOptions.max_ports_3d`` (default :data:`MAX_PORTS_3D`; audit W4B-08),
-the source radius (:func:`source_radius`: every disc in the soil and in one
-layer, wires that run beside each other at least 1.5 source radii apart;
-audits W4R2B-03, W4R2A-01) and the metal radius of resolved concrete
+the source radius (:func:`source_radius`: every disc in the soil and, but for
+the crossing of an interface, in one layer, wires that run beside each other at
+least 1.5 source radii apart; audits W4R2B-03, W4R2A-01) and the metal radius of resolved concrete
 (:func:`_check_resolved_metal`, audit W4R2B-04).
 
 The model needs the optional ``fem3d`` extra (``scikit-fem`` and
@@ -72,6 +72,8 @@ from groundfield.solver.fem._wires3d import (
 )
 
 if TYPE_CHECKING:  # pragma: no cover
+    from collections.abc import Callable
+
     from groundfield.solver.engine import Engine
     from groundfield.world import World
 
@@ -167,40 +169,55 @@ def _peak_memory_gb() -> float:
 #: wire stays positive. The texts round it up to 2.205.
 SMALLEST_RADIUS = 1.2 / BUMP_ENERGY_RADIUS
 
-#: Shares of its shell coefficient $C$ that the (negative) radius correction
-#: of a straight encased wire may take, tried in this order: the source radius
-#: is the smallest one that leaves at least :data:`SHELL_REST` of $C$ at every
-#: point. At a corner, a crossing or a star centre the corrections of several
-#: wires add up, so a straight wire may take a smaller share there; at a share
-#: of 0 the source is as wide as the shell and the correction vanishes. The
-#: impedance hardly depends on the share: a strip of 3 m, an L with arms of
-#: 1.5 m and a ring of 0.6 m radius (5 mm bar, 100 Ω·m concrete, shell radius
-#: 5.5 cm) in 400 Ω·m are within 0.31 % of the thin-wire Galerkin and the
-#: axisymmetric reference at every share from 0 to 0.75.
-ENCASED_SHARES = (0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0)
-#: See :data:`ENCASED_SHARES`.
-SHELL_REST = 0.1
+#: Smallest radial resistance per length between the metal and the disc
+#: average, in units of $\\rho/(2\\pi)$ of the soil around the point. Where
+#: next to nothing is left the line-source equation is ill-posed and the
+#: impedance meaningless. From 0.01 to 0.2 the impedance of an encased strip
+#: hardly depends on it (0.2 % in 400 and 1000 Ω·m: 1.5 m long, 5 mm bar in
+#: 5 cm of 100 Ω·m concrete).
+MIN_RADIAL = 0.02
+
+
+def _smallest_radius(model: WireModel) -> float:
+    """Smallest source radius in m that the bare wires allow (0 without any)."""
+    bare = [p.radius for p in model.pieces if p.shell == 0.0]
+    return SMALLEST_RADIUS * max(bare, default=0.0)
 
 
 def encased_source_radius(
-    model: WireModel, interfaces: list[float], rhos: np.ndarray, share: float
+    model: WireModel,
+    interfaces: list[float],
+    rhos: np.ndarray,
+    radial: "Callable[[float], np.ndarray]",
+    too_fine: "Callable[[float], bool]",
 ) -> float:
-    """Smallest source radius in m for the encased wires at ``share``.
+    """Smallest source radius in m that the encased wires allow, 0 without any.
 
     The soil sees an encased wire at its outer shell radius $r_b$. The
     correction $\\frac{\\rho}{2\\pi}\\ln(r_\\eta/r_b)$ is negative for an energy
     radius $r_\\eta$ inside the shell and outweighs the shell coefficient $C$
-    in resistive soil (5 cm of concrete of 100 Ω·m: from about 460 Ω·m on at
-    a source radius of 6 cm). The metal would then be coupled to the soil by
-    a negative resistance. The correction takes ``share`` of $C$ at
-    $R = \\frac{r_b}{0.5442}\\exp(-\\mathrm{share}\\cdot 2\\pi C/\\rho)$; the
-    result is the largest such radius over the encased wires, each with the
-    highest resistivity of the layers it touches, and 0 without encased wires.
-    One radius serves the whole world, and a larger one resolves the bare
-    wires near a layer interface less well, so it is taken no larger than
-    needed.
+    in resistive soil: the metal would be coupled to the soil by a negative
+    resistance. A straight wire keeps :data:`MIN_RADIAL` at
+    $R = \\frac{r_b}{0.5442}\\exp(0.02 - 2\\pi C/\\rho)$. At corners, crossings
+    and star centres the corrections of several wires add up; there the
+    radius is searched up to that of a bare wire of radius $r_b$, whose
+    correction is positive everywhere. One radius serves the whole world and a
+    larger one resolves the bare wires near a layer interface less well, so it
+    is taken no larger than needed.
+
+    Parameters
+    ----------
+    model, interfaces, rhos
+        The wires, the interface depths in m and the layer resistivities in
+        Ω·m, top down.
+    radial
+        Radial resistance at every axial point in units of $\\rho/(2\\pi)$ for a
+        source radius in m (:func:`radial_resistance`).
+    too_fine
+        Whether the mesh for a source radius in m is refused as too large. The
+        search is left out where even the widest source is refused.
     """
-    out = 0.0
+    straight = widest = 0.0
     depths = np.asarray(interfaces, dtype=float)
     for p in model.pieces:
         if p.shell <= 0.0:
@@ -209,100 +226,210 @@ def encased_source_radius(
         first = int(np.searchsorted(depths, lo, side="right"))
         last = int(np.searchsorted(depths, hi, side="right"))
         rho = float(np.max(rhos[first : last + 1]))
-        inside = math.exp(-share * 2.0 * math.pi * p.shell / rho)
-        out = max(out, p.radius / BUMP_ENERGY_RADIUS * inside)
-    return out
+        inside = math.exp(MIN_RADIAL - 2.0 * math.pi * p.shell / rho)
+        straight = max(straight, p.radius / BUMP_ENERGY_RADIUS * inside)
+        widest = max(widest, SMALLEST_RADIUS * p.radius)
+    if widest == 0.0:
+        return 0.0
+    low = max(DEFAULT_SOURCE_RADIUS, _smallest_radius(model), straight)
+    if low >= widest or too_fine(widest) or _couples(radial(low)):
+        return low
+    while widest > 1.01 * low:
+        r = math.sqrt(low * widest)
+        if _couples(radial(r)):
+            widest = r
+        else:
+            low = r
+    return widest
 
 
-#: A free wire end that reaches a short way into a more conductive layer
-#: reads too high a resistance, because the smoothed source does not resolve
-#: the crowding of the current there. The error of the wire alone is about
-#: ``SHORT_END_FACTOR`` $\\cdot (R/\\ell)\\,K\\,F$ for an end of length $\\ell$
-#: (:func:`_short_end_error`): fitted to 78 rods against the axisymmetric
-#: model (wire radius mostly 8 mm, 0.5 and 1.45 m in the upper layer, layer
-#: contrasts of 2 … 33, ends of 2 … 30 cm, source radii of 1.8 … 20 cm), of
-#: which it gives 0.66 … 1.23 times the measured error where that is 1 % or
-#: more. In 1000/30 Ω·m with 1.45 m above the interface and R = 6 cm the
-#: measured errors are +6.7 / +3.1 / +1.8 / +1.0 % for ends of 2 / 5 / 10 /
-#: 20 cm. An end in a more resistive layer is within the error estimate.
-SHORT_END_FACTOR = 0.037
-#: Estimated error from which a short end warns.
+def _couples(relative: np.ndarray) -> bool:
+    """Whether every axial point keeps :data:`MIN_RADIAL` (to round-off)."""
+    return bool(np.min(relative) >= MIN_RADIAL * (1.0 - 1e-6))
+
+
+#: A free end of a bare wire a vertical distance $d$ beyond an interface, in a more
+#: conductive layer, reads too high a resistance. The error of the straight wire
+#: alone is about $(R/d)\\,F\\,(A\\,K\\,s^2 + B\\sqrt a\\,(c - 1)(1 - s^2))$ with
+#: the share $F$ of its current that leaves beyond the interface, the ratio $c$ of
+#: the resistivities, $K = (c - 1)/(c + 1)$, the wire radius $a$ and the slope $s$
+#: of the wire (1: vertical). $A$: the smoothed source does not resolve the
+#: crowding of the current at the tip (vertical rods against the axisymmetric
+#: model). $B$ in m$^{-1/2}$: the disc of a sloping wire feeds a part of the
+#: current into the resistive layer (sloping leads against the thin wire, $c$ =
+#: 2 … 100, $a$ = 2 … 25 mm).
+SHORT_END_CROWDING = 0.037
+SHORT_END_STRADDLING = 0.018
+#: Estimated error from which a short end warns, and from which the message calls
+#: it 10 % or more.
 SHORT_END_LIMIT = 0.01
+SHORT_END_LARGE = 0.07
+#: Wire radii in m for which the message quotes the estimate as a size.
+SHORT_END_RADII = (0.004, 0.020)
+#: An end goes on, and is none, where the wires it meets have this many times the
+#: length of its own wire beyond the interface.
+CONTINUED_FACTOR = 3.0
+#: The source radius keeps the part $B$ of the error below this.
+STRADDLE_LIMIT = 0.02
 
 
 class ShortEnd(NamedTuple):
-    """A free wire end short beyond a layer interface (:func:`short_ends`)."""
+    """A free end of a bare wire beyond an interface (:func:`short_ends`)."""
 
-    #: Port name.
+    #: Port name of the piece at the end.
     port: str
-    #: Depth in m of the interface, and length in m of the end beyond it.
+    #: Depth in m of the interface, and how far below or above it the end lies.
     interface: float
-    length: float
-    #: Estimated relative error of the resistance of the wire alone, a lower
-    #: bound for an encased wire (:func:`_short_end_error`).
+    distance: float
+    #: Estimated relative error of the resistance of the straight wire alone.
     error: float
-    encased: bool
+    #: The part of ``error`` that the slope of the wire adds.
+    straddling: float
+    #: Whether the message quotes ``error``: a vertical rod of
+    #: :data:`SHORT_END_RADII` that ends in the lower of two layers.
+    fitted: bool
 
 
-def _short_end_error(
+def _end_error(
     p: WirePiece,
+    tip: np.ndarray,
+    far: np.ndarray,
+    interfaces: list[float],
+    rhos: np.ndarray,
     r_src: float,
-    length: float,
-    rest: float,
-    rho_end: float,
-    rho_behind: float,
-) -> float:
-    """Estimated relative error of a wire with a short end, 0 where none.
+) -> tuple[float, float, float]:
+    """Estimated error of the end ``tip`` of a straight wire that ends at ``far``.
 
     Parameters
     ----------
     p
         The piece at the end.
-    r_src, length, rest
-        Source radius, length of the end and of the wire behind the
-        interface in m.
-    rho_end, rho_behind
-        Resistivities in Ω·m of the layer of the end and of the one behind
-        the interface.
+    tip, far
+        The end and the other end of the straight wire.
+    interfaces, rhos, r_src
+        As for :func:`short_ends`.
+
+    Returns
+    -------
+    error, straddling, interface
+        The estimated relative error (0 where none), its part from the slope
+        and the depth in m of the interface that gives it.
 
     Notes
     -----
-    $K = (\\rho_b - \\rho_e)/(\\rho_b + \\rho_e)$ is the reflection
-    coefficient of the interface and $F$ the share of the current that
-    leaves the wire at the end, from the rod formula
-    $\\frac{\\rho}{2\\pi L}(\\ln\\frac{4L}{a} - 1)$ of the two parts. At the
-    smallest source radius of a bare wire (2.2 wire radii) the error is
-    a quarter of that from 3 wire radii on. For an encased wire the estimate
-    is a lower bound: its end is thick, and the thin wire has no end face. A
-    rod with a shell of 5.5 cm radius (1000/100 Ω·m, 1 m in the upper layer)
-    reads +2.6 / +2.3 / +1.7 % with an end of 10 / 20 / 40 cm, for an estimate
-    of 2.0 / 1.0 / 0.6 %.
+    Seen from every interface that the wire crosses. The end counts as lying in
+    the most resistive medium within half a source radius beyond it, air above
+    the surface included: where the wire all but reaches a more resistive medium
+    the current leaves it sideways. The share of the current follows from the
+    rod formula $\\frac{\\rho}{2\\pi L}(\\ln\\frac{4L}{a} - 1)$ of the two
+    parts with $L/\\rho$ summed over the layers.
     """
-    if rho_behind <= rho_end:
-        return 0.0
+    z, z_far = float(tip[2]), float(far[2])
+    found = (0.0, 0.0, math.nan)
+    cuts = [h for h in interfaces if min(z, z_far) < h < max(z, z_far)]
+    outside = z + math.copysign(0.5 * r_src, z - z_far)
+    if not cuts or outside <= 0.0:
+        return found
+    if z > z_far:
+        cuts.reverse()
+    # length along the wire and resistivity of its stretches, from the tip on
+    marks = np.array([z, *cuts, z_far])
+    whole = float(np.linalg.norm(tip - far))
+    part = whole * np.abs(np.diff(marks) / (z - z_far))
+    rho = rhos[np.searchsorted(interfaces, 0.5 * (marks[1:] + marks[:-1]))]
+    first, last = np.searchsorted(interfaces, sorted((z, outside)))
+    at_tip = max(float(rho[0]), float(rhos[first : last + 1].max()))
+    flat = 1.0 - min(1.0, ((z - z_far) / whole) ** 2)
+    straddling = SHORT_END_STRADDLING * math.sqrt(p.radius) * flat
+    # (at the smallest source radius a quarter of the crowding error is left)
+    left = min(1.0, max(0.0, (r_src / p.radius - 1.9) / 1.1))
+    crowding = SHORT_END_CROWDING * (1.0 - flat) * left
 
-    def rod(rho: float, part: float) -> float:
-        part = max(part, p.radius)
-        return rho / part * (math.log(4.0 * part / p.radius) - 1.0)
+    def conductance(stretch: slice, floor: float = 0.0) -> float:
+        length = max(float(part[stretch].sum()), p.radius)
+        log = math.log(4.0 * length / p.radius) - 1.0
+        return float((part[stretch] / np.maximum(rho[stretch], floor)).sum()) / log
 
-    behind = rod(rho_behind, rest)
-    share = behind / (behind + rod(rho_end, length))
-    reflection = (rho_behind - rho_end) / (rho_behind + rho_end)
-    factor = SHORT_END_FACTOR
-    if p.shell == 0.0:
-        factor *= min(1.0, max(0.0, (r_src / p.radius - 1.9) / 1.1))
-    return factor * r_src / length * reflection * share
+    for k, h in enumerate(cuts, start=1):
+        c = float(rho[k]) / at_tip
+        if c <= 1.0:
+            continue
+        beyond = slice(0, k)
+        total = conductance(beyond) + conductance(slice(k, None))
+        share = conductance(beyond, at_tip) / total
+        scale = r_src / max(abs(z - h), p.radius) * share
+        crowd = scale * crowding * (c - 1.0) / (c + 1.0)
+        straddle = scale * straddling * (c - 1.0)
+        found = max(found, (crowd + straddle, straddle, float(h)))
+    return found
+
+
+def _length_beyond(model: WireModel, mask: np.ndarray, h: float, side: float) -> float:
+    """Length in m of the pieces ``mask`` below (``side`` 1) or above (-1) ``h``."""
+    pieces = [p for p, chosen in zip(model.pieces, mask, strict=True) if chosen]
+    z = side * (np.array([(p.start[2], p.end[2]) for p in pieces]) - h)
+    low, high = z.min(axis=1), z.max(axis=1)
+    level = high - low < 1e-12
+    share = np.clip(high, 0.0, None) - np.clip(low, 0.0, None)
+    share = np.where(level, high > 0.0, share / np.where(level, 1.0, high - low))
+    return float(share @ np.array([p.length for p in pieces]))
+
+
+def _wire_ends(
+    model: WireModel, interfaces: list[float], rhos: np.ndarray, r_src: float
+) -> list[ShortEnd]:
+    """The ends of :func:`short_ends` with any estimated error."""
+    if not interfaces:
+        return []
+    runs = straight_runs(model)
+    ports = np.array([p.port for p in model.pieces])
+    out = []
+    for label in np.unique(runs):
+        own = runs == label
+        members = np.nonzero(own)[0]
+        axis = model.pieces[members[0]].direction
+        tips = np.array([(model.pieces[k].start, model.pieces[k].end) for k in members])
+        along = tips @ axis
+        t = int(np.argmin(along)), int(np.argmax(along))
+        ends = [(members[i // 2], tips[i // 2, i % 2]) for i in t]
+        for (k, tip), (_, far) in (ends, ends[::-1]):
+            p = model.pieces[k]
+            if p.shell > 0.0:
+                continue
+            error, straddling, h = _end_error(p, tip, far, interfaces, rhos, r_src)
+            if error <= 0.0:
+                continue
+            reach = [max(p.radius, q.radius) * (1.0 + 1e-9) for q in model.pieces]
+            met = (axis_distances(model, tip) <= np.array(reach)) & ~own
+            if np.any(met):
+                met = (np.isin(runs, runs[met]) | np.isin(ports, ports[met])) & ~own
+                side = math.copysign(1.0, tip[2] - h)
+                further = _length_beyond(model, met, h, side)
+                if further >= CONTINUED_FACTOR * _length_beyond(model, own, h, side):
+                    continue
+            distance = abs(float(tip[2]) - h)
+            vertical = abs(float(axis[2])) > 1.0 - 1e-9
+            if vertical and distance <= p.radius * (1.0 + 1e-9):
+                continue
+            fitted = bool(
+                vertical
+                and tip[2] > far[2]
+                and len(interfaces) == 1
+                and SHORT_END_RADII[0] <= p.radius <= SHORT_END_RADII[1]
+            )
+            name = model.names[p.port]
+            out.append(ShortEnd(name, h, distance, error, straddling, fitted))
+    return out
 
 
 def short_ends(
     model: WireModel, interfaces: list[float], rhos: np.ndarray, r_src: float
 ) -> list[ShortEnd]:
-    """Free wire ends that reach a short way into a more conductive layer.
+    """Free ends of bare wires a short way inside a more conductive layer.
 
     Pieces on one axis line that touch end to end are one wire here, whatever
     electrode they belong to: a rod cut at the interface has the same end as
-    the rod in one piece. The length of an end is counted from the last
-    interface the wire crosses, within the layer the end lies in.
+    the rod in one piece.
 
     Parameters
     ----------
@@ -317,51 +444,18 @@ def short_ends(
     -------
     list of ShortEnd
         The ends with an estimated error of :data:`SHORT_END_LIMIT` or more.
-        Ends within one wire radius of the interface belong to
-        :class:`~groundfield.solver.InterfaceContactWarning` of the thin wire
-        itself and are left out, and so are ends that meet another wire
-        anywhere along it: the current goes on there.
+        Left out are ends where the current goes on into wires that they meet
+        (:data:`CONTINUED_FACTOR`), ends of vertical wires within one wire
+        radius of the interface, which have an
+        :class:`~groundfield.solver.InterfaceContactWarning` of their own, and
+        encased wires, whose shell evens out the current: their error does not
+        follow the estimate.
     """
-    if not interfaces:
-        return []
-    runs = straight_runs(model)
-    out = []
-    for label in np.unique(runs):
-        members = np.nonzero(runs == label)[0]
-        axis = model.pieces[members[0]].direction
-        tips = np.array([(model.pieces[k].start, model.pieces[k].end) for k in members])
-        along = tips @ axis
-        first, last = int(np.argmin(along)), int(np.argmax(along))
-        ends = [(members[t // 2], tips[t // 2, t % 2]) for t in (first, last)]
-        for (k, tip), (_, far) in (ends, ends[::-1]):
-            z, z_far = float(tip[2]), float(far[2])
-            crossed = [
-                i for i, h in enumerate(interfaces) if min(z, z_far) < h < max(z, z_far)
-            ]
-            if not crossed:
-                continue
-            # the interface nearest to the tip, the layer of the tip and the
-            # one behind that interface
-            i = crossed[-1] if z > z_far else crossed[0]
-            at_tip, behind = (i + 1, i) if z > z_far else (i, i + 1)
-            whole = float(np.linalg.norm(tip - far))
-            length = whole * abs(z - interfaces[i]) / abs(z - z_far)
-            p = model.pieces[k]
-            if length <= p.radius:
-                continue
-            error = _short_end_error(
-                p, r_src, length, whole - length, rhos[at_tip], rhos[behind]
-            )
-            if error < SHORT_END_LIMIT:
-                continue
-            touch = [max(p.radius, q.radius) * (1.0 + 1e-9) for q in model.pieces]
-            meets = axis_distances(model, tip) <= np.array(touch)
-            if not np.any(meets & (runs != label)):
-                name = model.names[p.port]
-                out.append(
-                    ShortEnd(name, float(interfaces[i]), length, error, p.shell > 0.0)
-                )
-    return out
+    return [
+        end
+        for end in _wire_ends(model, interfaces, rhos, r_src)
+        if end.error >= SHORT_END_LIMIT
+    ]
 
 
 def _round_up(x: float, digits: int = 3) -> float:
@@ -370,35 +464,52 @@ def _round_up(x: float, digits: int = 3) -> float:
     return float(f"{math.ceil(x / step * (1.0 - 1e-12)) * step:.{digits}g}")
 
 
-def _warn_short_ends(hits: list[ShortEnd], r_src: float, smaller: float | None) -> None:
+def _warn_short_ends(
+    hits: list[ShortEnd], r_src: float, advised: float | None, finer: bool
+) -> None:
     """Emit :class:`InterfaceContactWarning` for :func:`short_ends`.
 
-    ``smaller`` is the source radius in m that brings the error below
-    :data:`SHORT_END_LIMIT`, ``None`` where this world does not allow it.
+    Parameters
+    ----------
+    hits, r_src
+        The ends and the source radius in m of the solve.
+    advised
+        A source radius in m that brings every error below
+        :data:`SHORT_END_LIMIT`, ``None`` where none is named.
+    finer
+        Whether this world solves with half the source radius.
     """
     from groundfield.solver._guards import InterfaceContactWarning
     from groundfield.solver.registry import warn_external
 
     worst = max(hits, key=lambda hit: hit.error)
     n = len(hits)
-    size = f"about {100.0 * worst.error:.2g}"
-    if worst.encased:
-        size = "at least " + size
+    if worst.fitted:
+        size = f"comes out about {100.0 * worst.error:.2g} %"
+    elif worst.error < SHORT_END_LARGE:
+        size = "can come out some per cent"
+    else:
+        size = "can come out 10 % or more"
     way_out = "Use the axisymmetric model where it applies (rods and rings on one axis)"
-    if smaller is not None:
+    if advised is not None:
         way_out += (
-            f", or FemOptions.source_radius = {smaller:.3g}, which refines the mesh "
+            f", or FemOptions.source_radius = {advised:.3g}, which refines the mesh "
             f"and brings the error to about {100.0 * SHORT_END_LIMIT:g} % or less"
+        )
+    elif finer:
+        way_out += (
+            ", or a smaller FemOptions.source_radius, which refines the mesh and "
+            "reduces the error"
         )
     warn_external(
         f"Backend 'fem': {n} wire end{'s' if n != 1 else ''} of the "
         f"three-dimensional model reach{'' if n != 1 else 'es'} only a short way "
         f"into a more conductive layer (e.g. {_owner(worst.port)}: "
-        f"{worst.length:.3g} m beyond the interface at {worst.interface:.6g} m). "
+        f"{worst.distance:.3g} m beyond the interface at {worst.interface:.6g} m). "
         "The model spreads the current over a disc of the source radius "
         f"({r_src:.3g} m) and does not resolve its crowding at the end: the "
-        f"resistance of that wire alone comes out {size} % too high, which "
-        f"fem_error_estimate does not cover. {way_out}.",
+        "resistance of the whole straight wire, taken alone, "
+        f"{size} too high, which fem_error_estimate does not cover. {way_out}.",
         InterfaceContactWarning,
     )
 
@@ -413,18 +524,25 @@ class _Room(NamedTuple):
 
 
 def _disc_room(
-    model: WireModel, interfaces: list[float], prisms_side: float | None = None
+    model: WireModel,
+    interfaces: list[float],
+    rhos: np.ndarray,
+    r_src: float,
+    prisms_side: float | None = None,
 ) -> _Room:
     """Largest source radius whose discs stay in the soil and in one layer.
 
-    0.8 times the depth of every piece that is not vertical and its gap to
-    every interface it does not cross, over the vertical reach
-    $\\sqrt{1 - d_z^2}$ of a disc perpendicular to the piece. Pieces on one
-    axis line that touch end to end cross an interface together: a bare
-    conductor is cut there, and the cut is no wire end. A vertical piece
-    (a rod) has a horizontal disc, which reaches no interface: its ends near
-    one are the dispatch's ``InterfaceContactWarning`` (audit W4R2A-03).
-    Within concrete prisms of side ``prisms_side`` in m at most 0.45 sides.
+    0.8 times the depth of every straight wire that is not vertical and its
+    gap to every interface it does not cross, over the vertical reach
+    $\\sqrt{1 - d_z^2}$ of a disc perpendicular to it. Where a wire crosses an
+    interface its disc lies in both layers: a sloping end in a more conductive
+    layer limits the radius to the one that keeps the error below
+    :data:`STRADDLE_LIMIT`, estimated for the source radius ``r_src``. Pieces on
+    one axis line that touch end to end are one straight wire: a bare conductor
+    is cut at the interface, and the cut is no wire end. A vertical wire (a
+    rod) has a horizontal disc, which reaches no interface: its ends near one
+    are the dispatch's ``InterfaceContactWarning`` (audit W4R2A-03). Within
+    concrete prisms of side ``prisms_side`` in m at most 0.45 sides.
     """
     room = _Room(math.inf, "")
     if prisms_side is not None:
@@ -440,17 +558,22 @@ def _disc_room(
             continue
         run = z[runs == runs[k]]
         z_lo, z_hi = float(run.min()), float(run.max())
-        gaps = [(z_lo, "the soil surface")]
-        for h in interfaces:
-            if h <= z_lo:
-                gaps.append((z_lo - h, f"the layer interface at {h:.6g} m"))
-            elif h >= z_hi:
-                gaps.append((h - z_hi, f"the layer interface at {h:.6g} m"))
-        gap, what = min(gaps)
+        near = [(z_lo, "the soil surface")]
+        near += [
+            (min(abs(h - z_lo), abs(h - z_hi)), f"the layer interface at {h:.6g} m")
+            for h in interfaces
+            if not z_lo < h < z_hi
+        ]
+        gap, what = min(near)
         if 0.8 * gap / f < room.limit:
+            where = f"{_owner(model.names[p.port])} lies too close to {what}"
+            room = _Room(0.8 * gap / f, f"{where} ({gap:.3g} m)")
+    for end in _wire_ends(model, interfaces, rhos, r_src):
+        if end.straddling * room.limit > STRADDLE_LIMIT * r_src:
             room = _Room(
-                0.8 * gap / f,
-                f"{_owner(model.names[p.port])} lies too close to {what} ({gap:.3g} m)",
+                r_src * STRADDLE_LIMIT / end.straddling,
+                f"{_owner(end.port)} ends only {end.distance:.3g} m beyond the layer "
+                f"interface at {end.interface:.6g} m",
             )
     return room
 
@@ -462,8 +585,8 @@ def radial_resistance(
     interfaces: list[float],
     rhos: np.ndarray,
     rho_c: float | None = None,
-) -> np.ndarray:
-    """Radial resistance per length $C_\\mathrm{w}$ in Ω·m at every axial point.
+) -> tuple[np.ndarray, np.ndarray]:
+    """Radial resistance per length $C_\\mathrm{w}$ at every axial point.
 
     Lays the axial quadrature of ``model`` and adds the shell coefficients to
     the radius correction
@@ -480,6 +603,12 @@ def radial_resistance(
     rho_c
         Concrete resistivity in Ω·m where the concrete is resolved as a
         volume: the correction then runs from the metal radius, in concrete.
+
+    Returns
+    -------
+    coefficient, relative
+        $C_\\mathrm{w}$ in Ω·m, and in units of $\\rho/(2\\pi)$ of the medium
+        around the point (:data:`MIN_RADIAL`).
     """
     axial_quadrature(model, spacing, interfaces)
     depths = np.asarray(interfaces, dtype=float)
@@ -488,7 +617,8 @@ def radial_resistance(
     r_eta = BUMP_ENERGY_RADIUS * r_src
     near = NEAR_FACTOR * r_src
     if rho_c is None:
-        return shell[model.piece] + radius_correction(model, r_eta, rho_q, near)
+        out = shell[model.piece] + radius_correction(model, r_eta, rho_q, near)
+        return out, 2.0 * math.pi * out / rho_q
     ra = np.array([p.radius for p in model.pieces]) * np.exp(
         -2.0 * math.pi * shell / rho_c
     )
@@ -498,7 +628,8 @@ def radial_resistance(
     ]
     resolved = WireModel(model.names, metal, model.points, model.weights, model.piece)
     rho_q = np.where(shell[model.piece] > 0.0, rho_c, rho_q)
-    return radius_correction(resolved, r_eta, rho_q, near)
+    out = radius_correction(resolved, r_eta, rho_q, near)
+    return out, 2.0 * math.pi * out / rho_q
 
 
 def _refuse_inside_shell(
@@ -508,10 +639,10 @@ def _refuse_inside_shell(
     p: WirePiece,
     r_src: float,
     requested: float | None,
-    default: float | None,
-    why_limited: str,
+    needed: float,
+    limited: str | None,
 ) -> None:
-    """Refuse a wire that the smoothed source couples by a negative resistance.
+    """Refuse an encased wire that the source radius couples too weakly.
 
     Parameters
     ----------
@@ -519,30 +650,29 @@ def _refuse_inside_shell(
         Port name and piece of the encased wire.
     r_src, requested
         Source radius in m of the solve, and the one asked for, if any.
-    default
-        The source radius in m that the default takes, where it solves this
-        world; ``None`` if no radius does.
-    why_limited
-        What keeps the source radius below the one the wire needs.
+    needed
+        A source radius in m at which every encased wire couples.
+    limited
+        What keeps the source radius below ``needed``, ``None`` where nothing
+        does and the default solves the world.
     """
     what = (
         f"the smoothed source of {_owner(name)} (source radius {r_src:.3g} m) "
         f"lies inside its concrete shell of {p.radius:.3g} m radius, and in this "
-        "resistive soil the correction for it outweighs the shell coefficient "
+        "resistive soil the correction for it uses up the shell coefficient "
         f"of {p.shell:.3g} Ohm m"
     )
-    if default is not None:
+    if limited is None:
         raise ValueError(
             f"FemOptions.source_radius = {float(requested):.4g} m is too small: "
-            f"{what}. Use source_radius >= {_round_up(default):.3g} m or leave it "
+            f"{what}. Use source_radius >= {_round_up(needed):.3g} m or leave it "
             "at None."
         )
-    needed = _round_up(p.radius / BUMP_ENERGY_RADIUS)
     _refuse(
         world,
         engine,
-        f"in its three-dimensional model {what}. A source radius of {needed:.3g} m "
-        f"would do, but {why_limited}.",
+        f"in its three-dimensional model {what}. A source radius of "
+        f"{_round_up(needed):.3g} m would do, but {limited}.",
     )
 
 
@@ -561,12 +691,9 @@ def source_radius(
     The default is :data:`DEFAULT_SOURCE_RADIUS`, at least
     :data:`SMALLEST_RADIUS` (2.205) bare wire radii (the energy radius
     $0.544\\,R$ must exceed the wire radius) and ``at_least``
-    (:func:`encased_source_radius`). The
-    disc of a piece must stay in the soil and in its layer: $R\\,f$ with
-    $f = \\sqrt{1 - d_z^2}$ (the vertical reach of a disc perpendicular to
-    the piece) is at most 0.8 times the depth of the piece and its gap to
-    every interface it does not cross (:func:`_disc_room`). Wires that run
-    beside each other
+    (:func:`encased_source_radius`). The disc of a wire must stay in the soil
+    and in its layer, and a sloping wire that ends a little beyond an interface
+    takes a smaller one (:func:`_disc_room`). Wires that run beside each other
     (:func:`~groundfield.solver.fem._wires3d.beside_wires`: side by side
     within 30° of parallel, an arm of the same polyline folded back, a wire
     within the reach of another over its whole length) stay at least
@@ -580,15 +707,14 @@ def source_radius(
     wires that meet at less than 10° run beside each other. One $R$
     serves the whole world: the disc quadrature, the energy radius of the
     radius correction and the mesh size around the wires all use it, so the
-    limit of the closest pair refines the mesh everywhere (``notes``
-    receives the reason). The smallest $R$ is 2.205 radii of the thickest bare
-    wire of the world, wherever that wire lies: wires that run beside each
-    other closer than 3.3 such radii, axis to axis, or lie end to end closer
-    than 11, are refused before meshing (audit W4R3B-05).
+    tightest limit refines the mesh everywhere (``notes`` receives the
+    reason). The smallest $R$ is 2.205 radii of the thickest bare wire of the
+    world, wherever that wire lies: wires that run beside each other closer
+    than 3.3 such radii, axis to axis, or lie end to end closer than 11, are
+    refused before meshing (audit W4R3B-05).
     """
-    bare = [p.radius for p in model.pieces if p.shell == 0.0]
-    a_bare = max(bare) if bare else 0.0
     # (its value to round-off: a radius exactly at the limit is taken)
+    a_bare = _smallest_radius(model) / SMALLEST_RADIUS
     smallest = SMALLEST_RADIUS * a_bare * (1.0 - 1e-9)
     if requested is not None and float(requested) < smallest:
         raise ValueError(
@@ -599,11 +725,18 @@ def source_radius(
     r = (
         float(requested)
         if requested is not None
-        else max(DEFAULT_SOURCE_RADIUS, SMALLEST_RADIUS * a_bare, at_least)
+        else max(DEFAULT_SOURCE_RADIUS, _smallest_radius(model), at_least)
     )
-    room = _disc_room(model, interfaces, prisms_side)
-    r = min(r, room.limit)
-    close = beside_wires(model, NEAR_FACTOR * r)
+    rhos = np.asarray(as_layer_stack(world.soil).rhos, dtype=float)
+    room = _disc_room(model, interfaces, rhos, r, prisms_side)
+    if room.limit < r:
+        r = room.limit
+        if notes is not None:
+            notes.append(
+                f"the source radius was limited to {r:.3g} m because {room.where}"
+            )
+    # (the cost grows with 1/reach; a longer reach finds the same closest wires)
+    close = beside_wires(model, NEAR_FACTOR * max(r, 1e-3))
     # (a configuration exactly at its distance, to round-off, keeps R)
     if close is not None and close.limit < r * (1.0 - 1e-9):
         r = close.limit
@@ -624,9 +757,10 @@ def source_radius(
                 "wire, and the radius correction has no term for it"
             )
         if notes is not None:
-            notes.append(
-                f"the source radius was limited to {r:.3g} m because {where}, and {rule}"
-            )
+            notes[:] = [
+                f"the source radius was limited to {r:.3g} m because {where}, "
+                f"and {rule}"
+            ]
         if r < smallest:
             _refuse(
                 world,
@@ -637,15 +771,18 @@ def source_radius(
                 "need. Space the wires farther apart, or solve the world with an "
                 "integral backend.",
             )
-    if r < smallest:
+    if r < smallest or r <= 0.0:
+        need = (
+            f", below the {smallest:.3g} m that the bare wires of radius "
+            f"{a_bare:.3g} m need"
+        )
         _refuse(
             world,
             engine,
             "its three-dimensional model spreads each wire over a disc that must "
             f"lie in the soil and in one layer, and {room.where}: the source "
-            f"radius would be {r:.3g} m, below the {smallest:.3g} m that the bare "
-            f"wires of radius {a_bare:.3g} m need. Move the wire, or use an "
-            "axisymmetric world (rods on one axis, rings around it).",
+            f"radius would be {r:.3g} m{need if smallest else ''}. Move the wire, or "
+            "use an axisymmetric world (rods on one axis, rings around it).",
         )
     return r
 
@@ -951,15 +1088,15 @@ def solid_earth(
         Without the ``fem3d`` extra.
     BackendCapabilityError
         Before meshing: for a wire too close to the surface or an interface,
-        for wires that run beside each other closer than 1.5 times the
-        smallest source radius (2.205 radii of the thickest bare wire of the
-        world; :func:`source_radius`) or lie end to end closer than 5 times
-        it, for resolved concrete around wires that are
-        not axis-aligned or whose metal radius the smoothed source would not
-        reach beyond (a thin cover), for an encased wire in resistive soil that
-        needs a larger source radius than the wires of the world leave room
-        for. After meshing: when the conjugate gradients do not converge (high
-        layer contrast; tested up to about 300).
+        for a sloping one that ends too short a way beyond an interface, for
+        wires that run beside each other closer than 1.5 times the smallest
+        source radius (2.205 radii of the thickest bare wire of the world;
+        :func:`source_radius`) or lie end to end closer than 5 times it, for
+        resolved concrete around wires that are not axis-aligned or whose metal
+        radius the smoothed source would not reach beyond (a thin cover), for an
+        encased wire in resistive soil that needs a larger source radius than
+        the wires of the world leave room for. After meshing: when the conjugate
+        gradients do not converge (high layer contrast; tested up to about 300).
     ValueError
         For a ``source_radius_m`` too small for the bare or the encased wires;
         the message names one that works.
@@ -997,59 +1134,61 @@ def solid_earth(
     n_levels = 2 if extrapolate else 1
     halvings = 2 ** (refinement + n_levels - 1)
     rho_c = float(concrete_resistivity) if prisms else None
-    shells = np.array([p.shell for p in model.pieces])
 
-    def coefficient_at(r: float) -> np.ndarray:
+    def radial(r: float) -> tuple[np.ndarray, np.ndarray]:
         return radial_resistance(model, r, 0.5 * r / halvings, depths, rhos, rho_c)
 
-    def radius_at(requested: float | None, notes: list[str]) -> float:
-        """The source radius, by default the smallest the encased wires allow."""
-        last = math.nan
-        for share in ENCASED_SHARES:
-            at_least = 0.0
-            if not prisms:
-                at_least = encased_source_radius(model, depths, rhos, share)
-            notes.clear()
-            r = source_radius(
-                world,
-                engine,
-                model,
-                depths,
-                requested,
-                side,
-                notes=notes,
-                at_least=at_least,
-            )
-            if requested is not None or at_least == 0.0:
-                break
-            if r != last:
-                rest = coefficient_at(r)
-                if np.all(rest > SHELL_REST * shells[model.piece]):
-                    break
-            last = r
-        return r
+    def predicted_nodes(r: float) -> int:
+        """Nodes of the finer mesh for the source radius ``r`` in m."""
+        coarse = mesh3.predicted_nodes(model.total_length, 0.5 * r, growth, r)
+        return coarse * halvings**3
+
+    def encased_radius() -> float:
+        return encased_source_radius(
+            model,
+            depths,
+            rhos,
+            lambda r: radial(r)[1],
+            lambda r: predicted_nodes(r) > max_nodes,
+        )
 
     notes: list[str] = []
-    r_src = radius_at(source_radius_m, notes)
+    r_src = source_radius(
+        world,
+        engine,
+        model,
+        depths,
+        source_radius_m,
+        side,
+        notes=notes,
+        at_least=0.0 if source_radius_m is not None or prisms else encased_radius(),
+    )
     if prisms:
         _check_resolved_metal(world, engine, model, rho_c, r_src)
     hits = short_ends(model, depths, rhos, r_src)
     if hits:
-        # the error is proportional to the source radius, which can go down to
-        # the smallest one that the bare wires of this world allow
-        bare = [p.radius for p in model.pieces if p.shell == 0.0]
-        smaller = _round_up(
-            max(
-                0.95 * r_src * SHORT_END_LIMIT / max(hit.error for hit in hits),
-                SMALLEST_RADIUS * max(bare, default=0.0),
+
+        def solves(r: float) -> bool:
+            """Whether this world solves with the smaller source radius ``r``."""
+            return (
+                _smallest_radius(model) <= r * (1.0 + 1e-9)
+                and predicted_nodes(r) <= max_nodes
+                and _couples(radial(r)[1])
             )
+
+        worst_error = max(hit.error for hit in hits)
+        advised = _round_up(
+            max(0.95 * r_src * SHORT_END_LIMIT / worst_error, _smallest_radius(model))
         )
-        works = (
-            smaller < 0.95 * r_src
+        advise = (
+            all(hit.fitted for hit in hits)
             and not prisms
-            and np.all(coefficient_at(smaller) > 0.0)
+            and advised < 0.95 * r_src
+            and solves(advised)
+            and not short_ends(model, depths, rhos, advised)
         )
-        _warn_short_ends(hits, r_src, smaller if works else None)
+        finer = not prisms and solves(0.5 * r_src)
+        _warn_short_ends(hits, r_src, advised if advise else None, finer)
     h_w = 0.5 * r_src
     h_fine = h_w / halvings
 
@@ -1062,8 +1201,7 @@ def solid_earth(
     center = np.array([0.5 * (lower[0] + upper[0]), 0.5 * (lower[1] + upper[1]), 0.0])
     inside = [d for d in depths if d < r_far]
 
-    predicted = mesh3.predicted_nodes(model.total_length, h_w, growth, r_src)
-    predicted_fine = predicted * halvings**3
+    predicted_fine = predicted_nodes(r_src)
     if n_ports > max_ports:
         minutes = n_ports * PORT_SECONDS_PER_NODE * predicted_fine / 60.0
         raise ResourceLimitError(
@@ -1083,8 +1221,8 @@ def solid_earth(
         "raise max_nodes_3d to solve it on purpose."
         if not notes
         else f"Here {notes[0]}: raise max_nodes_3d to solve it on purpose, "
-        "coarsen growth or set extrapolate=False, space the wires farther "
-        "apart, or use an integral backend (image, image_2layer, mom)."
+        "coarsen growth or set extrapolate=False, move the wires, or use an "
+        "integral backend (image, image_2layer, mom)."
     )
     if predicted_fine > max_nodes:
         raise ResourceLimitError(
@@ -1093,15 +1231,15 @@ def solid_earth(
             f"max_nodes_3d = {max_nodes} (FemOptions). {coarsen}"
         )
 
-    coefficient = coefficient_at(r_src)
-    if not np.all(coefficient > 0.0):
-        worst = model.pieces[model.piece[int(np.argmin(coefficient))]]
-        default = None
-        if source_radius_m is not None:
-            trial = radius_at(None, notes)
-            if np.all(coefficient_at(trial) > 0.0):
-                default = trial
-        room = _disc_room(model, depths, side)
+    coefficient, relative = radial(r_src)
+    if not _couples(relative):
+        worst = model.pieces[model.piece[int(np.argmin(relative))]]
+        needed = encased_radius()
+        limited: list[str] = []
+        default = source_radius(
+            world, engine, model, depths, None, side, notes=limited, at_least=needed
+        )
+        works = _couples(radial(default)[1])
         _refuse_inside_shell(
             world,
             engine,
@@ -1109,11 +1247,8 @@ def solid_earth(
             worst,
             r_src,
             source_radius_m,
-            default,
-            notes[0]
-            if notes
-            else f"{room.where}, which allows at most {room.limit:.3g} m, and one "
-            "source radius serves every wire of the world",
+            default if works else needed,
+            None if works else limited[0],
         )
 
     # Coarse mesh: isotropic background refined towards the wire axes (and

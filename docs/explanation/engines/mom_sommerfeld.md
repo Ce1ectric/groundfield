@@ -179,7 +179,7 @@ Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11
 | Condition | Limit | Behaviour outside |
 |---|---|---|
 | Soil | any canonical stack | — |
-| Electrodes, $n \ge 3$ | every segment in the top layer | `ValueError` |
+| Electrodes and bare conductors, $n \ge 3$ | every segment in the top layer | `BackendCapabilityError` naming the wire and the 3-D `fem` |
 | Electrodes, $n = 2$ | anywhere (cross-layer path of `layered_green`) | — |
 | Quadrature | converged within `epsrel` / `epsabs` (defaults $10^{-7}$ / $10^{-9}$) | `SommerfeldConvergenceWarning`, `metadata["converged"] = False` |
 | Interface distance | segment midpoints more than about 1 mm from an interface | interface term saturated by the 1 mm floor |

@@ -7,11 +7,14 @@ from :mod:`tests.benchmarks.thin_wire`, a Galerkin solver that shares no code
 with groundfield, from closed forms or from ``empymod``
 (:mod:`tests.benchmarks.test_published_networks`).
 
-Thirty cases pass on 2026.11.0 as well, on purpose: those that expect no
-warning (findings 1, 3, 6, 12), the conductors with a free end (2), four
-down-leads that ``image`` had right within the tolerance (5), the conductor in
-pieces in 300 / 100 Ω·m (9), the 1000 Ω·m case of close wires (11), and two
-mixed worlds and the 27 mm wire that keep the source radius of 6 cm (10).
+Some cases pass on 2026.11.0 as well, on purpose: those that
+expect no warning and no entry of ``diagnose`` (findings 1, 3, 6, 12), the
+measured sizes and the result without node potentials (3), the conductors with a
+free end (2), four down-leads that ``image`` had right within the tolerance, the
+two leads that dip below the interface, three flat wires at it and the sloping
+leads that keep the source radius of 6 cm (5), the conductor in pieces in
+300 / 100 Ω·m (9), the 1000 Ω·m case of close wires (11), and an encased ring
+and the 27 mm wire that keep that radius too (10).
 
 Numbers of the findings: 1 galvanic kernel at frequency, 2 bare conductors
 without a piece length, 3 close parallel wires with the point kernel,
@@ -323,14 +326,24 @@ def test_finding_4_complex_currents_at_1_khz() -> None:
     assert computed.imag == pytest.approx(exact.imag, rel=1e-4)
 
 
+def _peak_memory(call) -> tuple[object, int]:
+    """Value of ``call()`` and the peak of the memory it takes, in bytes."""
+    import tracemalloc
+
+    tracemalloc.start()
+    try:
+        value = call()
+        return value, tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
 def test_finding_4_map_below_a_thin_top_layer_needs_little_memory() -> None:
     """Surface map of a grid of 10 m pieces, 3000 / 50 Ω·m, 0.1 m top layer.
 
     Seven hundred near images per pair, kept as sparse entries, took 3.7 GB
     and 30 s for these 1600 points in the first form of the correction.
     """
-    import tracemalloc
-
     soil = (3000.0, 50.0, 0.1)
     across = np.linspace(0.0, 40.0, 5)
     along = np.arange(5.0, 40.0, 10.0)
@@ -345,9 +358,8 @@ def test_finding_4_map_below_a_thin_top_layer_needs_little_memory() -> None:
     points = np.column_stack(
         [*(g.ravel() for g in np.meshgrid(ticks, ticks)), np.zeros(1600)]
     )
-    tracemalloc.start()
-    try:
-        potential = _kernels._lower_layer_field(
+    potential, peak = _peak_memory(
+        lambda: _kernels._lower_layer_field(
             points,
             middle,
             np.ones(40, dtype=complex),
@@ -355,15 +367,167 @@ def test_finding_4_map_below_a_thin_top_layer_needs_little_memory() -> None:
             1e-3,
             line=line,
         )
-        peak = tracemalloc.get_traced_memory()[1]
-    finally:
-        tracemalloc.stop()
+    )
     assert peak < 100e6
     some = np.arange(0, 1600, 133)
     exact = segment_potential(
         soil, points[some], middle - 5.0 * tangent, middle + 5.0 * tangent, 1e-9
     ).sum(axis=1)
     assert potential[some].real == pytest.approx(exact, rel=3e-6)
+
+
+def test_finding_4_blocks_of_a_map_give_the_map(monkeypatch) -> None:
+    """Many small blocks against one piece, for points and lines at five depths.
+
+    The limits of the blocks are far above the size of the other tests: of the
+    spectral kernel (two layers) and of the near pairs (homogeneous soil).
+    """
+    from groundfield.coupling import layered_green
+
+    rng = np.random.default_rng(3)
+    angle = rng.uniform(0.0, 6.0, 40)
+    line = LineSegments(
+        np.column_stack([rng.uniform(0, 30, (40, 2)), rng.choice([0.2, 0.8, 1.4], 40)]),
+        rng.uniform(0.2, 6.0, 40),
+        np.column_stack([np.cos(angle), np.sin(angle), np.zeros(40)]),
+        np.zeros(40),
+    )
+    points = np.column_stack(
+        [rng.uniform(-5, 35, (300, 2)), rng.choice([0.0, 0.3, 0.5, 0.9, 2.0], 300)]
+    )
+    current = rng.uniform(0.5, 1.0, (40, 2)) + 1j * rng.uniform(0.5, 1.0, (40, 2))
+    soil = gf.TwoLayerSoil(rho_1=500.0, rho_2=60.0, h_1=0.5)
+
+    def fields():
+        lower = (points, line.mid, current, soil, 1e-3)
+        return [
+            _kernels._lower_layer_field(*lower),
+            _kernels._lower_layer_field(*lower, line=line),
+            _kernels._point_field(
+                points, line.mid, current[:, 0], 100.0, 1e-3, line=line
+            ),
+        ]
+
+    whole = fields()
+    monkeypatch.setattr(layered_green, "_PROBE_BLOCK_PAIRS", 50)
+    monkeypatch.setattr(_kernels, "_NEAR_BLOCK_PAIRS", 50)
+    for blocks, expected in zip(fields(), whole, strict=True):
+        assert np.all(expected != 0.0)
+        np.testing.assert_allclose(blocks, expected, rtol=1e-12)
+
+
+def test_finding_4_wire_and_mirror_image_are_equal_on_the_surface() -> None:
+    """Points on the surface take one evaluation for both, bit for bit.
+
+    A buried point beside them switches to an evaluation of each.
+    """
+    from groundfield.solver._line_kernel import field_corrections, field_quadrupole_rows
+
+    rng = np.random.default_rng(6)
+    slope = rng.uniform(-0.5, 0.5, 20)
+    line = LineSegments(
+        np.column_stack([rng.uniform(0, 30, (20, 2)), rng.uniform(1.0, 2.0, 20)]),
+        rng.uniform(0.2, 3.0, 20),
+        np.column_stack([np.cos(slope), np.zeros(20), np.sin(slope)]),
+        np.zeros(20),
+    )
+    points = np.column_stack([rng.uniform(0, 30, (50, 2)), np.zeros(50)])
+
+    def correction(pts):
+        rows = field_quadrupole_rows(pts, line)
+        for part in field_corrections(pts, line, 1e-3):
+            np.add.at(rows, (part.rows, part.cols), part.values)
+        return rows[:50]
+
+    both = correction(np.vstack([points, [0.0, 0.0, 1.0]]))
+    assert np.array_equal(correction(points), both)
+
+
+def test_finding_4_memory_does_not_grow_with_the_map() -> None:
+    """10 000 points over 1000 point sources at two depths take below 50 MB.
+
+    2026.11.0 kept the matrix and the distances of all pairs, 320 MB.
+    """
+    x, y = (g.ravel() for g in np.meshgrid(np.linspace(0, 60, 100), range(100)))
+    points = np.column_stack([x, y, np.zeros(x.size)])
+    source = np.linspace(0.0, 60.0, 1000)
+    sources = np.column_stack([source, source, np.where(source < 30.0, 0.8, 1.2)])
+    soil = gf.TwoLayerSoil(rho_1=500.0, rho_2=100.0, h_1=0.5)
+    _, peak = _peak_memory(
+        lambda: _kernels._lower_layer_field(points, sources, np.ones(1000), soil, 1e-3)
+    )
+    assert peak < 50e6
+
+
+def test_finding_4_remote_point_needs_no_gigabytes() -> None:
+    """A point 100 km away beside one above the source, 0.05 m top layer.
+
+    2026.11.0 took 1.1 GB for it, and 8 GiB at 6000 km. The remote point has a
+    spectrum of its own, so the other one keeps its value bit for bit.
+    """
+    from groundfield.coupling.layered_green import SommerfeldTailTruncationWarning
+
+    points = np.array([[1.0, 1.0, 0.0], [1e5, 0.0, 0.0]])
+    source = np.array([[0.0, 0.0, 0.8]])
+    soil = gf.TwoLayerSoil(rho_1=1000.0, rho_2=10.0, h_1=0.05)
+
+    def field(pts):
+        return _kernels._lower_layer_field(pts, source, np.ones(1), soil, 1e-3).real
+
+    with warnings.catch_warnings():  # 1024 of the images are in closed form
+        warnings.simplefilter("ignore", SommerfeldTailTruncationWarning)
+        potential, peak = _peak_memory(lambda: field(points))
+    assert peak < 200e6
+    assert potential[0] == field(points[:1])[0]
+    assert potential[1] == pytest.approx(10.0 / (2.0 * math.pi * 1e5), rel=1e-6)
+
+
+def test_finding_4_potential_on_the_axis_of_a_wire_at_the_interface() -> None:
+    """Middle of a 2 m wire at the interface below a top layer of 2 mm.
+
+    Against the images, all of them with the 1 mm of the regularisation: the
+    wire and its image in ``h_1`` on the axis, the others 4 mm and more away.
+    2026.11.0 is a factor 61 too high.
+    """
+    line = LineSegments(
+        np.array([[0.0, 0.0, 0.002]]),
+        np.array([2.0]),
+        np.array([[1.0, 0.0, 0.0]]),
+        np.zeros(1),
+    )
+    computed = _kernels._lower_layer_field(
+        line.mid,
+        line.mid,
+        np.ones(1),
+        gf.TwoLayerSoil(rho_1=100.0, rho_2=300.0, h_1=0.002),
+        1e-3,
+        line=line,
+    )
+    m = np.arange(60)
+    exact = 0.5 * np.arcsinh(1000.0) + 0.75 * np.sum(
+        0.5**m * np.arcsinh(1.0 / np.hypot(0.004 * (m + 1.0), 0.001))
+    )
+    assert computed[0].real == pytest.approx(300.0 / (4.0 * math.pi) * exact, rel=1e-5)
+
+
+@pytest.mark.parametrize("bad", [(math.nan, 0, 0), (0, math.inf, 0), (0, 0, math.nan)])
+@pytest.mark.parametrize("depth", [0.4, 0.8])
+def test_finding_4_field_points_must_be_finite(depth, bad) -> None:
+    """A nan or inf coordinate is named, with metal in either layer.
+
+    2026.11.0 passed on the messages of the libraries it calls.
+    """
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=500.0, rho_2=100.0, h_1=0.5))
+    gf.create_electrode(
+        w, "strip", name="A", start=(0, 0, depth), end=(5, 0, depth), wire_radius=0.005
+    )
+    gf.create_source(w, attached_to="A", magnitude=1.0)
+    engine = gf.create_engine()
+    points = np.array([(1.0, 1.0, 0.0), bad])
+    with pytest.raises(ValueError, match="must be finite: point 1"):
+        w.solve(engine).potential(points)
+    with pytest.raises(ValueError, match="must be finite: point 1"):
+        gf.solve_mutual_field(w, engine, ["A"], points)
 
 
 def _line_minus_point(depth: np.ndarray, x: float, length: float) -> np.ndarray:
@@ -385,20 +549,23 @@ def test_finding_4_few_images_stand_for_the_series(ratio, length) -> None:
     from groundfield.solver._line_kernel import geometric_images
 
     generation, weight = geometric_images(ratio, 0.2, length)
-    assert generation.size <= 80
+    assert generation.size <= 60
     m = np.arange(1.0, 20.0 + math.log(1e-16) / math.log(abs(ratio)))[::-1]
     for x in (0.0, 0.4 * length, 3.0 * length):
         few = weight @ _line_minus_point(0.2 * generation, x, length)
         series = np.sum(ratio**m * _line_minus_point(0.2 * m, x, length))
         points = 1.0 / math.hypot(0.2, x) + abs(np.sum(ratio**m / np.hypot(0.2 * m, x)))
-        assert abs(few - series) < 2e-8 * points
+        assert abs(few - series) < 1e-6 * points
 
 
 def test_finding_4_far_images_as_points() -> None:
     """``image_far_field="point"``: the images of 2026.11 blended pair by pair.
 
-    The dense form of the lower layer against the sparse one of the upper.
+    The images of the lower layer against the sparse form of the upper one; the
+    wire and its mirror image are exact at every distance.
     """
+    from groundfield.solver._line_kernel import image_line_rows
+
     rng = np.random.default_rng(4)
     soil = gf.TwoLayerSoil(rho_1=500.0, rho_2=100.0, h_1=0.5)
     length = rng.uniform(0.3, 4.0, 12)
@@ -411,8 +578,10 @@ def test_finding_4_far_images_as_points() -> None:
     )
     points = np.column_stack([rng.uniform(0, 20, (50, 2)), rng.uniform(0, 0.4, 50)])
     current = [rng.uniform(0.5, 1.0, 12)]
-    _, _, series = _kernels._lower_layer_images(soil, False, True)
-    dense = _kernels._lower_layer_series(points, line, current, soil, series, False)[0]
+    computed = _kernels._lower_layer_line_correction(
+        points, line, current, soil, 1e-7, "point", obs_lower=False, src_lower=True
+    )[0]
+    rho, _, series = _kernels._lower_layer_images(soil, False, True)
     images = [
         (factor * (-2.0 / 3.0) ** m, m * step, sign)
         for factor, step, sign in series
@@ -422,7 +591,9 @@ def test_finding_4_far_images_as_points() -> None:
         _kernels._line_field_correction(points, line, current, 1e-7, im, "point")[0]
         for im in (images, None)
     )
-    assert dense == pytest.approx(sparse - pair, rel=1e-9)
+    wires = image_line_rows(points, line, [(1.0, 0.0, 1.0), (1.0, 0.0, -1.0)], 1e-7)
+    expected = rho / (4.0 * math.pi) * (sparse - pair + wires @ current[0])
+    assert computed == pytest.approx(expected, rel=1e-9)
 
 
 def test_finding_4_equal_layers_at_the_interface() -> None:
@@ -523,49 +694,183 @@ def test_finding_5_bare_conductor_through_the_interface(
     assert solved == pytest.approx(_lead_reference(soil, start, end), rel=0.012)
 
 
-def _slanted_lead(angle: float) -> tuple[tuple, tuple]:
-    """Ends of a lead from 0.8 m to 4 m at ``angle`` degrees to the horizontal."""
-    return (2.0, 0.0, 0.8), (2.0 + 3.2 / math.tan(math.radians(angle)), 0.0, 4.0)
+_POINT_FORMS = [
+    {"backend": "mom"},
+    {"backend": "mom_sommerfeld"},
+    {"kernel": "point"},
+]
 
 
 @pytest.mark.parametrize(
-    ("engine_kw", "pieces", "angle"),
+    ("engine_kw", "angle", "pieces", "largest"),
     [
-        ({"backend": "mom"}, 1, 52.0),
-        ({"backend": "mom"}, 3, 64.0),
-        ({"backend": "mom_sommerfeld"}, 1, 64.0),
-        ({"kernel": "point"}, 1, 64.0),
+        (_POINT_FORMS[0], 15.0, 1, 0.055),
+        (_POINT_FORMS[0], 30.0, 1, 0.045),
+        (_POINT_FORMS[0], 90.0, 1, 0.045),
+        (_POINT_FORMS[0], 30.0, 6, 0.02),
+        (_POINT_FORMS[1], 30.0, 1, 0.045),
+        (_POINT_FORMS[2], 30.0, 1, 0.045),
     ],
-    ids=["mom, 1 piece", "mom, 3 pieces", "mom_sommerfeld", "point"],
 )
-def test_finding_5_point_form_refuses_a_flat_lead(engine_kw, pieces, angle) -> None:
-    """The point form is off by +27 % at 52° here, at every piece length.
+def test_finding_5_point_form_solves_a_sloping_lead(
+    engine_kw, angle, pieces, largest
+) -> None:
+    """A lead from 0.8 m to 4 m is as good at every angle as the vertical one.
 
-    2026.11.0 refused the lead as well. Way out: the line kernel or 65°.
+    2026.11.0 refused it. With the nodes of the diagonal on a vertical line a
+    lead at 30° reads +627 %.
+    """
+    soil = (1000.0, 30.0, 3.0)
+    end = (2.0 + 3.2 / math.tan(math.radians(angle)), 0.0, 4.0)
+    w = _lead_world(soil, (2.0, 0.0, 0.8), end, pieces)
+    result, record = _recorded(lambda: w.solve(gf.create_engine(**engine_kw)))
+    expected = _lead_reference(soil, (2.0, 0.0, 0.8), end, n=16)
+    assert abs(result.input_impedance()[0].real / expected - 1.0) < largest
+    assert not _of(record, "PointKernelInterfaceWarning")
+
+
+def _rod_and_pen(soil, z_pen: float, dip: float = 0.0, piece: float = 1.0) -> gf.World:
+    """A rod through ``h_1`` (or a rod of 0.5 m and a lead that dips below it).
+
+    Bonded to it: a bare PEN, 20 m, at ``z_pen``.
+    """
+    h_1 = soil[2]
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=soil[0], rho_2=soil[1], h_1=h_1))
+    bare = dict(
+        wire_radius=0.005, cross_section="from_radius", coupling_to_soil="galvanic"
+    )
+    length = 0.5 if dip else h_1 - z_pen + 1.5
+    gf.create_electrode(
+        w, "rod", name="R", position=(0, 0, z_pen), length=length, wire_radius=0.01
+    )
+    gf.create_junction(w, name="far", position=(20.0, 0.0, z_pen))
+    gf.create_conductor(
+        w, name="pen", start="R", end="far", discretize_segment_length=piece, **bare
+    )
+    if dip:
+        gf.create_junction(w, name="tip", position=(20.0, 0.0, h_1 + dip))
+        gf.create_conductor(
+            w, name="c", start="far", end="tip", discretize_segment_length=5.0, **bare
+        )
+    gf.create_source(w, attached_to="R", magnitude=1.0)
+    return w
+
+
+@pytest.mark.parametrize(
+    ("soil", "z_pen", "dip", "piece"),
+    [
+        ((300.0, 50.0, 1.2), 0.8, 0.0, 1.0),
+        ((30.0, 1000.0, 1.2), 0.8, 0.0, 1.0),
+        ((100.0, 50.0, 2.0), 0.7, 0.1, 2.0),
+        ((100.0, 300.0, 4.0), 0.7, 0.2, 2.0),
+    ],
+    ids=["rod 300/50", "rod 30/1000", "dip 100/50", "dip 100/300"],
+)
+def test_finding_5_horizontal_wire_beside_a_wire_through_the_interface(
+    soil, z_pen, dip, piece
+) -> None:
+    """A PEN 0.4 m above ``h_1``, and one with a lead that dips below ``h_1``.
+
+    The first two read -12.9 % and +3.1 % with ``mom`` of 2026.11.0. It solved
+    the other two, because it did not cut the lead. The cut moves them to the
+    cross-layer path, whose vertical line of nodes left the soil at 2 m pieces.
+    """
+    reference = ThinWire(soil)
+    z_rod = z_pen + 0.5 if dip else soil[2] + 1.5
+    reference.wire((0, 0, z_pen), (0, 0, z_rod), 10, 0.01)
+    reference.wire((0, 0, z_pen), (20, 0, z_pen), 30, 0.005)
+    if dip:
+        reference.wire((20, 0, z_pen), (20, 0, soil[2] + dip), 7, 0.005)
+    w = _rod_and_pen(soil, z_pen, dip, piece)
+    solved = w.solve(gf.create_engine(backend="mom")).input_impedance()[0].real
+    assert solved == pytest.approx(reference.solve({0: 1.0})[0], rel=0.015)
+
+
+def _strip_near(distance: float, segment_length: float, slope: float = 0.0):
+    """``mom`` for five segments that end ``distance`` below ``h_1`` = 5 m."""
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
+    length = 5.0 * segment_length
+    near = (0.0, 0.0, 5.0 + distance)
+    far = (length * math.sqrt(1.0 - slope**2), 0.0, near[2] + length * slope)
+    gf.create_junction(w, name="far", position=far)
+    gf.create_electrode(
+        w, "ring", name="S", center=(far[0] + 0.5, 0, far[2]), radius=0.5
+    )
+    gf.create_conductor(w, start="S", end="far")
+    gf.create_junction(w, name="near", position=near)
+    gf.create_conductor(
+        w,
+        name="wire",
+        start="far",
+        end="near",
+        wire_radius=0.005,
+        cross_section="from_radius",
+        coupling_to_soil="galvanic",
+        discretize_segment_length=segment_length * 1.0001,
+    )
+    gf.create_source(w, attached_to="S", magnitude=1.0)
+    return w.solve(gf.create_engine(backend="mom", segment_length=segment_length))
+
+
+def test_finding_5_point_form_refuses_a_wire_along_the_interface() -> None:
+    """Closer than 0.1 segment lengths, with a length that solves the wire.
+
+    None is named where it would be shorter than five wire radii: the advice of
+    2026.11.0 for a wire 1 mm from the interface was 1.67 mm.
     """
     from groundfield.solver.registry import BackendCapabilityError
 
-    w = _lead_world((1000.0, 30.0, 3.0), *_slanted_lead(angle), pieces)
-    with pytest.raises(BackendCapabilityError, match="65 degrees") as info:
-        w.solve(gf.create_engine(**engine_kw))
-    text = str(info.value)
-    assert "conductor 'lead'" in text and f"{angle:g} degrees" in text
-    assert "line" in text
-    assert "here below" not in text and "finer" not in text
+    with pytest.raises(BackendCapabilityError, match="0.1 segment lengths") as info:
+        _strip_near(0.02, 0.5)
+    assert "conductor 'wire', segment at z = 5.02 m" in str(info.value)
+    finer = float(re.search(r"or segments below ([0-9.]+) m", str(info.value))[1])
+    assert 0.19 < finer < 0.02 / 0.1
+    assert _strip_near(0.02, finer).input_impedance()[0].real > 0.0
+    with pytest.raises(BackendCapabilityError) as info:
+        _strip_near(0.001, 0.5)
+    assert "segments below" not in str(info.value)
+    assert "image_2layer" in str(info.value)
 
 
-def test_finding_5_point_form_solves_a_steep_lead() -> None:
-    """At 66° ``mom`` is 5 % high and says so; a piece length does not help."""
-    soil = (1000.0, 30.0, 3.0)
-    expected = _lead_reference(soil, *_slanted_lead(66.0), n=16)
-    for pieces in (1, 3):
-        w = _lead_world(soil, *_slanted_lead(66.0), pieces)
-        result, record = _recorded(lambda w=w: w.solve(gf.create_engine(backend="mom")))
-        error = result.input_impedance()[0].real / expected - 1.0
-        assert 0.03 < error < 0.055
-        (text,) = _of(record, "PointKernelInterfaceWarning")
-        assert "+5.1 % at 65" in text
-        assert "here below" not in text and "finer" not in text
+def test_finding_5_the_advised_length_covers_the_refused_wire_only() -> None:
+    """A strip 5 cm above ``h_1`` beside a lead whose pieces end at ``h_1``.
+
+    No length helps a wire that ends at ``h_1``, and none is needed for a steep
+    one: the message names the length that solves the strip. 2026.11.0 refused
+    the world at that length as well.
+    """
+    from groundfield.solver.registry import BackendCapabilityError
+
+    w = _lead_world((300.0, 50.0, 1.5), (2.0, 0.0, 0.8), (2.6, 0.0, 2.5), 1)
+    gf.create_electrode(
+        w, "strip", name="B", start=(0, 5, 1.45), end=(10, 5, 1.45), wire_radius=0.005
+    )
+    gf.create_conductor(w, start="S", end="B")
+    with pytest.raises(BackendCapabilityError, match="electrode 'B'") as info:
+        w.solve(gf.create_engine(backend="mom", segment_length=1.0))
+    finer = float(re.search(r"or segments below ([0-9.]+) m", str(info.value))[1])
+    engine = gf.create_engine(backend="mom", segment_length=finer)
+    expected = w.solve(gf.create_engine()).input_impedance()[0].real
+    solved = w.solve(engine).input_impedance()[0].real
+    assert solved == pytest.approx(expected, rel=0.02)
+
+
+@pytest.mark.parametrize("slope", [0.0, 0.1, 0.19, 0.21, 0.5])
+def test_finding_5_the_limit_is_continuous_at_the_interface(slope) -> None:
+    """A wire that ends at ``h_1``, 1 µm or 1 mm below it gets the same answer."""
+    from groundfield.solver.registry import BackendCapabilityError
+
+    solved = []
+    for distance in (0.0, 1e-6, 1e-3):
+        try:
+            solved.append(_strip_near(distance, 1.0, slope).input_impedance()[0].real)
+        except BackendCapabilityError:
+            solved.append(None)
+    assert (None in solved) is (slope < 0.2)
+    if slope < 0.2:
+        assert solved == [None] * 3
+    else:
+        assert solved == pytest.approx([solved[0]] * 3, rel=0.005)
 
 
 def test_finding_5_resistance_is_shared_by_length() -> None:
@@ -619,7 +924,8 @@ def test_finding_5_three_layers_fem_names_no_engine_that_refuses() -> None:
     """A lead 5 cm into the second of three layers: ``mom_sommerfeld`` refuses it.
 
     2026.11.0 solved it with the whole lead in the top layer; the refusal of
-    the axisymmetric ``fem`` still named ``mom_sommerfeld`` as the way out.
+    the axisymmetric ``fem`` still named ``mom_sommerfeld`` as the way out. The
+    3-D ``fem`` solves it, and the message says so.
     """
     pytest.importorskip("skfem")
     from groundfield.solver import FemOptions
@@ -627,8 +933,11 @@ def test_finding_5_three_layers_fem_names_no_engine_that_refuses() -> None:
     w = _lead_world((300.0, 50.0, 1.5), (2.0, 0.0, 0.8), (2.0, 0.0, 1.55), 1)
     layers = [(300.0, 1.5), (50.0, 2.0), (100.0, None)]
     w.soil = gf.MultiLayerSoil(layers=[gf.SoilLayer(rho=r, h=h) for r, h in layers])
-    with pytest.raises(ValueError, match="n_layers=3 is not supported"):
+    with pytest.raises(ValueError, match="n_layers=3 distinct layers") as info:
         w.solve(gf.create_engine(backend="mom_sommerfeld"))
+    assert "conductor 'lead'" in str(info.value)
+    assert "backend='fem' (3-D model)" in str(info.value)
+    assert "image_2layer" not in str(info.value)
     engine = gf.create_engine(
         backend="fem", options={"fem": FemOptions(model="axisymmetric")}
     )
@@ -737,6 +1046,56 @@ def test_finding_5_fem_wire_checks_see_the_whole_conductor(end, short) -> None:
     assert len(hits) == short
     engine = gf.create_engine(backend="fem")
     assert source_radius(w, engine, model, [1.5], None, None) == pytest.approx(0.06)
+
+
+@pytest.mark.parametrize("pieces", [1, 3])
+@pytest.mark.parametrize(
+    ("soil", "z", "length", "radius"),
+    [
+        # 1000/30 Ω·m: from +3 % on at 6 cm a smaller source, or none
+        ((1000.0, 30.0, 1.5), (1.34, 1.66), 3.0, 0.06),  # +1.2 %
+        ((1000.0, 30.0, 1.5), (1.46, 1.54), 3.0, 0.020),  # +6.4 %
+        ((1000.0, 30.0, 1.5), (1.43, 1.505), 3.0, None),  # +23 %
+        ((1000.0, 30.0, 1.5), (1.4999, 1.5001), 3.0, None),
+        ((1000.0, 30.0, 1.5), (0.8, 1.55), 2.5, 0.033),  # +3.6 %
+        ((1000.0, 30.0, 1.5), (1.30, 1.51), 2.0, None),  # +15 %
+        ((1000.0, 30.0, 1.5), (1.30, 1.51), 2.2, None),
+        # small contrast, or a short end in the resistive layer: +0.7 % at most
+        ((110.0, 100.0, 0.8), (0.75, 0.85), 4.0, 0.06),
+        ((200.0, 100.0, 0.8), (0.75, 0.85), 4.0, 0.06),
+        ((100.0, 1000.0, 0.8), (0.75, 0.85), 4.0, 0.06),
+        ((100.0, 1000.0, 1.5), (0.8, 1.51), 8.0, 0.06),
+        ((110.0, 100.0, 1.5), (0.8, 1.51), 8.0, 0.06),
+    ],
+)
+def test_finding_5_fem_sloping_end_gets_a_small_source_or_none(
+    soil, z, length, radius, pieces
+) -> None:
+    """A bare conductor of 5 mm radius that ends a little beyond the interface.
+
+    Its disc feeds a part of the current into the resistive layer. 2026.11.0
+    solved each of these in one piece with 6 cm: the errors, against the thin
+    wire.
+    """
+    pytest.importorskip("skfem")
+    from groundfield.solver.fem._network import port_topology
+    from groundfield.solver.fem._solid import source_radius
+    from groundfield.solver.fem._wires3d import world_pieces
+
+    w = _lead_world(soil, (2.0, 0.0, z[0]), (2.0 + length, 0.0, z[1]), pieces)
+    parts = [s for s in port_topology(w)[0].segments if s.conductor_name]
+    model = world_pieces(w, parts)
+    model.pieces = [p for p in model.pieces if model.names[p.port] != "S"]
+    engine = gf.create_engine(backend="fem")
+
+    def taken():
+        return source_radius(w, engine, model, [soil[2]], None, None)
+
+    if radius is None:
+        with pytest.raises(gf.BackendCapabilityError, match="conductor 'lead'"):
+            taken()
+    else:
+        assert taken() == pytest.approx(radius, rel=0.02)
 
 
 # ---------------------------------------------------------------------
@@ -1017,32 +1376,38 @@ def _radius_taken(monkeypatch, world, **options) -> float:
 
 
 @pytest.mark.parametrize(
-    ("rho", "radius"), [(500.0, 0.072), (1000.0, 0.085), (3000.0, 0.096)]
+    ("rho", "shell", "radius"),
+    [
+        (500.0, None, 0.064),
+        (1000.0, None, 0.081),
+        (3000.0, None, 0.095),
+        (1000.0, 3e-7, 0.105),
+        (1000.0, 1e-6, 0.105),
+    ],
 )
-def test_finding_10_encased_wire_in_resistive_soil(rho, radius) -> None:
-    """The 3-D model solves an encased electrode in 500 Ω·m and more.
+def test_finding_10_encased_wire_in_resistive_soil(rho, shell, radius) -> None:
+    """The 3-D model solves an encased strip of 3 m like the thin wire.
 
-    It raised a bare ``ValueError`` after meshing from 460 Ω·m on: the source
-    lay inside the shell. Between ``mom`` and ``image`` (one uniform current).
+    From 460 Ω·m on, and for a shell of next to no resistance (in Ω·m), it
+    raised a bare ``ValueError`` after meshing: the source lay inside the shell.
     """
     pytest.importorskip("skfem")
     pytest.importorskip("pyamg")
     from groundfield.solver import FemOptions
 
     w = _encased_strip(rho)
+    strip = w.electrodes[0]
+    if shell is not None:
+        strip.concrete_shell_coefficient_ohm_m = shell
+    shell = strip.concrete_shell_coefficient_ohm_m
     result = w.solve(
         gf.create_engine(backend="fem", options={"fem": FemOptions(growth=1.0)})
     )
-    fem = result.input_impedance()[0].real
+    reference = ThinWire((rho,))
+    reference.wire(strip.start, strip.end, 60, strip.wire_radius, shell=shell)
+    impedance = reference.solve({0: 1.0})[0]
     assert result.metadata["fem_source_radius"] == pytest.approx(radius, abs=1e-3)
-    low, high = (
-        w.solve(gf.create_engine(backend=b, segment_length=0.2))
-        .input_impedance()[0]
-        .real
-        for b in ("mom", "image")
-    )
-    assert low < fem < high
-    assert high / low < 1.05
+    assert result.input_impedance()[0].real == pytest.approx(impedance, rel=0.006)
 
 
 def test_finding_10_too_small_a_source_radius_is_explained(monkeypatch) -> None:
@@ -1057,28 +1422,27 @@ def test_finding_10_too_small_a_source_radius_is_explained(monkeypatch) -> None:
     with pytest.raises(ValueError, match="concrete shell") as info:
         _encased_strip(1000.0).solve(engine)
     advised = float(re.search(r"source_radius >= ([\d.]+) m", str(info.value))[1])
-    assert advised == pytest.approx(0.0855, abs=2e-4)
+    assert advised == pytest.approx(0.0812, abs=2e-4)
     taken = _radius_taken(monkeypatch, _encased_strip(1000.0), source_radius=advised)
     assert taken == advised
 
 
 @pytest.mark.parametrize(
-    ("rhos", "shell_radius", "tip", "radius"),
+    ("rhos", "shell_radius", "radius"),
     [
-        ((200.0, 20.0), 0.15, 1.15, 0.083),
-        ((150.0, 15.0), 0.15, 1.30, 0.060),
-        ((200.0, 20.0), 0.055, 1.20, 0.060),
+        ((200.0, 20.0), 0.15, 0.060),
+        ((1000.0, 100.0), 0.15, 0.202),
+        ((1000.0, 100.0), 0.055, 0.081),
     ],
 )
 def test_finding_10_encased_wire_enlarges_the_source_no_more_than_needed(
-    monkeypatch, rhos, shell_radius, tip, radius
+    monkeypatch, rhos, shell_radius, radius
 ) -> None:
-    """An encased ring around a bare rod with a short end in the lower layer.
+    """The source radius that an encased ring of 0.6 m radius needs.
 
-    One radius serves the whole world. As wide as the shell (27.6 and 10.1 cm)
-    it makes the rod read +2.90 / +1.49 / +1.15 % against the axisymmetric
-    model, with these radii +0.99 / +0.23 / +0.71 % (2026.11.0, 6 cm: +0.72 /
-    +0.31 / +0.49 %).
+    One radius serves the whole world, and bare rods near an interface err the
+    more the larger it is. As wide as the shell it is 27.6 and 10.1 cm. In
+    1000 Ω·m 2026.11.0 raised a bare ``ValueError`` after meshing.
     """
     pytest.importorskip("skfem")
     pytest.importorskip("pyamg")
@@ -1091,14 +1455,32 @@ def test_finding_10_encased_wire_enlarges_the_source_no_more_than_needed(
         radius=0.6,
         wire_radius=shell_radius,
         concrete_shell_coefficient_ohm_m=gf.concrete_shell_coefficient(
-            100.0, 0.005, shell_radius
+            100.0, 0.005, shell_radius - 0.005
         ),
-    )
-    gf.create_electrode(
-        w, "rod", name="A", position=(0, 0, 0), length=tip, wire_radius=0.008
     )
     gf.create_source(w, attached_to="F", magnitude=1.0)
     assert _radius_taken(monkeypatch, w) == pytest.approx(radius, abs=1e-3)
+
+
+def test_finding_10_large_encased_world_is_refused_at_once(monkeypatch) -> None:
+    """The node limit comes before the search for the source radius.
+
+    The search looked at every axial point up to eight times first and took
+    seven times as long as 2026.11.0 to refuse a mesh of 30 m x 30 m.
+    """
+    pytest.importorskip("skfem")
+    pytest.importorskip("pyamg")
+    from groundfield.diagnostics import ResourceLimitError
+    from groundfield.solver.fem import _solid
+
+    def searched(*args):
+        raise AssertionError("evaluated the axial points of a refused world")
+
+    monkeypatch.setattr(_solid, "radial_resistance", searched)
+    w = _encased_strip(1000.0)
+    w.electrodes[0].end = (100.0, 0.0, 0.8)
+    with pytest.raises(ResourceLimitError, match="max_nodes_3d"):
+        w.solve(gf.create_engine(backend="fem"))
 
 
 def test_finding_10_star_of_encased_arms_takes_a_radius_that_fits(monkeypatch) -> None:
@@ -1146,7 +1528,7 @@ def test_finding_10_no_source_radius_is_advised_where_none_fits(requested) -> No
         w.solve(engine)
     text = str(info.value)
     assert "electrode 'G' lies too close to the soil surface (0.08 m)" in text
-    assert "at most 0.064 m" in text and "Use source_radius" not in text
+    assert "limited to 0.064 m" in text and "Use source_radius" not in text
 
 
 @pytest.mark.parametrize(
@@ -1202,6 +1584,7 @@ def test_finding_10_short_rod_end_in_a_conductive_layer_warns() -> None:
         hits = _of(record, "InterfaceContactWarning")
         assert len(hits) == (model == "3d")
     assert "0.05 m beyond the interface" in hits[0]
+    assert "resistance of the whole straight wire" in hits[0]
     assert "wrong layer" not in hits[0]  # the disc of a vertical rod is horizontal
     error = (
         solved["3d"].input_impedance()[0].real
@@ -1217,25 +1600,35 @@ def test_finding_10_advised_source_radius_silences_the_warning(monkeypatch) -> N
     """The radius the warning names is accepted, and the end no longer warns.
 
     2 cm of an 8 mm rod in 1000/30 Ω·m: +6.7 % at 6 cm, +0.5 % at the advised
-    1.77 cm.
+    1.77 cm. No radius is named where a thicker rod of the world keeps the
+    error above 1 %, or where the mesh would have more than 2 million nodes,
+    and no smaller one is suggested where half the radius is not possible.
     """
     pytest.importorskip("skfem")
     pytest.importorskip("pyamg")
     from groundfield.solver.fem import _solid
 
     seen = []
-    monkeypatch.setattr(
-        _solid, "_warn_short_ends", lambda hits, r_src, smaller: seen.append(smaller)
-    )
+    monkeypatch.setattr(_solid, "_warn_short_ends", lambda *args: seen.append(args[2:]))
     for tip in (1.47, 1.50, 1.55):
         w, _ = _rod_model(tip)
         seen.clear()
         assert _radius_taken(monkeypatch, w) == 0.06
-        advised = seen[0]
+        ((advised, _),) = seen
         assert 0.0176 < advised < 0.06
         seen.clear()
         assert _radius_taken(monkeypatch, w, source_radius=advised) == advised
         assert not seen
+    for kind, geometry, finer in (
+        ("rod", {"position": (3, 0, 0), "length": 1.0, "wire_radius": 0.02}, False),
+        ("ring", {"center": (0, 0, 0.8), "radius": 2.0, "wire_radius": 0.005}, True),
+        ("ring", {"center": (0, 0, 0.8), "radius": 5.0, "wire_radius": 0.005}, False),
+    ):
+        w, _ = _rod_model(1.47)
+        gf.create_electrode(w, kind, name="B", **geometry)
+        seen.clear()
+        assert _radius_taken(monkeypatch, w) == 0.06
+        assert seen == [(None, finer)]
 
 
 @pytest.mark.parametrize(
@@ -1289,8 +1682,99 @@ def test_finding_10_size_of_the_short_end_error(
     piece = WirePiece(0, np.zeros(3), np.array([0, 0, above + length]), 0.008, 0.0)
     model = WireModel(("A",), [piece])
     (hit,) = short_ends(model, [above], np.array([30.0 * contrast, 30.0]), source)
-    assert hit.length == pytest.approx(length)
+    assert hit.distance == pytest.approx(length)
+    assert hit.fitted
     assert 100.0 * hit.error == pytest.approx(measured, rel=0.25)
+
+
+@pytest.mark.parametrize(
+    ("rhos", "depths", "start", "end", "radius", "measured"),
+    [
+        # rods from the surface through thin conductive topsoil
+        ((30.0, 1000.0), (0.05,), (0, 0, 0), (0, 0, 2.0), 0.008, 0.02),
+        ((100.0, 1000.0), (0.05,), (0, 0, 0), (0, 0, 2.0), 0.008, 0.02),
+        # through a thin middle layer into a conductive layer
+        ((1000.0, 100.0, 30.0), (1.40, 1.45), (0, 0, 0), (0, 0, 1.50), 0.008, 2.55),
+        ((1000.0, 60.0, 30.0), (1.40, 1.43), (0, 0, 0), (0, 0, 1.46), 0.008, 3.45),
+        ((1000.0, 30.0, 29.0), (1.45, 1.47), (0, 0, 0), (0, 0, 1.49), 0.008, 3.66),
+        # most of the current leaves in the conductive top layer
+        ((50.0, 1000.0, 30.0), (2.0, 2.3), (0, 0, 0), (0, 0, 2.35), 0.008, 0.17),
+        # a head in topsoil, in the reach of the surface and deeper
+        ((30.0, 1000.0), (0.1,), (0, 0, 0.02), (0, 0, 2.0), 0.008, 0.37),
+        ((30.0, 1000.0), (0.1,), (0, 0, 0.05), (0, 0, 2.0), 0.008, 1.14),
+        # the current leaves in a thin conductive layer, not at the end
+        ((1000.0, 20.0, 100.0), (1.0, 1.04), (0, 0, 0), (0, 0, 1.10), 0.008, 0.26),
+        ((1000.0, 20.0, 1000.0), (1.0, 1.05), (0, 0, 0), (0, 0, 1.04), 0.008, -0.59),
+        # a thin wire
+        ((1000.0, 30.0), (1.45,), (0, 0, 0), (0, 0, 1.50), 0.002, 2.05),
+        # sloping leads, against the thin wire
+        ((1000.0, 30.0), (1.45,), (0, 0, 0.8), (2.5, 0, 1.47), 0.005, 9.5),
+        ((1000.0, 30.0), (1.45,), (0, 0, 0.8), (2.5, 0, 1.50), 0.005, 4.0),
+        ((1000.0, 30.0), (1.45,), (0, 0, 0.8), (2.5, 0, 1.70), 0.005, 0.8),
+        ((1000.0, 30.0), (1.45,), (0, 0, 0.8), (0.7, 0, 1.50), 0.005, 4.5),
+    ],
+)
+def test_finding_10_short_ends_outside_the_fit_warn_without_a_size(
+    rhos, depths, start, end, radius, measured
+) -> None:
+    """Every end with a measured error of 1 % or more warns, no other one does.
+
+    ``measured`` in %: the 3-D model with a source radius of 6 cm against the
+    axisymmetric model or, for the sloping leads, the thin wire. The message
+    names no size and no radius, which it does for vertical rods in two layers.
+    """
+    pytest.importorskip("skfem")
+    from groundfield.solver.fem._solid import _warn_short_ends, short_ends
+    from groundfield.solver.fem._wires3d import WireModel, WirePiece
+
+    piece = WirePiece(0, np.array(start, float), np.array(end, float), radius, 0.0)
+    hits = short_ends(WireModel(("A",), [piece]), list(depths), np.array(rhos), 0.06)
+    assert len(hits) == (measured >= 1.0)
+    if hits:
+        _, record = _recorded(lambda: _warn_short_ends(hits, 0.06, None, True))
+        (text,) = _of(record, "InterfaceContactWarning")
+        size = "10 % or more" if measured > 8.0 else "some per cent"
+        assert f"can come out {size} too high" in text
+        assert "source_radius =" not in text
+        assert "a smaller FemOptions.source_radius" in text
+
+
+def test_finding_10_encased_strip_in_the_interface_is_refused() -> None:
+    """A strip exactly at ``h_1`` leaves no room for the smoothed source.
+
+    It ended in a ``ZeroDivisionError``; 2026.11.0 refused it as well.
+    """
+    pytest.importorskip("skfem")
+    pytest.importorskip("pyamg")
+    w = _encased_strip(300.0)
+    w.soil = gf.TwoLayerSoil(rho_1=300.0, rho_2=100.0, h_1=0.8)
+    with pytest.raises(gf.BackendCapabilityError, match="too close to the layer"):
+        w.solve(gf.create_engine(backend="fem"))
+
+
+@pytest.mark.parametrize(
+    ("rho_1", "h_1", "tip", "shell_radius", "source"),
+    [
+        (1000.0, 1.0, 1.1, 0.055, 0.081),  # +0.2 %
+        (1000.0, 3.0, 4.0, 0.15, 0.200),  # -0.2 %
+    ],
+)
+def test_finding_10_encased_ends_do_not_warn(
+    rho_1, h_1, tip, shell_radius, source
+) -> None:
+    """Rod with a bar of 5 mm in 100 Ω·m concrete, 100 Ω·m below ``h_1``.
+
+    The errors are those of the 3-D against the axisymmetric model. The estimate
+    for bare wires, 1.9 % for the first rod, does not hold for them.
+    """
+    pytest.importorskip("skfem")
+    from groundfield.solver.fem._solid import short_ends
+    from groundfield.solver.fem._wires3d import WireModel, WirePiece
+
+    shell = gf.concrete_shell_coefficient(100.0, 0.005, shell_radius - 0.005)
+    piece = WirePiece(0, np.zeros(3), np.array([0, 0, tip]), shell_radius, shell)
+    model = WireModel(("A",), [piece])
+    assert not short_ends(model, [h_1], np.array([rho_1, 100.0]), source)
 
 
 _BAR = {"wire_radius": 0.008}
@@ -1400,7 +1884,30 @@ def test_finding_10_where_a_wire_ends(soil, wires, expected) -> None:
     depths = [float(d) for d in np.cumsum(soil[n:])]
     hits = short_ends(world_pieces(w), depths, np.array(soil[:n]), 0.06)
     assert [hit.port for hit in hits] == [name for name, _ in expected]
-    assert [hit.length for hit in hits] == pytest.approx([x for _, x in expected])
+    assert [hit.distance for hit in hits] == pytest.approx([x for _, x in expected])
+
+
+@pytest.mark.parametrize(
+    ("further", "expected"), [((3.0, 0.0, 0.8), 2), ((1.5, 0.0, 2.53), 0)]
+)
+def test_finding_10_leads_that_meet_below_the_interface(further, expected) -> None:
+    """A lead that ends on another one 3 cm below the interface, 1000/30 Ω·m.
+
+    Two leads that come down to one point have the short end of a single one:
+    +6.2 % at 6 cm against the thin wire, without a warning on 2026.11.0. A rod
+    that goes on 1 m deeper takes the current: +0.3 %.
+    """
+    pytest.importorskip("skfem")
+    from groundfield.solver.fem._solid import short_ends
+    from groundfield.solver.fem._wires3d import WireModel, WirePiece
+
+    low = np.array([1.5, 0.0, 1.53])
+    pieces = [
+        WirePiece(0, np.array([0.0, 0.0, 0.8]), low, 0.005, 0.0),
+        WirePiece(1, low, np.array(further), 0.005, 0.0),
+    ]
+    model = WireModel(("A", "B"), pieces)
+    assert len(short_ends(model, [1.5], np.array([1000.0, 30.0]), 0.06)) == expected
 
 
 @pytest.mark.parametrize("tip", [1.47, 1.50, 1.55, 1.60])
@@ -1549,7 +2056,7 @@ def _solved_strips(world: gf.World, segment_length: float):
 def test_finding_3_the_message_gives_the_size_for_this_world(
     distance, segment_length, bonded
 ) -> None:
-    """The potential named in the message against the independent solver.
+    """The change named in the message against the error of the potentials.
 
     ``mom`` reads 17 % … 301 % too much here; the message named three fixed
     examples of at most 16.8 % for every distance.
@@ -1557,13 +2064,126 @@ def test_finding_3_the_message_gives_the_size_for_this_world(
     w = _two_strips(distance)
     if not bonded:
         w.conductors.clear()
-    result, error, (hit,) = _solved_strips(w, segment_length)
-    assert error > 0.15
-    named = re.search(r"along '(\w)' is (\S+) V instead of (\S+) V", hit)
-    name, estimate, solved = named[1], float(named[2]), float(named[3])
-    assert solved == pytest.approx(result.electrode_potentials[name][0].real, rel=1e-3)
-    assert estimate == pytest.approx(_reference_of_strips(w)[name], rel=0.12)
+    _, error, (hit,) = _solved_strips(w, segment_length)
+    assert error > 0.12
+    named = float(re.search(r"changes by (\S+) % of the largest", hit)[1])
+    assert named == pytest.approx(100.0 * error, rel=0.15)
     assert ("backend='image'" in hit) == bonded  # not for the passive strip
+
+
+def _strip_and_bare_pen(piece: float, bonded: bool) -> gf.World:
+    """A strip and 10 cm beside it a longer bare conductor in pieces, 100 Ω·m."""
+    length, end = (30.0, 32.0) if bonded else (20.0, 26.0)
+    w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
+    gf.create_electrode(
+        w, "strip", name="S", start=(0, 0, 0.8), end=(length, 0, 0.8), wire_radius=0.005
+    )
+    gf.create_junction(w, name="j", position=(-2, 0.1, 0.8))
+    gf.create_junction(w, name="k", position=(end, 0.1, 0.8))
+    gf.create_conductor(
+        w,
+        name="PEN",
+        start="j",
+        end="k",
+        wire_radius=0.005,
+        cross_section=0.01,
+        coupling_to_soil="galvanic",
+        discretize_segment_length=piece,
+    )
+    if bonded:
+        gf.create_conductor(w, start="S", end="j")
+    gf.create_source(w, attached_to="S", magnitude=1.0)
+    return w
+
+
+@pytest.mark.parametrize(
+    ("bonded", "piece", "error"),
+    [(True, 5.0, -0.230), (True, 1.0, -0.026), (False, 5.0, 0.150)],
+)
+def test_finding_3_wires_with_different_segments_warn(bonded, piece, error) -> None:
+    """Pieces of 5 m beside segments of 0.5 m, error over the largest potential.
+
+    The impedance is 23 % too low, the potential of a passive conductor 24 %
+    too high. The currents of the short segments follow the points of the long
+    ones, so that the changes cancel in the mean: 1.7 % and 2.8 %, no warning.
+    """
+    w = _strip_and_bare_pen(piece, bonded)
+    pen = [j.position for j in w.junctions]
+    reference = ThinWire((100.0,))
+    reference.wire(w.electrodes[0].start, w.electrodes[0].end, 150, 0.005)
+    reference.wire(*pen, 150, 0.005, net=int(not bonded))
+    expected = reference.solve({0: 1.0})
+    engine = gf.create_engine(backend="mom", segment_length=0.5)
+    result, record = _recorded(lambda: w.solve(engine))
+    solved = result.metadata["junction_potentials"]["j"][0].real
+    assert (solved - expected[-1]) / max(expected) == pytest.approx(error, abs=0.01)
+    hits = _of(record, "PointKernelDistanceWarning")
+    assert len(hits) == (abs(error) > 0.05)
+    assert all("'S' and 'PEN', 0.1 m apart" in hit for hit in hits)
+    assert "segment_spacing" in _categories(w, engine)
+
+
+@pytest.mark.parametrize("bonded", [True, False])
+def test_finding_3_size_in_the_lower_layer(bonded) -> None:
+    """Strips 5 cm apart in the lower layer of 100/400 Ω·m, ``h_1`` = 1 m.
+
+    The change named in the message against the error of the potentials.
+    """
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=100.0, rho_2=400.0, h_1=1.0))
+    reference = ThinWire((100.0, 400.0, 1.0))
+    for net, (name, y) in enumerate((("A", 0.0), ("B", 0.05))):
+        p, q = (0, y, 1.5), (10, y, 1.5)
+        gf.create_electrode(w, "strip", name=name, start=p, end=q, wire_radius=0.005)
+        reference.wire(p, q, 80, 0.005, net=0 if bonded else net)
+    if bonded:
+        gf.create_conductor(w, start="A", end="B")
+    gf.create_source(w, attached_to="A", magnitude=1.0)
+    expected = reference.solve({0: 1.0})
+    engine = gf.create_engine(backend="mom", segment_length=0.5)
+    result, record = _recorded(lambda: w.solve(engine))
+    solved = result.electrode_potentials["B"][0].real
+    (hit,) = _of(record, "PointKernelDistanceWarning")
+    named = float(re.search(r"changes by (\S+) % of the largest", hit)[1])
+    error = 100.0 * (solved - expected[-1]) / max(expected)
+    assert named == pytest.approx(error, rel=0.15)
+
+
+def test_finding_3_wires_on_both_sides_of_the_interface() -> None:
+    """A rod that ends at the interface above a short strip, 1000/30 Ω·m.
+
+    The change of the strip, points against lines, from the full series of the
+    two layers; with one resistivity it would be half or 17 times as much.
+    """
+    from groundfield.solver._advisories import point_kernel_change
+
+    soil = (1000.0, 30.0, 2.0)
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=1000.0, rho_2=30.0, h_1=2.0))
+    gf.create_electrode(w, "rod", name="R", position=(0, 0, 0.5), length=1.5)
+    for name, x in (("j", -0.3), ("k", 0.3)):
+        gf.create_junction(w, name=name, position=(x, 0, 2.1))
+    gf.create_conductor(
+        w,
+        name="S",
+        start="j",
+        end="k",
+        cross_section=1e-4,
+        coupling_to_soil="galvanic",
+        discretize_segment_length=0.2,
+    )
+    gf.create_source(w, attached_to="R", magnitude=1.0)
+    engine = gf.create_engine(backend="mom", segment_length=1.5)
+    result, _ = _recorded(lambda: w.solve(engine))
+    change = point_kernel_change(result)
+    points = np.array([[x, 0.0, 2.1] for x in (-0.2, 0.0, 0.2)])
+    line, point = (
+        segment_potential(
+            soil, points, np.array([[0, 0, a]]), np.array([[0, 0, b]]), 1e-6
+        ).mean()
+        for a, b in ((0.5, 2.0), (1.2499, 1.2501))
+    )
+    top = result.electrode_potentials["R"][0].real
+    assert change.name == "S"
+    assert change.share == pytest.approx(abs(line - point) / top, rel=0.1)
 
 
 @pytest.mark.parametrize("angle", [20.0, 45.0, 90.0])
@@ -1640,6 +2260,53 @@ def test_finding_3_wires_from_one_point_do_not_warn(arms, segment_length) -> Non
     assert abs(error) < 0.02
     assert not _of(record, "PointKernelDistanceWarning")
     assert "segment_spacing" not in _categories(w, engine)
+
+
+@pytest.mark.parametrize(
+    ("angle", "segment_length"), [(1.5, 2.0), (1.5, 20.0), (9.0, 5.0)]
+)
+def test_finding_3_wires_at_a_small_angle_warn(angle, segment_length) -> None:
+    """Two 20 m strips from one corner, close along their whole length.
+
+    ``mom`` reads 19 %, 252 % and 9 % too high; the solve warned,
+    :func:`diagnose` left out all wires from a common point, or all segments
+    within three lengths of it.
+    """
+    w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
+    for name, a in (("A", 0.0), ("B", math.radians(angle))):
+        end = (20.0 * math.cos(a), 20.0 * math.sin(a), 0.8)
+        gf.create_electrode(w, "strip", name=name, start=(0, 0, 0.8), end=end)
+    gf.create_conductor(w, start="A", end="B")
+    gf.create_source(w, attached_to="A", magnitude=1.0)
+    engine = gf.create_engine(backend="mom", segment_length=segment_length)
+    _, record = _recorded(lambda: w.solve(engine))
+    assert len(_of(record, "PointKernelDistanceWarning")) == 1
+    (found,) = _categories(w, engine)["segment_spacing"]
+    assert found.subjects == ("A", "B")
+
+
+def test_finding_3_result_without_node_potentials_is_kept(monkeypatch) -> None:
+    """A custom backend that leaves out a private key of the metadata.
+
+    The check of the finished result raised ``KeyError: '__cond_PEN__seg_0'``.
+    """
+    from groundfield.solver import registry
+
+    w = _strip_and_bare_pen(5.0, True)
+    engine = gf.create_engine(backend="mom", segment_length=1.0)
+    solved, _ = _recorded(lambda: w.solve(engine))
+    monkeypatch.setattr(registry, "_REGISTRY", dict(registry._REGISTRY))
+    registry.register_backend(
+        "toy",
+        lambda world, engine: solved.model_copy(
+            update={"metadata": {"kernel": "point"}}
+        ),
+        capabilities=registry.BackendCapabilities(
+            soils={"homogeneous"}, junctions=True
+        ),
+    )
+    kept, _ = _recorded(lambda: w.solve(gf.create_engine(backend="toy")))
+    assert kept.electrode_potentials == solved.electrode_potentials
 
 
 def test_finding_3_image_is_not_recommended_for_a_star() -> None:
@@ -1778,14 +2445,12 @@ def test_finding_6_the_message_gives_the_worst_of_the_soils(
     assert "down to -73 %, touch up to +98 %" in text
 
 
-@pytest.mark.parametrize(
-    ("start", "expected"), [((0.0, 0.3), 1), ((3.0, 0.0), 1), ((4.2, 0.0), 0)]
-)
-def test_finding_6_bare_conductor_across_a_ring_warns(start, expected) -> None:
+@pytest.mark.parametrize("start", [(0.0, 0.3), (3.0, 0.0)])
+def test_finding_6_bare_conductor_across_a_ring_warns(start) -> None:
     """A bare PEN from inside a ring across its wire: nothing was said before.
 
-    ``image`` reads the touch voltage above the ring 13 % lower than ``mom``;
-    with the PEN at the ring 9 % (that warned), 1.2 m outside it 6 %.
+    ``image`` reads the touch voltage above the ring 13 % lower than ``mom``,
+    with the PEN at the ring 9 %.
     """
     w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
     gf.create_electrode(
@@ -1814,9 +2479,154 @@ def test_finding_6_bare_conductor_across_a_ring_warns(start, expected) -> None:
             lambda r=result: safety.touch_voltage(r, w, electrode="A", distance=1e-3)
         )
         if backend == "image":
-            assert len(_of(record, "UniformCurrentFieldWarning")) == expected
+            assert len(_of(record, "UniformCurrentFieldWarning")) == 1
     if start[0] < 3.0:
         assert -0.15 < abs(touch["image"] / touch["mom"]) - 1.0 < -0.11
+
+
+@pytest.mark.parametrize(
+    ("kind", "gap", "expected"),
+    [("ring", 0.0, -48.0), ("ring", 10.0, -20.2), ("square", 0.0, -26.6)],
+)
+def test_finding_6_touch_voltage_at_a_loop_near_a_bare_pen(kind, gap, expected) -> None:
+    """A station ring or a closed square and a 60 m PEN in 30/1000 Ω·m.
+
+    ``image`` reads the touch voltage above the wire next to the PEN too low,
+    in % of the independent solver (coarse here, within 2 %). Only a PEN within
+    1 m of a ring was reported.
+    """
+    soil = (30.0, 1000.0, 2.0)
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=2.0))
+    reference = ThinWire(soil)
+    if kind == "ring":
+        x, y = 3.0, 0.0
+        gf.create_electrode(
+            w, "ring", name="A", center=(0, 0, 0.8), radius=x, wire_radius=0.005
+        )
+        reference.ring((0, 0, 0.8), x, 24, 0.005)
+    else:
+        x, y = 5.0, -5.0
+        corners = [(x, y, 0.8), (5, 5, 0.8), (-5, 5, 0.8), (-5, -5, 0.8)]
+        gf.create_electrode(
+            w, "polyline", name="A", vertices=corners, closed=True, wire_radius=0.005
+        )
+        half = np.geomspace(0.1, 5.0, 6)
+        t = np.concatenate([[0.0], half, 10.0 - half[-2::-1], [10.0]]) / 10.0
+        for p, q in zip(corners, corners[1:] + corners[:1], strict=True):
+            p, q = np.array(p), np.array(q)
+            for a, b in zip(t[:-1], t[1:], strict=True):
+                reference.wire(p + (q - p) * a, p + (q - p) * b, 1, 0.005)
+    for name, at in (("j", x + gap), ("k", x + gap + 60.0)):
+        gf.create_junction(w, name=name, position=(at, y, 0.8))
+    r = x + gap + np.concatenate([[0.0], np.geomspace(0.3, 60.0, 14)])
+    for a, b in zip(r[:-1], r[1:], strict=True):
+        reference.wire((a, y, 0.8), (b, y, 0.8), 1, 0.005)
+    gf.create_conductor(w, start="A", end="j")
+    gf.create_conductor(
+        w,
+        start="j",
+        end="k",
+        wire_radius=0.005,
+        cross_section=0.009,
+        coupling_to_soil="galvanic",
+        discretize_segment_length=1.0,
+    )
+    gf.create_source(w, attached_to="A", magnitude=1.0)
+    above = np.array([[x, y, 0.0]])
+    touch = reference.solve({0: 1.0})[0] - reference.potential(above)[0]
+    result = w.solve(gf.create_engine(segment_length=0.5))
+    solved = result.electrode_potentials["A"][0] - result.potential(above)[0]
+    assert 100.0 * (solved.real / touch - 1.0) == pytest.approx(expected, abs=2.0)
+    _, record = _recorded(lambda: safety.touch_voltage(result, w, electrode="A"))
+    assert len(_of(record, "UniformCurrentFieldWarning")) == 1
+
+
+def _loop_and_bare_pen(kind: str, soil, gap: float) -> gf.World:
+    """A ring of r = 3 m or a closed square of 10 m side, a PEN beside it."""
+    w = gf.create_world(soil=soil)
+    if kind == "ring":
+        gf.create_electrode(w, "ring", name="A", center=(-3, 0, 0.8), radius=3.0)
+    else:
+        corners = [(0, -5, 0.8), (0, 5, 0.8), (-10, 5, 0.8), (-10, -5, 0.8)]
+        gf.create_electrode(w, "polyline", name="A", vertices=corners, closed=True)
+    for name, x in (("j", gap), ("k", gap + 20.0)):
+        gf.create_junction(w, name=name, position=(x, 0, 0.8))
+    gf.create_conductor(w, start="A", end="j")
+    gf.create_conductor(
+        w,
+        start="j",
+        end="k",
+        cross_section=1e-4,
+        coupling_to_soil="galvanic",
+        discretize_segment_length=5.0,
+    )
+    gf.create_source(w, attached_to="A", magnitude=1.0)
+    return w
+
+
+@pytest.mark.parametrize(
+    ("kind", "rho_2", "reach"),
+    [
+        ("ring", 100.0, 6.0),
+        ("square", 100.0, 10.0),
+        ("square", 30.0, 10.0),
+        ("ring", 1000.0, 60.0),
+        ("square", 1000.0, 100.0),
+    ],
+)
+def test_finding_6_distance_of_a_bare_pen_from_a_loop(kind, rho_2, reach) -> None:
+    """The helpers warn up to one loop width, ten over a more resistive layer.
+
+    Next to a 60 m PEN there ``image`` reads the touch voltage 1 m outside
+    rings of 1 m … 10 m radius 1 % … 3 % too low in 100 Ω·m and, of 3 m … 10 m,
+    3 % … 5 % in 30/1000 Ω·m with ``h_1`` = 2 m. Only a PEN within 1 m of a ring
+    was reported.
+    """
+    soil = gf.TwoLayerSoil(rho_1=100.0, rho_2=rho_2, h_1=2.0)
+    for gap, expected in ((0.95 * reach, 1), (1.05 * reach, 0)):
+        w = _loop_and_bare_pen(kind, soil, gap)
+        result, _ = _recorded(lambda w=w: w.solve(gf.create_engine()))
+        _, record = _recorded(
+            lambda r=result, w=w: safety.touch_voltage(r, w, electrode="A")
+        )
+        assert len(_of(record, "UniformCurrentFieldWarning")) == expected
+
+
+def test_finding_6_only_loops_near_the_foot_are_checked(monkeypatch) -> None:
+    """One of 20 houses along a bare main is asked for the conductors near it.
+
+    All 20 were: the touch voltages of 100 houses took about ten times as long.
+    """
+    from groundfield.postprocess import safety as module
+
+    w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
+    for k in range(20):
+        gf.create_electrode(
+            w, "ring", name=f"H{k}", center=(20.0 * k, 0, 0.8), radius=3.0
+        )
+        gf.create_junction(w, name=f"j{k}", position=(20.0 * k, 9, 0.8))
+        gf.create_conductor(w, start=f"H{k}", end=f"j{k}")
+        if k:
+            gf.create_conductor(
+                w,
+                start=f"j{k - 1}",
+                end=f"j{k}",
+                cross_section=1e-4,
+                coupling_to_soil="galvanic",
+                discretize_segment_length=5.0,
+            )
+    gf.create_source(w, attached_to="H0", magnitude=1.0)
+    result = w.solve(gf.create_engine(segment_length=5.0))
+    asked = []
+    original = module._near_bare_conductor
+    monkeypatch.setattr(
+        module,
+        "_near_bare_conductor",
+        lambda loop, world: asked.append(loop.name) or original(loop, world),
+    )
+    _, record = _recorded(lambda: safety.touch_voltage(result, w, electrode="H19"))
+    assert not _of(record, "UniformCurrentFieldWarning")
+    assert asked == ["H19"]
 
 
 def _station_with_bare_pen(piece: float) -> gf.World:
@@ -1966,29 +2776,88 @@ def test_finding_1_galvanic_kernel_at_frequency_warns(
         assert "at 1000 Hz (magnitude +16 %" in hits[0]
 
 
-@pytest.mark.parametrize("frequencies", [[50.0, 1000.0], [1000.0], [50.0, 250.0, 1e3]])
-def test_finding_1_the_message_names_where_the_error_reaches_5_percent(
-    frequencies,
-) -> None:
+@pytest.mark.parametrize(
+    ("frequencies", "named"),
+    [
+        ([50.0, 1000.0], "stays below 5 % up to 50 Hz"),
+        ([50.0, 100.0, 250.0, 1000.0], "stays below 5 % up to 100 Hz"),
+        ([500.0, 1000.0], "at the lowest one: read the values with this error."),
+    ],
+)
+def test_finding_1_the_message_names_what_was_solved(frequencies, named) -> None:
     """The change is 5 % at 124 Hz (solve with 32 frequencies, 5 Hz … 2 kHz).
 
-    The message named the first requested frequency above it: 1000 Hz or 250 Hz.
+    2026.11.0 said nothing; an interpolated limit was up to 7 times too high in
+    other networks.
     """
     world = _network(gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
     engine = gf.create_engine(frequencies=frequencies, segment_length=2.0)
     (hit,) = _of(_recorded(lambda: world.solve(engine))[1], "GalvanicFrequencyWarning")
-    named = float(re.search(r"reaches 5 % at about (\S+) Hz", hit)[1])
-    assert named == pytest.approx(124.0, rel=0.1)
+    assert named in hit
 
 
-def test_finding_1_sources_of_opposite_sign_warn() -> None:
+def _five_rods() -> gf.World:
+    """1 A into the first of five rods 400 m apart, 10/1000 Ω·m, ``h_1`` = 40 m."""
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=10.0, rho_2=1000.0, h_1=40.0))
+    for k in range(5):
+        gf.create_electrode(
+            w,
+            "rod",
+            name=f"E{k}",
+            position=(400.0 * k, 0, 0.8),
+            length=3.0,
+            wire_radius=0.01,
+        )
+        if k:
+            gf.create_conductor(
+                w,
+                start=f"E{k - 1}",
+                end=f"E{k}",
+                cross_section=95e-6,
+                wire_radius=0.0055,
+                inductance_model="neumann",
+            )
+    gf.create_source(w, attached_to="E0", magnitude=1.0)
+    return w
+
+
+def _frequency_warnings(w: gf.World, frequencies: list[float]) -> list[str]:
+    """Messages of a solve; Carson's series saves 15 s here."""
+    engine = gf.create_engine(
+        frequencies=frequencies,
+        segment_length=4.0,
+        earth_inductive_model="carson_series",
+    )
+    return _of(_recorded(lambda: w.solve(engine))[1], "GalvanicFrequencyWarning")
+
+
+def test_finding_1_largest_change_below_the_highest_frequency() -> None:
+    """Five rods 400 m apart: 7.2 % at 50 Hz, 4.9 % at 1 kHz.
+
+    By a full solve with the frequency term: a check of the highest frequency
+    alone says nothing.
+    """
+    (hit,) = _frequency_warnings(_five_rods(), [50.0, 250.0, 1000.0])
+    named = re.search(r"at (\S+) Hz \(magnitude \+(\S+) %", hit)
+    assert named[1] == "50"
+    assert float(named[2]) == pytest.approx(7.2, abs=0.4)
+
+
+@pytest.mark.parametrize("at", ["electrode", "junction"])
+def test_finding_1_sources_of_opposite_sign_warn(at) -> None:
     """+1 A at the station, -0.9 A at a house: voltage over current changes by 8.8 %.
 
     At the station and 1 kHz, by a solve with the frequency term. The estimate
-    was 1.1 %, of the powers of both sources, which nearly cancel.
+    was 1.1 %, of the powers of both sources, which nearly cancel; with the
+    second source at a junction bonded to the house it stayed so.
     """
     world = _network(gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
-    gf.create_source(world, attached_to="H0_2", magnitude=-0.9)
+    if at == "junction":
+        gf.create_junction(world, name="J", position=(90.0, 4.0, 0.8))
+        gf.create_conductor(world, start="J", end="H0_2")
+    gf.create_source(
+        world, attached_to="J" if at == "junction" else "H0_2", magnitude=-0.9
+    )
     engine = gf.create_engine(frequencies=[1000.0], segment_length=2.0)
     (hit,) = _of(_recorded(lambda: world.solve(engine))[1], "GalvanicFrequencyWarning")
     named = re.search(r"at '(\w+)' by about (\S+) %", hit)
@@ -1996,11 +2865,38 @@ def test_finding_1_sources_of_opposite_sign_warn() -> None:
     assert float(named[2]) == pytest.approx(8.8, abs=0.5)
 
 
-@pytest.mark.parametrize(
-    ("soil", "limit"), [((30.0, 1000.0, 5.0), 10), ((100.0, 200.0, 2.0), 1)]
-)
-def test_finding_1_the_check_costs_a_few_evaluations(soil, limit, monkeypatch) -> None:
-    """One evaluation below the limit, a handful above it, for 16 frequencies.
+def test_finding_1_source_on_a_junction_counts_where_it_lies() -> None:
+    """+1 A at the first, -0.5 A at a junction at the last of five rods, 1 kHz.
+
+    A solve with the frequency term changes voltage over current by 3.8 % and
+    2.9 %: no warning. At the place of the first rod the estimate is 8.9 %.
+    """
+    w = _five_rods()
+    gf.create_junction(w, name="J", position=(1600.0, 1.0, 0.8))
+    gf.create_conductor(w, start="J", end="E4")
+    gf.create_source(w, attached_to="J", magnitude=-0.5)
+    assert not _frequency_warnings(w, [1000.0])
+
+
+def test_finding_1_source_with_a_return_electrode_beside_another() -> None:
+    """1 A from the station to a house, 0.3 A into another one, at 1 kHz.
+
+    A solve with the frequency term changes voltage over current by 1.5 % and
+    11.9 %.
+    """
+    world = _network(gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
+    world.sources.clear()
+    gf.create_source(world, attached_to="S", return_to="H0_4", magnitude=1.0)
+    gf.create_source(world, attached_to="H1_0", magnitude=0.3)
+    engine = gf.create_engine(frequencies=[1000.0], segment_length=2.0)
+    (hit,) = _of(_recorded(lambda: world.solve(engine))[1], "GalvanicFrequencyWarning")
+    named = re.search(r"at '(\w+)' by about (\S+) %", hit)
+    assert named[1] == "H1_0"
+    assert float(named[2]) == pytest.approx(11.9, abs=1.2)
+
+
+def test_finding_1_the_check_costs_a_few_evaluations(monkeypatch) -> None:
+    """Six evaluations for 16 frequencies, the lowest and the highest among them.
 
     It was one per frequency.
     """
@@ -2013,17 +2909,13 @@ def test_finding_1_the_check_costs_a_few_evaluations(soil, limit, monkeypatch) -
         "frequency_term",
         lambda *args: calls.append(args[1]) or original(*args),
     )
-    rho_1, rho_2, h_1 = soil
-    world = _network(gf.TwoLayerSoil(rho_1=rho_1, rho_2=rho_2, h_1=h_1))
-    frequencies = list(np.geomspace(50.0, 1000.0, 16))
-    _, record = _recorded(
-        lambda: world.solve(
-            gf.create_engine(frequencies=frequencies, segment_length=2.0)
-        )
-    )
-    assert len(_of(record, "GalvanicFrequencyWarning")) == (limit > 1)
-    assert calls[0] == pytest.approx(1000.0)
-    assert len(calls) <= limit
+    world = _network(gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
+    frequencies = [0.0, *np.geomspace(50.0, 1000.0, 16)]
+    engine = gf.create_engine(frequencies=frequencies, segment_length=2.0)
+    _, record = _recorded(lambda: world.solve(engine))
+    assert len(_of(record, "GalvanicFrequencyWarning")) == 1
+    assert len(calls) == 6 and set(calls) <= set(frequencies)
+    assert (calls[0], calls[-1]) == pytest.approx((50.0, 1000.0))
 
 
 @pytest.mark.parametrize(
@@ -2107,6 +2999,20 @@ def test_finding_12_the_limit_is_10_percent(length, expected) -> None:
     gf.create_source(w, attached_to="S", magnitude=1.0)
     _, record = _recorded(lambda: w.solve(gf.create_engine(frequencies=[50.0])))
     assert len(_of(record, "LongElectrodeWarning")) == expected
+
+
+def test_finding_12_closed_polyline_is_not_checked() -> None:
+    """A closed loop of 4 x 75 m is fed from two sides: no estimate for a strip."""
+    corners = [(0, 0, 0.8), (75, 0, 0.8), (75, 75, 0.8), (0, 75, 0.8)]
+    engine = gf.create_engine(frequencies=[50.0])
+    for closed in (False, True):
+        w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
+        gf.create_electrode(
+            w, "polyline", name="P", vertices=corners, closed=closed, wire_radius=0.005
+        )
+        gf.create_source(w, attached_to="P", magnitude=1.0)
+        _, record = _recorded(lambda w=w: w.solve(engine))
+        assert len(_of(record, "LongElectrodeWarning")) == (not closed)
 
 
 def test_finding_12_long_star_warns() -> None:

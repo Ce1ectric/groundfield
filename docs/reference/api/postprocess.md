@@ -81,9 +81,9 @@ see the [quickstart](../../getting-started/quickstart.md)). Two families:
 **Validity.** Quasi-static range $f < 1\,\mathrm{kHz}$. The image family
 assumes a uniform current per unit length on each straight wire of an
 electrode (user decision Q30): near grids,
-meshes, stars, strip ends, bonded multi-electrode clusters, passive rings and
-rings with a bare conductor at or across them its surface potentials are impedance-grade, not
-field-grade, and the safety helpers warn with `UniformCurrentFieldWarning`
+meshes, stars, strip ends, bonded multi-electrode clusters, passive rings, and
+rings and closed polylines near a bare conductor its surface potentials are
+impedance-grade, not field-grade, and the safety helpers warn with `UniformCurrentFieldWarning`
 (re-solve with `backend="mom"` for field-grade values). `mom` takes one point
 per segment: with a foot closer to a segment than half its length the helpers
 evaluate line sources with the same currents as well and warn with

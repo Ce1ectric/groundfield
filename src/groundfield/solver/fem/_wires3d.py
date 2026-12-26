@@ -85,10 +85,7 @@ apart). Interface images are left out for the same reason; the axial cells
 end at every interface (:func:`axial_quadrature`), so each stretch of a wire
 sees the resistivity of its own layer. An end that reaches only a few $R$
 into a more conductive layer still reads too high a resistance, because the
-source is smoothed over $R$ and, up to about 3 cm, because the image of the end
-in the interface is missing (8 mm rod through 1.45 m of 1000 Ω·m, $R$ = 6 cm:
-+6.7 / +3.1 % for 2 / 5 cm in 30 Ω·m, +3.7 / +2.9 % in a trial with that
-image); it warns from about 1 % on
+source is smoothed over $R$, and warns
 (:func:`groundfield.solver.fem._solid.short_ends`). Far inside a
 straight wire this is Sunde's $\\frac{\\rho}{2\\pi}\\ln(r_\\eta/a)$; near a free
 end, a corner or a junction it carries the three-dimensional geometry.

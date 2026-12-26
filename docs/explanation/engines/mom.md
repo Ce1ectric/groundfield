@@ -197,8 +197,9 @@ Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11
 | Soil | one or two distinct layers | `BackendCapabilityError` for three distinct layers (use `mom_sommerfeld`) |
 | Kernel | point | `BackendCapabilityError` for an explicit `kernel="line"` |
 | Concrete shells | thin shell per segment, $C/\Delta s$ on the diagonal (ADR-0012) | — |
-| Horizontal wires near $h_1$, point form | at least 0.6 segment lengths from $h_1$, on either side | `PointKernelInterfaceWarning`; within 0.387: `BackendCapabilityError` |
-| Bare conductors through $h_1$, point form | at 65° to the horizontal or more (+5 % at 65°, 1000 / 30 Ω·m) | `BackendCapabilityError` naming `image_2layer`, which takes every angle |
+| Wires near $h_1$, point form | segment midpoints at least 0.1 segment lengths from $h_1$ once a wire reaches it, 0.6 with every wire above it | `BackendCapabilityError` naming `image_2layer`; with every wire above $h_1$ `PointKernelInterfaceWarning` between 0.387 and 0.6 |
+| Bare conductors that touch or cross $h_1$, point form | from about 12° to the horizontal on (51° with every wire above $h_1$) | `BackendCapabilityError` naming `image_2layer`, which takes every angle |
+| Bare leads in one long piece at a small electrode | pieces of 0.5 m (0.8 m to 4 m through $h_1$ = 3 m at a 0.4 m rod, 1000 / 30 Ω·m: +5 / +2 / +1 % with one piece / 1 m / 0.5 m) | none |
 | Wires beside each other, crossing wires, field points | at least half a segment length away | `PointKernelDistanceWarning` with the estimated change ([size](../../reference/known-limitations.md#current-ansatz-and-source-kernels)) |
 | Rod ends at an interface | head and tip more than one wire radius away (+21 % with the tip at $h_1$) | `InterfaceContactWarning` |
 | Horizontal wires next to an interface | axis outside the reach (3.9 wire radii at contrast 33; +3.6 % at 2 radii) | `InterfaceContactWarning` |
@@ -206,8 +207,9 @@ Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11
 | Frequency | quasi-static, $f < 1$ kHz | — |
 
 The interface limits are those of every thin-wire engine: the point form
-of the interface image needs short segments next to $h_1$, and the thin
-wire has no end face and no current crowding to its near side; they are
+of the interface image needs short segments next to $h_1$ with every wire
+above it, and the thin wire has no end face and no current crowding to its
+near side; they are
 explained on the [`image_2layer`](image_2layer.md#electrodes-that-reach-the-interface)
 page. What to do instead, and the other limits:
 known limitations of the [current ansatz and kernels](../../reference/known-limitations.md#current-ansatz-and-source-kernels)

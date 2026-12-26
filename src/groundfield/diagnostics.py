@@ -347,10 +347,10 @@ _CAUSES: dict[str, tuple[str, tuple[str, str], str, str]] = {
         ("pair of wires is", "pairs of wires are"),
         "close for their segment length",
         "the point kernel takes every segment as one point: two bonded 10 m "
-        "strips 5 cm apart in 100 Ohm m read +16.8 % impedance with 0.5 m and "
-        "+301 % with 5 m segments, and two strips that cross 5 cm apart can read "
-        "a negative one; the solve estimates the size with its currents and warns "
-        "from 3 % on; use a segment length of at most twice the distance, or, but "
+        "strips 5 cm apart in 100 Ohm m read +17 % impedance with 0.5 m "
+        "segments, and two strips that cross 5 cm apart can read a negative "
+        "one; the solve estimates the size with its currents and warns from "
+        "3 % on; use a segment length of at most twice the distance, or, but "
         "for stars and passive wires, the line kernel of backend 'image'",
     ),
     "passive": (
@@ -359,9 +359,10 @@ _CAUSES: dict[str, tuple[str, tuple[str, str], str, str]] = {
         "one uniform current, which is zero",
         "the image family cannot show how such a wire carries potential from "
         "one end to the other: 0.5 … 5 m beside a station ring (100, 1000/30, "
-        "30/1000 and 300/50 Ohm m, h_1 = 2 and 5 m) the surface potential near a "
-        "passive ring r = 5 m is -73 % … +17 % off and the touch voltage at its "
-        "far side 24 % … 98 % too high, the surface potential along a passive 50 m "
+        "30/1000 and 300/50 Ohm m, h_1 = 2 and 5 m) the surface potential 1 m "
+        "outside a passive ring r = 5 m is -73 % … +17 % off (above it and inside "
+        "-75 % … +40 %) and the touch voltage at its far side 24 % … 98 % too "
+        "high, the surface potential along a passive 50 m "
         "strip is -90 % … +62 % off; its own potential is right to 3 % (ring) and "
         "11 % (strip); use backend='mom' for transferred potentials",
     ),
@@ -1832,9 +1833,9 @@ def diagnose(
         ``mom_sommerfeld``, ``kernel="point"``); warning. Parallel wires
         closer than half a segment length and crossing wires where the
         midpoints of two segments are closer than 0.2 lengths of the longer
-        one; not the wires that leave a common point (a star, two strips from
-        one corner). This is geometry only: the solve knows the currents,
-        estimates the size and warns with
+        one; not segments that share an end at 10 degrees or more (a corner,
+        a star of up to 36 arms). This is geometry only: the solve knows the
+        currents, estimates the size and warns with
         :class:`~groundfield.solver.PointKernelDistanceWarning` where it
         matters. ``proximity`` compares the distance with the radii instead.
     ``passive``

@@ -92,10 +92,9 @@ is evaluated on the pairs whose longer segment reaches it, audit W3A-01)
 and, in the reaction matrix, which is symmetric, on its upper half
 (:func:`add_symmetric`).
 
-At field points, the image series of a source or a point in the lower layer
-has neither form: every pair takes the exact logarithm
-(:func:`image_line_rows`), and some twenty to fifty images stand for the
-whole series (:func:`geometric_images`).
+At field points, a source or a point in the lower layer has neither form:
+every pair takes the exact logarithm (:func:`image_line_rows`), and at most
+some sixty images stand for the whole series (:func:`geometric_images`).
 """
 
 from __future__ import annotations
@@ -1639,6 +1638,9 @@ def _quadrupole_with_image(
         kernel = _numba_quadrupole_rows()
     if kernel is None:
         ro = obs_radius if with_radius else None
+        if obs_t is None and not obs_mid[:, 2].any():
+            # The surface image is as far from a point on the surface.
+            return 2.0 * quadrupole_block(obs_mid, None, obs_len, segs)
         return quadrupole_block(
             obs_mid, obs_t, obs_len, segs, obs_radius=ro
         ) + quadrupole_block(obs_mid, obs_t, obs_len, img, obs_radius=ro)
@@ -1736,7 +1738,9 @@ def field_corrections(
     ``min_distance`` (the point kernel's clamp).
     """
     zero = np.zeros(points.shape[0])
-    for src in (segs, segs.image()):
+    # The surface image is as far from a point on the surface: one evaluation.
+    surface = not points[:, 2].any()
+    for src in (segs,) if surface else (segs, segs.image()):
         i, j, w, far = switch_pairs(points, zero, src.mid, src.length)
         if i.size:
             point = _point_values(points, src.mid, i, j, min_distance)
@@ -1744,7 +1748,10 @@ def field_corrections(
                 None, points, zero, src, i, j, w, far, point, min_distance,
                 with_quadrupole=True,
             )  # fmt: skip
-            yield SparseCorrection(i, j, values)
+            part = SparseCorrection(i, j, values)
+            yield part
+            if surface:
+                yield part
 
 
 def field_quadrupole_rows(points: np.ndarray, segs: LineSegments) -> np.ndarray:
@@ -1791,11 +1798,12 @@ def series_field_corrections(
 # Geometric image series of the lower layer at field points
 # ---------------------------------------------------------------------
 
-#: Relative tolerance of :func:`geometric_images`.
-_GEOMETRIC_TOL: float = 1e-9
+#: Relative tolerance of :func:`geometric_images`, far below the error of the
+#: interpolated point form that the images correct.
+_GEOMETRIC_TOL: float = 1e-7
 
 #: Generations below this one are summed one by one.
-_GEOMETRIC_START: int = 8
+_GEOMETRIC_START: int = 6
 
 #: Most entries of one panel of :func:`geometric_images`, over three.
 _GEOMETRIC_ENTRIES: int = 2048
@@ -1902,12 +1910,12 @@ def image_line_rows(
     points: np.ndarray,
     segs: LineSegments,
     images: list[tuple[float, float, float]],
+    min_distance: float,
     near_only: bool = False,
 ) -> np.ndarray:
     """Line minus point potential of images at field points, ``Σ_k w_k · D_k``.
 
-    The exact logarithm for every pair, near or far: for images that no field
-    point touches (they are not regularised) and of which many are near.
+    The exact logarithm for every pair, near or far.
 
     Parameters
     ----------
@@ -1916,7 +1924,11 @@ def image_line_rows(
     segs
         The source segments.
     images
-        ``(weight, offset, sign)`` of every image.
+        ``(weight, offset, sign)`` of every image; ``(1, 0, 1)`` is the
+        segment itself.
+    min_distance
+        Regularisation in m: radius of the line (reduced kernel) and least
+        distance of the point.
     near_only
         Blend every pair into the point form between :data:`NEAR_FACTOR` and
         :data:`SWITCH_FACTOR` segment lengths
@@ -1931,6 +1943,7 @@ def image_line_rows(
     out = np.zeros((n_obs, n_src))
     length = segs.length
     ends = (segs.start, segs.start + length[:, None] * segs.tangent, segs.mid)
+    radii = (min_distance, min_distance, 0.0)
     step = max(1, min(n_obs, _NUMPY_SUB_BLOCK // max(n_src, 1)))
     work = np.empty((6, step, n_src))
     for r0 in range(0, n_obs, step):
@@ -1946,20 +1959,20 @@ def image_line_rows(
             r *= r
             xy2 += r
         for weight, offset, sign in images:
-            for dist, xy2, end in zip((r1, r2, r), dxy2, ends, strict=True):
+            for dist, xy2, end, a in zip((r1, r2, r), dxy2, ends, radii, strict=True):
                 dz = z - (offset + sign * end[:, 2])
-                np.add(xy2, dz * dz, out=dist)
+                np.add(xy2, dz * dz + a * a, out=dist)
                 np.sqrt(dist, out=dist)
-            # ln((r1 + r2 + L) / (r1 + r2 - L)) / L - 1 / r
+            np.maximum(r, min_distance, out=r)
+            # w (ln((r1 + r2 + L) / (r1 + r2 - L)) / L - 1 / r)
             r1 += r2
             np.subtract(r1, length, out=r2)
             r1 += length
             r1 /= r2
             np.log(r1, out=r1)
-            r1 /= length
-            r1 -= np.divide(1.0, r, out=r2)
+            r1 *= weight / length
+            r1 -= np.divide(weight, r, out=r2)
             if near_only:
                 r1 *= _switch(r * r, NEAR_FACTOR * length)[0]
-            r1 *= weight
             block += r1
     return out

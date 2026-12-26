@@ -66,6 +66,7 @@ References
 
 from __future__ import annotations
 
+import math
 import warnings
 from typing import TYPE_CHECKING
 
@@ -170,10 +171,12 @@ class _TwoLayerKernel:
         allow_cross_layer: bool = False,
         line: LineSegments | None = None,
         far_field: str = "quadrupole",
+        directions: np.ndarray | None = None,
     ) -> None:
         self.soil = soil
         self.allow_cross_layer = allow_cross_layer
         self.line = line
+        self.directions = directions
         self.far_field = far_field
         self.series = ImageSeries.for_soil(soil, max_terms, tol)
         self.in_layer = TwoLayerSeriesKernel(
@@ -217,6 +220,7 @@ class _TwoLayerKernel:
                     soil=self.soil,
                     line=self.line,
                     far_field=self.far_field,
+                    directions=self.directions,
                 ).matrices()
                 phi_hom_matrix += delta_Z
                 return phi_hom_matrix
@@ -228,6 +232,7 @@ class _TwoLayerKernel:
                 cache=self._cross_cache,
                 line=self.line,
                 far_field=self.far_field,
+                directions=self.directions,
             )
             return phi_hom_matrix + delta_Z
         return self.in_layer.matrix(seg_points, seg_lengths, wire_radii)
@@ -250,6 +255,7 @@ class _TwoLayerKernel:
                     cache=self._cross_cache,
                     line=self.line,
                     far_field=self.far_field,
+                    directions=self.directions,
                 )
             # Beyond the matrix budget (16 N² bytes, as the series path):
             # row blocks with O(N · block) memory (10.56).
@@ -278,6 +284,7 @@ class _TwoLayerKernel:
                 soil=self.soil,
                 line=self.line,
                 far_field=self.far_field,
+                directions=self.directions,
             )
             self._cross_cache["parts_key"] = key
         return self._cross_cache["parts"]
@@ -291,6 +298,7 @@ def _two_layer_self_kernel_factory(
     allow_cross_layer: bool = False,
     line: LineSegments | None = None,
     far_field: str = "quadrupole",
+    directions: np.ndarray | None = None,
 ) -> _TwoLayerKernel:
     """Build the self-action operator for the 2-layer case.
 
@@ -322,6 +330,10 @@ def _two_layer_self_kernel_factory(
         Form of the far images with the line kernel
         (``Engine.image_far_field``): ``"quadrupole"`` (default) or
         ``"point"``.
+    directions
+        Unit tangents of the segments, shape ``(N, 3)``, for the point form
+        of the cross-layer diagonal (:func:`_layered_diagonal`); ``None``
+        takes every segment as vertical.
 
     Returns
     -------
@@ -337,6 +349,7 @@ def _two_layer_self_kernel_factory(
         allow_cross_layer=allow_cross_layer,
         line=line,
         far_field=far_field,
+        directions=directions,
     )
 
 
@@ -349,6 +362,7 @@ def _layered_green_matrices(
     cache: dict | None = None,
     line: LineSegments | None = None,
     far_field: str = "quadrupole",
+    directions: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """ADR-0007 cross-layer fallback using the rigorous Sommerfeld kernel.
 
@@ -405,7 +419,13 @@ def _layered_green_matrices(
             return cache["phi_hom_matrix"], cache["delta_Z"]
 
     parts = _CrossLayerParts(
-        seg_points, seg_lengths, wire_radii, soil=soil, line=line, far_field=far_field
+        seg_points,
+        seg_lengths,
+        wire_radii,
+        soil=soil,
+        line=line,
+        far_field=far_field,
+        directions=directions,
     )
     phi_hom_matrix, delta_Z = parts.matrices()
     if cache is not None:
@@ -445,6 +465,9 @@ class _CrossLayerParts:
     far_field
         Form of the far images with the line kernel
         (``Engine.image_far_field``).
+    directions
+        Unit tangents, shape ``(N, 3)``, for the diagonal of the point
+        kernel (:func:`_layered_diagonal`).
     """
 
     def __init__(
@@ -456,10 +479,12 @@ class _CrossLayerParts:
         soil: TwoLayerSoil,
         line: LineSegments | None,
         far_field: str = "quadrupole",
+        directions: np.ndarray | None = None,
     ) -> None:
         self.seg_points = seg_points
         self.seg_lengths = seg_lengths
         self.wire_radii = wire_radii
+        self.directions = directions
         self.soil = soil
         self.line = line
         h_1 = soil.h_1
@@ -524,6 +549,7 @@ class _CrossLayerParts:
                 self.soil,
                 self.line,
                 families=self.families,
+                directions=self.directions,
             )
         return self._diagonal
 
@@ -753,6 +779,7 @@ def _layered_green_kernel(
     cache: dict | None = None,
     line: LineSegments | None = None,
     far_field: str = "quadrupole",
+    directions: np.ndarray | None = None,
 ):
     """ADR-0007 cross-layer reaction kernel: ``(Φ_hom + ΔZ) · currents``.
 
@@ -767,6 +794,7 @@ def _layered_green_kernel(
         cache=cache,
         line=line,
         far_field=far_field,
+        directions=directions,
     )
     return phi_hom_matrix @ currents + delta_Z @ currents
 
@@ -1050,17 +1078,21 @@ def _layered_diagonal(
     line: LineSegments | None,
     *,
     families: _LayeredImageFamilies | None = None,
+    directions: np.ndarray | None = None,
 ) -> np.ndarray:
     """Diagonal of the layered correction ``ΔZ`` in Ω.
 
-    Point kernel: 3×3 Gauss-Legendre along the segment axis (line-self
-    peak regularised at the wire radius: evaluated at s = a, whose 1/R
-    terms need no further clamp — audit A3S-01, the h_1/200 clamp of the
-    truncation plan took 68-84 % of the interface image of a part touching
-    h_1). Line kernel: the point value of ``ΔG`` at ``s = a`` plus the
-    exchange of its interface-image term for the Galerkin self image (the
-    self image of a segment touching the interface is a touching collinear
-    pair). Identical segments share one evaluation.
+    Point kernel: 3×3 Gauss-Legendre along the segment axis, with the nodes
+    at the depths ``z + x L |t_z|`` and the horizontal distances
+    ``sqrt(a² + (x_a - x_b)² L² (1 - t_z²))``; ``t_z`` comes from
+    ``directions`` (``None``: every segment vertical; up to 2026.11.0 the
+    nodes always lay on a vertical line). The wire radius regularises a node
+    on itself, and the 1/R terms need no further clamp (audit A3S-01: the
+    h_1/200 clamp of the truncation plan took 68-84 % of the interface image
+    of a part touching h_1). Line kernel: the point value of ``ΔG`` at
+    ``s = a`` plus the exchange of its interface-image term for the Galerkin
+    self image (the self image of a segment touching the interface is a
+    touching collinear pair). Identical segments share one evaluation.
     """
     from groundfield.coupling.layered_green import (
         two_layer_layered_correction_real_space,
@@ -1101,6 +1133,7 @@ def _layered_diagonal(
             out[k] = cache[key] + images[k]
         return out
 
+    slope = np.ones(n) if directions is None else np.abs(directions[:, 2])
     gl3_nodes, gl3_weights = np.polynomial.legendre.leggauss(3)
     gl3_nodes = 0.5 * (gl3_nodes + 1.0)
     gl3_weights = 0.5 * gl3_weights
@@ -1110,21 +1143,24 @@ def _layered_diagonal(
         L_i = float(seg_lengths[i])
         a_i = float(wire_radii[i])
         rho_baseline_i = float(rho_per_segment[i])
-        key = (round(z_i, 9), round(L_i, 9), round(a_i, 9), round(rho_baseline_i, 9))
+        t_z = min(float(slope[i]), 1.0)
+        key = tuple(round(v, 9) for v in (z_i, L_i, a_i, rho_baseline_i, t_z))
         if key in diag_cache:
             out[i] = diag_cache[key]
             continue
-        z_lo = z_i - 0.5 * L_i
+        dz = L_i * t_z
+        ds = L_i * math.sqrt(1.0 - t_z * t_z)
+        z_lo = z_i - 0.5 * dz
         delta_G = 0.0
         for a, w_a in zip(gl3_nodes, gl3_weights, strict=True):
-            z_a = z_lo + a * L_i
+            z_a = z_lo + a * dz
             for b, w_b in zip(gl3_nodes, gl3_weights, strict=True):
-                z_b = z_lo + b * L_i
+                z_b = z_lo + b * dz
                 delta_G += (
                     w_a
                     * w_b
                     * two_layer_layered_correction_real_space(
-                        s=a_i,
+                        s=math.hypot(a_i, (a - b) * ds),
                         z=z_a,
                         z_s=z_b,
                         rho_1=rho_1,
@@ -1407,11 +1443,9 @@ class _TwoLayerGreen:
                 stacklevel=stacklevel,
             )
         if self.kernel != "line" and self.layer_interfaces:
-            # The point form of the diagonal cannot represent a horizontal
-            # wire next to h_1 on either side of it: the 3-point depth rule
-            # of the cross-layer path (audit round 2), the point image of the
-            # interface on the series path (audit A3S-02). Without a physical
-            # interface (rho_1 == rho_2) nothing is to be checked.
+            # The point form of the diagonal does not resolve the image of a
+            # wire that runs close along h_1. Without a physical interface
+            # (rho_1 == rho_2) nothing is to be checked.
             _check_point_interface_diagonal(
                 segments,
                 arrays.points,
@@ -1420,7 +1454,7 @@ class _TwoLayerGreen:
                 h_1,
                 backend="'image_2layer' (kernel='point')",
                 remedy="Use the default kernel (kernel=None or 'line'), which "
-                "integrates these segments exactly, or a finer segment_length",
+                "integrates these segments exactly",
                 cross_layer=cross_layer,
             )
         # Tag every segment with its layer index (0 = upper, 1 = lower).
@@ -1434,6 +1468,7 @@ class _TwoLayerGreen:
             allow_cross_layer=cross_layer,
             line=line,
             far_field=self.far_field,
+            directions=arrays.directions,
         )
 
     def metadata(self, solution, *, stacklevel: int) -> dict:  # noqa: ANN001

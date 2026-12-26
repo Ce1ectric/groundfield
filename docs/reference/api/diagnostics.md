@@ -50,7 +50,9 @@ The checks guard the assumptions of the thin-wire model (see
   length on. Category `segment_spacing`, a warning, for parallel wires closer
   than half a segment length (two bonded strips at 0.1 / 0.2 / 0.4 segment
   lengths: impedance +16.8 / +5.0 / +0.7 %) and for crossing wires where the
-  midpoints of two segments are closer than 0.2 segment lengths. This is
+  midpoints of two segments are closer than 0.2 segment lengths. Segments that
+  share an end at 10° or more (a corner, a star of up to 36 arms) are not
+  listed. This is
   geometry only; the solve estimates the size with its currents and warns
   with `PointKernelDistanceWarning` from 3 % on.
 - **Passive wires.** An electrode without a source carries no net current,
@@ -58,7 +60,8 @@ The checks guard the assumptions of the thin-wire model (see
   `passive`, a warning, for strips, rings and other single wires that the
   image family solves without a source and without another wire bonded to
   them: their own potential is right to 3 % (ring) and 11 % (strip), the
-  surface potential near them is −90 … +62 % off
+  surface potential is −90 … +62 % off along a strip and −73 … +17 % 1 m
+  outside a ring
   ([known limitations](../known-limitations.md#current-ansatz-and-source-kernels)).
 - **Bare conductors without pieces.** `coupling_to_soil="galvanic"` without
   `discretize_segment_length` leaks nothing; category `inert`, a warning, and

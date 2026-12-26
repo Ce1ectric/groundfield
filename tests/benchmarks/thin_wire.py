@@ -124,10 +124,17 @@ class ThinWire:
         self._end: list[np.ndarray] = []
         self._radius: list[float] = []
         self._net: list[int] = []
+        self._shell: list[float] = []
         self.currents = np.zeros(0)
 
-    def wire(self, start, end, n: int, radius: float, net: int = 0) -> None:
-        """Straight wire in ``n`` equal segments, cut at the interface too."""
+    def wire(
+        self, start, end, n: int, radius: float, net: int = 0, shell: float = 0.0
+    ) -> None:
+        """Straight wire in ``n`` equal segments, cut at the interface too.
+
+        ``shell`` is the resistance per length in Ω·m of a concrete shell of
+        outer radius ``radius``.
+        """
         p, q = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
         t = list(np.linspace(0.0, 1.0, n + 1))
         if len(self.soil) == 3 and (p[2] - self.soil[2]) * (q[2] - self.soil[2]) < 0:
@@ -138,6 +145,7 @@ class ThinWire:
             self._end.append(p + (q - p) * b)
             self._radius.append(radius)
             self._net.append(net)
+            self._shell.append(shell)
 
     def ring(self, center, ring_radius: float, n: int, radius: float, net=0) -> None:
         """Horizontal ring as a polygon of ``n`` sides and the same perimeter."""
@@ -171,6 +179,8 @@ class ThinWire:
         for x, w in zip(_NODES, _WEIGHTS, strict=True):
             matrix += w * self._matrix(start + (end - start) * x, layers)
         matrix = 0.5 * (matrix + matrix.T)
+        length = np.linalg.norm(end - start, axis=1)
+        matrix[np.diag_indices(len(start))] += np.array(self._shell) / length
         net = np.array(self._net)
         incidence = np.zeros((len(net), int(net.max()) + 1))
         incidence[np.arange(len(net)), net] = 1.0

@@ -49,10 +49,10 @@ PointKernelDistanceWarning
     half a segment length.
 PointKernelInterfaceWarning
     Diagnostic warning category: the point form of the reaction matrix
-    (``kernel="point"`` and the ``mom`` family) meets a horizontal wire
-    within 0.6 segment lengths of a layer interface, on either side of it
-    (-3 % ... -17 % against the exact line kernel; closer still the solve
-    raises).
+    (``kernel="point"`` and the ``mom`` family) meets a wire that is not
+    vertical within 0.6 segment lengths above a layer interface, with every
+    wire of the world above it (-2.5 % measured in 1000/30 Ω·m; below 0.387
+    segment lengths the solve raises).
 ShallowSegmentWarning
     Diagnostic warning category: a leakage segment is longer than four
     times its burial depth, so the point-image stand-in for the

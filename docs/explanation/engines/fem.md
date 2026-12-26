@@ -364,34 +364,35 @@ inside the shell, the mesh counts soil where the concrete is, and
 $\Delta C \approx -\frac{\rho}{2\pi}\ln(r_b/r_\eta)$ takes it off again. In
 resistive soil that outweighs $C$, and the metal would be coupled to the soil
 by a negative resistance. The model therefore enlarges the disc, no more than
-needed because one $R$ serves the whole world:
+needed because one $R$ serves the whole world. The metal keeps at least 2 % of
+$\rho/(2\pi)$ of radial resistance to the disc average at every point, which
+for a straight wire gives
 
 $$
 R = \max\Bigl(6\ \mathrm{cm},\;
-\frac{r_b}{0.5442}\,e^{-s\,2\pi C/\rho}\Bigr) ,
+\frac{r_b}{0.5442}\,e^{0.02 - 2\pi C/\rho}\Bigr) .
 $$
 
-in which the correction of a straight wire takes the share $s$ of $C$. The
-model takes the largest $s$ out of 0.7, 0.6 … 0 that leaves at least $0.1\,C$
-at every point of every encased wire; at corners, crossings and star centres
-the corrections of several wires add up. At $s = 0$ the correction vanishes.
+At corners, crossings and star centres the corrections of several wires add
+up; there the model searches for the smallest radius that keeps the 2 %. It is
+at most $2.205\,r_b$, that of a bare wire of the radius $r_b$.
 
 | Encased wire (5 mm bar, 5 cm of 100 Ω·m concrete) | $R$ exceeds 6 cm from |
 |---|---|
-| straight strip | 322 Ω·m |
-| L corner | 315 Ω·m |
-| mesh of 2 m × 2 m with crossings | 219 Ω·m |
-| centre of a star with 6 arms | 148 Ω·m |
+| straight strip | 443 Ω·m |
+| L corner, arms of 1.5 m | 339 Ω·m |
+| mesh of 2 m × 2 m with crossings | 237 Ω·m |
+| centre of a star with 6 arms of 1 m | 162 Ω·m |
 
-The straight strip takes 7.2 cm in 500, 8.5 cm in 1000 and 9.6 cm in
-3000 Ω·m. Against an independent thin-wire solution a strip of 3 m is within
-0.3 % from 200 to 3000 Ω·m, and it lies between the integral engines:
+The straight strip takes 6.4 cm in 500, 8.1 cm in 1000 and 9.5 cm in
+3000 Ω·m. Against an independent thin-wire solution a strip of 3 m, 0.8 m deep,
+is within 0.3 % from 200 to 3000 Ω·m:
 
-| Soil | `mom` | 3-D `fem` | `image` |
+| Soil | thin-wire solution | 3-D `fem` | |
 |---|---|---|---|
-| 500 Ω·m | 127.72 Ω | 129.41 Ω | 131.99 Ω |
-| 1000 Ω·m | 242.28 Ω | 245.45 Ω | 251.26 Ω |
-| 3000 Ω·m | 700.25 Ω | 707.69 Ω | 728.34 Ω |
+| 500 Ω·m | 129.72 Ω | 129.33 Ω | −0.3 % |
+| 1000 Ω·m | 245.76 Ω | 245.36 Ω | −0.2 % |
+| 3000 Ω·m | 708.26 Ω | 707.66 Ω | −0.1 % |
 
 Up to 2026.11.0 soils from about 460 Ω·m on raised a bare `ValueError` after
 meshing
@@ -963,10 +964,11 @@ errors are described in the [warnings reference](../../reference/warnings.md).
 | Axisymmetric electrodes | rods on one vertical axis, horizontal rings centred on it, not touching | the 3-D model; `BackendCapabilityError` with `model="axisymmetric"` | `model="auto"` |
 | Ring wire, axisymmetric | top deeper than 5 % of the wire radius; room for its mesh block | the 3-D model | — |
 | 3-D wires | the disc of radius `source_radius` in the soil and in one layer (a bare wire at least about 2.8 radii from an interface) | `BackendCapabilityError` | an integral engine |
+| 3-D sloping bare wires that end inside a more conductive layer | the end far enough beyond the interface for the disc | a smaller source radius; `BackendCapabilityError` where the thickest bare wire of the world does not allow it | end the wire at the interface or take it deeper |
 | 3-D wires beside each other | at least $1.5\,R$ apart, so at least 3.3 radii of the thickest bare wire | `BackendCapabilityError` before meshing | an integral engine |
 | 3-D wires end to end | gap at least $5\,R$, so at least 11 radii of the thickest bare wire | `BackendCapabilityError` before meshing | an integral engine |
 | 3-D wires meeting at less than 10° | treated as running beside each other | `BackendCapabilityError` closer than 3.3 radii | an integral engine |
-| 3-D wire ends beyond an interface | far enough into a more conductive layer (18 cm for an 8 mm rod in 1000 / 30 Ω·m at $R$ = 6 cm) | `InterfaceContactWarning` from an estimated 1 % on; +6.7 / +3.1 / +1.8 / +1.0 % at 2 / 5 / 10 / 20 cm | the axisymmetric model, or the `source_radius` the message names |
+| 3-D wire ends beyond an interface | far enough into a more conductive layer (18 cm for an 8 mm rod in 1000 / 30 Ω·m at $R$ = 6 cm) | `InterfaceContactWarning` from an estimated 1 % on; +6.7 / +3.1 / +1.8 / +1.0 % at 2 / 5 / 10 / 20 cm | the axisymmetric model, or the `source_radius` where the message names one |
 | 3-D wire next to an interface | axis outside the reach of the interface (3.9 wire radii at a contrast of 33) | `InterfaceContactWarning`; thin-wire error (+9.2e-3 at 3 radii, 1000 / 30 Ω·m) | the axisymmetric model where it applies |
 | Soil | any number of horizontal layers; any contrast in the axisymmetric model, up to about 300 tested in the 3-D model | 3-D: `BackendCapabilityError` when its conjugate gradients do not converge | the axisymmetric model or the integral engines |
 | 3-D ports | at most `max_ports_3d` = 100 (electrodes and leaking pieces of galvanic conductors) | `ResourceLimitError` before meshing | coarser `discretize_segment_length`, or raise the limit |
@@ -1062,22 +1064,44 @@ What the dispatch and the axisymmetric model check before they solve:
   conductor's `discretize_segment_length`, or raise the limit to solve the
   world on purpose) — and the predicted finer mesh above
   `FemOptions.max_nodes_3d`; after the coarser mesh, its exact refinement
-  above that limit. Where the source radius was limited by wires beside
-  each other, the message says so.
+  above that limit. The message names what limited the source radius: the
+  depth, an interface, a sloping end or wires beside each other.
 - `ValueError`: a `source_radius` that does not reach beyond the bare
   wire (it must be at least 2.205 wire radii), or one so small that an
-  encased wire's radial resistance $C + \Delta C$ is not positive (the message
-  names a value that works).
+  encased wire keeps less than 2 % of $\rho/(2\pi)$ of radial resistance
+  $C + \Delta C$ (the message names a value that works).
 - [`InterfaceContactWarning`](../../reference/warnings.md#interfacecontactwarning)
-  for a free wire end that reaches a short way into a more conductive layer:
-  its axial cells end at the interface, but the disc is wide next to the
-  length $\ell$ of the end and does not resolve the crowding there. The
-  resistance of the wire comes out too high by about
-  $3.7\,\%\cdot\frac{R}{\ell}\,K\,F$, with $K$ the reflection coefficient of
-  the interface and $F$ the share of the wire's current that leaves at the end
-  (fitted to 78 rods against the axisymmetric model, 0.7 … 1.2 times the
-  measured error). The solve warns from 1 % on. Touching pieces on one line
-  count as one wire, and an end that meets another wire is none.
+  for a free end of a bare wire a short way inside a more conductive layer.
+  The disc does not resolve the crowding of the current at the tip, and the
+  disc of a sloping wire feeds a part of its current into the resistive layer.
+  The resistance of the wire comes out too high by about
+
+    $$
+    \frac{R}{d}\,F\,\Bigl[3.7\,\%\;K s^2
+    + 1.8\,\%\,\sqrt{\tfrac{a}{1\,\mathrm m}}\,(c - 1)(1 - s^2)\Bigr] ,
+    $$
+
+    with $d$ the vertical distance of the end from the interface, $F$ the share
+    of the wire's current that leaves beyond it, $c$ the ratio of the two
+    resistivities, $K = (c-1)/(c+1)$ and $s$ the slope of the wire (1:
+    vertical). The solve warns from 1 % on. It quotes the size, within about a
+    third of the measured error, only for a vertical rod of 4 to 20 mm radius
+    that ends in the lower of two layers. The source radius of a sloping end is
+    limited so that the second term stays at 2 %. Touching pieces on one line
+    count as one wire. An end is none within half a source radius of the
+    surface or of a more resistive layer, or where the wires it meets have at
+    least three times its length beyond the interface.
+
+    Bare leads of 5 mm radius against an independent thin-wire solution,
+    1000 / 30 Ω·m with $h_1$ = 1.5 m:
+
+    | Lead | $R$ = 6 cm | $R$ taken |
+    |---|---|---|
+    | 0.80 m to 1.55 m over 2.5 m | +3.6 % | 3.2 cm: +2.0 % |
+    | 1.34 m to 1.66 m over 3 m | +1.3 % | 6 cm |
+    | 1.43 m to 1.505 m over 3 m | +23 % | refused |
+    | two leads that meet at 1.53 m | +6.2 % | 2.4 cm: +2.0 % |
+
 - [`InterfaceContactWarning`](../../reference/warnings.md#interfacecontactwarning)
   (the solve goes on): a horizontal wire whose axis lies within the reach
   of a contrasting layer interface (3.9 wire radii at a contrast of 33;

@@ -156,7 +156,11 @@ from groundfield.soil.models import (
     MultiLayerSoil,
     TwoLayerSoil,
 )
-from groundfield.solver._guards import _MIN_DISTANCE, _check_point_interface_diagonal
+from groundfield.solver._guards import (
+    _MIN_DISTANCE,
+    _check_point_interface_diagonal,
+    _segment_owner_label,
+)
 from groundfield.solver._kernels import HalfSpaceKernel
 from groundfield.solver._layered import (
     LayerStack,
@@ -1354,6 +1358,7 @@ def _build_Z_sommerfeld(
     tabulate: bool = False,
     report: dict | None = None,
     stacklevel: int = 4,
+    directions: np.ndarray | None = None,
 ) -> np.ndarray:
     """N×N Sommerfeld reaction matrix in Ω.
 
@@ -1404,6 +1409,9 @@ def _build_Z_sommerfeld(
     stacklevel
         ``stacklevel`` of the aggregated warning, counted from
         :func:`_emit_convergence_warning`.
+    directions
+        Unit tangents, shape ``(N, 3)``, for the cross-layer diagonal of
+        ``n_layers == 2``; ``None`` takes every segment as vertical.
     """
     n = seg_points.shape[0]
     rho_1 = float(stack.rhos[0])
@@ -1448,6 +1456,7 @@ def _build_Z_sommerfeld(
             max_terms=max_terms,
             tol=tol,
             allow_cross_layer=True,
+            directions=directions,
         ).matrix(seg_points, seg_lengths, wire_radii)
         np.fill_diagonal(Z, np.diag(layered))
     else:
@@ -1571,22 +1580,21 @@ class _SommerfeldGreen(_PointMatchingGreen):
         if stack.n_layers >= 3:
             h_1 = float(stack.h[0])
             if self.z_max >= h_1:
-                # ADR-0007 Phase B (n≥3): not implemented — the
-                # reflection-only diagonal correction assumes all
-                # segments in the top layer. Hard error instead of a
-                # warning followed by wrong physics.
-                raise ValueError(
-                    f"mom_sommerfeld: cross-layer geometry on "
-                    f"n_layers={stack.n_layers} is not supported "
-                    f"(z_max = {self.z_max:.3f} m >= h_1 = {h_1:.3f} m). "
-                    "Use backend='image_2layer' for n=2 cross-layer "
-                    "worlds; for n>=3 thicken the upper layer."
+                # ADR-0007 Phase B (n≥3) is not implemented: the
+                # reflection-only diagonal correction assumes every segment
+                # in the top layer.
+                from groundfield.solver.registry import BackendCapabilityError
+
+                k = int(np.argmax(arrays.points[:, 2]))
+                raise BackendCapabilityError(
+                    f"Backend 'mom_sommerfeld' cannot solve this world: "
+                    f"{_segment_owner_label(segments[k])} reaches the first layer "
+                    f"interface at h_1 = {h_1:.4g} m (segment at z = "
+                    f"{self.z_max:.4g} m), and with n_layers={stack.n_layers} "
+                    "distinct layers it takes wires in the top layer only. Use "
+                    "backend='fem' (3-D model)."
                 )
         if stack.n_layers >= 2:
-            # The diagonal is a point form on either side of h_1: the
-            # cross-layer path of n = 2, the point image of the interface in
-            # the series (n = 2) and Sommerfeld (n >= 3) diagonals above it
-            # (audit A3S-02).
             _check_point_interface_diagonal(
                 segments,
                 arrays.points,
@@ -1595,8 +1603,9 @@ class _SommerfeldGreen(_PointMatchingGreen):
                 float(stack.h[0]),
                 backend="'mom_sommerfeld'",
                 remedy="Use backend='image_2layer' with its default line kernel, "
-                "which integrates these segments exactly (two layers), or a "
-                "finer segment_length",
+                "which integrates these segments exactly"
+                if stack.n_layers == 2
+                else "Use backend='fem'",
                 cross_layer=bool(self.z_max >= float(stack.h[0])),
             )
         Z = _build_Z_sommerfeld(
@@ -1614,6 +1623,7 @@ class _SommerfeldGreen(_PointMatchingGreen):
             tabulate=self.tabulate,
             report=self.tabulation,
             stacklevel=stacklevel + 2,
+            directions=arrays.directions,
         )
         return _MatrixKernel(Z)
 

@@ -184,12 +184,16 @@ class UniformCurrentFieldWarning(UserWarning):
       from the station the potential is off by -90 % … +62 %, the touch
       voltage 1 m beyond its far end 1 % … 102 % too high, its own potential
       1 % … 11 % too low;
-    * a ring with a **bare conductor** at it or across it (a galvanic PEN):
-      the conductor takes over part of the current there. Above a station ring
-      at the start of a 60 m PEN with 1 m pieces the touch voltage is 13 % too
-      low in 100 Ω·m, 10 % in 1000/30 Ω·m (:math:`h_1` = 5 m), 6 % in
-      300/50 Ω·m (2 m) and 48 % in 30/1000 Ω·m (2 m); 1 m farther out 6 %,
-      4 %, 2 % and 25 %.
+    * a ring or a **closed polyline** (a foundation rectangle) near a **bare
+      conductor** (a galvanic PEN), which draws the current to its side. The
+      touch voltage there is too low, the unsafe side. Above the wire next to
+      the start of a 60 m PEN it is 13 % too low in 100 Ω·m and 48 % in
+      30/1000 Ω·m (:math:`h_1` = 2 m) with the PEN at the ring, 2 % and 20 %
+      with a gap of 10 m; at the corner of a closed square of 10 m side with
+      the PEN at it 11 % and 27 %. The helpers warn up to a gap of one width
+      of the loop, above a more resistive layer up to ten. Beyond that the
+      touch voltage 1 m outside rings of r = 3, 5 and 10 m is too low by less
+      than 5 % of its largest value in both soils.
 
     (Station ring of r = 3 m, all wires 0.8 m deep and of 5 mm radius; passive
     wires with gaps of 0.5, 1, 2 and 5 m to it in 100, 1000/30, 30/1000 and
@@ -205,6 +209,11 @@ class UniformCurrentFieldWarning(UserWarning):
 
 #: Backends that solve one uniform current per straight wire of an electrode.
 _UNIFORM_CURRENT_BACKENDS = frozenset({"image", "image_2layer", "image_nlayer", "cim"})
+
+#: A bare conductor within this many times the width of a ring or a closed
+#: loop counts for :func:`_near_bare_conductor`; the second value in a soil with
+#: a layer above a more resistive one, where the potential falls off slowly.
+_BARE_CONDUCTOR_REACH = (1.0, 10.0)
 
 NEAR_FIELD_DISTANCE_M: float = 5.0
 """Distance in m within which the safety helpers warn about uniform currents.
@@ -416,14 +425,17 @@ def _crowding(electrode, result: "FieldResult", world: "World | None" = None) ->
     kind = getattr(electrode, "kind", None)
     if kind in ("grid_mesh", "mesh", "star", "strip"):
         return True
-    if kind == "polyline" and not (electrode.closed and len(electrode.vertices) > 2):
+    closed = kind == "polyline" and electrode.closed and len(electrode.vertices) > 2
+    if kind == "polyline" and not closed:
         return True
     if len(result.clusters.get(electrode.name, [electrode.name])) > 1:
         return True
-    if kind != "ring":
-        return False
-    return _is_passive(electrode.name, result) or (
-        world is not None and _meets_bare_conductor(electrode, world)
+    if kind == "ring" and _is_passive(electrode.name, result):
+        return True
+    return (
+        (kind == "ring" or closed)
+        and world is not None
+        and _near_bare_conductor(electrode, world)
     )
 
 
@@ -439,25 +451,25 @@ def _is_passive(name: str, result: "FieldResult") -> bool:
     return max(abs(i) for i in currents) <= 1e-9 * total
 
 
-def _meets_bare_conductor(ring, world: "World") -> bool:
-    """Whether a leaking conductor comes within 1 m of the wire of a ring.
+def _near_bare_conductor(loop, world: "World") -> bool:
+    """Whether a leaking conductor lies near a ring or a closed polyline.
 
-    Horizontal distance between the whole conductor and the ring: a conductor
-    that starts inside the ring and crosses it counts like one that starts at
-    its wire.
+    Within :data:`_BARE_CONDUCTOR_REACH` times the width of the loop, between
+    any point of the conductor and the wire of the loop: a conductor that
+    starts inside and crosses the wire counts like one that starts at it.
     """
-    centre = np.asarray(ring.center[:2], dtype=float)
+    from groundfield.conductors.proximity import segment_distance
+    from groundfield.solver._layered import as_layer_stack
+
+    (wire,) = loop.wire_polylines()
+    low, high = loop.bounds()
+    over_resistive = bool(np.any(np.diff(as_layer_stack(world.soil).rhos) > 0.0))
+    reach = _BARE_CONDUCTOR_REACH[over_resistive] * float(np.max(high - low))
     for c in world.conductors:
         if c.coupling_to_soil != "galvanic" or not c.is_distributed:
             continue
-        start = np.asarray(c.start[:2], dtype=float) - centre
-        end = np.asarray(c.end[:2], dtype=float) - centre
-        run = end - start
-        square = float(run @ run)
-        t = 0.0 if square <= 0.0 else min(max(-float(start @ run) / square, 0.0), 1.0)
-        nearest = float(np.linalg.norm(start + t * run))
-        farthest = max(float(np.linalg.norm(start)), float(np.linalg.norm(end)))
-        if nearest - 1.0 <= ring.radius <= farthest + 1.0:
+        ends = (np.broadcast_to(p, wire[1:].shape) for p in (c.start, c.end))
+        if segment_distance(wire[:-1], wire[1:], *ends)[0].min() <= reach:
             return True
     return False
 
@@ -573,13 +585,11 @@ def _near_crowding_wires(
     for e in world.electrodes:
         if e.name not in result.electrode_potentials:
             continue
-        if not _crowding(e, result, world):
-            continue
         try:
-            fp = footprint(e)
-        except TypeError:  # unknown kind: assume crowding everywhere
-            return True
-        if float(fp.distance(xy).min()) <= NEAR_FIELD_DISTANCE_M:
+            near = footprint(e).distance(xy).min() <= NEAR_FIELD_DISTANCE_M
+        except TypeError:  # unknown kind: its wires may be anywhere
+            near = True
+        if near and _crowding(e, result, world):
             return True
     return False
 
@@ -598,15 +608,16 @@ def _uniform_current_caveat(
         warnings.warn(
             f"{caller}: uniform-current backend '{result.backend}' within "
             f"{NEAR_FIELD_DISTANCE_M:g} m of a grid, mesh, star, strip, open "
-            "polyline, bonded multi-electrode cluster, passive ring or ring with "
-            "a bare conductor at or across it: the surface potential "
+            "polyline, bonded multi-electrode cluster, passive ring, or ring or "
+            "closed polyline near a bare conductor: the surface potential "
             "is impedance-grade (against 'mom': 20 m grid corner touch 1 m "
             "outside +6 %, step from 1 m to 2 m outside -8 %, step from the "
             "point above the corner 1 m outwards -11 %; 4-arm star beyond a tip "
-            "touch +8 %, step -9 %; beside a passive ring of 5 m radius surface "
-            "potential down to -73 %, touch up to +98 %; above a bare PEN at a "
-            "ring touch down to -48 %). Use backend='mom' for "
-            "field-grade touch and step voltages.",
+            "touch +8 %, step -9 %; 1 m outside a passive ring of 5 m radius "
+            "surface potential down to -73 %, touch up to +98 %; touch above a "
+            "ring of 3 m radius with a bare PEN at it down to -48 % in 30/1000 "
+            "Ω·m, h_1 = 2 m). Use backend='mom' for field-grade touch and step "
+            "voltages.",
             UniformCurrentFieldWarning,
             stacklevel=4,
         )
