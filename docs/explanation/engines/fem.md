@@ -964,7 +964,7 @@ errors are described in the [warnings reference](../../reference/warnings.md).
 | Axisymmetric electrodes | rods on one vertical axis, horizontal rings centred on it, not touching | the 3-D model; `BackendCapabilityError` with `model="axisymmetric"` | `model="auto"` |
 | Ring wire, axisymmetric | top deeper than 5 % of the wire radius; room for its mesh block | the 3-D model | — |
 | 3-D wires | the disc of radius `source_radius` in the soil and in one layer (a bare wire at least about 2.8 radii from an interface) | `BackendCapabilityError` | an integral engine |
-| 3-D sloping bare wires that end inside a more conductive layer | the end far enough beyond the interface for the disc | a smaller source radius; `BackendCapabilityError` where the thickest bare wire of the world does not allow it | end the wire at the interface or take it deeper |
+| 3-D sloping bare wires that end inside a more conductive layer | the end far enough beyond the interface for the disc | a smaller source radius; where the thickest bare wire of the world or `max_nodes_3d` does not allow it, `InterfaceContactWarning` up to an estimated 7 % and `BackendCapabilityError` beyond | end the wire at least 3 radii of the thickest bare wire above the interface or take it deeper; `image_2layer` with pieces of 0.5 m |
 | 3-D wires beside each other | at least $1.5\,R$ apart, so at least 3.3 radii of the thickest bare wire | `BackendCapabilityError` before meshing | an integral engine |
 | 3-D wires end to end | gap at least $5\,R$, so at least 11 radii of the thickest bare wire | `BackendCapabilityError` before meshing | an integral engine |
 | 3-D wires meeting at less than 10° | treated as running beside each other | `BackendCapabilityError` closer than 3.3 radii | an integral engine |
@@ -1087,17 +1087,23 @@ What the dispatch and the axisymmetric model check before they solve:
     vertical). The solve warns from 1 % on. It quotes the size, within about a
     third of the measured error, only for a vertical rod of 4 to 20 mm radius
     that ends in the lower of two layers. The source radius of a sloping end is
-    limited so that the second term stays at 2 %. Touching pieces on one line
+    limited so that the second term stays at 2 %. Where that radius is smaller
+    than 2.205 radii of the thickest bare wire, than the encased wires need or
+    than nine tenths of `max_nodes_3d` allow, the smallest possible radius is
+    taken as long as the term stays below 7 %, and the solve warns; beyond that
+    the world is refused. Six leads at such a radius (at a rod of 5 or 10 mm
+    radius, 1000 / 30 Ω·m, down to 1 or 2 cm beyond $h_1$ = 1.5 m) read
+    +1.7 … +6.6 % against the thin-wire solution. Touching pieces on one line
     count as one wire. An end is none within half a source radius of the
-    surface or of a more resistive layer, or where the wires it meets have at
-    least three times its length beyond the interface.
+    surface or of a more resistive layer, or where the wires it meets, and those
+    they meet beyond the interface, have at least 2.5 times its length there.
 
     Bare leads of 5 mm radius against an independent thin-wire solution,
     1000 / 30 Ω·m with $h_1$ = 1.5 m:
 
     | Lead | $R$ = 6 cm | $R$ taken |
     |---|---|---|
-    | 0.80 m to 1.55 m over 2.5 m | +3.6 % | 3.2 cm: +2.0 % |
+    | 0.80 m to 1.55 m over 2.5 m | +3.6 % | 3.3 cm: +2.0 % |
     | 1.34 m to 1.66 m over 3 m | +1.3 % | 6 cm |
     | 1.43 m to 1.505 m over 3 m | +23 % | refused |
     | two leads that meet at 1.53 m | +6.2 % | 2.4 cm: +2.0 % |

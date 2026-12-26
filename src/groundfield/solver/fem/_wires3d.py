@@ -761,6 +761,25 @@ def straight_runs(model: "WireModel") -> np.ndarray:
     return _runs(model, _contacts(model))
 
 
+def systems_beyond(
+    model: "WireModel", h: float, side: float, chosen: np.ndarray
+) -> np.ndarray:
+    """Labels of the pieces that are connected on one side of an interface.
+
+    Of the pieces ``chosen`` (mask), over the contacts (:func:`_contacts`) that
+    lie below (``side`` 1) or above (-1) the depth ``h`` in m.
+    """
+    contacts = _contacts(model)
+    keep = (contacts.weight >= 1.0) & chosen[contacts.i] & chosen[contacts.j]
+    i, j = contacts.i[keep], contacts.j[keep]
+    start = np.array([p.start for p in model.pieces])
+    end = np.array([p.end for p in model.pieces])
+    _, s, _, _ = _closest_points(start[i], end[i], start[j], end[j])
+    z = start[i, 2] + s * (end[i, 2] - start[i, 2])
+    beyond = side * (z - h) > 0.0
+    return _union(len(model.pieces), i[beyond], j[beyond])
+
+
 def axis_distances(model: "WireModel", x: np.ndarray) -> np.ndarray:
     """Distance in m of the point ``x`` from the axis of every piece."""
     start = np.array([p.start for p in model.pieces])

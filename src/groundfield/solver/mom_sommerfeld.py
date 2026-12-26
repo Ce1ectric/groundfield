@@ -1592,7 +1592,8 @@ class _SommerfeldGreen(_PointMatchingGreen):
                     f"interface at h_1 = {h_1:.4g} m (segment at z = "
                     f"{self.z_max:.4g} m), and with n_layers={stack.n_layers} "
                     "distinct layers it takes wires in the top layer only. Use "
-                    "backend='fem' (3-D model)."
+                    "backend='fem' (3-D model; long conductors need a larger "
+                    "FemOptions.max_nodes_3d)."
                 )
         if stack.n_layers >= 2:
             _check_point_interface_diagonal(

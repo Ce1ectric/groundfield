@@ -266,8 +266,8 @@ The safety helpers therefore warn: `touch_voltage`, `step_voltage`,
 `UniformCurrentFieldWarning` when a result of the image family is
 evaluated within 5 m (`NEAR_FIELD_DISTANCE_M`) of a grid, mesh, star,
 strip, open polyline, a bonded multi-electrode cluster, a passive ring, or a
-ring or closed polyline near a bare conductor (within one width of the loop, ten
-above a more resistive layer). For a safety assessment of such geometries solve
+ring or closed polyline near a bare conductor (within one width of the loop, up
+to ten above a more resistive layer) or another electrode (a quarter of that). For a safety assessment of such geometries solve
 with `mom` (or compare both); for impedances, rho-f samples and far-field
 potentials the image family is the right tool.
 

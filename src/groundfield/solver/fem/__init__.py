@@ -257,8 +257,10 @@ def solve_fem(
         in 3000 Ω·m). A value or the default is at most what the depth of the
         wires, their gap to the interfaces, sloping ends a little inside a
         more conductive layer and the distance of wires that run beside each
-        other (kept 1.5 source radii apart) allow; a value too small for an
-        encased wire is refused with one that works.
+        other (kept 1.5 source radii apart) allow. For a sloping end it does not
+        go below what ``max_nodes_3d`` allows as long as the error stays below an
+        estimated 7 %. A value too small for an encased wire is refused with one
+        that works.
     growth
         3-D model: growth of the element size per metre away from the
         wires (default 0.5; smaller is finer and slower).

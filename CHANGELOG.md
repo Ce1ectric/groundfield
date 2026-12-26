@@ -54,7 +54,7 @@ give the details.
 
 | Release | What moved | Size of the change, or of the error it removed | Who is affected |
 |---|---|---|---|
-| unreleased | potentials of sources in the lower soil layer, bare conductors through a layer interface, horizontal and sloping wires with the point kernel once a wire reaches $h_1$, bare conductors without a piece length (now an error), the 3-D `fem` for encased wires, rods and sloping conductors at an interface, `references.pollaczek` for close wires | potentials beside bare conductors up to 131 % off with 10 m pieces, 9 % with 2 m, 1.5 % with 1 m; impedances of worlds with a sloping bare conductor in one piece −17 … +556 %, in 2 … 6 pieces up to 12 %; point kernel up to 22 %; 3-D `fem` below 0.1 %, short rod ends up to 3 %, short ends of sloping conductors up to 23 %, surface potentials beside bare down-leads up to 7 % | two-layer studies with conductors or electrodes below $h_1$, sloping or steep bare conductors, 3-D `fem` in layered or resistive soil |
+| unreleased | potentials of sources in the lower soil layer, bare conductors through a layer interface, horizontal and sloping wires with the point kernel once a wire reaches $h_1$, bare conductors without a piece length (now an error), the 3-D `fem` for encased wires, rods and sloping conductors at an interface, `references.pollaczek` for close wires | potentials beside bare conductors up to 131 % off with 10 m pieces, 9 % with 2 m, 1.5 % with 1 m; impedances of worlds with a sloping or vertical bare conductor in one piece −17 … +556 %, in 2 … 6 pieces up to 12 %; point kernel up to 22 %; 3-D `fem` below 0.1 %, short rod ends up to 3 %, short ends of sloping conductors up to 23 %, surface potentials beside bare down-leads up to 7 % | two-layer studies with conductors or electrodes below $h_1$, sloping or steep bare conductors, 3-D `fem` in layered or resistive soil |
 | 2026.11.0 | default line-source kernel, return currents and measurement loop, electrodes through and at a layer interface, concrete shells, floating passive clusters, `solve_mutual_matrix` (galerkin off-diagonal), touch voltages and the permissible touch voltage beyond 10 s, rho-f fits and exports, `carson_series` and other inductive kernels, the tabulated Sommerfeld assembly, `fem`, generator geometry and PEN routing | from round-off to a complete change of simulated measurement readings (see *Numbers that change* below) | nearly every study: AP1 catalogue, touch-voltage assessments, rho-f exports, inductive and measurement studies |
 | 0.15.0 | `fem`, layered `mom_sommerfeld`, `coupling.layered_green`, the `image` family for unequal segment lengths, `references.pollaczek`, two `references.dwight1936` formulas, `rho_f_standard` with dead frequencies | `fem` errors up to −79 % removed; image family up to +12 %; `mom_sommerfeld` kernels of the wrong sign removed | layered and `fem` studies, mixed-length geometries, reference comparisons |
 | 0.14.1 | exported groundinsight formulas of vector fits | 28 % at 16.7 Hz in the test case | BusTypes exported from fits with a negative imaginary residue |
@@ -81,10 +81,10 @@ below 1e-6 under C9. The same holds for `mom`, `mom_sommerfeld` and
 
 | Finding | What moves | Size | Who is affected | Old numbers |
 |---|---|---|---|---|
-| C4 | `FieldResult.potential`, `solve_mutual_field` and everything built on them (touch, step, plots, exports) with sources or field points in the lower layer, line kernel | potential at the surface above a bare PEN 0.3 m below $h_1$ = 0.5 m in 500 / 100 Ω·m: up to 131 / 51 / 9 / 1.5 % off with 10 / 5 / 2 / 1 m pieces. Touch voltages there were too low, on the unsafe side: about a sixth with 5 m pieces, and with 10 m pieces of the wrong sign; above rods, strips and rings with 0.5 m segments up to 2 % ($h_1$ = 0.5 m, 500 / 100 Ω·m) and 6 % ($h_1$ = 0.2 m, 1000 / 30 Ω·m) | two-layer worlds with metal below $h_1$ | no switch; `kernel="point"` keeps points for the whole solve |
-| C5 | impedance and potentials of worlds with a bare distributed conductor that crosses $h_1$ between two of its pieces' ends | 30 m sloping from 0.8 m to 2 m through $h_1$ = 1.5 m: in one piece −17 % (30 / 300 Ω·m), +69 … +86 % (300 / 50 Ω·m) and +442 … +556 % (1000 / 30 Ω·m), in 2 … 6 pieces up to 12 %, in 12 … 30 pieces up to 2.2 %; a vertical lead from 0.8 m to 4 m in one piece up to 23 %, in 4 … 30 pieces up to 2.3 %; 3-D `fem`: surface potential beside a 3.2 m down-lead in one piece −6.7 … +5.1 % | bare down-leads and sloping PENs in two-layer soil | no switch |
+| C4 | `FieldResult.potential`, `solve_mutual_field` and everything built on them (touch, step, plots, exports) with sources or field points in the lower layer, line kernel | potential at the surface above a bare PEN 0.3 m below $h_1$ = 0.5 m in 500 / 100 Ω·m: up to 131 / 51 / 9 / 1.5 % off with 10 / 5 / 2 / 1 m pieces. The touch voltage above the middle of a piece was too low, the unsafe side (PEN of 20 or 60 m from a 2 m rod on): a tenth of the right value with 5 m pieces, 13 % too low with 2 m pieces, of the wrong sign with 10 m pieces; above the joints it was up to 47 % (5 m) and 83 % (10 m) too high. Potentials above rods, strips and rings with 0.5 m segments up to 2 % ($h_1$ = 0.5 m, 500 / 100 Ω·m) and 6 % ($h_1$ = 0.2 m, 1000 / 30 Ω·m) | two-layer worlds with metal below $h_1$ | no switch; `kernel="point"` keeps points for the whole solve |
+| C5 | impedance and potentials of worlds with a bare distributed conductor that crosses $h_1$ between two of its pieces' ends | 30 m sloping from 0.8 m to 2 m through $h_1$ = 1.5 m: in one piece −17 % (30 / 300 Ω·m), +69 … +86 % (300 / 50 Ω·m) and +442 … +556 % (1000 / 30 Ω·m), in 2 … 6 pieces up to 12 %, in 12 … 30 pieces up to 2.2 %; a vertical lead from 0.8 m to 4 m through $h_1$ = 3 m in one piece +132 … +303 % (1000 / 30 Ω·m) and +13 … +35 % (300 / 50 Ω·m), the more the smaller the electrode at it, in 4 pieces up to 11 %; 3-D `fem`: surface potential beside a 3.2 m down-lead in one piece −6.7 … +5.1 % | bare down-leads and sloping PENs in two-layer soil | no switch |
 | C5 | `mom`, `mom_sommerfeld` and `kernel="point"` in two-layer soil: horizontal and sloping wires once a wire of the world reaches $h_1$ | in 1000 / 30, 300 / 50, 100 / 300 and 30 / 1000 Ω·m against a thin-wire solution: a rod through $h_1$ = 1.2 m with a 20 m PEN at 0.8 m in 1 m pieces −9.2 / −12.9 / +3.8 / +3.1 %, now within 0.6 %; a ring of 3 m radius 0.2 m below $h_1$ with 0.5 m segments +8.0 / +6.0 / −8.0 / −22 %, now −1.0 … −1.3 %. Worlds that 2026.11.0 solved without a warning move by less than 1 % | point-kernel studies with metal on both sides of $h_1$; rods keep their numbers | no switch |
-| C5 | 3-D `fem`: a sloping bare conductor that ends a little inside a much more conductive layer takes a smaller source radius or is refused | 0.8 m to 1.55 m deep over 2.5 m, $h_1$ = 1.5 m, 1000 / 30 Ω·m: +3.6 → +2.0 % against the thin-wire solution; 1.43 m to 1.505 m over 3 m read +23 % and is refused | sloping bare conductors in the 3-D model | no switch; end the conductor at the interface or take it deeper |
+| C5 | 3-D `fem`: a sloping bare conductor that ends a little inside a much more conductive layer takes a smaller source radius, which makes the solve up to about four times as long, or is refused | 0.8 m to 1.55 m deep over 2.5 m, $h_1$ = 1.5 m, 1000 / 30 Ω·m: +3.6 → +2.0 % against the thin-wire solution; 1.43 m to 1.505 m over 3 m read +23 % and is refused | sloping bare conductors in the 3-D model | no switch; end the conductor at least 3 radii of the thickest bare wire above the interface, or take it deeper; `image_2layer` with pieces of 0.5 m solves both (+0.9 … +4.0 %) |
 | C2 | a bare conductor between two nodes without `discretize_segment_length` raises `ValueError` | it leaked nothing: 22.1 instead of 3.6 Ω (50 m between two rods, 100 Ω·m) | worlds with `coupling_to_soil="galvanic"` and no piece length | `coupling_to_soil="isolated"` |
 | C10 | 3-D `fem`: encased wires in resistive soil take a larger source radius, no more than needed (5 mm bar in 5 cm of 100 Ω·m concrete: from about 440 Ω·m on, at the centre of a 6-arm star from about 160 Ω·m on) | below 0.01 % where 2026.11.0 solved too | encased electrodes in the 3-D model | `FemOptions(source_radius=0.06)` where it is accepted |
 | C10 | 3-D `fem`: rods through a layer interface | below 0.1 % for 1 m beyond the interface; ends of 2 … 30 cm up to 3 % (8 mm rod, 1000 / 30 Ω·m): closer to the axisymmetric model for 3, 7, 10, 15 and 30 cm, farther from it for 2, 5 and 20 cm | rods through an interface in the 3-D model | no switch |
@@ -96,12 +96,17 @@ and a way out in the message:
 
 - a bare conductor between two nodes without a piece length (C2);
 - the 3-D `fem`: a sloping bare conductor that ends so close behind the
-  interface of a much more conductive layer that no source radius of the world
-  resolves the end (C5);
+  interface of a much more conductive layer that the smallest source radius the
+  bare wires and `max_nodes_3d` allow leaves an estimated error above 7 % (C5);
+- the 3-D `fem` with an explicit `source_radius` that is a little too small for
+  an encased wire: 0.06 m for a 5 mm bar in 5 cm of 100 Ω·m concrete between
+  about 440 and 460 Ω·m (C10). Without a value the radius fits;
 - `mom_sommerfeld` in soil of three or more layers: a bare conductor that
   reaches below $h_1$ while the midpoints of its pieces lay above it (each
   piece was solved as if it lay in the top layer). The message names the wire
-  and the 3-D `fem`, which takes it.
+  and the 3-D `fem`, which takes it; from about 10 m of conductor on it needs a
+  larger `FemOptions.max_nodes_3d` than the default (about 2.9 GB per million
+  nodes).
 
 ### Added
 
@@ -114,9 +119,10 @@ and a way out in the message:
       crossing wires too close for their segment length, from a mean change of
       the potential along a wire by 3 % of the largest potential on (two bonded
       strips at 0.1 segment lengths: +16.8 % impedance; a bare conductor in 5 m
-      pieces 0.1 m beside a strip with 0.5 m segments: −23 %; two strips
-      crossing 5 cm apart: −2.4 instead of 13.8 Ω). The safety functions raise
-      it for a foot that close to a segment, where line sources change the
+      pieces 0.1 m beside a 30 m strip with 0.5 m segments: −8 %, and −23 % when
+      it goes 2 m beyond both ends of the strip; two strips crossing 5 cm
+      apart: −2.4 instead of 13.8 Ω). The safety functions raise it for a foot
+      within 1.25 segment lengths of a segment, where line sources change the
       largest voltage by 5 % or more.
     - `solver.GalvanicFrequencyWarning` (layered soil, C1): the leakage part
       stays at direct current, which reads $|Z|$ of a network over a
@@ -145,15 +151,19 @@ and a way out in the message:
 
 - `UniformCurrentFieldWarning` also covers a passive ring (−73 … +17 % in the
   surface potential 1 m outside it, up to +98 % in the touch voltage behind it)
-  and a ring or closed polyline near a bare conductor: within one width of the
-  loop, above a more resistive layer within ten (touch voltage above the ring
+  and a ring or closed polyline near other wires (C6). A bare conductor counts
+  within one width of the loop, above a more resistive layer within up to ten,
+  by the contrast and the depth of the interface (touch voltage above the ring
   up to −48 % with the conductor at it, −20 % with a gap of 10 m; 3 m radius,
-  30 / 1000 Ω·m, $h_1$ = 2 m) (C6, C7).
+  30 / 1000 Ω·m, $h_1$ = 2 m). Another electrode counts within a quarter of
+  that, bonded or joined by a cable (two foundations 1 m apart, one in the
+  other, 50 / 500 Ω·m: −20 % 1 m outside the inner one).
 - `InterfaceContactWarning` also covers free ends of bare wires, and leads that
   meet, a short way inside a more conductive layer in the 3-D `fem`, from an
   estimated error of 1 % on (+6.7 / +3.1 / +1.8 % for 2 / 5 / 10 cm in
   1000 / 30 Ω·m). For a vertical rod in two layers it quotes the size and, where
-  one works, a source radius that brings it to about 1 % or less (C10).
+  one works, a source radius that brings it to about 1 % or less; for a sloping
+  end it names `image_2layer` (C10).
 - `mom`, `mom_sommerfeld` and `kernel="point"` solve bare conductors through a
   layer interface from about 12° to the horizontal on, most of which they
   refused (0.8 m to 4 m in one piece at a ring of 2 m radius, 1000 / 30 Ω·m,
@@ -173,10 +183,11 @@ and a way out in the message:
 - The point sources of `mom` and `mom_sommerfeld` results carry the direction
   of their segment (`PointSource.direction`), as those of the image family.
   Their field stays that of points.
-- Maps with metal in the lower layer work in small blocks: about 110 MB for
-  14 400 points over 2120 segments (1.5 GB before, 2.7 GB in
+- Maps with metal in the lower layer work in small blocks: 14 400 points over
+  2120 segments add little to the memory of the solve (1.5 GB before, 2.7 GB in
   `solve_mutual_field`), whatever the number of depths. A map at one depth takes
-  about three times the run time, because every image is a line now (C4).
+  about three to five times the run time, because every image is a line now
+  (C4).
 - `FieldResult.potential` and `solve_mutual_field` name the field point that has
   a nan or inf coordinate (C4).
 - The stored outputs of the examples E02 and E03 and of tutorial T08 follow the
@@ -216,9 +227,14 @@ and a way out in the message:
   `tests/test_cross_layer_line_kernel.py::test_point_kernel_near_the_interface`.
 - ⚠ **3-D `fem`: sloping bare conductors that end near an interface (C5).** The
   source disc fed a part of the current of the end into the resistive layer.
-  The disc shrinks with the distance of the end from the interface; where it
-  can not, the world is refused. Test:
-  `tests/test_solver_comparison_2026_12.py::test_finding_5_fem_sloping_end_gets_a_small_source_or_none`.
+  The disc shrinks with the distance of the end from the interface, as far as
+  the bare wires and `max_nodes_3d` allow. Above an estimated error of 2 % the
+  solve warns, above 7 % the world is refused. An end whose current goes on into
+  other wires in that layer, such as a cable given by its route points, is none.
+  Tests:
+  `tests/test_solver_comparison_2026_12.py::test_finding_5_fem_sloping_end_gets_a_small_source_or_none`,
+  `::test_finding_5_fem_sloping_end_within_the_node_limit`,
+  `::test_finding_5_fem_a_cable_by_route_points_has_no_short_end`.
 - ⚠ **Bare conductors without a piece length (C2)** between two nodes are
   refused with an explanation instead of being solved as insulated wires, by
   `solve_mutual_matrix` as well. Tests:

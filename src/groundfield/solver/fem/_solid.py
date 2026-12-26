@@ -68,6 +68,7 @@ from groundfield.solver.fem._wires3d import (
     frames,
     radius_correction,
     straight_runs,
+    systems_beyond,
     world_pieces,
 )
 
@@ -268,9 +269,11 @@ SHORT_END_LARGE = 0.07
 SHORT_END_RADII = (0.004, 0.020)
 #: An end goes on, and is none, where the wires it meets have this many times the
 #: length of its own wire beyond the interface.
-CONTINUED_FACTOR = 3.0
-#: The source radius keeps the part $B$ of the error below this.
+CONTINUED_FACTOR = 2.5
+#: The source radius keeps the part $B$ of the error below the first value; where
+#: the bare wires or the node limit do not allow that radius, below the second.
 STRADDLE_LIMIT = 0.02
+STRADDLE_REFUSED = 0.07
 
 
 class ShortEnd(NamedTuple):
@@ -382,7 +385,6 @@ def _wire_ends(
     if not interfaces:
         return []
     runs = straight_runs(model)
-    ports = np.array([p.port for p in model.pieces])
     out = []
     for label in np.unique(runs):
         own = runs == label
@@ -402,8 +404,9 @@ def _wire_ends(
             reach = [max(p.radius, q.radius) * (1.0 + 1e-9) for q in model.pieces]
             met = (axis_distances(model, tip) <= np.array(reach)) & ~own
             if np.any(met):
-                met = (np.isin(runs, runs[met]) | np.isin(ports, ports[met])) & ~own
                 side = math.copysign(1.0, tip[2] - h)
+                labels = systems_beyond(model, h, side, ~own)
+                met = np.isin(labels, labels[met]) & ~own
                 further = _length_beyond(model, met, h, side)
                 if further >= CONTINUED_FACTOR * _length_beyond(model, own, h, side):
                     continue
@@ -444,9 +447,9 @@ def short_ends(
     -------
     list of ShortEnd
         The ends with an estimated error of :data:`SHORT_END_LIMIT` or more.
-        Left out are ends where the current goes on into wires that they meet
-        (:data:`CONTINUED_FACTOR`), ends of vertical wires within one wire
-        radius of the interface, which have an
+        Left out are ends where the current goes on into wires that they meet,
+        directly or through others (:data:`CONTINUED_FACTOR`), ends of vertical
+        wires within one wire radius of the interface, which have an
         :class:`~groundfield.solver.InterfaceContactWarning` of their own, and
         encased wires, whose shell evens out the current: their error does not
         follow the estimate.
@@ -465,7 +468,11 @@ def _round_up(x: float, digits: int = 3) -> float:
 
 
 def _warn_short_ends(
-    hits: list[ShortEnd], r_src: float, advised: float | None, finer: bool
+    hits: list[ShortEnd],
+    r_src: float,
+    advised: float | None,
+    finer: bool,
+    two_layers: bool,
 ) -> None:
     """Emit :class:`InterfaceContactWarning` for :func:`short_ends`.
 
@@ -478,6 +485,8 @@ def _warn_short_ends(
         :data:`SHORT_END_LIMIT`, ``None`` where none is named.
     finer
         Whether this world solves with half the source radius.
+    two_layers
+        Whether the soil has two layers, which ``image_2layer`` solves.
     """
     from groundfield.solver._guards import InterfaceContactWarning
     from groundfield.solver.registry import warn_external
@@ -491,6 +500,11 @@ def _warn_short_ends(
     else:
         size = "can come out 10 % or more"
     way_out = "Use the axisymmetric model where it applies (rods and rings on one axis)"
+    if two_layers and worst.straddling > 0.0:
+        way_out = (
+            "Use backend='image_2layer' with pieces of at most 0.5 m "
+            "(Conductor.discretize_segment_length)"
+        )
     if advised is not None:
         way_out += (
             f", or FemOptions.source_radius = {advised:.3g}, which refines the mesh "
@@ -529,6 +543,7 @@ def _disc_room(
     rhos: np.ndarray,
     r_src: float,
     prisms_side: float | None = None,
+    finest: float = 0.0,
 ) -> _Room:
     """Largest source radius whose discs stay in the soil and in one layer.
 
@@ -537,7 +552,10 @@ def _disc_room(
     $\\sqrt{1 - d_z^2}$ of a disc perpendicular to it. Where a wire crosses an
     interface its disc lies in both layers: a sloping end in a more conductive
     layer limits the radius to the one that keeps the error below
-    :data:`STRADDLE_LIMIT`, estimated for the source radius ``r_src``. Pieces on
+    :data:`STRADDLE_LIMIT`, estimated for the source radius ``r_src``. Where that
+    is smaller than the bare wires or the node limit (``finest`` in m) allow, the
+    smallest radius they allow does up to :data:`STRADDLE_REFUSED`
+    (:func:`short_ends` warns). Pieces on
     one axis line that touch end to end are one straight wire: a bare conductor
     is cut at the interface, and the cut is no wire end. A vertical wire (a
     rod) has a horizontal disc, which reaches no interface: its ends near one
@@ -568,10 +586,16 @@ def _disc_room(
         if 0.8 * gap / f < room.limit:
             where = f"{_owner(model.names[p.port])} lies too close to {what}"
             room = _Room(0.8 * gap / f, f"{where} ({gap:.3g} m)")
+    possible = max(_smallest_radius(model), finest)
     for end in _wire_ends(model, interfaces, rhos, r_src):
-        if end.straddling * room.limit > STRADDLE_LIMIT * r_src:
+        if end.straddling <= 0.0:
+            continue
+        limit = r_src * STRADDLE_LIMIT / end.straddling
+        if limit < possible <= limit * STRADDLE_REFUSED / STRADDLE_LIMIT:
+            limit = possible
+        if limit < room.limit:
             room = _Room(
-                r_src * STRADDLE_LIMIT / end.straddling,
+                limit,
                 f"{_owner(end.port)} ends only {end.distance:.3g} m beyond the layer "
                 f"interface at {end.interface:.6g} m",
             )
@@ -685,6 +709,7 @@ def source_radius(
     prisms_side: float | None,
     notes: list[str] | None = None,
     at_least: float = 0.0,
+    finest: float = 0.0,
 ) -> float:
     """Radius $R$ of the smoothed line sources, or a refusal.
 
@@ -693,7 +718,8 @@ def source_radius(
     $0.544\\,R$ must exceed the wire radius) and ``at_least``
     (:func:`encased_source_radius`). The disc of a wire must stay in the soil
     and in its layer, and a sloping wire that ends a little beyond an interface
-    takes a smaller one (:func:`_disc_room`). Wires that run beside each other
+    takes a smaller one, where possible not below ``finest``
+    (:func:`_disc_room`). Wires that run beside each other
     (:func:`~groundfield.solver.fem._wires3d.beside_wires`: side by side
     within 30° of parallel, an arm of the same polyline folded back, a wire
     within the reach of another over its whole length) stay at least
@@ -728,7 +754,7 @@ def source_radius(
         else max(DEFAULT_SOURCE_RADIUS, _smallest_radius(model), at_least)
     )
     rhos = np.asarray(as_layer_stack(world.soil).rhos, dtype=float)
-    room = _disc_room(model, interfaces, rhos, r, prisms_side)
+    room = _disc_room(model, interfaces, rhos, r, prisms_side, finest)
     if room.limit < r:
         r = room.limit
         if notes is not None:
@@ -1152,7 +1178,21 @@ def solid_earth(
             lambda r: predicted_nodes(r) > max_nodes,
         )
 
+    def finest_radius() -> float:
+        """Source radius in m that takes nine tenths of the node limit."""
+        low, high = 1e-4, DEFAULT_SOURCE_RADIUS
+        if predicted_nodes(high) > 0.9 * max_nodes:
+            return high
+        while high > 1.01 * low:
+            r = math.sqrt(low * high)
+            if predicted_nodes(r) > 0.9 * max_nodes:
+                low = r
+            else:
+                high = r
+        return high
+
     notes: list[str] = []
+    at_least = 0.0 if source_radius_m is not None or prisms else encased_radius()
     r_src = source_radius(
         world,
         engine,
@@ -1161,7 +1201,8 @@ def solid_earth(
         source_radius_m,
         side,
         notes=notes,
-        at_least=0.0 if source_radius_m is not None or prisms else encased_radius(),
+        at_least=at_least,
+        finest=max(finest_radius(), at_least),
     )
     if prisms:
         _check_resolved_metal(world, engine, model, rho_c, r_src)
@@ -1188,7 +1229,9 @@ def solid_earth(
             and not short_ends(model, depths, rhos, advised)
         )
         finer = not prisms and solves(0.5 * r_src)
-        _warn_short_ends(hits, r_src, advised if advise else None, finer)
+        _warn_short_ends(
+            hits, r_src, advised if advise else None, finer, len(depths) == 1
+        )
     h_w = 0.5 * r_src
     h_fine = h_w / halvings
 

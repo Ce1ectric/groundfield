@@ -430,18 +430,21 @@ Findings 4 and 5 of the solver comparison of December 2026.
     a few millimetres too. Tests:
     `tests/test_solver_comparison_2026_12.py::test_finding_4_potential_of_sources_in_the_lower_layer`,
     `::test_finding_4_mutual_field_agrees_with_the_solve`.
+
 2. **Bare conductors are cut at the interfaces.** A leaking sub-piece of a
     distributed conductor (ADR-0003) that crosses a layer interface had one
     current density in both layers and was evaluated in the layer of its
     midpoint. It is now cut there, as electrodes are; each part is an owner of
     its own, and the longitudinal resistance is shared by length. A 30 m wire
     sloping from 0.8 m to 2 m through $h_1$ = 1.5 m in 300 / 50 Ω·m read up to
-    +86 % in one piece and up to 12 % off in 2 … 6 pieces. It reads
+    +86 % in one piece and up to 6 % off in 2 … 6 pieces (12 % in
+    1000 / 30 Ω·m). It reads
     +0.4 … +1.0 % now (against an independent Galerkin solution with 48
     segments). The 3-D `fem` makes the same cut, and each part is a port of its
     own. Tests: `::test_finding_5_bare_conductor_through_the_interface`,
     `::test_finding_5_resistance_is_shared_by_length`,
     `::test_finding_5_fem_potential_beside_the_conductor`.
+
 3. **The point form takes the direction of the wire.** On the cross-layer path
     the three nodes of the diagonal (`mom`, `mom_sommerfeld`, `kernel="point"`)
     lay on a vertical line through the segment midpoint, whatever the direction

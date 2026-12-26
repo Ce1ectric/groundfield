@@ -42,9 +42,13 @@ __all__ = [
 _MU_0 = 4.0e-7 * math.pi
 
 #: Parallel segments beside each other at less than this many segment lengths
-#: are reported by :func:`close_segments`; the safety functions check a field
-#: point this close to a segment.
+#: are reported by :func:`close_segments`.
 POINT_KERNEL_REACH = 0.5
+
+#: The safety functions compare points with lines where a foot is closer to a
+#: segment than this many of its lengths. Farther away the difference is below
+#: 2 % of the potential of the segment, beyond its end too.
+POINT_FIELD_REACH = 1.25
 
 #: Change of the largest touch or step voltage of a call, points against lines
 #: with the same currents, from which the safety functions raise
@@ -87,6 +91,10 @@ LONG_ELECTRODE_TOLERANCE = 0.10
 #: itself has no material).
 _STEEL_RESISTIVITY = 0.15e-6
 
+#: Voltages below this share of the largest potential are round-off: those of a
+#: source of 0 V, an ideal short.
+_ZERO_VOLTAGE = 1e-9
+
 
 class PointKernelDistanceWarning(UserWarning):
     """The point kernel is used too close to a wire for its segment length.
@@ -101,15 +109,17 @@ class PointKernelDistanceWarning(UserWarning):
       impedance 17 % / 5 % / 1 % too high at 5 / 10 / 20 cm distance, a passive
       strip beside a live one 40 % / 14 % / 3 % too much potential. A 30 m
       strip with 0.5 m segments and a bonded bare conductor in 5 m pieces 10 cm
-      beside it reads 23 % too low;
+      beside it reads 8 % too low, and 23 % when the conductor goes 2 m beyond
+      both ends of the strip;
     * **crossing wires** whose segment midpoints nearly meet: a live and a
       passive 10 m strip that cross at 90 degrees 5 cm apart read -2.4 Ω with
       0.476 m segments instead of 13.8 Ω;
     * **surface potentials** (the helpers of :mod:`groundfield.safety`): above
       a bare 60 m conductor at a 2 m rod with pieces of 10 / 5 / 2 / 1 m the
       touch voltage is up to 141 % (its sign changes) / 50 % / 8 % / 3 % off.
-      The helpers warn when line sources with the same currents change the
-      largest voltage of the call by 5 % or more, and give both values.
+      The helpers warn when a foot lies within 1.25 segment lengths of a
+      segment and line sources with the same currents change the largest
+      voltage of the call by 5 % or more, and give both values.
 
     :meth:`Engine.solve <groundfield.solver.engine.Engine.solve>` replaces the
     points of close segments by lines with the solved currents and warns when
@@ -121,10 +131,11 @@ class PointKernelDistanceWarning(UserWarning):
     impedance of bonded wires is often less wrong and can be right.
 
     Remedy: a segment length (for a conductor
-    ``Conductor.discretize_segment_length``) of at most twice the distance,
-    better the distance itself. Without star electrodes and passive wires,
-    ``backend="image"``, whose line kernel integrates close wires exactly,
-    does as well.
+    ``Conductor.discretize_segment_length``) of at most twice the distance
+    between wires, better the distance itself, and of at most the distance of a
+    foot. Without star electrodes and passive wires the line kernel, which
+    integrates close wires exactly, does as well in up to two layers:
+    ``backend="image"``, or ``Engine.kernel="line"`` in the image family.
     """
 
 
@@ -460,9 +471,10 @@ def _warn_close_segments(world: "World", result: "FieldResult") -> None:
         if change.distance >= 0.01
         else "shorter segments"
     )
+    lines = line_kernel_option(result)
     image = (
-        " or backend='image', whose line kernel integrates close wires exactly"
-        if _suits_image(world, result, change.pair)
+        f" or the line kernel ({lines}), which integrates close wires exactly"
+        if lines and _suits_image(world, result, change.pair)
         else ""
     )
     warn_external(
@@ -478,6 +490,20 @@ def _warn_close_segments(world: "World", result: "FieldResult") -> None:
         f"{image}.",
         PointKernelDistanceWarning,
     )
+
+
+def line_kernel_option(result: "FieldResult") -> str | None:
+    """The setting that solves the world of ``result`` with the line kernel.
+
+    ``None`` where no backend does, in a soil of three or more layers.
+    """
+    from groundfield.solver._layered import as_layer_stack
+
+    if result.backend.startswith("image"):
+        return "Engine.kernel='line'"
+    if result.soil is None or as_layer_stack(result.soil).n_layers > 2:
+        return None
+    return "backend='image'"
 
 
 def _suits_image(world: "World", result: "FieldResult", names: tuple[str, ...]) -> bool:
@@ -636,6 +662,12 @@ def _node_potentials(result: "FieldResult", name: str) -> np.ndarray | None:
     return None if values is None else np.asarray(values, dtype=complex)
 
 
+def _largest_potentials(result: "FieldResult") -> np.ndarray:
+    """Largest magnitude of the electrode potentials in V per frequency."""
+    values = np.array(list(result.electrode_potentials.values()), dtype=complex)
+    return np.max(np.abs(values), axis=0, initial=0.0)
+
+
 def _checked_frequencies(frequencies: np.ndarray) -> np.ndarray:
     """Indices of the solved frequencies above 0 Hz to look at, ascending.
 
@@ -734,8 +766,9 @@ def galvanic_frequency_changes(
     extent = max(float(distance.max()), 1.0)
     grid = np.concatenate([[0.0], np.geomspace(1e-3 * extent, extent, 40)])
     out = []
+    zero = _ZERO_VOLTAGE * _largest_potentials(result)
     for k in checked:
-        fed = [f for f in feeds if 0.0 < np.abs(f[1][k] * f[2][k]) < np.inf]
+        fed = [f for f in feeds if f[1][k] != 0.0 and zero[k] < abs(f[2][k]) < np.inf]
         if not fed:
             continue
         term = frequency_term(grid, frequencies[k], stack, depth)
@@ -854,6 +887,7 @@ def long_electrode_errors(
     if world.soil is None:
         return []
     rho = float(as_layer_stack(world.soil).rhos[-1])
+    largest = _largest_potentials(result)
     out = []
     for e in world.electrodes:
         wire = _long_wire(e)
@@ -863,8 +897,10 @@ def long_electrode_errors(
             continue
         length, n_wires = wire
         worst = (0.0, 0.0)
-        for f, u, i in zip(result.frequencies, potentials, currents, strict=True):
-            if i == 0.0:
+        for f, u, i, zero in zip(
+            result.frequencies, potentials, currents, largest, strict=True
+        ):
+            if i == 0.0 or abs(u) <= _ZERO_VOLTAGE * zero:
                 continue
             earth = (u / i).real
             if not math.isfinite(earth) or earth <= 0.0:
@@ -897,9 +933,10 @@ def _warn_long_electrodes(world: "World", result: "FieldResult") -> None:
         f"wires of this radius with the resistivity of steel read about "
         f"{100.0 * error:.2g} % too low an impedance at {f:g} Hz (taken as "
         "non-magnetic: real steel more; copper less at 50 Hz). Model them as "
-        "conductors "
-        "with coupling_to_soil='galvanic', inductance_model='neumann' and "
-        "discretize_segment_length.",
+        "conductors with coupling_to_soil='galvanic', inductance_model='neumann', "
+        "discretize_segment_length, cross_section='from_radius' and their "
+        "resistivity, from an electrode at the feed (a rod, or a first short "
+        "piece of the strip) on.",
         LongElectrodeWarning,
     )
 

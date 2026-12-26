@@ -72,11 +72,12 @@ at most 16 MiB, so a 200 × 200 grid of field points costs memory
 proportional to the grid, not to grid times sources. With sources or field
 points in the lower layer of a two-layer soil the spectral kernel works on
 $2^{18}$ (about 260 000) pairs of field point and source at a time, whatever the
-number of depths: 14 400 points over 2120 segments peak at about 110 MB for the
-whole process (up to 2026.11.0 1.5 GB, and 2.7 GB in `solve_mutual_field`). A
-map at one depth takes about three times the run time of 2026.11.0, because
-every image is a line and no longer a point (6 instead of 2 s for 14 400 points
-over 2200 segments, 1000 / 30 Ω·m, one thread, without numba).
+number of depths: 14 400 points over 2120 segments add little to the memory of
+the solve (up to 2026.11.0 1.5 GB, and 2.7 GB in `solve_mutual_field`). A map at
+one depth takes about three to five times the run time of 2026.11.0, because
+every image is a line and no longer a point (at the surface 6 instead of 2 s for
+14 400 points over 2200 segments, 0.2 m above $h_1$ = 0.5 m 10 instead of 2 s;
+1000 / 30 Ω·m, one thread, without numba).
 
 The resource limit of the engine, `Engine.max_segments` (default
 `diagnostics.HARD_LIMIT`, 20 000 segments or nodal unknowns), stops a

@@ -185,15 +185,20 @@ class UniformCurrentFieldWarning(UserWarning):
       voltage 1 m beyond its far end 1 % … 102 % too high, its own potential
       1 % … 11 % too low;
     * a ring or a **closed polyline** (a foundation rectangle) near a **bare
-      conductor** (a galvanic PEN), which draws the current to its side. The
-      touch voltage there is too low, the unsafe side. Above the wire next to
-      the start of a 60 m PEN it is 13 % too low in 100 Ω·m and 48 % in
-      30/1000 Ω·m (:math:`h_1` = 2 m) with the PEN at the ring, 2 % and 20 %
-      with a gap of 10 m; at the corner of a closed square of 10 m side with
-      the PEN at it 11 % and 27 %. The helpers warn up to a gap of one width
-      of the loop, above a more resistive layer up to ten. Beyond that the
-      touch voltage 1 m outside rings of r = 3, 5 and 10 m is too low by less
-      than 5 % of its largest value in both soils.
+      conductor** (a galvanic PEN) or another electrode, which draws the current
+      to its side. The touch voltage there is too low, the unsafe side. Above
+      the wire next to the start of a 60 m PEN it is 13 % too low in 100 Ω·m and
+      48 % in 30/1000 Ω·m (:math:`h_1` = 2 m) with the PEN at the ring, 2 % and
+      20 % with a gap of 10 m; at the corner of a closed square of 10 m side
+      with the PEN at it 11 % and 27 %. Of two closed foundations 1 m apart, one in
+      the other and joined by a cable, the inner one reads 20 % too low 1 m
+      outside it (50/500 Ω·m, :math:`h_1` = 2 m). The helpers warn up to a gap
+      of one width :math:`b` of the loop to a conductor, above a more
+      resistive layer up to :math:`b \\min(10, 1 + \\tfrac{c - 1}{2}
+      \\min(1, b / 3 h))` with the ratio :math:`c` of the resistivities and the
+      depth :math:`h` of the interface, and up to a quarter of that to another
+      electrode. Beyond it the largest touch voltage is less than 5 % too low
+      (170 worlds, contrasts of 0.2 … 33, :math:`h_1` = 1 … 5 m).
 
     (Station ring of r = 3 m, all wires 0.8 m deep and of 5 mm radius; passive
     wires with gaps of 0.5, 1, 2 and 5 m to it in 100, 1000/30, 30/1000 and
@@ -210,10 +215,11 @@ class UniformCurrentFieldWarning(UserWarning):
 #: Backends that solve one uniform current per straight wire of an electrode.
 _UNIFORM_CURRENT_BACKENDS = frozenset({"image", "image_2layer", "image_nlayer", "cim"})
 
-#: A bare conductor within this many times the width of a ring or a closed
-#: loop counts for :func:`_near_bare_conductor`; the second value in a soil with
-#: a layer above a more resistive one, where the potential falls off slowly.
-_BARE_CONDUCTOR_REACH = (1.0, 10.0)
+#: Most widths of a ring or a closed loop within which a bare conductor counts
+#: for :func:`_near_other_wires`, and the share of that reach within which
+#: another electrode does.
+_LARGEST_REACH = 10.0
+_ELECTRODE_SHARE = 0.25
 
 NEAR_FIELD_DISTANCE_M: float = 5.0
 """Distance in m within which the safety helpers warn about uniform currents.
@@ -435,7 +441,7 @@ def _crowding(electrode, result: "FieldResult", world: "World | None" = None) ->
     return (
         (kind == "ring" or closed)
         and world is not None
-        and _near_bare_conductor(electrode, world)
+        and _near_other_wires(electrode, result, world)
     )
 
 
@@ -451,25 +457,63 @@ def _is_passive(name: str, result: "FieldResult") -> bool:
     return max(abs(i) for i in currents) <= 1e-9 * total
 
 
-def _near_bare_conductor(loop, world: "World") -> bool:
-    """Whether a leaking conductor lies near a ring or a closed polyline.
+def _disturbance_reach(width: float, world: "World") -> float:
+    """Distance in m within which a bare conductor bends the current of a loop.
 
-    Within :data:`_BARE_CONDUCTOR_REACH` times the width of the loop, between
-    any point of the conductor and the wire of the loop: a conductor that
-    starts inside and crosses the wire counts like one that starts at it.
+    One ``width`` of the loop in m; more in a layer above a more resistive one,
+    where the potential falls off slowly: $1 + (c - 1)/2$ widths for the ratio
+    $c$ of the resistivities, at most :data:`_LARGEST_REACH`. An interface
+    deeper than a third of the width counts in proportion less. Beyond the reach
+    the touch voltage of the uniform ansatz is too low by about 5 % of its
+    largest value or less ($c$ = 1 ... 33, $h_1$ = 1 ... 5 m, rings of 3 and
+    10 m radius with a conductor of 60 m).
+    """
+    from groundfield.solver._layered import as_layer_stack
+
+    stack = as_layer_stack(world.soil)
+    rhos, depths = np.asarray(stack.rhos), np.cumsum(stack.h)
+    contrast = rhos[1:] / np.minimum.accumulate(rhos)[:-1]
+    widths = 1.0 + 0.5 * (contrast - 1.0) * np.minimum(1.0, width / (3.0 * depths))
+    return width * min(_LARGEST_REACH, float(np.max(widths, initial=1.0)))
+
+
+def _near_other_wires(loop, result: "FieldResult", world: "World") -> bool:
+    """Whether a leaking conductor or another electrode lies near a loop.
+
+    Between any point of its wires and the wire of the ring or closed polyline
+    ``loop``: a conductor that starts inside and crosses the wire counts like
+    one that starts at it. A conductor counts within :func:`_disturbance_reach`,
+    an electrode, whose current keeps to its own place, within the share
+    :data:`_ELECTRODE_SHARE` of it.
     """
     from groundfield.conductors.proximity import segment_distance
-    from groundfield.solver._layered import as_layer_stack
 
     (wire,) = loop.wire_polylines()
     low, high = loop.bounds()
-    over_resistive = bool(np.any(np.diff(as_layer_stack(world.soil).rhos) > 0.0))
-    reach = _BARE_CONDUCTOR_REACH[over_resistive] * float(np.max(high - low))
-    for c in world.conductors:
-        if c.coupling_to_soil != "galvanic" or not c.is_distributed:
+    reach = _disturbance_reach(float(np.max(high - low)), world)
+
+    def within(start: np.ndarray, end: np.ndarray, distance: float) -> bool:
+        i, j = (k.ravel() for k in np.indices((len(wire) - 1, len(start))))
+        gap = segment_distance(wire[i], wire[i + 1], start[j], end[j])[0]
+        return bool(gap.min() <= distance)
+
+    bare = [
+        (c.start, c.end)
+        for c in world.conductors
+        if c.coupling_to_soil == "galvanic" and c.is_distributed
+    ]
+    if bare:
+        ends = np.array(bare, dtype=float)
+        if within(ends[:, 0], ends[:, 1], reach):
+            return True
+    reach *= _ELECTRODE_SHARE
+    for e in world.electrodes:
+        if e is loop or e.name not in result.electrode_potentials:
             continue
-        ends = (np.broadcast_to(p, wire[1:].shape) for p in (c.start, c.end))
-        if segment_distance(wire[:-1], wire[1:], *ends)[0].min() <= reach:
+        low_e, high_e = e.bounds()
+        if np.any(low_e > high + reach) or np.any(high_e < low - reach):
+            continue
+        if any(within(p[:-1], p[1:], reach) for p in e.wire_polylines()):
             return True
     return False
 
@@ -507,16 +551,20 @@ def _point_kernel_caveat(
 ) -> None:
     """Warn once if points instead of lines move the largest voltage.
 
-    Only where a foot lies closer to a segment than half its length: the
-    field is evaluated a second time with line sources that carry the solved
-    currents.
+    Only where a foot lies closer to a segment than
+    :data:`~groundfield.solver._advisories.POINT_FIELD_REACH` of its lengths:
+    the field is evaluated a second time with line sources that carry the solved
+    currents. A change below 0.1 % of the largest electrode potential, of a
+    voltage that is close to zero, does not count.
     """
     from groundfield.solver._advisories import (
+        POINT_FIELD_REACH,
         POINT_FIELD_TOLERANCE,
-        POINT_KERNEL_REACH,
         PointKernelDistanceWarning,
+        _largest_potentials,
         _owner,
         _source_arrays,
+        line_kernel_option,
     )
 
     if result.metadata.get("kernel") != "point":
@@ -534,7 +582,7 @@ def _point_kernel_caveat(
         k = int(np.argmin(d / length))
         if d[k] / length[k] < ratio:
             ratio, index, distance = float(d[k] / length[k]), k, float(d[k])
-    if ratio >= POINT_KERNEL_REACH * (1.0 - 1e-9):
+    if ratio > POINT_FIELD_REACH:
         return
     lines = result.model_copy(
         update={"metadata": {**result.metadata, "kernel": "line"}}
@@ -542,19 +590,22 @@ def _point_kernel_caveat(
     exact = lines.potential(points, frequency_index=frequency_index)
     before = float(np.max(np.abs(voltage(np.asarray(phi)))))
     after = float(np.max(np.abs(voltage(np.asarray(exact)))))
-    if not abs(before - after) >= POINT_FIELD_TOLERANCE * after:
+    floor = 1e-3 * float(_largest_potentials(result)[frequency_index])
+    if not abs(before - after) >= max(POINT_FIELD_TOLERANCE * after, floor):
         return
     # A foot on the wire itself has no sensible segment length.
+    advised = min(distance, 0.5 * float(length[index]))
     remedy = (
-        f" Use segments of at most {2.0 * distance:.2g} m (Engine.segment_length, "
+        f" Use segments of at most {advised:.2g} m (Engine.segment_length, "
         "Conductor.discretize_segment_length)."
         if distance >= 0.05
         else ""
     )
+    lines = line_kernel_option(result)
     image = (
         ""
-        if remedy and _near_crowding_wires(result, world, points)
-        else " The line kernel of backend='image' integrates the segments exactly."
+        if lines is None or (remedy and _near_crowding_wires(result, world, points))
+        else f" The line kernel ({lines}) integrates the segments exactly."
     )
     warnings.warn(
         f"{caller}: a foot position lies {distance:.3g} m from a segment of "
@@ -609,7 +660,8 @@ def _uniform_current_caveat(
             f"{caller}: uniform-current backend '{result.backend}' within "
             f"{NEAR_FIELD_DISTANCE_M:g} m of a grid, mesh, star, strip, open "
             "polyline, bonded multi-electrode cluster, passive ring, or ring or "
-            "closed polyline near a bare conductor: the surface potential "
+            "closed polyline near a bare conductor or another electrode: the "
+            "surface potential "
             "is impedance-grade (against 'mom': 20 m grid corner touch 1 m "
             "outside +6 %, step from 1 m to 2 m outside -8 %, step from the "
             "point above the corner 1 m outwards -11 %; 4-arm star beyond a tip "
@@ -719,8 +771,8 @@ def touch_voltage(
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) with a foot closer
-        to a segment than half its length, where line sources with the same
+        Once per call, for a point-kernel result (``mom``) with a foot within
+        1.25 segment lengths of a segment, where line sources with the same
         currents move the largest voltage by 5 % or more.
 
     Notes
@@ -863,8 +915,8 @@ def touch_voltage_envelope(
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) with a foot closer
-        to a segment than half its length, where line sources with the same
+        Once per call, for a point-kernel result (``mom``) with a foot within
+        1.25 segment lengths of a segment, where line sources with the same
         currents move the largest voltage by 5 % or more.
 
     Notes
@@ -1037,8 +1089,8 @@ def touch_voltage_at_part(
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) with a foot closer
-        to a segment than half its length, where line sources with the same
+        Once per call, for a point-kernel result (``mom``) with a foot within
+        1.25 segment lengths of a segment, where line sources with the same
         currents move the largest voltage by 5 % or more.
 
     Notes
@@ -1149,8 +1201,8 @@ def step_voltage(
         step voltage by 21 % (feet 1 m and 2 m outside the corner) to 28 %
         (feet above the corner and 1 m outside), with either kernel.
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) with a foot closer
-        to a segment than half its length, where line sources with the same
+        Once per call, for a point-kernel result (``mom``) with a foot within
+        1.25 segment lengths of a segment, where line sources with the same
         currents move the largest voltage by 5 % or more.
     """
     if not math.isfinite(step) or step <= 0.0:

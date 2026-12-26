@@ -264,7 +264,8 @@ solve.
     off by up to 141 (with the wrong sign) / 50 / 8 / 3 %. Different segment
     lengths beside each other are the worst case: a 30 m strip with 0.5 m
     segments and a bonded bare conductor in 5 m pieces 10 cm beside it read the
-    impedance −23 %.
+    impedance −8 %, and −23 % when the conductor goes 2 m beyond both ends of the
+    strip.
 
     **Instead:** segments of at most twice the distance
     (`Engine.segment_length`, `Conductor.discretize_segment_length`). Without
@@ -299,9 +300,10 @@ solve.
     safety functions warn with
     [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning).
 
-- **A bare conductor near a ring or closed polyline (image family).** A
-  galvanic PEN that leaves the loop, crosses it or ends near it takes over
-  part of the current there. The loop keeps its uniform current.
+- **Other wires near a ring or closed polyline (image family).** A galvanic
+  PEN that leaves the loop, crosses it or ends near it takes over part of the
+  current there, and so does another electrode beside it. The loop keeps its
+  uniform current.
 
     **How large:** the touch voltage next to the PEN is too low (the unsafe
     side), here with a 60 m PEN in 1 m pieces, all wires 0.8 m deep:
@@ -318,10 +320,15 @@ solve.
     | | 30 / 1000 Ω·m, $h_1$ = 2 m | −27 % | −13 % |
 
     **Instead:** `backend="mom"` with conductor pieces of at most 1 m. The
-    safety functions warn with `UniformCurrentFieldWarning` where the
-    conductor comes within one width of the loop, and within ten widths where
-    a layer lies above a more resistive one. In 10 / 1000 Ω·m a loop of 20 m
-    width still reads 9 % too low 1 m outside at that limit.
+    safety functions warn with
+    [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning) where
+    the conductor comes within one width of the loop, or within up to ten above
+    a more resistive layer, and where another electrode comes within a quarter of
+    that distance. Two closed squares of 10 m side 1 m apart, joined by a cable,
+    read the touch voltage −4.5 … +4 % in 100 Ω·m and −8 … +11 % in
+    100 / 1000 Ω·m with $h_1$ = 2 m. Beyond the distances the largest touch
+    voltage is less than 5 % too low up to a contrast of 33; in 10 / 1000 Ω·m a
+    loop of 20 m width still reads 9 % too low 1 m outside at the limit.
 
 - **Line kernel in two-layer soil.** The exact line kernel leaves three
   small remainders in two-layer soil: the ends of a finite wire next to the
@@ -444,10 +451,13 @@ solve.
     1 % on it warns; for a vertical bare rod in two layers it names the size
     and, where one works, a source radius that resolves the end. A sloping
     bare conductor that ends a little inside a more conductive layer takes a
-    smaller source radius, which refines the whole mesh, or is refused: one of
-    2.5 m length that ends 5 cm beyond $h_1$ = 1.5 m in 1000 / 30 Ω·m takes
-    3.2 cm and reads +2.0 % instead of +3.6 %. The end of an encased wire does
-    not warn; with 10 cm in the lower layer it reads −2.5 … +1.9 %.
+    smaller source radius, which refines the whole mesh: one of 2.5 m length
+    that ends 5 cm beyond $h_1$ = 1.5 m in 1000 / 30 Ω·m takes 3.3 cm and reads
+    +2.0 % instead of +3.6 %. Where the other wires or the node limit do not
+    allow the radius, the solve warns up to an estimated 7 % and refuses the
+    world beyond that. The end of an encased wire does not warn; with 10 cm in
+    the lower layer it reads −2.5 … +1.9 % in 1000 / 30, 1000 / 100, 300 / 10 and
+    2000 / 100 Ω·m, but +4.0 % in 3000 / 30 and +5.2 % in 3000 / 100 Ω·m.
 
     **Instead:** keep rod ends a few wire radii from an interface, or
     bracket the result by moving the end by ±2 wire radii; the axisymmetric
