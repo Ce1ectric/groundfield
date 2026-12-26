@@ -362,6 +362,10 @@ class World(BaseModel):
             decision Q33; audit W1R2-10: up to then only the inductive
             assembly of ``image`` and ``mom`` raised, ``fem`` solved its
             resistive fallback).
+            A conductor with ``coupling_to_soil="galvanic"`` and no
+            ``discretize_segment_length`` (with ``require_source``): it has
+            no sub-piece to leak through and was solved as an insulated wire
+            up to 2026.11.0.
 
         Notes
         -----
@@ -384,6 +388,8 @@ class World(BaseModel):
             shield_check = getattr(c, "_check_shield_resistance_model", None)
             if shield_check is not None:
                 shield_check()
+            if require_source:
+                c._check_leakage_pieces()
         n_driving = 0
         zero_volt: list[str] = []
         for src in self.sources:

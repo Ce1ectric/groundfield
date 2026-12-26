@@ -62,7 +62,78 @@ frequency of a solve with inductive conductors.
 
 The soil-side galvanic coupling (leakage, potentials) is unaffected: the
 field kernel stays real and quasi-static, the earth return acts on the
-longitudinal impedance of conductors only.
+longitudinal impedance of conductors only. That is an approximation; how good
+it is depends on the layers (next section).
+
+### Line ends in layered soil
+
+Sunde (1968) splits the mutual impedance of two earthed lines $a$–$b$
+and $c$–$d$ into a part per length and a part of the four ends,
+
+$$
+Z(\omega) = \int_a^b\!\!\int_c^d P(r;\omega)\,\mathrm d\mathbf l\cdot
+\mathrm d\mathbf l' + K_{ac} - K_{ad} - K_{bc} + K_{bd} ,
+$$
+
+with $K_{ij} = K(r_{ij};\omega)$ the potential of a unit current at the
+distance $r_{ij}$ of the ends. $P$ is the integrand of $j\omega L + \Delta Z$
+above, evaluated at every frequency. $K$ is the leakage part, and the solve
+takes $K(r; 0)$, the direct-current kernel. The missing difference is
+
+$$
+K(r;\omega) - K(r;0) = \frac{1}{2\pi}\int_0^\infty
+\frac{V^{TM}(\lambda,\omega) - V^{TE}(\lambda,\omega) - V^{TM}(\lambda,0)}
+{\lambda}\,J_0(\lambda r)\,\mathrm d\lambda ,
+$$
+
+$V^{TM}$ and $V^{TE}$ the voltages of the transmission lines in depth for a
+unit shunt current (propagation constants $u_k = \sqrt{\lambda^2 +
+j\omega\mu_0/\rho_k}$, characteristic impedances $\rho_k u_k$ and
+$j\omega\mu_0/u_k$).
+
+Physically, the return current of a line stays within a skin depth. Over a
+**resistive lower layer** the direct current of an electrode leaves the thin
+conductive top layer slowly and raises the potential far around; at 1 kHz it
+stays in the top layer and that part of the potential is missing. Over a
+**conductive lower layer** the current enters it at every frequency: $K$
+changes little next to the self impedances, and the impedance of a network
+moves by about 1 % or less.
+
+The size grows with the thickness $h_1$ of the top layer and with the
+frequency. A station (ring of 3 m radius) with four lines of five houses
+(rings of 4 m radius, 30 m apart), 0.8 m deep, reads $\lvert Z\rvert$ too
+high by this much against a full solve with the term:
+
+| Soil in Ω·m | $h_1$ | 50 Hz | 250 Hz | 1 kHz |
+|---|---|---|---|---|
+| 30 / 1000 | 2 m | +0.2 % | +1.1 % | +5.0 % |
+| | 5 m | +0.8 % | +3.9 % | +16 % |
+| | 15 m | +3.5 % | +16 % | +54 % |
+| 30 / 200 | 2 m | +0.1 % | +0.7 % | +2.9 % |
+| | 5 m | +0.4 % | +1.9 % | +7.7 % |
+| | 15 m | +1.3 % | +6.9 % | +22 % |
+| 100 / 1000 | 2 m | below 0.1 % | +0.2 % | +0.9 % |
+| | 5 m | +0.1 % | +0.7 % | +2.9 % |
+| | 15 m | +0.5 % | +2.6 % | +11 % |
+| 1000 / 30 | 2 … 15 m | below 0.1 % | below 0.1 % | −0.04 … −0.3 % |
+| 100 / 10 | 5 m | −0.1 % | −0.3 % | −0.8 % |
+| 30 … 100, homogeneous | | below 0.1 % | | +0.4 … +0.2 % |
+
+From an estimated 5 % on the solve warns with
+[`GalvanicFrequencyWarning`](../reference/warnings.md#galvanicfrequencywarning).
+The estimate is $\Delta Z = \sum_{ij} I_i I_j\,[K(r_{ij};\omega) -
+K(r_{ij};0)]/I^2$ with the solved leakage currents $I_i$, within 0.2
+percentage points of the full solve in the networks of the table.
+
+??? note "Check against empymod"
+
+    Two parallel earthed lines of 100 m, 50 m apart, 0.7 m deep, in 100 / 1000,
+    30 / 1000, 30 / 200 and 1000 / 30 Ω·m against `empymod` 2.7.0 (exact
+    layered half-space): the change of the mutual impedance from 0 to 50 Hz
+    and 1 kHz agrees within 2 % with the term. Without it its reactance is
+    1.7 to 2.7 times too high over a conductive top layer and 15 … 18 % too
+    low in 1000 / 30 Ω·m
+    (`tests/benchmarks/test_published_networks.py::test_lines_over_layered_soil_against_empymod`).
 
 ??? note "Corrected statement"
 
@@ -539,6 +610,9 @@ releases.
   Journal* 13(4), 532–579 (internal impedance of round conductors).
 - Grover, F. W. (1946). *Inductance Calculations: Working Formulas and
   Tables*. Van Nostrand; Dover reprint.
+- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
+  Dover, New York (mutual impedance of earthed lines: part per length and
+  part of the ends).
 - Wait, J. R. (1972). *Electromagnetic Waves in Stratified Media*.
   Pergamon, Oxford (reflection coefficients of layered media).
 - Dommel, H. W. (1986). *EMTP Theory Book*. Bonneville Power

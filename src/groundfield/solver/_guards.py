@@ -9,6 +9,8 @@ kernels from geometries they cannot represent:
   soil surface, or so shallow that the mirror image touches the wire;
 * :func:`_check_segment_depths` — the same checks on the full segment
   extent plus the :class:`ShallowSegmentWarning` advisory;
+* :func:`_check_point_interface_diagonal` — wires that run closer along a
+  layer interface than the point form of the reaction matrix resolves;
 * :func:`_warn_rod_ends_near_interfaces` and
   :func:`_warn_wires_near_interfaces` — :class:`InterfaceContactWarning`
   where the thin-wire model deviates from the solid wire next to a layer
@@ -485,342 +487,194 @@ def _check_segment_depths(
 
 
 # ---------------------------------------------------------------------
-# Point form of the cross-layer path (ADR-0007): diagonal quadrature
+# Point form of the reaction matrix next to a layer interface
 # ---------------------------------------------------------------------
 
-#: Depth offset, in segment lengths, of the outer nodes of the 3-point
-#: Gauss–Legendre rule with which the point form of the cross-layer path
-#: (ADR-0007; ``kernel="point"`` and the ``mom`` family) averages the
-#: layered correction on the reaction-matrix diagonal: ``sqrt(3/5)/2``.
-#: The rule runs along the depth axis whatever the segment's orientation.
-CROSS_LAYER_DIAGONAL_SPREAD = 0.5 * math.sqrt(0.6)
+#: Distances of a segment midpoint from the interface in segment lengths.
+#: Cross-layer path (ADR-0007): refused below the first. Every segment above the
+#: interface, where the image of a segment is one point: refused below the
+#: second, warned below the third.
+CROSS_LAYER_MIN_DISTANCE = 0.1
+SERIES_MIN_DISTANCE = 0.5 * math.sqrt(0.6)
+SERIES_WARN_DISTANCE = 0.6
 
-#: A horizontal segment whose midpoint lies closer to a layer interface
-#: than this many segment lengths draws :class:`PointKernelInterfaceWarning`
-#: on the point-form cross-layer path.
-CROSS_LAYER_WARN_DISTANCE = 0.6
+#: Shortest segment length the guard advises, in wire radii.
+_MIN_ADVISED_RADII = 5.0
 
 
 class PointKernelInterfaceWarning(UserWarning):
-    """A horizontal segment lies close to a layer interface (point form).
+    """A horizontal or sloping wire lies close above a layer interface (point form).
 
-    The point form of the reaction matrix (``kernel="point"`` of the image
-    family, the ``mom`` family and ``solve_mutual_*`` with the point kernel)
-    cannot represent a horizontal wire next to a layer interface, on either
-    side of it:
+    With every wire above the interface :math:`h_1` the point form of the
+    reaction matrix (``kernel="point"`` of the image family, the ``mom``
+    family and ``solve_mutual_*`` with the point kernel) takes the image of a
+    segment in the interface as a point source :math:`2|z - h_1|` away. The
+    image *line* of a wire along the interface is much closer to it than that
+    point. A segment that is not vertical and whose midpoint lies within 0.6
+    segment lengths of :math:`h_1` draws this warning (a ring r = 3 m,
+    ``segment_length = 0.5`` m, 0.2 m above :math:`h_1` = 5 m: −2.5 % in 1000/30
+    and −0.4 % in 30/1000 Ω·m against the line kernel). Closer than 0.387
+    segment lengths the solve raises
+    :class:`~groundfield.solver.registry.BackendCapabilityError`.
 
-    * on the cross-layer path of a two-layer soil (an electrode reaches the
-      interface :math:`h_1`) it averages the layered correction on the
-      diagonal over a 3-point rule along the *depth* axis,
-      :math:`\\pm 0.387 L` around the segment midpoint, whatever the
-      segment's orientation;
-    * with every segment above :math:`h_1` (the Tagg/Sunde series, and the
-      Sommerfeld diagonal of ``mom_sommerfeld``) it takes the image of a
-      segment in the interface as a point source :math:`2|z - h_1|` away,
-      where the image *line* of a horizontal segment is much closer to the
-      wire than that point (audit A3S-02).
+    Once a wire of a two-layer world reaches :math:`h_1`, the point form
+    averages the image over the segment: it solves segments whose midpoint is at
+    least 0.1 segment lengths from the interface, without this warning, and
+    raises for closer ones.
 
-    A horizontal segment within :math:`0.6 L` of :math:`h_1` draws this
-    warning: measured −3 % … −17 % against the exact line kernel on the
-    cross-layer path (a 20 m strip and a ring r = 3 m in 300/50 and
-    100/1000 Ω·m), −2.5 % and −0.4 % above :math:`h_1` (a ring r = 3 m,
-    ``segment_length = 0.5`` m, 0.2 m above :math:`h_1` = 5 m in 1000/30
-    and 30/1000 Ω·m). Closer still (:math:`|z - h_1| < 0.387 L`), or where
-    the 3-point rule reaches above the soil surface, the solve raises
-    :class:`~groundfield.solver.registry.BackendCapabilityError` instead
-    (negative impedances: −552 % on the cross-layer path; −1931 Ω instead
-    of 4.18 Ω for the ring 1 µm above :math:`h_1`). The exact line kernel,
-    the default of the image family, integrates these segments exactly.
+    The exact line kernel, the default of the image family, integrates these
+    segments at every distance.
     """
 
 
-def _conductor_hint(segments: "Sequence[_Segment]", mask: np.ndarray) -> str:
-    """Name the conductor knob when a flagged segment belongs to a conductor."""
-    flagged = np.flatnonzero(mask)
-    if any(getattr(segments[int(k)], "conductor_name", None) for k in flagged):
-        return "; for a conductor piece refine Conductor.discretize_segment_length"
-    return ""
-
-
-def _check_point_cross_layer_diagonal(
-    segments: "Sequence[_Segment]",
-    points: np.ndarray,
+def _close_to_interface(
+    z: np.ndarray,
     lengths: np.ndarray,
-    directions: np.ndarray | None,
+    slope: np.ndarray,
+    radii: np.ndarray,
     h_1: float,
-    *,
-    backend: str,
-    remedy: str,
-) -> None:
-    """Reject segments the point-form cross-layer diagonal cannot represent.
+    cross_layer: bool,
+) -> tuple[np.ndarray, np.ndarray, float]:
+    """Segments the point form cannot take next to an interface.
 
-    The diagonal rule evaluates the layered correction at the depths
-    :math:`z \\pm 0.387 L` (:data:`CROSS_LAYER_DIAGONAL_SPREAD`). It is
-    the segment's own extent for a vertical segment (rods are cut at the
-    interface, so their rule never leaves the segment's layer) but not
-    for a horizontal one. Measured against the exact line kernel (docb and
-    fix2 evidence: rod through :math:`h_1` plus a 20 m strip, 300/50 Ω·m;
-    a ring r = 3 m below :math:`h_1`, 100/1000 Ω·m), with
-    :math:`q = |z - h_1| / (0.387 L)`:
-
-    * the rule reaches above the soil surface (:math:`z < 0.387 L`):
-      ``layered_green`` raised a bare ``ValueError`` about negative depths;
-    * the rule reaches across the interface (:math:`q < 1`): −14 % …
-      −552 % (negative impedances, ``mom`` alike);
-    * :math:`1 \\le q < 1.55` (:math:`|z - h_1| < 0.6 L`): −3 % … −17 %;
-    * :math:`q \\ge 1.8`: −0.9 % … −2.1 %, the usual offset between
-      point matching and the line kernel.
-
-    The first two raise for every segment, the third warns for horizontal
-    (non-vertical) segments.
+    The distance of the segment midpoint from the interface counts, in segment
+    lengths: at least 0.1 on the cross-layer path; at least 0.387 with every
+    segment above the interface, and 0.6 without a warning. Wires are cut at the
+    interface, so the midpoint of a wire that touches it at the angle
+    $\\theta$ to the horizontal lies $\\tfrac12\\sin\\theta$ segment lengths
+    away: it passes from 12° on, and from 51° on with every segment above,
+    whatever its pieces.
 
     Parameters
     ----------
-    segments
-        The leakage segments (for the owner names in the message).
-    points, lengths
-        Midpoints in m, shape ``(N, 3)``, and lengths in m, shape ``(N,)``.
-    directions
-        Unit tangents, shape ``(N, 3)``; ``None`` treats every segment as
-        horizontal.
+    z, lengths, radii
+        Midpoint depths, segment lengths and wire radii in m.
+    slope
+        ``|t_z|`` of the segments (0 horizontal, 1 vertical).
     h_1
         Interface depth in m.
-    backend
-        Label of the solve for the message (e.g. ``"image_2layer
-        (kernel='point')"``).
-    remedy
-        Sentence naming the alternatives (the line kernel, a finer
-        segment length).
+    cross_layer
+        Whether the solve runs on the cross-layer path.
 
-    Raises
-    ------
-    groundfield.solver.registry.BackendCapabilityError
-        If the diagonal rule of a segment reaches above the soil surface or
-        across the interface.
-
-    Warns
-    -----
-    PointKernelInterfaceWarning
-        If a horizontal segment lies within ``0.6 L`` of the interface.
+    Returns
+    -------
+    refused, near : np.ndarray
+        Segments to refuse and segments to warn for.
+    finer : float
+        Segment length in m that lifts the guard for every one of them: cut
+        finer, a wire keeps the distance of its nearer end. 0 where that takes
+        segments shorter than five wire radii, or none does.
     """
-    z = np.asarray(points, dtype=float)[:, 2]
-    L = np.asarray(lengths, dtype=float)
-    spread = CROSS_LAYER_DIAGONAL_SPREAD * L
-    if directions is None:
-        horizontal = np.ones(z.shape, dtype=bool)
-    else:
-        horizontal = np.abs(np.asarray(directions, dtype=float)[:, 2]) < 1.0 - 1e-9
+    least = enough = CROSS_LAYER_MIN_DISTANCE
+    if not cross_layer:
+        least, enough = SERIES_MIN_DISTANCE, SERIES_WARN_DISTANCE
     gap = np.abs(z - h_1)
-    in_air = z < spread
-    across = gap < spread
-    near = horizontal & ~across & (gap < CROSS_LAYER_WARN_DISTANCE * L)
-    if not (in_air.any() or across.any() or near.any()):
-        return
-    finer = np.minimum(
-        np.where(horizontal, z / CROSS_LAYER_DIAGONAL_SPREAD, np.inf),
-        np.where(horizontal, gap / CROSS_LAYER_WARN_DISTANCE, np.inf),
-    )
-
-    def example(mask: np.ndarray) -> str:
-        k = int(np.flatnonzero(mask)[0])
-        return (
-            f"{_segment_owner_label(segments[k])}, segment at z = {z[k]:.3g} m, "
-            f"length {L[k]:.3g} m"
-        )
-
-    def counted(mask: np.ndarray) -> str:
-        n = int(mask.sum())
-        return f"{n} segment{'s' if n != 1 else ''}"
-
-    hint = ""
-    if np.isfinite(finer).any():
-        hint = f" (here below {float(np.min(finer[np.isfinite(finer)])):.3g} m)"
-    hint += _conductor_hint(segments, in_air | across | near)
-    if in_air.any() or across.any():
-        from groundfield.solver.registry import BackendCapabilityError
-
-        parts = []
-        if in_air.any():
-            parts.append(
-                f"{counted(in_air)} reach above the soil surface (e.g. "
-                f"{example(in_air)})"
-            )
-        if across.any():
-            parts.append(
-                f"{counted(across)} reach across the layer interface at "
-                f"h_1 = {h_1:.3g} m (e.g. {example(across)})"
-            )
-        raise BackendCapabilityError(
-            f"Backend {backend} cannot solve this world: the point form of the "
-            "cross-layer reaction matrix averages the layered correction on "
-            "its diagonal over +-0.387 segment lengths in depth, and "
-            + "; ".join(parts)
-            + ". Measured against the exact line kernel: -14 % ... -552 % "
-            "(negative impedances). " + remedy + hint + "."
-        )
-    from groundfield.solver.registry import warn_external
-
-    warn_external(
-        f"{backend}: {counted(near)} of horizontal wires lie closer to the "
-        f"layer interface at h_1 = {h_1:.3g} m than 0.6 segment lengths (e.g. "
-        f"{example(near)}); the point form of the cross-layer reaction matrix "
-        "samples the layered correction next to the interface there "
-        "(-3 % ... -17 % against the exact line kernel). " + remedy + hint + ".",
-        PointKernelInterfaceWarning,
-    )
+    # 1e-9: a wire at exactly the limit passes (5 cm, segments of 0.5 m).
+    refused = gap < (least - 1e-9) * lengths
+    near = (slope < 1.0 - 1e-9) & ~refused & (gap < (enough - 1e-9) * lengths)
+    flagged = refused | near
+    if not flagged.any():
+        return refused, near, 0.0
+    clearance = (gap - 0.5 * lengths * slope)[flagged]
+    # 0.995: a value rounded to three digits stays below the limit.
+    finest = 0.995 * clearance / (enough - 0.5 * slope[flagged])
+    sensible = bool((finest >= _MIN_ADVISED_RADII * radii[flagged]).all())
+    return refused, near, float(finest.min()) if sensible else 0.0
 
 
 def _check_point_interface_diagonal(
     segments: "Sequence[_Segment]",
     points: np.ndarray,
     lengths: np.ndarray,
-    directions: np.ndarray | None,
+    directions: np.ndarray,
     h_1: float,
     *,
     backend: str,
     remedy: str,
-    cross_layer: bool | None = None,
+    cross_layer: bool,
 ) -> None:
-    """Point-form guard for horizontal wires on either side of an interface.
+    """Point-form guard for wires that run along a layer interface.
 
-    The point form of the reaction-matrix diagonal fails for a horizontal
-    wire next to the layer interface :math:`h_1` on both of its paths:
+    The point form of the reaction-matrix diagonal cannot resolve the image of
+    a segment in the interface :math:`h_1` that lies close beside it:
 
-    * **cross-layer path** (a segment at or below :math:`h_1`): the 3-point
-      depth rule of the layered correction, see
-      :func:`_check_point_cross_layer_diagonal`, which this function calls;
+    * **cross-layer path** (a segment at or below :math:`h_1`, two layers):
+      the layered correction is the mean over three nodes on the segment,
+      which stand too far apart for an image closer than 0.1 segment lengths. A
+      horizontal wire of five segments against an independent thin-wire
+      solution (segments of 0.5 … 10 m, radius 4 … 10 mm, contrast 2 … 100,
+      either side of :math:`h_1` = 30 m): −1.0 … +5.3 % at 0.1 segment lengths,
+      −172 … +18 % at 0.02;
     * **every segment above** :math:`h_1` (the Tagg/Sunde series of
-      ``image_2layer`` and ``mom``, the series diagonal of
-      ``mom_sommerfeld`` with two layers and its Sommerfeld diagonal with
-      three or more): the image of a segment in the interface enters the
-      diagonal as a point source :math:`2|z - h_1|` away, while the image
-      *line* of a horizontal segment runs parallel to the wire at that
-      distance. A ring r = 3 m (``segment_length = 0.5`` m) 1 µm / 1 mm /
-      1 cm / 5 cm / 0.1 m above :math:`h_1` = 5 m read −1931 / −945 /
-      −57.9 / 21.2 / 31.6 Ω instead of 4.18 / 4.77 / 15.4 / 28.0 / 33.5 Ω
-      (1000/30 Ω·m) and +853 % … +0.1 % in 30/1000 Ω·m (audit A3S-02);
-      0.2 m above it −2.5 % and −0.4 %.
+      ``image_2layer`` and ``mom``, the series diagonal of ``mom_sommerfeld``
+      with two layers and its Sommerfeld diagonal with three or more): the
+      image is a point source :math:`2|z - h_1|` away, refused below 0.387 and
+      warned below 0.6 segment lengths (audit A3S-02).
 
-    The thresholds are those of the cross-layer path, with
-    :math:`q = |z - h_1| / (0.387 L)`: :math:`q < 1` raises for every
-    segment, :math:`|z - h_1| < 0.6 L` warns for horizontal (non-vertical)
-    segments. Vertical segments never reach either: a rod ends at or above
-    the interface, so its segment midpoints keep :math:`L/2` from it.
-
-    Above the interface the error of the point form grows smoothly with
-    :math:`L/|z - h_1|` and with a conductive lower layer, and depends on
-    the gap in wire radii, so no single threshold separates good from bad
-    values (rings of 3 m and 25 m, ``h_1`` = 2 m, ``segment_length`` 0.5 /
-    2 / 5 m, three contrasts, against the line kernel at the same segment
-    length): for :math:`q \\approx 0.25` −13 … −24 % (1000/30 Ω·m) and
-    +0.5 … +2.6 % (lower layer resistive), for :math:`q` = 0.52 and a gap of
-    1 cm −15 % (audit A3S-02), but for :math:`q` = 0.63 … 0.69 and gaps of
-    0.5 … 1.2 m only −3.0 … +0.9 %. The error threshold of the cross-layer
-    path is therefore conservative here: it also refuses such coarse but
-    accurate cases (a ring r = 25 m 1.2 m above ``h_1`` with 5 m segments,
-    +0.9 %); a finer ``segment_length`` (the message names one) or the line
-    kernel solves them. In the warning band (:math:`1 \\le q < 1.55`) the
-    measured deviation is −2.6 … 0 %, at most 1 % beyond the usual offset
-    of the point kernel.
+    Vertical segments pass on both paths (:func:`_close_to_interface`).
 
     Parameters
     ----------
     segments
-        The leakage segments (for the owner names in the message).
+        The leakage segments (owner names and wire radii).
     points, lengths
         Midpoints in m, shape ``(N, 3)``, and lengths in m, shape ``(N,)``.
     directions
-        Unit tangents, shape ``(N, 3)``; ``None`` treats every segment as
-        horizontal.
+        Unit tangents, shape ``(N, 3)``.
     h_1
-        Depth of the interface in m (the shallowest one; every segment lies
-        above it when ``cross_layer`` is false).
+        Depth of the shallowest interface in m.
     backend
         Label of the solve for the message.
     remedy
-        Sentence naming the alternatives.
+        Clause naming the engine that solves the world, without a full stop.
     cross_layer
-        Whether the solve runs on the cross-layer path; ``None`` decides by
-        the deepest midpoint (``z_max >= h_1``).
+        Whether the solve runs on the cross-layer path.
 
     Raises
     ------
     groundfield.solver.registry.BackendCapabilityError
-        If a segment midpoint lies within ``0.387 L`` of the interface (or,
-        on the cross-layer path, the 3-point rule reaches above the soil
-        surface).
+        If a segment lies closer to the interface than its path resolves.
 
     Warns
     -----
     PointKernelInterfaceWarning
-        If a horizontal segment lies within ``0.6 L`` of the interface.
+        If a segment that is not vertical lies within ``0.6 L`` above the
+        interface (series path only).
     """
+    from groundfield.solver.registry import BackendCapabilityError, warn_external
+
     z = np.asarray(points, dtype=float)[:, 2]
-    if cross_layer is None:
-        cross_layer = bool(z.size and float(z.max()) >= h_1)
-    if cross_layer:
-        _check_point_cross_layer_diagonal(
-            segments,
-            points,
-            lengths,
-            directions,
-            h_1,
-            backend=backend,
-            remedy=remedy,
-        )
-        return
-    L = np.asarray(lengths, dtype=float)
-    if directions is None:
-        horizontal = np.ones(z.shape, dtype=bool)
-    else:
-        horizontal = np.abs(np.asarray(directions, dtype=float)[:, 2]) < 1.0 - 1e-9
-    gap = np.abs(z - h_1)
-    across = gap < CROSS_LAYER_DIAGONAL_SPREAD * L
-    near = horizontal & ~across & (gap < CROSS_LAYER_WARN_DISTANCE * L)
-    if not (across.any() or near.any()):
-        return
-    finer = np.where(horizontal, gap / CROSS_LAYER_WARN_DISTANCE, np.inf)
-    hint = ""
-    if np.isfinite(finer).any():
-        hint = f" (here below {float(np.min(finer[np.isfinite(finer)])):.3g} m)"
-    hint += _conductor_hint(segments, across | near)
-
-    def example(mask: np.ndarray) -> str:
-        k = int(np.flatnonzero(mask)[0])
-        return (
-            f"{_segment_owner_label(segments[k])}, segment at z = {z[k]:.4g} m, "
-            f"length {L[k]:.3g} m"
-        )
-
-    def counted(mask: np.ndarray) -> str:
-        n = int(mask.sum())
-        return f"{n} segment{'s' if n != 1 else ''}"
-
-    if across.any():
-        from groundfield.solver.registry import BackendCapabilityError
-
-        raise BackendCapabilityError(
-            f"Backend {backend} cannot solve this world: the point form of the "
-            "reaction matrix takes the image of every segment in the layer "
-            "interface as a point source 2|z - h_1| away, and "
-            f"{counted(across)} lie closer than 0.387 segment lengths to the "
-            f"layer interface at h_1 = {h_1:.4g} m (e.g. {example(across)}), "
-            "where the image line of a horizontal wire runs much closer to the "
-            "wire than that point. Measured against the exact line kernel for a "
-            "ring 1 um ... 0.1 m above h_1: -1931 instead of 4.18 Ohm ... -5.8 % "
-            "(1000/30 Ohm m), +853 % ... +0.1 % (30/1000 Ohm m). " + remedy + hint + "."
-        )
-    from groundfield.solver.registry import warn_external
-
-    warn_external(
-        f"{backend}: {counted(near)} of horizontal wires lie closer to the "
-        f"layer interface at h_1 = {h_1:.4g} m than 0.6 segment lengths (e.g. "
-        f"{example(near)}); the point form takes the image of each segment in "
-        "the interface as a point source there (-2.5 % and -0.4 % against the "
-        "exact line kernel for a ring 0.2 m above h_1, 1000/30 and 30/1000 "
-        "Ohm m). " + remedy + hint + ".",
-        PointKernelInterfaceWarning,
+    refused, near, finer = _close_to_interface(
+        z,
+        lengths,
+        np.abs(directions[:, 2]),
+        np.array([seg.wire_radius for seg in segments], dtype=float),
+        h_1,
+        cross_layer,
     )
+    hits = np.flatnonzero(refused if refused.any() else near)
+    if not hits.size:
+        return
+    limit = SERIES_WARN_DISTANCE
+    if refused.any():
+        limit = CROSS_LAYER_MIN_DISTANCE if cross_layer else SERIES_MIN_DISTANCE
+    k = int(hits[np.argmin(np.abs(z[hits] - h_1) / lengths[hits])])
+    text = (
+        f"{hits.size} segment{'s lie' if hits.size != 1 else ' lies'} within "
+        f"{limit:.3g} segment lengths of the layer interface at h_1 = {h_1:.4g} m "
+        f"(e.g. {_segment_owner_label(segments[k])}, segment at z = {z[k]:.4g} m, "
+        f"length {lengths[k]:.3g} m), where the point form of the reaction matrix "
+        f"does not resolve the image in it. {remedy}"
+    )
+    if finer > 0.0:
+        text += f", or segments below {finer:.3g} m"
+        if any(segments[i].conductor_name for i in np.flatnonzero(refused | near)):
+            text += " (for a conductor Conductor.discretize_segment_length)"
+    if refused.any():
+        raise BackendCapabilityError(
+            f"Backend {backend} cannot solve this world: {text}."
+        )
+    warn_external(f"{backend}: {text}.", PointKernelInterfaceWarning)
 
 
 # ---------------------------------------------------------------------

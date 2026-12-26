@@ -100,6 +100,12 @@ Accuracy
   at the same segment length and drifts by −0.96 % over that
   refinement ladder; the uniform-current ``image`` result is closer to
   the exact solution at every $\\Delta s$.
+- Bare leads in long pieces read high. A vertical lead from 0.8 m to 4 m at a
+  0.4 m rod, $h_1$ = 3 m, in one piece / pieces of 1 m / of 0.5 m: +5 / +2 /
+  +1 % in 1000/30 Ω·m and +4 / +2 / +1 % in 300/50 Ω·m, against an independent
+  thin-wire solution. One that ends exactly at $h_1$, with nothing below it:
+  +13 / +7 / +5 % and +11 / +5 / +4 %; a shorter one reads higher still.
+  Beside a larger electrode the error is smaller. No warning names it.
 - ``mom`` is therefore a check of the uniform-current *ansatz*
   (current sharing along a cluster, across the layer interface, between
   passive and driven electrodes), not an accuracy reference for
@@ -120,6 +126,13 @@ Limitations
   shares this discretisation and evaluates the layered kernel by
   quadrature.
 - Point source kernel only (``Engine(kernel="point")``).
+- Wires close along a layer interface raise
+  (:func:`~groundfield.solver._guards._check_point_interface_diagonal`): the
+  midpoint of a segment has to lie at least 0.1 segment lengths from the
+  interface, 0.387 with every wire above it. Shorter segments solve a wire that
+  keeps a distance from the interface. One that touches or crosses it at less
+  than 12° to the horizontal (51° with every wire above the interface) is
+  refused at every piece length; ``image_2layer`` solves it.
 """
 
 from __future__ import annotations
@@ -214,6 +227,7 @@ def _build_Z_two_layer(
     soil: TwoLayerSoil,
     max_terms: int,
     tol: float,
+    directions: np.ndarray | None = None,
 ) -> np.ndarray:
     """Full N×N reaction matrix for 2-layer soil, in Ω.
 
@@ -232,12 +246,16 @@ def _build_Z_two_layer(
         Two-layer soil.
     max_terms, tol
         Tagg/Sunde truncation (term count, dimensionless tail bound).
+    directions
+        Unit tangents, shape ``(N, 3)``, for the cross-layer diagonal;
+        ``None`` takes every segment as vertical.
     """
     kernel = _two_layer_self_kernel_factory(
         soil,
         max_terms,
         tol,
         allow_cross_layer=True,
+        directions=directions,
     )
     return kernel.matrix(seg_points, seg_lengths, wire_radii)
 
@@ -968,8 +986,6 @@ class _MomGreen(_PointMatchingGreen):
                 z_max,
                 soil.h_1,
             )
-        # The point form cannot represent a horizontal wire next to h_1 on
-        # either side of it (audit round 2; above h_1: audit A3S-02).
         _check_point_interface_diagonal(
             segments,
             arrays.points,
@@ -978,8 +994,7 @@ class _MomGreen(_PointMatchingGreen):
             float(soil.h_1),
             backend=repr(self.backend),
             remedy="Use backend='image_2layer' with its default line kernel, "
-            "which integrates these segments exactly, or a finer "
-            "segment_length",
+            "which integrates these segments exactly",
             cross_layer=bool(z_max >= soil.h_1),
         )
         return _two_layer_self_kernel_factory(
@@ -987,6 +1002,7 @@ class _MomGreen(_PointMatchingGreen):
             self.max_terms,
             self.tol,
             allow_cross_layer=True,
+            directions=arrays.directions,
         )
 
     def segment_potentials(
@@ -1290,12 +1306,14 @@ def _point_matching_result(
         n_freq=n_freq,
     )
     sc_per_freq = solution.segment_currents
+    directions = arrays.directions
     point_sources = [
         PointSource(
             position=tuple(arrays.points[i].tolist()),
             current=[complex(sc_per_freq[k][i]) for k in range(n_freq)],
             electrode_name=disc.segments[i].electrode_name,
             length=float(arrays.lengths[i]),
+            direction=None if directions is None else tuple(directions[i].tolist()),
         )
         for i in range(len(disc.segments))
     ]

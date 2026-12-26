@@ -29,7 +29,7 @@ sets `inductance_model="neumann"`. The settings that decide the model:
 | | `float` (m²) or `"from_radius"` ($\pi a^2$) | finite resistance $R = \rho_\text{mat}\ell/A$ |
 | `lumped_series_resistance_ohm` | Ω | replaces the geometric $R$ |
 | `discretize_segment_length` | m | distributed conductor: a chain of branches with this segment length (needs a finite resistance) |
-| `coupling_to_soil` | `"isolated"` (default), `"galvanic"` | insulated cable, or bare wire that leaks along its length like an electrode |
+| `coupling_to_soil` | `"isolated"` (default), `"galvanic"` | insulated cable, or bare wire that leaks along its length like an electrode (needs `discretize_segment_length`) |
 | `inductance_model` | `None` (default), `"neumann"` | resistive branch only, or Neumann inductance with the engine's earth-return model (`Engine.earth_inductive_model`) |
 | `resistance_model` | `"dc"` (default), `"skin"` | $R$ at every frequency, or the exact internal impedance of a solid round wire (Bessel functions) |
 
@@ -38,6 +38,13 @@ sets `inductance_model="neumann"`. The settings that decide the model:
 default). A cross section above `MAX_PLAUSIBLE_CROSS_SECTION`
 (10⁻² m²) warns with `CrossSectionUnitWarning`, because a value given in
 mm² would otherwise be a silent near-ideal short.
+
+**Bare conductors.** A conductor with `coupling_to_soil="galvanic"` leaks
+through its sub-pieces, one leakage current per piece. Without
+`discretize_segment_length` there is none, and the solve of such a conductor
+between two nodes raises `ValueError`.
+Pieces of 1 … 2 m resolve the current along the wire; a piece that crosses a
+layer interface is cut there, so that each part leaks into its own layer.
 
 **Skin effect.** With `resistance_model="skin"` the internal impedance
 per unit length is

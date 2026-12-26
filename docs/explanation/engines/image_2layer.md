@@ -258,7 +258,7 @@ Next to the interface the thin-wire model itself has limits, measured
 against a solid-rod and a solid-torus model ([Validity range](#validity-range)).
 
 <!-- generated:begin image_2layer -->
-Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
+Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
 
 | Benchmark | Measure | Bound | Worst measured | Cases | Status | Note |
 |---|---|---|---|---|---|---|
@@ -266,7 +266,7 @@ Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11
 | B7 Rod through the layer interface | abs(Z/Z_ref - 1) | 2 % | 0.38 % | 2 | pass | one uniform current across the interface (F02); bound met since the fix of 10.15 |
 | B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-7 | 7.3e-9 | 2 | pass |  |
 | B9 Limits of the layered kernels (`equal_rho_integral`) | abs(Z/Z_ref - 1) | 1e-10 | 4.4e-16 | 2 | pass | image_2layer, mom, mom_sommerfeld, cim, bem |
-| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.1e-4 | 2 | pass | physical limit |
+| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.0e-4 | 2 | pass | physical limit |
 | B11 Grid refinement | abs(Z(ds)/Z(ds/2) - 1) | 0.6 % | 0.54 % | 2 | pass | not monotone (point kernel); 0.43 % / 0.39 % with one owner for the grid before user decision Q30 |
 
 Length of the image series (independent of h₁: the number of terms depends only on |K| and the tolerance):
@@ -297,9 +297,9 @@ Kernel check — signed deviation from the exact uniform-current resistance:
 | Electrodes | anywhere in the soil; at or through $h_1$ via the slower Sommerfeld path | — |
 | Rod ends | head and tip more than one wire radius from $h_1$ | `InterfaceContactWarning` |
 | Horizontal wires next to $h_1$ | axis outside the reach of the interface (3.9 wire radii at contrast 33) | `InterfaceContactWarning` |
-| Point kernel near $h_1$ | horizontal wires at least 0.6 segment lengths from $h_1$ | `PointKernelInterfaceWarning`; within 0.387: `BackendCapabilityError` |
+| Point kernel near $h_1$ | segment midpoints at least 0.1 segment lengths from $h_1$ once a wire reaches it, 0.6 with every wire above it; conductors that touch or cross $h_1$ from about 12° to the horizontal on (51° with every wire above) | `BackendCapabilityError`; with every wire above $h_1$ `PointKernelInterfaceWarning` between 0.387 and 0.6 |
 | Thin wire, burial, shallow segments | as for [`image`](image.md#validity-range) | `ValueError` / `ShallowSegmentWarning` |
-| Field quantities near grids, stars, strip ends | uniform-current ansatz, see [`image`](image.md#field-quantities-and-the-uniform-current-ansatz) | `UniformCurrentFieldWarning` |
+| Field quantities near grids, stars, strip ends, and rings or closed polylines with an uneven current | uniform-current ansatz, see [`image`](image.md#field-quantities-and-the-uniform-current-ansatz) | `UniformCurrentFieldWarning` |
 | Frequency | quasi-static, $f < 1$ kHz | — |
 
 The two thin-wire limits at the interface and the point-kernel limit are
@@ -350,21 +350,31 @@ reach of the interface — 3.9 radii at that contrast, tabulated under
 ### Point kernel next to the interface
 
 With `kernel="point"` (and in the `mom` family, which shares the point
-form) a horizontal wire just below or above $h_1$ needs segments much
-shorter than twice its distance to the interface:
+form) the two paths of the reaction matrix differ next to $h_1$:
 
-- 5 cm below $h_1$, a ring of radius 3 m gives 29.7 Ω at ds = 0.5 m
-  against 54.7 Ω at ds = 0.025 m, while the line kernel gives
-  55.6–55.7 Ω at every segment length
-  (`tests/test_cross_layer_line_kernel.py`);
-- above $h_1$ the point form takes the image of a segment in the
-  interface as a point source: a ring 1 µm / 1 cm above $h_1 = 5$ m read
-  −1931 / −57.9 Ω (line kernel 4.18 / 15.18 Ω).
+- **Once a wire of the world reaches $h_1$**, the diagonal takes the layered
+  correction at three Gauss points along the segment. With the midpoint depth
+  $z$, the length $L$ and the direction cosine $t_z$ of the wire the points lie
+  at the depths $z + \tfrac{x_i}{2} L\,t_z$ and at the horizontal distances
+  $\sqrt{a^2 + (x_i - x_j)^2 L^2 (1 - t_z^2)/4}$ from each other ($x_i$ the
+  Gauss nodes on $[-1, 1]$, $a$ the wire radius). A ring of radius 3 m 5 cm
+  below $h_1$ in 100 / 1000 Ω·m gives 56.2 Ω at ds = 0.5 m and 54.7 Ω at
+  ds = 0.025 m, the line kernel 55.6–55.7 Ω at every segment length, an
+  independent thin-wire solution 55.7 Ω
+  (`tests/test_cross_layer_line_kernel.py`). The rule needs a segment midpoint
+  at least 0.1 segment lengths from $h_1$; closer the solve raises
+  `BackendCapabilityError`. Up to 2026.11.0 the points lay on a vertical line
+  whatever the direction of the wire, and the same ring gave 29.7 Ω.
+- **With every wire above $h_1$** the point form takes the image of a segment
+  in the interface as a point source: a ring 1 µm / 1 cm above $h_1 = 5$ m read
+  −1931 / −57.9 Ω (line kernel 4.18 / 15.18 Ω). A segment closer than 0.387
+  segment lengths raises `BackendCapabilityError`, one within 0.6 warns with
+  `PointKernelInterfaceWarning`.
 
-On either side of the interface a wire closer than 0.387 segment lengths
-therefore raises `BackendCapabilityError`, and one within 0.6 segment
-lengths warns with `PointKernelInterfaceWarning`. The default line kernel
-needs no such care.
+A bare conductor that crosses $h_1$ is cut there, and its parts touch the
+interface whatever their length. The point form takes it from about 12° to the
+horizontal on (51° with every wire above $h_1$) and refuses a flatter one. The
+default line kernel takes every distance and every angle.
 
 ## Literature
 

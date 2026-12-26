@@ -10,7 +10,7 @@ Moved out of :mod:`groundfield.solver.image` (review pass 10, 10.75 /
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -545,6 +545,11 @@ def _conductor_node_name(conductor_name: str, k: int) -> str:
     return f"__cond_{conductor_name}__seg_{k}"
 
 
+#: Distance in m below which a layer interface coincides with a boundary
+#: between two sub-pieces of a conductor (:func:`_conductor_interface_cuts`).
+_CUT_TOL = 1e-9
+
+
 def _is_conductor_chain(conductor) -> bool:
     """Whether the solver represents ``conductor`` as a chain of sub-pieces.
 
@@ -564,12 +569,58 @@ def _is_conductor_chain(conductor) -> bool:
     )
 
 
-def _discretize_conductor(conductor) -> tuple[list[_Segment], list[_DistributedBranch]]:
+def _conductor_interface_cuts(
+    conductor, layer_interfaces: Iterable[float] | None
+) -> list[float]:
+    """Positions along a galvanic conductor at which a layer interface cuts it.
+
+    Closed form, so the diagnostics can count the pieces of a chain without
+    building it.
+
+    Parameters
+    ----------
+    conductor
+        :class:`Conductor` instance.
+    layer_interfaces
+        Interface depths in m, or ``None``.
+
+    Returns
+    -------
+    list of float
+        Ascending distances from the start in m, one per interface strictly
+        between the depths of the two ends. An interface within
+        :data:`_CUT_TOL` of a boundary between two sub-pieces already
+        separates them and is left out. Empty for a conductor that has no
+        leaking chain.
+    """
+    if (
+        not layer_interfaces
+        or getattr(conductor, "coupling_to_soil", "isolated") != "galvanic"
+        or not _is_conductor_chain(conductor)
+    ):
+        return []
+    z0, z1 = float(conductor.start[2]), float(conductor.end[2])
+    length = float(conductor.length)
+    seg_len = length / int(conductor.n_segments)
+    cuts = []
+    for h in layer_interfaces:
+        if not min(z0, z1) < float(h) < max(z0, z1):
+            continue
+        t = (float(h) - z0) / (z1 - z0) * length
+        if abs(t - round(t / seg_len) * seg_len) > _CUT_TOL:
+            cuts.append(t)
+    return sorted(cuts)
+
+
+def _discretize_conductor(
+    conductor, layer_interfaces: Iterable[float] | None = None
+) -> tuple[list[_Segment], list[_DistributedBranch]]:
     """Discretise a conductor into midpoint segments + longitudinal branches.
 
     Implements the distributed-conductor model documented in ADR-0003.
     The conductor is split into ``n = conductor.n_segments`` collinear
-    sub-pieces of equal length. Each sub-piece produces:
+    sub-pieces of equal length; a sub-piece of a galvanic conductor that
+    crosses a soil-layer interface is cut there. Each sub-piece produces:
 
     - one pseudo-electrode segment at its midpoint, contributing to
       the multi-port grounding matrix only when
@@ -601,11 +652,23 @@ def _discretize_conductor(conductor) -> tuple[list[_Segment], list[_DistributedB
     pseudo-node at the conductor midpoint between two ``R/2`` stubs; an
     isolated one stays a lumped branch (see :func:`_is_conductor_chain`).
 
+    Layer interfaces
+    ----------------
+    A segment is evaluated in the layer of its midpoint, so a leaking
+    sub-piece through an interface put up to half its length into the wrong
+    layer (up to 2026.11.0). The cut gives each layer its own segment and
+    pseudo-node, as for rods (:func:`_discretize_electrode`); the resistance
+    is shared in proportion to the length, so the total is unchanged. An
+    isolated conductor does not leak and is not cut.
+
     Parameters
     ----------
     conductor
         :class:`Conductor` instance with finite
         ``discretize_segment_length`` (i.e. ``is_distributed``).
+    layer_interfaces
+        Interface depths in m at which the sub-pieces of a galvanic
+        conductor are cut; ``None`` (default) cuts nowhere.
 
     Returns
     -------
@@ -651,17 +714,31 @@ def _discretize_conductor(conductor) -> tuple[list[_Segment], list[_DistributedB
         # Each sub-piece becomes a one-segment pseudo-electrode at its
         # midpoint; longitudinal branches link the consecutive nodes
         # with R/2 stubs at the two ends.
+        mids = [(k + 0.5) * seg_len for k in range(n)]
+        lengths = [seg_len] * n
+        cuts = _conductor_interface_cuts(conductor, layer_interfaces)
+        if cuts:
+            pieces = [
+                piece
+                for k in range(n)
+                for piece in _split_interval_at_interfaces(
+                    k * seg_len, (k + 1) * seg_len, cuts
+                )
+            ]
+            mids = [0.5 * (a + b) for a, b in pieces]
+            lengths = [b - a for a, b in pieces]
+            n = len(pieces)
         midpoint_nodes: list[str] = []
         midpoints: list[np.ndarray] = []
         for k in range(n):
-            midpoint = p0 + (k + 0.5) * seg_len * direction
+            midpoint = p0 + mids[k] * direction
             mid_node = _conductor_node_name(conductor.name, k)
             midpoint_nodes.append(mid_node)
             midpoints.append(midpoint)
             segments.append(
                 _Segment(
                     midpoint=midpoint,
-                    length=seg_len,
+                    length=lengths[k],
                     electrode_name=mid_node,
                     wire_radius=conductor.wire_radius,
                     conductor_name=conductor.name,
@@ -676,7 +753,11 @@ def _discretize_conductor(conductor) -> tuple[list[_Segment], list[_DistributedB
         for k in range(n - 1):
             branch_endpoints.append((midpoints[k], midpoints[k + 1]))
         branch_endpoints.append((midpoints[-1], p1))
-        Rs = [R_seg / 2.0] + [R_seg] * (n - 1) + [R_seg / 2.0]
+        if cuts:
+            r = [R_total * length / L for length in lengths]
+            Rs = [0.5 * (a + b) for a, b in zip([0.0, *r], [*r, 0.0], strict=True)]
+        else:
+            Rs = [R_seg / 2.0] + [R_seg] * (n - 1) + [R_seg / 2.0]
         chain_nodes = [start_node] + midpoint_nodes + [end_node]
         for k, (pa, pb) in enumerate(branch_endpoints):
             branches.append(

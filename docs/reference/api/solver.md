@@ -197,6 +197,18 @@ what to do.
     options:
       heading_level: 3
 
+::: groundfield.solver.PointKernelDistanceWarning
+    options:
+      heading_level: 3
+
+::: groundfield.solver.GalvanicFrequencyWarning
+    options:
+      heading_level: 3
+
+::: groundfield.solver.LongElectrodeWarning
+    options:
+      heading_level: 3
+
 ::: groundfield.solver.image_2layer.SeriesTruncationWarning
     options:
       heading_level: 3

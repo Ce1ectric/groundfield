@@ -683,35 +683,6 @@ def _lumped_branch_conductors(
     return out
 
 
-def _chain_branch_key(branch) -> tuple[bytes, bytes, float]:
-    return (
-        np.asarray(branch.p_a, dtype=float).tobytes(),
-        np.asarray(branch.p_b, dtype=float).tobytes(),
-        float(branch.R),
-    )
-
-
-def _chain_branch_conductors(
-    conductors: Sequence[Conductor],
-    distributed_branches: Sequence[_DistributedBranch],
-    wanted: Sequence[Conductor],
-) -> list[Conductor | None]:
-    """Conductor (out of ``wanted``) behind every distributed branch.
-
-    The chains of the ``wanted`` conductors are rebuilt with the
-    topology's own discretiser and matched by their exact end points and
-    resistance; other branches get ``None``.
-    """
-    from groundfield.solver._discretize import _discretize_conductor
-
-    owner: dict[tuple[bytes, bytes, float], Conductor] = {}
-    for c in wanted:
-        _, chain = _discretize_conductor(c)
-        for branch in chain:
-            owner.setdefault(_chain_branch_key(branch), c)
-    return [owner.get(_chain_branch_key(db)) for db in distributed_branches]
-
-
 def branch_records(
     conductors: Sequence[Conductor],
     *,
@@ -794,7 +765,8 @@ def branch_records(
         c for c in conductors if _is_chain(c) and c.resistance_model == "skin"
     ]
     if chain_skin:
-        owners = _chain_branch_conductors(conductors, distributed_branches, chain_skin)
+        by_name = {c.name: c for c in chain_skin}
+        owners = [by_name.get(db.conductor) for db in distributed_branches]
         for offset, (db, c) in enumerate(
             zip(distributed_branches, owners, strict=True)
         ):

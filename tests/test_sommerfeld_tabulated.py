@@ -18,6 +18,7 @@ import pytest
 
 import groundfield as gf
 from groundfield.conductors import Conductor
+from groundfield.coupling import sommerfeld_inductance
 from groundfield.coupling.sommerfeld_inductance import (
     LayeredEarth,
     build_sommerfeld_correction_matrices,
@@ -186,13 +187,30 @@ def test_the_assembly_is_a_validated_engine_field() -> None:
 
 
 @pytest.mark.slow
-def test_conductors_in_the_surface_plane_fall_back_to_the_per_pair_rule() -> None:
+def test_conductors_in_the_surface_plane_fall_back_to_the_per_pair_rule(
+    monkeypatch,
+) -> None:
     """A block whose lambda grid cannot resolve its largest distance (a line
-    at z = 0: decay length 0) keeps the per-pair rule instead of warning."""
+    at z = 0: decay length 0) keeps the per-pair rule instead of warning.
+
+    Up to 2026.11.0 these 45 m needed more than the node budget. The shorter
+    grid of finding 9 (comparison of 2026-12) resolves them, and the table and
+    the per-pair rule agree to the 6.3e-6 by which single pairs of the latter
+    are off; the smaller budget of this test restores the fallback.
+    """
     eps = np.array([[[5.0 * k, 0.0, 0.0], [5.0 * (k + 1), 0.0, 0.0]] for k in range(9)])
     kw = dict(omegas=OMEGAS[1:], earth=EARTHS["homogeneous"], image="none")
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        table = build_sommerfeld_correction_matrices(eps, method="tabulated", **kw)
+        per_pair = build_sommerfeld_correction_matrices(eps, **kw)
+        for budget in ("_SOFT_PANEL_BUDGET", "_HARD_PANEL_BUDGET"):
+            monkeypatch.setattr(sommerfeld_inductance, budget, 3 << 10)
+        for cached in ("_grid_small", "_grid_large"):
+            uncached = sommerfeld_inductance._build_grid
+            monkeypatch.setattr(sommerfeld_inductance, cached, uncached)
         tab = build_sommerfeld_correction_matrices(eps, method="tabulated", **kw)
-    exact = build_sommerfeld_correction_matrices(eps, **kw)
+        exact = build_sommerfeld_correction_matrices(eps, **kw)
+    np.testing.assert_allclose(table, per_pair, rtol=1e-5, atol=0.0)
+    assert np.abs(table / per_pair - 1.0).max() > 1e-7  # the table was used
     np.testing.assert_allclose(tab, exact, rtol=1e-12, atol=0.0)

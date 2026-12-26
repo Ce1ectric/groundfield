@@ -154,10 +154,15 @@ class Discretisation:
     owner_segments
         Segment indices per owner: electrodes, conductor pseudo-nodes
         (one segment each) and leakage-free interior nodes (empty).
+    layer_interfaces
+        Interface depths in m at which the wires are cut (step 1); step 3
+        cuts the leaking conductor pieces at the same depths. ``None``
+        cuts nowhere.
     """
 
     segments: list[_Segment]
     owner_segments: dict[str, list[int]]
+    layer_interfaces: Sequence[float] | None = None
 
 
 @dataclass
@@ -424,7 +429,11 @@ def discretise(
             segs = _discretize_electrode(e, ds, layer_interfaces=layer_interfaces)
         owner_segments[e.name] = list(range(len(segments), len(segments) + len(segs)))
         segments.extend(segs)
-    return Discretisation(segments=segments, owner_segments=owner_segments)
+    return Discretisation(
+        segments=segments,
+        owner_segments=owner_segments,
+        layer_interfaces=layer_interfaces,
+    )
 
 
 def inject(world: World, *, where: str, stacklevel: int) -> dict[str, complex]:
@@ -605,7 +614,8 @@ def build_topology(world: World, disc: Discretisation) -> Topology:
     (ADR-0003) add a chain of branches; with
     ``coupling_to_soil="galvanic"`` every sub-piece also leaks through a
     one-segment pseudo-owner, which is appended to ``disc`` (its own
-    cluster). Leakage-free interior nodes of isolated chains become
+    cluster); a sub-piece through one of ``disc.layer_interfaces`` is cut
+    there. Leakage-free interior nodes of isolated chains become
     clusters without segments.
 
     Junctions (:class:`~groundfield.geometry.junction.Junction`) are
@@ -620,7 +630,7 @@ def build_topology(world: World, disc: Discretisation) -> Topology:
     )
     finite_branches = _build_finite_branches(world.conductors, cluster_id)
     cond_segs, distributed, interior_nodes = _build_distributed_topology(
-        world.conductors, cluster_id
+        world.conductors, cluster_id, disc.layer_interfaces
     )
     pseudo_owners: list[str] = []
     for s in cond_segs:

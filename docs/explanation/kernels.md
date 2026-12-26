@@ -276,12 +276,17 @@ After the solve, `FieldResult.potential` evaluates the field with the
 kernel of the solve. With the line kernel that is the exact line potential
 near a segment and the point form plus the quadrupole term
 $L_j^2(3c_j^2 - 1)/(24R^3)$ farther away, blended like the reaction matrix
-and for the Tagg/Sunde images as well (sources in the lower layer of a
-two-layer soil are evaluated in point form by the spectral kernel). Every
-`PointSource` of a line-kernel result carries its unit tangent
-(`direction`), so a stored result is re-evaluated with line sources;
-results written by 0.15.0 have no direction and are evaluated with the
-point kernel.
+and for the Tagg/Sunde images as well. Pairs that involve the lower layer
+of a two-layer soil take the images of
+[ADR-0007](../adr/0007-cross-layer-electrodes.md) (reflected and transmitted
+sources), each as a line, on top of the spectral point kernel; up to
+2026.11.0 they were points. Every `PointSource` of a line-kernel result
+carries its unit tangent (`direction`), so a stored result is re-evaluated
+with line sources; results written by 0.15.0 have no direction and are
+evaluated with the point kernel. The point sources of a `mom` result carry
+the tangent as well, for the checks of the safety functions; their field
+stays that of points (the kernel of the solve,
+`metadata["kernel"] == "point"`).
 
 Near a wire the difference is large: on the surface of a rod discretised
 at 0.5 m the point form spikes at every segment midpoint (16 … 177 V

@@ -159,7 +159,7 @@ B7, B11). Impedances carry the point-matching deficit of
 [`mom`](mom.md#numerics), which these checks do not measure.
 
 <!-- generated:begin mom_sommerfeld -->
-Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
+Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
 
 | Benchmark | Measure | Bound | Worst measured | Cases | Status | Note |
 |---|---|---|---|---|---|---|
@@ -169,7 +169,7 @@ Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11
 | B7 Rod through the layer interface | abs(Z/Z_ref - 1) | 1e-7 | 1.4e-10 | 2 | pass | kernel check |
 | B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-7 | 4.4e-16 | 2 | pass |  |
 | B9 Limits of the layered kernels (`equal_rho_integral`) | abs(Z/Z_ref - 1) | 1e-10 | 0 | 3 | pass | image_2layer, mom, mom_sommerfeld, cim, bem |
-| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.1e-4 | 2 | pass | physical limit |
+| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.0e-4 | 2 | pass | physical limit |
 | B11 Grid refinement | abs(Z/Z_mom - 1) at ds = 5 m | 1e-7 | 7.5e-10 | 1 | pass | kernel check |
 | B12 Three-layer grid | max abs(Z_ij,tab / Z_ij - 1) and abs(Z_g1,tab / Z_g1 - 1) | 1e-6 | 6.9e-9 | 4 | pass | depth-group tabulation of the reflected kernel (10.61) |
 <!-- generated:end mom_sommerfeld -->
@@ -179,10 +179,11 @@ Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11
 | Condition | Limit | Behaviour outside |
 |---|---|---|
 | Soil | any canonical stack | — |
-| Electrodes, $n \ge 3$ | every segment in the top layer | `ValueError` |
+| Electrodes and bare conductors, $n \ge 3$ | every segment in the top layer | `BackendCapabilityError` naming the wire and the 3-D `fem` |
 | Electrodes, $n = 2$ | anywhere (cross-layer path of `layered_green`) | — |
 | Quadrature | converged within `epsrel` / `epsabs` (defaults $10^{-7}$ / $10^{-9}$) | `SommerfeldConvergenceWarning`, `metadata["converged"] = False` |
 | Interface distance | segment midpoints more than about 1 mm from an interface | interface term saturated by the 1 mm floor |
+| Wires beside each other, crossing wires; feet of touch and step voltages | at least half a segment length away; 1.25 segment lengths | `PointKernelDistanceWarning`, as in [`mom`](mom.md#validity-range) |
 | Line kernel | not supported | `BackendCapabilityError` |
 | Concrete shells | thin shell per segment, as in [`mom`](mom.md) | — |
 | Size | dense matrix, one quadrature per distinct pair argument | seconds to minutes ([performance](../performance.md)) |

@@ -1,0 +1,11 @@
+[[change]]
+cases = ["line_img2_rod_crosslayer"]
+quantities = ["potential/*"]
+findings = ["solver comparison 2026-12, finding 4"]
+reason = """
+FieldResult.potential takes the reflected and transmitted field of a source
+in the lower layer from exact line segments instead of points at the segment
+midpoints: +8.2e-4 at most for the 0.5 m segments of this rod.
+"""
+max_rel_change = 1e-3
+min_rel_change = 1e-4

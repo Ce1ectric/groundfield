@@ -494,10 +494,15 @@ class FemOptions(BackendOptions):
         description=(
             "3-D model: radius in m of the disc over which each wire's leakage "
             "is smoothed (the analytic radius correction covers the rest). None: "
-            "0.06 m, at least 2.2 bare wire radii. A value or the default is "
-            "limited by the depth of the wires, their gap to the layer "
-            "interfaces and the distance of wires that run beside each other "
-            "(kept at least 1.5 source radii apart)."
+            "0.06 m, at least 2.205 bare wire radii, and in resistive soil as "
+            "much more as concrete-encased wires need, at most 2.205 outer radii "
+            "of the shell (a 5 mm bar in 5 cm of 100 Ohm m concrete: 0.06 m up to "
+            "about 440 Ohm m, 0.081 m in 1000 Ohm m); "
+            "metadata['fem_source_radius'] tells the one taken. A value or the "
+            "default is limited by the depth of the wires, their gap to the layer "
+            "interfaces, sloping ends a little inside a more conductive layer and "
+            "the distance of wires that run beside each other (kept at least 1.5 "
+            "source radii apart)."
         ),
     )
     growth: float = Field(

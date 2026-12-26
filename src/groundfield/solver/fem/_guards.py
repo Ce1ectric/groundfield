@@ -9,7 +9,6 @@
 
 from __future__ import annotations
 
-import math
 import re
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
@@ -137,9 +136,9 @@ class _Refusal(NamedTuple):
     kind: str
     #: The backend's own reason: the first clause of its message.
     reason: str
-    #: For ``"segment_length"``: the segment length in m below which the
-    #: point form accepts every horizontal segment (the hint of its guard).
-    finer: float = math.nan
+    #: For ``"segment_length"``: the longest segment length in m at which the
+    #: point form accepts the refused wires (the hint of its guard; 0: none).
+    finer: float = 0.0
 
 
 def _below_the_top_layer(world: "World", h_1: float) -> tuple[str, float] | None:
@@ -150,8 +149,9 @@ def _below_the_top_layer(world: "World", h_1: float) -> tuple[str, float] | None
     independent of the engine's segment length and resource limit (audit
     R2A-04): a rod reaching below ``h_1`` (it is cut there, so a tip on the
     interface keeps every midpoint above it), any other electrode at or
-    below ``h_1``, a midpoint of a galvanic distributed conductor at or
-    below it. Returns the owner and its depth in m, or ``None``.
+    below ``h_1``, a galvanic distributed conductor with a piece at or below
+    it (cut there like a rod, since the release after 2026.11.0). Returns
+    the owner and its deepest point in m, or ``None``.
     """
     from groundfield.solver._discretize import _discretize_conductor
 
@@ -165,9 +165,9 @@ def _below_the_top_layer(world: "World", h_1: float) -> tuple[str, float] | None
             continue
         if getattr(c, "coupling_to_soil", "isolated") != "galvanic":
             continue
-        segments, _ = _discretize_conductor(c)
-        z_deep = max((float(seg.midpoint[2]) for seg in segments), default=-math.inf)
-        if z_deep >= h_1:
+        segments, _ = _discretize_conductor(c, (h_1,))
+        if any(float(seg.midpoint[2]) >= h_1 for seg in segments):
+            z_deep = max(float(c.start[2]), float(c.end[2]))
             found.append((z_deep, f"conductor '{c.name}'"))
     if not found:
         return None
@@ -192,17 +192,16 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
 
     A refusal by the resource limit is a setting of the engine (kind
     ``"limit"``; the later checks are not run). A refusal by the point form
-    names, as its guard does, the segment length below which every
-    horizontal segment passes (kind ``"segment_length"``); whether that
-    length lifts the refusal is checked by :func:`remedy`. The reason is
+    names, as its guard does, the segment length below which every segment
+    passes (kind ``"segment_length"``); whether that length lifts the refusal
+    is checked by :func:`remedy`. The reason is
     the backend's own (the first clause of its message).
     """
     from groundfield.diagnostics import ResourceLimitError
     from groundfield.solver._guards import (
-        CROSS_LAYER_DIAGONAL_SPREAD,
-        CROSS_LAYER_WARN_DISTANCE,
         _check_point_interface_diagonal,
         _check_segment_depths,
+        _close_to_interface,
     )
     from groundfield.solver._kernels import DEFAULT_KERNEL
     from groundfield.solver._pipeline import (
@@ -261,24 +260,15 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
                 arrays.directions,
                 h_1,
                 backend=f"'{backend}'",
-                remedy="",
+                remedy="Use another backend",
                 cross_layer=cross_layer,
             )
         except (ValueError, NotImplementedError) as exc:
-            horizontal = (
-                np.ones(z.shape, dtype=bool)
-                if arrays.directions is None
-                else np.abs(arrays.directions[:, 2]) < 1.0 - 1e-9
+            slope = np.abs(arrays.directions[:, 2])
+            _, _, finer = _close_to_interface(
+                z, arrays.lengths, slope, arrays.radii, h_1, cross_layer
             )
-            finer = np.abs(z - h_1) / CROSS_LAYER_WARN_DISTANCE
-            if cross_layer:
-                finer = np.minimum(finer, z / CROSS_LAYER_DIAGONAL_SPREAD)
-            finer = finer[horizontal]
-            return _Refusal(
-                "segment_length",
-                _first_clause(str(exc), backend),
-                float(finer.min()) if finer.size else math.nan,
-            )
+            return _Refusal("segment_length", _first_clause(str(exc), backend), finer)
     return None
 
 
@@ -301,18 +291,14 @@ def remedy(world: "World", engine: "Engine") -> str:
     )
     refusals = {b: _backend_refusal(world, engine, b) for b in candidates}
     # A finer segment length lifts a point-form refusal only if the backend
-    # accepts the world at it (or stops at the resource limit there) and it
-    # keeps the thin-wire limit (segments of at least ds/2 longer than the
-    # wire radius).
-    widest = max(float(e.wire_radius) for e in world.electrodes)
+    # accepts the world at it (or stops at the resource limit there).
     needs_limit: set[str] = set()
     for b, r in refusals.items():
         if r is None or r.kind != "segment_length":
             continue
-        ds = 0.99 * r.finer
-        if math.isfinite(ds) and ds > 2.0 * widest:
+        if r.finer > 0.0:
             again = _backend_refusal(
-                world, engine.model_copy(update={"segment_length": ds}), b
+                world, engine.model_copy(update={"segment_length": r.finer}), b
             )
             if again is None or again.kind == "limit":
                 if again is not None:

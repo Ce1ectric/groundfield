@@ -197,6 +197,7 @@ nav:
       - Concrete shells: explanation/concrete-shells.md
       - Sources and measurement: explanation/sources-and-measurement.md
       - Validation: explanation/validation.md
+      - Published networks: explanation/published-networks.md
       - Performance and scaling: explanation/performance.md
       - Architecture decisions:
           - "ADR-0001 Two-layer method": adr/0001-two-layer-method.md

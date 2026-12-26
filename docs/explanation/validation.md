@@ -4,9 +4,9 @@
 
 !!! info "Generated page"
 
-    Every number on this page comes from one run of the engine benchmark suite, measured on 2026-11-16 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64), and from the bounds in `tests/benchmarks/tolerances.py`. The page is written by `python scripts/generate_validation_page.py`; `tests/test_validation_page.py` checks that it matches the stored measurements and, with `--run-benchmark`, that a fresh run reproduces them.
+    Every number on this page comes from one run of the engine benchmark suite, measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64), and from the bounds in `tests/benchmarks/tolerances.py`. The page is written by `python scripts/generate_validation_page.py`; `tests/test_validation_page.py` checks that it matches the stored measurements and, with `--run-benchmark`, that a fresh run reproduces them.
 
-Suite result of that run: **71 passed, 7 skipped** (`pytest tests/benchmarks --run-benchmark`; the skipped tests are combinations a benchmark does not apply to).
+Suite result of that run: **87 passed, 7 skipped** (`pytest tests/benchmarks --run-benchmark`; the skipped tests are combinations a benchmark does not apply to).
 
 ## What is compared with what
 
@@ -56,7 +56,7 @@ The cross-checks between backends run the image family with `kernel="point"`, th
 | B7 Rod through the layer interface | abs(Z/Z_ref - 1) | 2 % | 0.38 % | 2 | pass | one uniform current across the interface (F02); bound met since the fix of 10.15 |
 | B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-7 | 7.3e-9 | 2 | pass |  |
 | B9 Limits of the layered kernels (`equal_rho_integral`) | abs(Z/Z_ref - 1) | 1e-10 | 4.4e-16 | 2 | pass | image_2layer, mom, mom_sommerfeld, cim, bem |
-| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.1e-4 | 2 | pass | physical limit |
+| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.0e-4 | 2 | pass | physical limit |
 | B11 Grid refinement | abs(Z(ds)/Z(ds/2) - 1) | 0.6 % | 0.54 % | 2 | pass | not monotone (point kernel); 0.43 % / 0.39 % with one owner for the grid before user decision Q30 |
 
 ### `mom`
@@ -67,7 +67,7 @@ The cross-checks between backends run the image family with `kernel="point"`, th
 | B3 Ring, homogeneous soil | abs(Z/Z_ref - 1) | 1.5 % | 1.2 % | 3 | pass | uniform current by symmetry |
 | B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-7 | 7.2e-9 | 2 | pass |  |
 | B9 Limits of the layered kernels (`equal_rho_integral`) | abs(Z/Z_ref - 1) | 1e-10 | 0 | 3 | pass | image_2layer, mom, mom_sommerfeld, cim, bem |
-| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.1e-4 | 2 | pass | physical limit |
+| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.0e-4 | 2 | pass | physical limit |
 | B11 Grid refinement | abs(Z(ds)/Z(ds/2) - 1) | 1 % | 0.86 % | 2 | pass |  |
 | B13 Ring with an inductive 400 m line (`image_vs_mom`) | compare_engines row deviation (Re and Im) | 5 % | 1.0 % | 1 | pass | inductive branch shared; galvanic part differs by the ansatz |
 
@@ -81,7 +81,7 @@ The cross-checks between backends run the image family with `kernel="point"`, th
 | B7 Rod through the layer interface | abs(Z/Z_ref - 1) | 1e-7 | 1.4e-10 | 2 | pass | kernel check |
 | B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-7 | 4.4e-16 | 2 | pass |  |
 | B9 Limits of the layered kernels (`equal_rho_integral`) | abs(Z/Z_ref - 1) | 1e-10 | 0 | 3 | pass | image_2layer, mom, mom_sommerfeld, cim, bem |
-| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.1e-4 | 2 | pass | physical limit |
+| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.0e-4 | 2 | pass | physical limit |
 | B11 Grid refinement | abs(Z/Z_mom - 1) at ds = 5 m | 1e-7 | 7.5e-10 | 1 | pass | kernel check |
 | B12 Three-layer grid | max abs(Z_ij,tab / Z_ij - 1) and abs(Z_g1,tab / Z_g1 - 1) | 1e-6 | 6.9e-9 | 4 | pass | depth-group tabulation of the reflected kernel (10.61) |
 
@@ -235,7 +235,7 @@ The safety helpers emit `UniformCurrentFieldWarning` when a result of the image 
     | B8 | `bem` | top_layer | 6.7e-16 | 1e-7 |
     | B8 | `bem` | cross_layer | 7.2e-9 | 1e-7 |
     | B8 | `mom_sommerfeld` | top_layer | 4.4e-16 | 1e-7 |
-    | B8 | `mom_sommerfeld` | cross_layer | 3.3e-16 | 1e-7 |
+    | B8 | `mom_sommerfeld` | cross_layer | 4.4e-16 | 1e-7 |
     | B9 | `equal_rho_integral` | image_2layer TwoLayer(100,100,h=0.5) | 4.4e-16 | 1e-10 |
     | B9 | `equal_rho_integral` | image_2layer TwoLayer(100,100,h=30) | 0 | 1e-10 |
     | B9 | `equal_rho_integral` | cim TwoLayer(100,100,h=0.5) | 4.4e-16 | 1e-10 |
@@ -253,9 +253,9 @@ The safety helpers emit `UniformCurrentFieldWarning` when a result of the image 
     | B9 | `equal_rho_fem` | fem TwoLayer(100,100,h=0.5) | 0 | 1e-12 |
     | B9 | `equal_rho_fem` | fem TwoLayer(100,100,h=30) | 0 | 1e-12 |
     | B9 | `equal_rho_fem` | fem MultiLayer([100]*3) | 0 | 1e-12 |
-    | B9 | `layer_limit_integral` | image_2layer h1=0.004 | 5.1e-4 | 0.1 % |
-    | B9 | `layer_limit_integral` | mom h1=0.004 | 5.1e-4 | 0.1 % |
-    | B9 | `layer_limit_integral` | mom_sommerfeld h1=0.004 | 5.1e-4 | 0.1 % |
+    | B9 | `layer_limit_integral` | image_2layer h1=0.004 | 5.0e-4 | 0.1 % |
+    | B9 | `layer_limit_integral` | mom h1=0.004 | 5.0e-4 | 0.1 % |
+    | B9 | `layer_limit_integral` | mom_sommerfeld h1=0.004 | 5.0e-4 | 0.1 % |
     | B9 | `layer_limit_fem` | fem h1=0.004 | 5.0e-4 | 0.1 % |
     | B9 | `layer_limit_integral` | image_2layer h1=4000 | 2.0e-4 | 0.1 % |
     | B9 | `layer_limit_integral` | mom h1=4000 | 2.0e-4 | 0.1 % |

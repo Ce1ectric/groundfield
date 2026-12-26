@@ -85,16 +85,20 @@ Validity envelope
   corner 1 m outwards is −11 %; one current per grid, up to then, gave
   +20 % / −21 % / −28 %); 4-arm star (5 m arms) beyond a tip touch +8 %,
   step −9 %; 10 m strip beyond its end step −6 %; single rings, rods and
-  closed rectangular loops within 2 %. A bonded cluster of a foundation
+  closed squares within 2 % (long closed rectangles, and squares of more than
+  about 10 m side over a resistive layer, not: up to −38 %, see
+  :class:`UniformCurrentFieldWarning`). A bonded cluster of a foundation
   mesh and a bare ring 1 m outside it reads +5 … +16 % with the feet right
   above the ring (example E02; the warning below fires for it, use
   ``mom``). The point kernel, which ``mom`` shares,
   isolates the ansatz: grid +5 % / −8 % (−11 % from above the corner),
-  star +7 % / −10 %, strip −7 %, rings, rods and loops within 1 %. The
+  star +7 % / −10 %, strip −7 %, rings, rods and squares within 1 %. The
   helpers emit
   :class:`UniformCurrentFieldWarning` once per call when a uniform-current
   result is evaluated within :data:`NEAR_FIELD_DISTANCE_M` of such an
-  electrode; re-solve with ``backend="mom"`` for field-grade values.
+  electrode, or where the uneven current of a ring or closed polyline changes
+  a voltage of the call by 5 % or more of the largest one; re-solve with
+  ``backend="mom"`` for field-grade values.
 * Coordinate convention: the soil surface is at :math:`z = 0`,
   positive :math:`z` points downwards into the soil (see
   :mod:`groundfield.geometry.electrodes`). The default
@@ -123,7 +127,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -136,6 +140,7 @@ from groundfield.postprocess._footprint import (
     foundation_wires,
     interior_points_of,
 )
+from groundfield.postprocess._loops import is_loop, uneven_current_change
 
 if TYPE_CHECKING:  # pragma: no cover
     from groundfield.solver.result import FieldResult
@@ -170,7 +175,53 @@ class UniformCurrentFieldWarning(UserWarning):
     multi-electrode clusters the true current crowds to edges, corners and
     tips, so touch and step voltages computed there are impedance-grade
     (review pass 10, 10.22; see the module docstring for measured
-    deviations). Re-solve with ``backend="mom"`` for field-grade values,
+    deviations). The helpers warn for feet within
+    :data:`NEAR_FIELD_DISTANCE_M` of one of them.
+
+    The current of a ring or a **closed polyline** (a foundation rectangle) is
+    close to uniform while it is alone and compact. It is not
+
+    * near a bare conductor (a galvanic PEN) or another electrode, or along a
+      long foundation. The touch voltage is too low, the unsafe side, where the
+      true current is less dense than the mean (at the start of a PEN, in the
+      middle of a long side) or another wire faces the loop. Above the wire
+      next to the start of a 60 m PEN it is 13 % too low in 100 Ω·m and 48 % in
+      30/1000 Ω·m (:math:`h_1` = 2 m) with the PEN at the ring, 2 % and 20 %
+      with a gap of 10 m. Between two such rings 1 m apart it is 32 % and 124 %
+      too low (there it has the wrong sign), beside a foundation of 40 m x 6 m
+      alone up to 4 % and 38 %;
+    * in a **passive** ring (no source reaches it): its net current is zero, so
+      the ansatz leaves no current on it at all, while the true ring carries
+      current from its near to its far side. For a ring of r = 5 m the
+      surface potential 1 m outside it is 5 % … 73 % too low on the far side
+      (most in 1000/30 Ω·m with :math:`h_1` = 5 m) and 5 % … 14 % too high on
+      the near side, the touch voltage at its far side 24 % … 98 % too high
+      (most in 30/1000 Ω·m with :math:`h_1` = 2 m); its own potential is right
+      to 3 %. Along the ground above a passive strip of 50 m that points away
+      from the station the potential is off by -90 % … +62 %, the touch
+      voltage 1 m beyond its far end 1 % … 102 % too high, its own potential
+      1 % … 11 % too low.
+
+    Long pieces of a bare conductor add to it, because each carries one uniform
+    current: beside a foundation of 12 m x 10 m with a PEN in 100 Ω·m the touch
+    voltage is 1 % too low with 1 m pieces, 6 % with 10 m and 11 % with 30 m.
+
+    For these loops the helpers solve the currents again, those of the loop and of
+    the wires within three of its widths in short pieces, so that each wire gets
+    the one potential that the metal has. They warn where that changes a voltage of
+    the call by 5 % or more of the largest one (and by more than 0.1 % of the
+    largest electrode potential), and give the change in V. Without a warning the
+    touch voltage 1 m beside a loop was -6.5 % … +5.1 % of its largest value off,
+    and each warning stood for 5 % or more (756 worlds, contrasts of 0.17 … 33).
+    Wires farther away count as solved.
+
+    (Station ring of r = 3 m, all wires 0.8 m deep and of 5 mm radius; passive
+    wires with gaps of 0.5, 1, 2 and 5 m to it in 100, 1000/30, 30/1000 and
+    300/50 Ω·m, the layered ones with :math:`h_1` = 2 and 5 m. Reference: an
+    independent thin-wire solver; ``mom`` with 0.5 m segments is within 1.2 %
+    of it in the six passive cases compared.)
+
+    Re-solve with ``backend="mom"`` for field-grade values,
     or silence the category with
     ``warnings.simplefilter("ignore", UniformCurrentFieldWarning)``.
     """
@@ -178,6 +229,10 @@ class UniformCurrentFieldWarning(UserWarning):
 
 #: Backends that solve one uniform current per straight wire of an electrode.
 _UNIFORM_CURRENT_BACKENDS = frozenset({"image", "image_2layer", "image_nlayer", "cim"})
+
+#: Error of a voltage, relative to the largest one of the call, from which on the
+#: uneven current of a loop counts (:func:`_loop_error`).
+_LOOP_TOLERANCE = 0.05
 
 NEAR_FIELD_DISTANCE_M: float = 5.0
 """Distance in m within which the safety helpers warn about uniform currents.
@@ -385,59 +440,231 @@ def _feet_xy(
 
 
 def _crowding(electrode, result: "FieldResult") -> bool:
-    """Whether the uniform-current ansatz misrepresents the field near it."""
+    """Whether the shape alone rules out one uniform current per wire."""
     kind = getattr(electrode, "kind", None)
     if kind in ("grid_mesh", "mesh", "star", "strip"):
         return True
-    if kind == "polyline" and not (electrode.closed and len(electrode.vertices) > 2):
+    if kind == "polyline" and not is_loop(electrode):
         return True
     return len(result.clusters.get(electrode.name, [electrode.name])) > 1
+
+
+def _field_caveats(
+    result: "FieldResult",
+    world: "World | None",
+    points: np.ndarray,
+    phi: np.ndarray,
+    voltage: "Callable[[np.ndarray], np.ndarray]",
+    frequency_index: int,
+    *,
+    caller: str,
+    touched: str | None = None,
+) -> None:
+    """Warn once per call where the source model is too coarse at ``points``.
+
+    ``phi`` holds the potentials there in V; ``voltage`` turns potentials into
+    the voltages that the caller returns, of the electrode or junction ``touched``
+    against the feet or, without it, between two points.
+    """
+    _uniform_current_caveat(
+        result, world, points, phi, voltage, frequency_index, touched, caller=caller
+    )
+    _point_kernel_caveat(
+        result, world, points, phi, voltage, frequency_index, touched, caller=caller
+    )
+
+
+def _point_kernel_caveat(
+    result: "FieldResult",
+    world: "World | None",
+    points: np.ndarray,
+    phi: np.ndarray,
+    voltage: "Callable[[np.ndarray], np.ndarray]",
+    frequency_index: int,
+    touched: str | None,
+    *,
+    caller: str,
+) -> None:
+    """Warn once if points instead of lines move the largest voltage.
+
+    Only where a foot lies closer to a segment than
+    :data:`~groundfield.solver._advisories.POINT_FIELD_REACH` of its lengths:
+    the field is evaluated a second time with line sources that carry the solved
+    currents. A change below 0.1 % of the largest electrode potential, of a
+    voltage that is close to zero, does not count.
+    """
+    from groundfield.solver._advisories import (
+        POINT_FIELD_REACH,
+        POINT_FIELD_TOLERANCE,
+        PointKernelDistanceWarning,
+        _largest_potentials,
+        _owner,
+        _source_arrays,
+        line_kernel_option,
+    )
+
+    if result.metadata.get("kernel") != "point":
+        return
+    arrays = _source_arrays(result)
+    if arrays is None:
+        return
+    middle, direction, length = arrays
+    ratio, index, distance, beyond = math.inf, 0, 0.0, 0.0
+    for p in np.asarray(points, dtype=float):
+        delta = p - middle
+        along = np.einsum("ij,ij->i", delta, direction)
+        inside = np.clip(along, -0.5 * length, 0.5 * length)
+        d = np.linalg.norm(delta - inside[:, None] * direction, axis=1)
+        k = int(np.argmin(d / length))
+        if d[k] / length[k] < ratio:
+            ratio, index, distance = float(d[k] / length[k]), k, float(d[k])
+            beyond = float(along[k]) / length[k]
+    if ratio > POINT_FIELD_REACH:
+        return
+    lines = result.model_copy(
+        update={"metadata": {**result.metadata, "kernel": "line"}}
+    )
+    exact = lines.potential(points, frequency_index=frequency_index)
+    before = float(np.max(np.abs(voltage(np.asarray(phi)))))
+    after = float(np.max(np.abs(voltage(np.asarray(exact)))))
+    floor = 1e-3 * float(_largest_potentials(result)[frequency_index])
+    if not abs(before - after) >= max(POINT_FIELD_TOLERANCE * after, floor):
+        return
+    # Above a rod head the current at the end counts too, which takes shorter
+    # segments than the field. A foot on the wire has no sensible length.
+    half = 0.5 * length[:, None] * direction
+    end = middle[index] + math.copysign(1.0, beyond) * half[index]
+    ends = np.concatenate([middle - half, middle + half])
+    meeting = np.linalg.norm(ends - end, axis=1) < 0.25 * length[index]
+    beyond_end = abs(beyond) > 0.501 and np.count_nonzero(meeting) == 1
+    advised = min((0.25 if beyond_end else 1.0) * distance, 0.5 * length[index])
+    remedy = (
+        f" Use segments of at most {advised:.2g} m (Engine.segment_length, "
+        "Conductor.discretize_segment_length)."
+        if distance >= 0.05
+        else ""
+    )
+    lines = line_kernel_option(result)
+    image = (
+        ""
+        if lines is None
+        or beyond_end
+        or remedy
+        and (
+            _near_crowding_wires(result, world, points)
+            or _loop_error(
+                result, world, points, phi, voltage, frequency_index, touched
+            )
+        )
+        else f" The line kernel ({lines}) integrates the segments exactly."
+    )
+    warnings.warn(
+        f"{caller}: a foot position lies {distance:.3g} m from a segment of "
+        f"'{_owner(result.point_sources[index].electrode_name)}' that is "
+        f"{length[index]:.3g} m long, and backend '{result.backend}' evaluates "
+        "its field as that of one point. With line sources and the same currents "
+        f"the largest voltage of this call is {after:.4g} V instead of "
+        f"{before:.4g} V.{remedy}{image}",
+        PointKernelDistanceWarning,
+        stacklevel=4,
+    )
+
+
+def _near_crowding_wires(
+    result: "FieldResult", world: "World | None", points: np.ndarray
+) -> bool:
+    """Whether a point lies near a shape that one uniform current misdescribes."""
+    xy = np.asarray(points, dtype=float)[:, :2]
+    if world is None:
+        # Without the world the electrode shapes are unknown: use the
+        # point sources as the wire positions (conservative).
+        if not result.point_sources:
+            return False
+        src = np.array([ps.position[:2] for ps in result.point_sources])
+        half = np.array([0.5 * ps.length for ps in result.point_sources])
+        d = np.sqrt(((xy[:, None, :] - src[None, :, :]) ** 2).sum(-1)) - half
+        return bool(d.min() <= NEAR_FIELD_DISTANCE_M)
+    for e in world.electrodes:
+        if e.name not in result.electrode_potentials or not _crowding(e, result):
+            continue
+        try:
+            if footprint(e).distance(xy).min() <= NEAR_FIELD_DISTANCE_M:
+                return True
+        except TypeError:  # unknown kind: its wires may be anywhere
+            return True
+    return False
+
+
+def _loop_error(
+    result: "FieldResult",
+    world: "World | None",
+    points: np.ndarray,
+    phi: np.ndarray,
+    voltage: "Callable[[np.ndarray], np.ndarray]",
+    frequency_index: int,
+    touched: str | None,
+) -> float:
+    """Error in V of a voltage of the call by uniform currents along loops.
+
+    The largest one, of a ring or closed polyline whose true current is uneven;
+    0 below :data:`_LOOP_TOLERANCE` of the largest voltage of the call, or below
+    0.1 % of the largest electrode potential.
+    """
+    from groundfield.solver._advisories import _largest_potentials
+
+    if world is None:
+        return 0.0
+    points, phi = np.asarray(points, dtype=float), np.asarray(phi)
+    change = uneven_current_change(
+        result, world, points, frequency_index, NEAR_FIELD_DISTANCE_M, touched
+    )
+    before = voltage(phi)
+    error = float(np.max(np.abs(voltage(phi + change) - before)))
+    floor = 1e-3 * float(_largest_potentials(result)[frequency_index])
+    limit = max(_LOOP_TOLERANCE * float(np.max(np.abs(before))), floor)
+    return error if error >= limit else 0.0
 
 
 def _uniform_current_caveat(
     result: "FieldResult",
     world: "World | None",
     points: np.ndarray,
+    phi: np.ndarray,
+    voltage: "Callable[[np.ndarray], np.ndarray]",
+    frequency_index: int,
+    touched: str | None,
     *,
     caller: str,
 ) -> None:
-    """Warn once if a uniform-current result is evaluated near crowding wires."""
+    """Warn once if one uniform current per wire is too coarse for the voltages."""
     if result.backend not in _UNIFORM_CURRENT_BACKENDS:
         return
-    xy = np.asarray(points, dtype=float)[:, :2]
-    near = False
-    if world is None:
-        # Without the world the electrode shapes are unknown: use the
-        # point sources as the wire positions (conservative).
-        if result.point_sources:
-            src = np.array([ps.position[:2] for ps in result.point_sources])
-            half = np.array([0.5 * ps.length for ps in result.point_sources])
-            d = np.sqrt(((xy[:, None, :] - src[None, :, :]) ** 2).sum(-1)) - half
-            near = bool(d.min() <= NEAR_FIELD_DISTANCE_M)
-    else:
-        for e in world.electrodes:
-            if e.name not in result.electrode_potentials or not _crowding(e, result):
-                continue
-            try:
-                fp = footprint(e)
-            except TypeError:  # unknown kind: assume crowding everywhere
-                near = True
-                break
-            if float(fp.distance(xy).min()) <= NEAR_FIELD_DISTANCE_M:
-                near = True
-                break
-    if near:
+    if _near_crowding_wires(result, world, points):
         warnings.warn(
             f"{caller}: uniform-current backend '{result.backend}' within "
             f"{NEAR_FIELD_DISTANCE_M:g} m of a grid, mesh, star, strip, open "
-            "polyline or bonded multi-electrode cluster: the surface potential "
-            "is impedance-grade (against 'mom': 20 m grid corner touch 1 m "
-            "outside +6 %, step from 1 m to 2 m outside -8 %, step from the "
-            "point above the corner 1 m outwards -11 %; 4-arm star beyond a tip "
-            "touch +8 %, step -9 %). Use backend='mom' for "
-            "field-grade touch and step voltages.",
+            "polyline or bonded multi-electrode cluster: the surface potential is "
+            "impedance-grade (against 'mom': 20 m grid corner touch 1 m outside "
+            "+6 %, step from 1 m to 2 m outside -8 %, step from the point above "
+            "the corner 1 m outwards -11 %; 4-arm star beyond a tip touch +8 %, "
+            "step -9 %). Use backend='mom' for field-grade touch and step "
+            "voltages.",
             UniformCurrentFieldWarning,
-            stacklevel=3,
+            stacklevel=4,
+        )
+        return
+    error = _loop_error(result, world, points, phi, voltage, frequency_index, touched)
+    if error:
+        largest = float(np.max(np.abs(voltage(np.asarray(phi)))))
+        warnings.warn(
+            f"{caller}: uniform-current backend '{result.backend}' near a ring or "
+            "closed polyline whose true current is uneven (other wires near it, a "
+            "passive ring or a long foundation): a voltage of this call is off by "
+            f"about {error:.2g} V (estimate; the largest one is "
+            f"{largest:.4g} V). Use backend='mom' for field-grade touch and step "
+            "voltages.",
+            UniformCurrentFieldWarning,
+            stacklevel=4,
         )
 
 
@@ -536,6 +763,10 @@ def touch_voltage(
     UniformCurrentFieldWarning
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
+    PointKernelDistanceWarning
+        Once per call, for a point-kernel result (``mom``) with a foot within
+        1.25 segment lengths of a segment, where line sources with the same
+        currents move the largest voltage by 5 % or more.
 
     Notes
     -----
@@ -551,10 +782,19 @@ def touch_voltage(
     e_h = _horizontal(direction)
     feet_xy = _feet_xy(world, electrode, e_h[None, :2], distance, anchor, result)[0]
     feet = np.array([[feet_xy[0], feet_xy[1], surface_z]])
-    _uniform_current_caveat(result, world, feet, caller="touch_voltage")
-    phi_feet = complex(result.potential(feet, frequency_index=frequency_index)[0])
+    phi_feet = result.potential(feet, frequency_index=frequency_index)
     U_E = _cluster_potential(result, electrode, frequency_index)
-    return U_E - phi_feet
+    _field_caveats(
+        result,
+        world,
+        feet,
+        phi_feet,
+        lambda phi: U_E - phi,
+        frequency_index,
+        caller="touch_voltage",
+        touched=electrode,
+    )
+    return U_E - complex(phi_feet[0])
 
 
 def touch_voltage_envelope(
@@ -668,6 +908,10 @@ def touch_voltage_envelope(
     UniformCurrentFieldWarning
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
+    PointKernelDistanceWarning
+        Once per call, for a point-kernel result (``mom``) with a foot within
+        1.25 segment lengths of a segment, where line sources with the same
+        currents move the largest voltage by 5 % or more.
 
     Notes
     -----
@@ -714,9 +958,18 @@ def touch_voltage_envelope(
             angles = np.concatenate([angles, az])
             feet_xy = np.vstack([feet_xy, inner])
     feet = np.column_stack([feet_xy, np.full(len(feet_xy), surface_z, dtype=float)])
-    _uniform_current_caveat(result, world, feet, caller="touch_voltage_envelope")
     phi_feet = result.potential(feet, frequency_index=frequency_index)
     U_E = _cluster_potential(result, electrode, frequency_index)
+    _field_caveats(
+        result,
+        world,
+        feet,
+        phi_feet,
+        lambda phi: U_E - phi,
+        frequency_index,
+        caller="touch_voltage_envelope",
+        touched=electrode,
+    )
     voltages = U_E - phi_feet
     if return_points:
         return angles, voltages, feet
@@ -830,6 +1083,10 @@ def touch_voltage_at_part(
     UniformCurrentFieldWarning
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
+    PointKernelDistanceWarning
+        Once per call, for a point-kernel result (``mom``) with a foot within
+        1.25 segment lengths of a segment, where line sources with the same
+        currents move the largest voltage by 5 % or more.
 
     Notes
     -----
@@ -854,8 +1111,18 @@ def touch_voltage_at_part(
     angles, feet_xy = angles[keep], origin + distance * unit[keep]
     u_part = _node_potential(result, bonded_to, frequency_index)
     feet = np.column_stack([feet_xy, np.full(len(feet_xy), surface_z, dtype=float)])
-    _uniform_current_caveat(result, world, feet, caller="touch_voltage_at_part")
-    voltages = u_part - result.potential(feet, frequency_index=frequency_index)
+    phi_feet = result.potential(feet, frequency_index=frequency_index)
+    _field_caveats(
+        result,
+        world,
+        feet,
+        phi_feet,
+        lambda phi: u_part - phi,
+        frequency_index,
+        caller="touch_voltage_at_part",
+        touched=bonded_to,
+    )
+    voltages = u_part - phi_feet
     if return_points:
         return angles, voltages, feet
     return angles, voltages
@@ -927,8 +1194,12 @@ def step_voltage(
     UniformCurrentFieldWarning
         Once per call, see the module docstring. At the corner of a
         20 m × 20 m grid the uniform-current ansatz under-estimates the
-        step voltage by 21 % (feet 1 m and 2 m outside the corner) to 28 %
+        step voltage by 8 % (feet 1 m and 2 m outside the corner) to 11 %
         (feet above the corner and 1 m outside), with either kernel.
+    PointKernelDistanceWarning
+        Once per call, for a point-kernel result (``mom``) with a foot within
+        1.25 segment lengths of a segment, where line sources with the same
+        currents move the largest voltage by 5 % or more.
     """
     if not math.isfinite(step) or step <= 0.0:
         raise ValueError(f"step must be > 0, got {step!r}.")
@@ -938,9 +1209,16 @@ def step_voltage(
     p1 = np.array([float(position[0]), float(position[1]), z0])
     p2 = p1 + step * e_h
     pts = np.stack([p1, p2])
-    _uniform_current_caveat(result, world, pts, caller="step_voltage")
-
     phi = result.potential(pts, frequency_index=frequency_index)
+    _field_caveats(
+        result,
+        world,
+        pts,
+        phi,
+        lambda values: values[:1] - values[1:],
+        frequency_index,
+        caller="step_voltage",
+    )
     return complex(phi[0] - phi[1])
 
 
@@ -1114,12 +1392,21 @@ def touch_voltage_spectrum(
     warned = set()
     total = 0.0
     for (res, k, _), i_fault in zip(pairs, i_k, strict=True):
+        u_e = _cluster_potential(res, electrode, k)
+        phi = res.potential(feet, frequency_index=k)
         if res.backend not in warned:
-            _uniform_current_caveat(res, world, feet, caller="touch_voltage_spectrum")
+            _field_caveats(
+                res,
+                world,
+                feet,
+                phi,
+                lambda values, u_e=u_e: u_e - values,
+                k,
+                caller="touch_voltage_spectrum",
+                touched=electrode,
+            )
             warned.add(res.backend)
-        u_t = _cluster_potential(res, electrode, k) - complex(
-            res.potential(feet, frequency_index=k)[0]
-        )
+        u_t = u_e - complex(phi[0])
         total += abs(u_t * i_fault / _source_current(res, source, k)) ** 2
     return math.sqrt(total)
 

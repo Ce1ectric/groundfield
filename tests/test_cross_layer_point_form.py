@@ -1,18 +1,16 @@
 """Point form of the cross-layer path with horizontal wires (ADR-0007, 10.28).
 
-On the cross-layer path of a two-layer soil (an electrode reaches the
-interface h_1) the point form of the reaction matrix — ``kernel="point"``
-of the image family and the whole ``mom`` family — averages the layered
-correction on the diagonal over a 3-point rule along the *depth* axis,
-+-0.387 L around every segment midpoint, whatever the segment's
-orientation. For a horizontal wire the rule left the soil (a bare
-``ValueError`` about negative depths deep inside ``layered_green``) or
-reached across h_1 and returned negative impedances: a rod through
-h_1 = 1.2 m with a 20 m strip at 0.8 m, 300/50 Ohm m, ds = 2 m: -19.37 Ohm
-against 9.62 Ohm with the line kernel (v0.15.0: -14.24 Ohm). The solve now
-raises :class:`BackendCapabilityError` naming the line kernel, and warns
-(:class:`PointKernelInterfaceWarning`) for a horizontal wire within 0.6
-segment lengths of h_1 (-3 % ... -17 % measured). Rods, cut at h_1, are
+On the cross-layer path of a two-layer soil (a wire reaches the interface
+h_1) the point form of the reaction matrix — ``kernel="point"`` of the image
+family and the whole ``mom`` family — averages the layered correction on the
+diagonal over three nodes per segment. Up to 2026.11.0 the nodes lay on a
+vertical line whatever the segment's orientation: beside a horizontal wire they
+left the soil or crossed h_1 (a rod through h_1 = 1.2 m with a 20 m strip at
+0.8 m, 300/50 Ohm m, ds = 2 m: -19.37 Ohm against 9.62 Ohm with the line
+kernel), and the solve refused such a wire. Since the solver comparison of
+2026-12 the nodes lie on the segment. A wire closer to h_1 than 0.1 segment
+lengths raises :class:`BackendCapabilityError` naming the line kernel: its nodes
+stand too far apart for its own image in the interface. Rods, cut at h_1, are
 unaffected; the line kernel integrates every case exactly.
 """
 
@@ -62,28 +60,54 @@ def _solve(world: gf.World, **engine_kw):
     return result, hits
 
 
+_ENGINES = [
+    ({"kernel": "point"}, "kernel=None or 'line'"),
+    ({"backend": "mom"}, "image_2layer"),
+    ({"backend": "mom_sommerfeld"}, "image_2layer"),
+]
+
+
 @_FINDING
-@pytest.mark.parametrize(
-    ("strip_depth", "where"),
-    [(0.8, "across the layer interface"), (0.1, "above the soil surface")],
-)
-@pytest.mark.parametrize(
-    ("engine_kw", "names"),
-    [
-        ({"kernel": "point"}, "kernel=None or 'line'"),
-        ({"backend": "mom"}, "image_2layer"),
-        ({"backend": "mom_sommerfeld"}, "image_2layer"),
-    ],
-)
-def test_point_form_rejects_a_horizontal_wire_its_diagonal_rule_cannot_reach(
-    strip_depth: float, where: str, engine_kw: dict, names: str
+@pytest.mark.parametrize(("engine_kw", "names"), _ENGINES)
+def test_point_form_rejects_a_horizontal_wire_beside_the_interface(
+    engine_kw: dict, names: str
 ) -> None:
-    """-19.37 Ohm (line kernel: 9.62 Ohm), or a ValueError about depths < 0."""
+    """A strip 5 cm above h_1 with 2 m segments (0.025 segment lengths)."""
     # docb item, audit round 2
-    with pytest.raises(BackendCapabilityError, match=where) as info:
-        _solve(_rod_and_strip(strip_depth), segment_length=2.0, **engine_kw)
+    with pytest.raises(BackendCapabilityError, match="0.1 segment lengths") as info:
+        _solve(_rod_and_strip(1.15), segment_length=2.0, **engine_kw)
     assert names in str(info.value)
-    assert "strip" in str(info.value)
+    assert "electrode 'strip', segment at z = 1.15 m" in str(info.value)
+
+
+@_FINDING
+@pytest.mark.parametrize(("engine_kw", "names"), _ENGINES)
+def test_point_form_solves_a_horizontal_wire_near_the_interface(
+    engine_kw: dict, names: str
+) -> None:
+    """The strip 0.4 m above h_1 (0.2 segment lengths): -19.37 instead of 9.62 Ohm.
+
+    The value of v0.15.0; 2026.11.0 refused the world.
+    """
+    # docb item, audit round 2
+    result, hits = _solve(_rod_and_strip(0.8), segment_length=2.0, **engine_kw)
+    assert not hits
+    line, _ = _solve(_rod_and_strip(0.8), segment_length=2.0)
+    expected = line.input_impedance()[0].real
+    assert result.input_impedance()[0].real == pytest.approx(expected, rel=0.03)
+
+
+@_FINDING
+@pytest.mark.parametrize("engine_kw", [{"kernel": "point"}, {"backend": "mom"}])
+def test_point_form_beyond_the_matrix_budget(monkeypatch, engine_kw: dict) -> None:
+    """The evaluation in row blocks takes the nodes on the strip as well."""
+    from groundfield.solver import _kernels
+
+    world = _rod_and_strip(0.8)
+    kept = _solve(world, segment_length=2.0, **engine_kw)[0].input_impedance()[0]
+    monkeypatch.setattr(_kernels, "MATRIX_BUDGET_BYTES", 0)
+    blocks = _solve(world, segment_length=2.0, **engine_kw)[0].input_impedance()[0]
+    assert blocks == pytest.approx(kept, rel=1e-10)
 
 
 @_FINDING
@@ -96,16 +120,15 @@ def test_line_kernel_solves_the_same_worlds() -> None:
 
 
 @_FINDING
-@pytest.mark.parametrize(("ds", "warned"), [(0.5, True), (0.25, False)])
-def test_point_form_warns_for_a_horizontal_wire_next_to_the_interface(
-    ds: float, warned: bool
-) -> None:
-    """Ring 0.2 m below h_1: -16.7 % at ds = 0.5 m (warned), -2.1 % at 0.25 m."""
+@pytest.mark.parametrize("ds", [0.5, 0.25])
+def test_point_form_of_a_ring_below_the_interface(ds: float) -> None:
+    """Ring 0.2 m below h_1: -16.7 % at ds = 0.5 m and -2.1 % at 0.25 m before."""
     # docb item, audit round 2
-    _, hits = _solve(_ring_below_interface(0.2), segment_length=ds, kernel="point")
-    assert bool(hits) is warned
-    if warned:
-        assert "0.6 segment lengths" in str(hits[0].message)
+    world = _ring_below_interface(0.2)
+    result, hits = _solve(world, segment_length=ds, kernel="point")
+    assert not hits
+    expected = _solve(world, segment_length=ds)[0].input_impedance()[0].real
+    assert result.input_impedance()[0].real == pytest.approx(expected, rel=0.025)
 
 
 @_FINDING
@@ -128,12 +151,15 @@ def test_mutual_matrix_point_form_is_guarded_too() -> None:
     # docb item, audit round 2
     from groundfield.solver.mutual import solve_mutual_matrix
 
-    w = _rod_and_strip(0.8)
+    w = _rod_and_strip(1.15)
     engine = gf.create_engine(segment_length=2.0, kernel="point")
-    with pytest.raises(BackendCapabilityError, match="across the layer interface"):
+    with pytest.raises(BackendCapabilityError, match="0.1 segment lengths"):
         solve_mutual_matrix(w, engine, ["rod"])
-    Z = solve_mutual_matrix(w, gf.create_engine(segment_length=2.0), ["rod"])
-    assert Z[0, 0].real > 0.0
+    # 0.4 m above h_1 the nodes on the strip give the value of the line kernel
+    w = _rod_and_strip(0.8)
+    point = solve_mutual_matrix(w, engine, ["rod"])[0, 0]
+    line = solve_mutual_matrix(w, gf.create_engine(segment_length=2.0), ["rod"])[0, 0]
+    assert point.real == pytest.approx(line.real, rel=0.03)
 
 
 @_FINDING
@@ -206,7 +232,7 @@ _POINT_FORMS = [
     ({"kernel": "point"}, "kernel=None or 'line'", False),
     ({"backend": "mom"}, "image_2layer", False),
     ({"backend": "mom_sommerfeld"}, "image_2layer", False),
-    ({"backend": "mom_sommerfeld"}, "image_2layer", True),
+    ({"backend": "mom_sommerfeld"}, "backend='fem'", True),
 ]
 
 

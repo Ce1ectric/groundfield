@@ -2,8 +2,8 @@
 
 `groundfield.diagnostics` checks a world **before** a long solve: its
 size, the discretisation quality, wires that are too close for the
-thin-wire model, settings that have no effect, and — given a result —
-truncated series. `diagnose(world, engine)` returns one aggregated
+thin-wire model or for the point kernel, passive wires, settings that have no
+effect, and — given a result — truncated series. `diagnose(world, engine)` returns one aggregated
 `DiagnosticsReport` with one line per cause (not per electrode); the
 solve emits the same findings as warnings. The post-solve counterpart,
 a comparison of several engines, is [Validation](validation.md).
@@ -14,7 +14,7 @@ a comparison of several engines, is [Validation](validation.md).
 | `expected_segments(world, engine)` | segments the discretiser will produce, per electrode and in total, the size of the nodal system and the engine's limit (`"limit"`) |
 | `check_segment_resolution(world, engine)` | thin-wire ratio, electrodes smaller than a segment, size budget (strings) |
 | `check_segment_budget(world, engine)` | raises `ResourceLimitError` above the engine's limit `Engine.max_segments` (default `HARD_LIMIT`; used by the solver) |
-| `diagnose(world, engine, result=None)` | all of the above plus mixed local and projected coordinates, close wires, rod ends at a layer interface, inert settings, series truncation |
+| `diagnose(world, engine, result=None)` | all of the above plus mixed local and projected coordinates, close wires (against their radii and against the segment length), passive wires, rod ends at a layer interface, inert settings, series truncation |
 
 ## Mathematical and physical context
 
@@ -45,6 +45,28 @@ The checks guard the assumptions of the thin-wire model (see
   the sum of their radii violate the point-source assumption that a
   source sees another wire only through its midpoint; the exact
   line-source kernel stays physical there.
+- **Segment spacing.** The point kernel (`mom`, `mom_sommerfeld`,
+  `kernel="point"`) sees a parallel wire correctly from about one segment
+  length on. Category `segment_spacing`, a warning, for parallel wires closer
+  than half a segment length (two bonded strips at 0.1 / 0.2 / 0.4 segment
+  lengths: impedance +16.8 / +5.0 / +0.7 %) and for crossing wires where the
+  midpoints of two segments are closer than 0.2 segment lengths. Segments that
+  share an end at 10° or more (a corner, a star of up to 36 arms) are not
+  listed. This is
+  geometry only; the solve estimates the size with its currents and warns
+  with `PointKernelDistanceWarning` from 3 % on.
+- **Passive wires.** An electrode without a source carries no net current,
+  and one uniform current per wire is then no current at all. Category
+  `passive`, a warning, for strips, rings and other single wires that the
+  image family solves without a source and without another wire bonded to
+  them: their own potential is right to 3 % (ring) and 11 % (strip), the
+  surface potential is −90 … +62 % off along a strip and −73 … +17 % 1 m
+  outside a ring
+  ([known limitations](../known-limitations.md#current-ansatz-and-source-kernels)).
+- **Bare conductors without pieces.** `coupling_to_soil="galvanic"` without
+  `discretize_segment_length` leaks nothing; category `inert`, a warning, and
+  the solve refuses such a conductor between two nodes. A conductor with a
+  free end is listed as inert and solved as before.
 - **Interface contact.** The thin-wire model has no end face. A rod
   whose head or tip lies within one wire radius of a layer interface is
   either entirely on one side of it (end at the interface) or touches the

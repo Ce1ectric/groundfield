@@ -81,10 +81,15 @@ see the [quickstart](../../getting-started/quickstart.md)). Two families:
 **Validity.** Quasi-static range $f < 1\,\mathrm{kHz}$. The image family
 assumes a uniform current per unit length on each straight wire of an
 electrode (user decision Q30): near grids,
-meshes, stars, strip ends and bonded multi-electrode clusters its surface
-potentials are impedance-grade, not field-grade, and the safety helpers
-warn with `UniformCurrentFieldWarning` (re-solve with `backend="mom"` for
-field-grade values). `FieldResult.potential` and everything built on it
+meshes, stars, strip ends, bonded multi-electrode clusters, passive rings, and
+rings and closed polylines with an uneven current (other wires near them, or a
+long foundation) its surface potentials are impedance-grade, not field-grade, and the safety helpers warn with
+`UniformCurrentFieldWarning` (re-solve with `backend="mom"` for field-grade
+values). `mom` takes one point per segment: with a foot within 1.25 segment
+lengths of a segment the helpers
+evaluate line sources with the same currents as well and warn with
+`PointKernelDistanceWarning` (shorter segments) where the largest voltage
+changes by 5 % or more. `FieldResult.potential` and everything built on it
 support homogeneous and two-layer soil only.
 
 ## Example

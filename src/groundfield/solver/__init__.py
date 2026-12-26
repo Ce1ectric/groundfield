@@ -32,16 +32,28 @@ solve_mutual_matrix, solve_mutual_field
     Multi-port grounding matrices of the image family.
 register_backend, get_backend, available_backends, BackendCapabilities
     The backend registry, with its error, warning and options classes.
+GalvanicFrequencyWarning
+    Diagnostic warning category: over a more conductive top layer the
+    galvanic kernel, taken at direct current, makes the impedance too high
+    at some 100 Hz and more; the message gives the size.
 InterfaceContactWarning
     Diagnostic warning category: a rod head or tip lies within one wire
     radius of a layer interface, where the thin-wire model (no end face)
     deviates from the solid rod by up to +21 % (audit A3S-05).
+LongElectrodeWarning
+    Diagnostic warning category: a strip or an open polyline of some 100 m is
+    solved as one equipotential body, without the voltage drop along it.
+PointKernelDistanceWarning
+    Diagnostic warning category: the point kernel (``mom`` family,
+    ``kernel="point"``) meets parallel or crossing wires too close for their
+    segment length, or a foot within 1.25 segment lengths, and that changes the
+    result by some per cent.
 PointKernelInterfaceWarning
     Diagnostic warning category: the point form of the reaction matrix
-    (``kernel="point"`` and the ``mom`` family) meets a horizontal wire
-    within 0.6 segment lengths of a layer interface, on either side of it
-    (-3 % ... -17 % against the exact line kernel; closer still the solve
-    raises).
+    (``kernel="point"`` and the ``mom`` family) meets a wire that is not
+    vertical within 0.6 segment lengths above a layer interface, with every
+    wire of the world above it (-2.5 % measured in 1000/30 Ω·m; below 0.387
+    segment lengths the solve raises).
 ShallowSegmentWarning
     Diagnostic warning category: a leakage segment is longer than four
     times its burial depth, so the point-image stand-in for the
@@ -61,6 +73,11 @@ reduction step.
 
 from __future__ import annotations
 
+from groundfield.solver._advisories import (
+    GalvanicFrequencyWarning,
+    LongElectrodeWarning,
+    PointKernelDistanceWarning,
+)
 from groundfield.solver._guards import (
     InterfaceContactWarning,
     PointKernelInterfaceWarning,
@@ -108,7 +125,10 @@ __all__ = [
     "MomSommerfeldOptions",
     "FemOptions",
     "CORE_METADATA_KEYS",
+    "GalvanicFrequencyWarning",
     "InterfaceContactWarning",
+    "LongElectrodeWarning",
+    "PointKernelDistanceWarning",
     "PointKernelInterfaceWarning",
     "ShallowSegmentWarning",
     "solve_image",

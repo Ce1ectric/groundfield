@@ -81,7 +81,12 @@ term from $D = 1.5\\,R$ on (evidence ``f01`` of stream fw4fem3d); the
 surface image of a horizontal wire lies $2z \\ge 2.5\\,R$ away and never
 counts (audit W4B-01: up to 2026.11 the surface images and every wire within
 $20\\,R$ counted, +1.9e-3 for a ring 6 cm deep, +4.6e-3 for two rings 10 cm
-apart). Interface images are left out for the same reason. Far inside a
+apart). Interface images are left out for the same reason; the axial cells
+end at every interface (:func:`axial_quadrature`), so each stretch of a wire
+sees the resistivity of its own layer. An end that reaches only a few $R$
+into a more conductive layer still reads too high a resistance, because the
+source is smoothed over $R$, and warns
+(:func:`groundfield.solver.fem._solid.short_ends`). Far inside a
 straight wire this is Sunde's $\\frac{\\rho}{2\\pi}\\ln(r_\\eta/a)$; near a free
 end, a corner or a junction it carries the three-dimensional geometry.
 The smoothed source differs from the reduced kernel only in how its end
@@ -99,7 +104,11 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
+from groundfield.geometry.primitives import _split_interval_at_interfaces
+
 if TYPE_CHECKING:  # pragma: no cover
+    from collections.abc import Sequence
+
     from groundfield.world import World
 
 __all__: list[str] = []
@@ -309,19 +318,50 @@ def world_pieces(world: "World", extra_segments=()) -> WireModel:
     return WireModel(names=tuple(names), pieces=pieces)
 
 
-def axial_quadrature(model: WireModel, spacing: float) -> WireModel:
-    """Two Gauss points per axial cell of at most ``spacing`` metres."""
+def axial_quadrature(
+    model: WireModel, spacing: float, interfaces: Sequence[float] = ()
+) -> WireModel:
+    """Two Gauss points per axial cell of at most ``spacing`` metres.
+
+    Parameters
+    ----------
+    model
+        The wires; receives ``points``, ``weights``, ``piece`` and
+        ``intervals``.
+    spacing
+        Longest axial cell in m.
+    interfaces
+        Layer interface depths in m. A piece through an interface has a cell
+        boundary there: the current density jumps with the resistivity, and a
+        cell across it gave up to half a cell of the wire to the wrong layer
+        (up to 2026.11.0).
+
+    Returns
+    -------
+    WireModel
+        ``model`` itself.
+    """
     xg, wg = np.polynomial.legendre.leggauss(2)
     xs, ws, ks, iv = [], [], [], []
     for k, p in enumerate(model.pieces):
         length = p.length
-        n = max(1, math.ceil(length / spacing - 1e-9))
-        s = ((np.arange(n)[:, None] + 0.5 * (xg[None, :] + 1.0)) / n).ravel()
-        xs.append(p.start[None, :] + s[:, None] * (p.end - p.start)[None, :])
-        ws.append(np.tile(0.5 * wg * length / n, n))
-        ks.append(np.full(s.size, k, dtype=int))
-        edges = np.arange(2 * n + 1) * (0.5 * length / n)
-        iv.append(np.stack([edges[:-1], edges[1:]], axis=1))
+        z0, z1 = float(p.start[2]), float(p.end[2])
+        cuts = [
+            (h - z0) / (z1 - z0) * length
+            for h in interfaces
+            if min(z0, z1) < h < max(z0, z1)
+        ]
+        for t0, t1 in _split_interval_at_interfaces(0.0, length, cuts):
+            part = t1 - t0
+            n = max(1, math.ceil(part / spacing - 1e-9))
+            s = ((np.arange(n)[:, None] + 0.5 * (xg[None, :] + 1.0)) / n).ravel()
+            if cuts:
+                s = (t0 + s * part) / length
+            xs.append(p.start[None, :] + s[:, None] * (p.end - p.start)[None, :])
+            ws.append(np.tile(0.5 * wg * part / n, n))
+            ks.append(np.full(s.size, k, dtype=int))
+            edges = t0 + np.arange(2 * n + 1) * (0.5 * part / n)
+            iv.append(np.stack([edges[:-1], edges[1:]], axis=1))
     model.points = np.concatenate(xs)
     model.weights = np.concatenate(ws)
     model.piece = np.concatenate(ks)
@@ -714,6 +754,39 @@ def _runs(model: "WireModel", contacts: _Contacts) -> np.ndarray:
     parallel = np.linalg.norm(np.cross(direction[i], direction[j]), axis=1) < 1e-6
     keep = (contacts.distance <= TOUCH_TOL) & parallel
     return _union(len(pieces), i[keep], j[keep])
+
+
+def straight_runs(model: "WireModel") -> np.ndarray:
+    """Label of the straight run of every piece (:func:`_runs`)."""
+    return _runs(model, _contacts(model))
+
+
+def systems_beyond(
+    model: "WireModel", h: float, side: float, chosen: np.ndarray
+) -> np.ndarray:
+    """Labels of the pieces that are connected on one side of an interface.
+
+    Of the pieces ``chosen`` (mask), over the contacts (:func:`_contacts`) that
+    lie below (``side`` 1) or above (-1) the depth ``h`` in m.
+    """
+    contacts = _contacts(model)
+    keep = (contacts.weight >= 1.0) & chosen[contacts.i] & chosen[contacts.j]
+    i, j = contacts.i[keep], contacts.j[keep]
+    start = np.array([p.start for p in model.pieces])
+    end = np.array([p.end for p in model.pieces])
+    _, s, _, _ = _closest_points(start[i], end[i], start[j], end[j])
+    z = start[i, 2] + s * (end[i, 2] - start[i, 2])
+    beyond = side * (z - h) > 0.0
+    return _union(len(model.pieces), i[beyond], j[beyond])
+
+
+def axis_distances(model: "WireModel", x: np.ndarray) -> np.ndarray:
+    """Distance in m of the point ``x`` from the axis of every piece."""
+    start = np.array([p.start for p in model.pieces])
+    d = np.array([p.end for p in model.pieces]) - start
+    t = np.einsum("ij,ij->i", x - start, d) / np.einsum("ij,ij->i", d, d)
+    foot = start + np.clip(t, 0.0, 1.0)[:, None] * d
+    return np.linalg.norm(foot - x, axis=1)
 
 
 def beside_wires(model: WireModel, reach: float) -> Beside | None:

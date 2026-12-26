@@ -498,12 +498,15 @@ def create_conductor(
         Maximum sub-segment length in m for the distributed-conductor
         model (see ADR-0003). ``None`` (default) keeps the conductor
         lumped (single segment, leakage only at the end electrodes). A
-        galvanic conductor leaks along its length also with a single
-        sub-piece (a value at least the conductor length).
+        galvanic conductor needs a value (a solve without one raises
+        ``ValueError``) and leaks along its length also with a single
+        sub-piece (a value at least the conductor length); 1 to 2 m
+        resolves the current along the wire.
     coupling_to_soil
         ``"isolated"`` (default) — the conductor does not exchange
         current with the soil along its length. ``"galvanic"`` — every
-        segment leaks current into the soil. For an insulated cable
+        segment leaks current into the soil (set
+        ``discretize_segment_length``). For an insulated cable
         keep ``"isolated"``; for buried bare copper or an exposed
         shield use ``"galvanic"``.
     inductance_model

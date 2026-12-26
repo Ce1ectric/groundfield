@@ -177,7 +177,7 @@ Its absolute impedances carry the point-kernel deficit: the B2 rod
 1.2 % below its closed form. Reciprocity holds to $10^{-8}$.
 
 <!-- generated:begin mom -->
-Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
+Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
 
 | Benchmark | Measure | Bound | Worst measured | Cases | Status | Note |
 |---|---|---|---|---|---|---|
@@ -185,7 +185,7 @@ Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11
 | B3 Ring, homogeneous soil | abs(Z/Z_ref - 1) | 1.5 % | 1.2 % | 3 | pass | uniform current by symmetry |
 | B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-7 | 7.2e-9 | 2 | pass |  |
 | B9 Limits of the layered kernels (`equal_rho_integral`) | abs(Z/Z_ref - 1) | 1e-10 | 0 | 3 | pass | image_2layer, mom, mom_sommerfeld, cim, bem |
-| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.1e-4 | 2 | pass | physical limit |
+| B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.0e-4 | 2 | pass | physical limit |
 | B11 Grid refinement | abs(Z(ds)/Z(ds/2) - 1) | 1 % | 0.86 % | 2 | pass |  |
 | B13 Ring with an inductive 400 m line (`image_vs_mom`) | compare_engines row deviation (Re and Im) | 5 % | 1.0 % | 1 | pass | inductive branch shared; galvanic part differs by the ansatz |
 <!-- generated:end mom -->
@@ -197,15 +197,19 @@ Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11
 | Soil | one or two distinct layers | `BackendCapabilityError` for three distinct layers (use `mom_sommerfeld`) |
 | Kernel | point | `BackendCapabilityError` for an explicit `kernel="line"` |
 | Concrete shells | thin shell per segment, $C/\Delta s$ on the diagonal (ADR-0012) | — |
-| Horizontal wires near $h_1$, point form | at least 0.6 segment lengths from $h_1$, on either side | `PointKernelInterfaceWarning`; within 0.387: `BackendCapabilityError` |
+| Wires near $h_1$, point form | segment midpoints at least 0.1 segment lengths from $h_1$ once a wire reaches it, 0.6 with every wire above it | `BackendCapabilityError` naming `image_2layer`; with every wire above $h_1$ `PointKernelInterfaceWarning` between 0.387 and 0.6 |
+| Bare conductors that touch or cross $h_1$, point form | from about 12° to the horizontal on (51° with every wire above $h_1$) | `BackendCapabilityError` naming `image_2layer`, which takes every angle |
+| Bare leads in one long piece at a small electrode | pieces of 0.5 m (0.8 m to 4 m through $h_1$ = 3 m at a 0.4 m rod, 1000 / 30 Ω·m: +5 / +2 / +1 % with one piece / 1 m / 0.5 m) | none |
+| Wires beside each other, crossing wires; feet of touch and step voltages | at least half a segment length away; 1.25 segment lengths | `PointKernelDistanceWarning` with the estimated change ([size](../../reference/known-limitations.md#current-ansatz-and-source-kernels)) |
 | Rod ends at an interface | head and tip more than one wire radius away (+21 % with the tip at $h_1$) | `InterfaceContactWarning` |
 | Horizontal wires next to an interface | axis outside the reach (3.9 wire radii at contrast 33; +3.6 % at 2 radii) | `InterfaceContactWarning` |
 | Size | dense $N \times N$ matrix, one LU per inductive frequency, $O(N^3)$ | memory and time ([performance](../performance.md)) |
 | Frequency | quasi-static, $f < 1$ kHz | — |
 
 The interface limits are those of every thin-wire engine: the point form
-of the interface image needs short segments next to $h_1$, and the thin
-wire has no end face and no current crowding to its near side; they are
+of the interface image needs short segments next to $h_1$ with every wire
+above it, and the thin wire has no end face and no current crowding to its
+near side; they are
 explained on the [`image_2layer`](image_2layer.md#electrodes-that-reach-the-interface)
 page. What to do instead, and the other limits:
 known limitations of the [current ansatz and kernels](../../reference/known-limitations.md#current-ansatz-and-source-kernels)

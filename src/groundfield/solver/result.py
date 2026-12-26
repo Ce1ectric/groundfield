@@ -690,6 +690,9 @@ class FieldResult(BaseModel):
     # :meth:`potential` (10.65), keyed by the identity and length of the
     # list (see ``_point_source_arrays``).
     _ps_cache: tuple | None = PrivateAttr(default=None)
+    #: ``((point_sources, world), {(loops, frequency_index): value})`` of the
+    #: safety helpers, see :func:`groundfield.postprocess._loops._cached_change`.
+    _loop_cache: tuple | None = PrivateAttr(default=None)
 
     @field_validator("metadata", mode="before")
     @classmethod
@@ -1101,6 +1104,10 @@ class FieldResult(BaseModel):
 
         Raises
         ------
+        ValueError
+            If ``points`` does not have the shape ``(M, 3)``, or if a
+            coordinate is nan or inf. (The point kernel gives nan or 0 V
+            for such a point where nothing lies in a lower layer.)
         NotImplementedError
             If ``self.soil`` is a :class:`MultiLayerSoil` with three or
             more distinct layers. The post-solve potential path does not yet
@@ -1143,6 +1150,22 @@ class FieldResult(BaseModel):
         # have the stride the BLAS calls of v0.15.0 saw.
         currents = np.ascontiguousarray(all_currents[:, frequency_index])
         line = self._line_sources()
+        return self._field(pts, sources, currents, min_distance, line=line)
+
+    # -- private helpers per Green's-function kind --------------------
+
+    def _field(
+        self,
+        pts: np.ndarray,
+        sources: np.ndarray,
+        currents: np.ndarray,
+        min_distance: float = 1e-3,
+        line=None,
+    ) -> np.ndarray:
+        """Potential in V of any sources in the soil of the solve.
+
+        ``currents`` in A, shape ``(N,)`` or, for ``J`` columns, ``(N, J)``.
+        """
         # Sources at projected (UTM) coordinates: evaluate in a local frame
         # of the sources, exactly shifted (2026.11, see solver._frame); a
         # result within 10 km of the origin is evaluated as before.
@@ -1208,8 +1231,6 @@ class FieldResult(BaseModel):
         return self._potential_homogeneous(
             pts, sources, currents, min_distance, line=line
         )
-
-    # -- private helpers per Green's-function kind --------------------
 
     def _point_source_arrays(self) -> tuple[np.ndarray, np.ndarray]:
         """Positions ``(N, 3)`` in m and currents ``(N, n_freq)`` in A.
@@ -1306,9 +1327,11 @@ class FieldResult(BaseModel):
         100 m, +3.6 % at 500 m for :math:`K = -0.94`). A truncated series
         emits :class:`~groundfield.solver._series.SeriesTruncationWarning`.
 
-        With the line kernel (``line`` given) the upper-layer series
-        uses line sources; pairs involving layer 2 keep the point form
-        of the spectral kernel.
+        With the line kernel (``line`` given) every pair uses line
+        sources: the upper-layer series directly, pairs involving layer 2
+        through the images of the spectral kernel
+        (:func:`~groundfield.solver._kernels._lower_layer_field`; up to
+        2026.11.0 they kept the point form).
         """
         if max_terms is None or tol is None:
             from groundfield.solver._series import series_controls
@@ -1322,11 +1345,18 @@ class FieldResult(BaseModel):
         pts_l1 = pts[:, 2] < h_1
         src_l1 = sources[:, 2] < h_1
         if not (pts_l1.all() and src_l1.all()):
-            from groundfield.coupling.layered_green import (
-                two_layer_probe_matrix,
-            )
+            from groundfield.solver._kernels import _lower_layer_field
+            from groundfield.solver._series import series_far_field
 
-            phi = np.zeros(pts.shape[0], dtype=complex)
+            phi = _lower_layer_field(
+                pts,
+                sources,
+                currents,
+                soil,
+                min_distance,
+                line=line,
+                far_field=series_far_field(self.metadata),
+            )
             if pts_l1.any() and src_l1.any():
                 phi[pts_l1] += self._potential_two_layer(
                     pts[pts_l1],
@@ -1338,26 +1368,6 @@ class FieldResult(BaseModel):
                     tol,
                     line=None if line is None else line.subset(src_l1),
                 )
-            if (~src_l1).any():
-                G = two_layer_probe_matrix(
-                    pts,
-                    sources[~src_l1],
-                    rho_1=rho_1,
-                    rho_2=soil.rho_2,
-                    h_1=h_1,
-                    min_distance=min_distance,
-                )
-                phi += G @ currents[~src_l1]
-            if (~pts_l1).any() and src_l1.any():
-                G = two_layer_probe_matrix(
-                    pts[~pts_l1],
-                    sources[src_l1],
-                    rho_1=rho_1,
-                    rho_2=soil.rho_2,
-                    h_1=h_1,
-                    min_distance=min_distance,
-                )
-                phi[~pts_l1] += G @ currents[src_l1]
             return phi
 
         from groundfield.solver._kernels import _series_field

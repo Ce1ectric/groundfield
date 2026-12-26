@@ -37,12 +37,15 @@ Kernels are returned *unscaled*, in 1/m; a potential in V follows as
 from __future__ import annotations
 
 import warnings
+from itertools import chain
 from typing import TYPE_CHECKING
 
 import numpy as np
+from scipy.sparse import csr_matrix
 
 from groundfield.solver._guards import _MIN_DISTANCE, _require_image_separation
 from groundfield.solver._line_kernel import (
+    SWITCH_FACTOR,
     FarImages,
     LineSegments,
     SparseCorrection,
@@ -52,6 +55,8 @@ from groundfield.solver._line_kernel import (
     far_images,
     field_corrections,
     field_quadrupole_rows,
+    geometric_images,
+    image_line_rows,
     point_self_term,
     reaction_corrections,
     reaction_quadrupole_rows,
@@ -62,6 +67,7 @@ from groundfield.solver._line_kernel import (
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Sequence
 
+    from groundfield.soil.models import TwoLayerSoil
     from groundfield.solver._series import ImageSeries
 
 __all__ = [
@@ -85,6 +91,10 @@ BLOCK_BYTES: int = 1 << 22
 #: builds in one piece (bit-identical to v0.15.0); larger evaluations
 #: run in row blocks of :data:`BLOCK_BYTES`.
 FIELD_PIECE_BYTES: int = 1 << 24
+
+#: Near pairs of one image that the line-kernel correction of a field
+#: evaluation holds at a time.
+_NEAR_BLOCK_PAIRS: int = 1 << 17
 
 #: Use the optional numba kernel of the two-layer series (extra ``fast``)
 #: when ``numba`` is importable. Both paths give bit-identical matrices.
@@ -885,7 +895,7 @@ def _point_field(
     sources
         Point-source positions in m, shape ``(N, 3)``.
     currents
-        Complex source currents in A, shape ``(N,)``.
+        Complex source currents in A, shape ``(N,)`` or ``(N, J)``.
     rho
         Resistivity in Ω·m.
     min_distance
@@ -896,7 +906,7 @@ def _point_field(
     """
     src = _xyz(sources)
     obs_all = _xyz(points)
-    out = np.empty(points.shape[0], dtype=complex)
+    out = np.empty((points.shape[0],) + currents.shape[1:], dtype=complex)
     for sl in _field_row_blocks(points.shape[0], sources.shape[0]):
         kernel, _ = _half_space_block(tuple(c[sl] for c in obs_all), src, min_distance)
         out[sl] = (rho / (4.0 * np.pi)) * (
@@ -1011,6 +1021,41 @@ def _series_field(
     return outs
 
 
+def _require_finite(points: np.ndarray) -> None:
+    """Raise :class:`ValueError` for a field point with a nan or inf coordinate."""
+    bad = np.flatnonzero(~np.isfinite(points).all(axis=1))
+    if bad.size:
+        raise ValueError(
+            f"field points must be finite: point {bad[0]} has a nan or inf coordinate."
+        )
+
+
+def _near_row_blocks(
+    points: np.ndarray, line: LineSegments, rows: slice
+) -> list[slice]:
+    """Parts of a row block with :data:`_NEAR_BLOCK_PAIRS` near pairs per image.
+
+    The pairs within :data:`~groundfield.solver._line_kernel.SWITCH_FACTOR`
+    segment lengths are counted by their horizontal distance, a lower bound
+    of the distance to every image.
+    """
+    from scipy.spatial import cKDTree
+
+    n_near = (
+        cKDTree(points[rows, :2])
+        .query_ball_point(
+            line.mid[:, :2], r=SWITCH_FACTOR * line.length, return_length=True
+        )
+        .sum()
+    )
+    n_rows = rows.stop - rows.start
+    step = max(1, n_rows // (1 + int(n_near) // _NEAR_BLOCK_PAIRS))
+    return [
+        slice(i0, min(rows.stop, i0 + step))
+        for i0 in range(rows.start, rows.stop, step)
+    ]
+
+
 def _line_field_correction(
     points: np.ndarray,
     line: LineSegments,
@@ -1027,9 +1072,8 @@ def _line_field_correction(
     when ``images`` are given, their far quadrupole terms with
     ``far_field = "quadrupole"``) — see :mod:`groundfield.solver._line_kernel`.
     """
+    _require_finite(points)
     quadrupole = far_field_is_quadrupole(far_field)
-    from scipy.sparse import csr_matrix
-
     m, n = points.shape[0], line.mid.shape[0]
     outs = [np.zeros((m,) + c.shape[1:]) for c in real_parts]
     far = FarImages()
@@ -1043,21 +1087,235 @@ def _line_field_correction(
             Q += far_image_rows(pts, None, np.zeros(pts.shape[0]), line, far)
         for out, c in zip(outs, real_parts, strict=True):
             out[sl] += Q @ c
-        # Sparse near corrections block by block as well (audit round 1,
-        # A1-numerics F02): their memory then stays bounded by the block.
-        pts = points[sl]
-        corr = [field_corrections(pts, line, min_distance)]
-        if images:
-            corr.append(
-                series_field_corrections(
-                    pts, line, images, min_distance, quadrupole=quadrupole
+        # Sparse near corrections: each image goes to the currents at once, in
+        # row blocks cut to the number of near pairs of one image.
+        for near in _near_row_blocks(points, line, sl):
+            pts = points[near]
+            parts = field_corrections(pts, line, min_distance)
+            if images:
+                parts = chain(
+                    parts,
+                    series_field_corrections(
+                        pts, line, images, min_distance, quadrupole=quadrupole
+                    ),
+                )
+            for part in parts:
+                C = csr_matrix(
+                    (part.values, (part.rows, part.cols)), shape=(pts.shape[0], n)
+                )
+                for out, c in zip(outs, real_parts, strict=True):
+                    out[near] += C @ c
+    return outs
+
+
+# ---------------------------------------------------------------------
+# Field of two-layer soil with a source or a field point below h_1
+# ---------------------------------------------------------------------
+
+
+def _lower_layer_images(
+    soil: TwoLayerSoil, obs_lower: bool, src_lower: bool
+) -> tuple[float, list[tuple[float, float, float]], list[tuple[float, float, float]]]:
+    r"""Images of a source seen from one layer, when a side lies below :math:`h_1`.
+
+    The exact image expansion of the two-layer Green's function
+    (:func:`groundfield.coupling.layered_green._image_generation`), written
+    as a half-space pair plus further images: with
+    :math:`K = (\rho_2 - \rho_1)/(\rho_2 + \rho_1)` and :math:`q = 2h_1`
+    the potential of 1 A at depth :math:`z_s` is
+
+    .. math::
+        \varphi = \frac{\rho}{4\pi} \Bigl(\frac1{R(z_s)} + \frac1{R(-z_s)}
+        + \sum_k \frac{w_k}{R(o_k + \sigma_k z_s)}\Bigr),
+
+    :math:`R(\zeta)` the distance to the point at depth :math:`\zeta` on the
+    vertical line of the source:
+
+    * both sides in layer 2: :math:`\rho = \rho_2`; :math:`-K` at
+      :math:`q - z_s`, :math:`-K^2` at :math:`-z_s` and
+      :math:`(1 - K^2) K^m` at :math:`-z_s - mq`;
+    * different layers: :math:`\rho = 2\rho_1\rho_2/(\rho_1 + \rho_2)`;
+      :math:`K^m` at :math:`z_s + mq` (source in layer 2) or
+      :math:`z_s - mq` (source in layer 1) and at :math:`-z_s - mq`
+      (:math:`m \ge 1`).
+
+    Parameters
+    ----------
+    soil
+        Two-layer soil.
+    obs_lower, src_lower
+        Whether the field points and the sources lie at or below
+        :math:`h_1`; at least one of them is true.
+
+    Returns
+    -------
+    rho : float
+        Resistivity :math:`\rho` in Ω·m.
+    single : list of tuple
+        ``(weight, offset, sign)`` of the images outside the series, none
+        with weight 0.
+    series : list of tuple
+        ``(factor, step, sign)`` of the image series: image ``m`` has the
+        weight ``factor · K^m`` and the depth ``m · step + sign · z_s``.
+    """
+    rho_1, rho_2 = float(soil.rho_1), float(soil.rho_2)
+    K = (rho_2 - rho_1) / (rho_2 + rho_1)
+    q = 2.0 * float(soil.h_1)
+    if obs_lower and src_lower:
+        single = [(-K, q, -1.0), (-K * K, 0.0, -1.0)]
+        single = [image for image in single if image[0] != 0.0]
+        return rho_2, single, [(1.0 - K * K, -q, -1.0)]
+    up = q if src_lower else -q
+    rho = 2.0 * rho_1 * rho_2 / (rho_1 + rho_2)
+    return rho, [], [(1.0, up, 1.0), (1.0, -q, -1.0)]
+
+
+def _lower_layer_line_correction(
+    points: np.ndarray,
+    line: LineSegments,
+    real_parts: Sequence[np.ndarray],
+    soil: TwoLayerSoil,
+    min_distance: float,
+    far_field: str,
+    *,
+    obs_lower: bool,
+    src_lower: bool,
+) -> list[np.ndarray]:
+    """Line minus point sources, in V, of one pair of layers.
+
+    The spectral kernel evaluates the point form of the two-layer Green's
+    function; its images (:func:`_lower_layer_images`) turn into line sources.
+    Below a thin top layer hundreds of them are near a field point, so every
+    pair, near or far, takes the exact logarithm
+    (:func:`~groundfield.solver._line_kernel.image_line_rows`), of the image
+    series with the few images of
+    :func:`~groundfield.solver._line_kernel.geometric_images`. With far images
+    as points (``far_field = "point"``) the images themselves are taken, as far
+    as the blend into the point form reaches.
+    """
+    rho, single, series = _lower_layer_images(soil, obs_lower, src_lower)
+    quadrupole = far_field_is_quadrupole(far_field)
+    pair = [(1.0, 0.0, 1.0), (1.0, 0.0, -1.0)]
+    if not points[:, 2].any():
+        # On the surface the images above and below are equally far.
+        pair = [(2.0, 0.0, 1.0)]
+        series = [(2.0 * series[0][0], *series[0][1:])]
+    K = (soil.rho_2 - soil.rho_1) / (soil.rho_2 + soil.rho_1)
+    q = 2.0 * float(soil.h_1)
+    outs = [np.zeros((points.shape[0],) + c.shape[1:]) for c in real_parts]
+    # Long pieces need more images than short ones: classes of a factor 4.
+    classes = np.floor(0.5 * np.log2(line.length.max() / line.length))
+    for level in np.unique(classes):
+        cols = np.flatnonzero(classes == level)
+        segs = line.subset(cols)
+        longest = float(segs.length.max())
+        if quadrupole:
+            generation, weight = geometric_images(K, q, longest)
+        else:
+            generation = np.arange(1.0, SWITCH_FACTOR * longest / q)
+            weight = K**generation
+            kept = np.abs(weight) > 1e-17
+            generation, weight = generation[kept], weight[kept]
+        images = single + [
+            (factor * w, m * step, sign)
+            for factor, step, sign in series
+            for m, w in zip(generation, weight, strict=True)
+        ]
+        groups = [(pair + images, False)]
+        if not quadrupole:
+            groups = [(pair, False), (images, True)]
+        for sl in _field_row_blocks(points.shape[0], cols.size, force_blocks=True):
+            for group, near_only in groups:
+                rows = image_line_rows(points[sl], segs, group, min_distance, near_only)
+                for out, c in zip(outs, real_parts, strict=True):
+                    out[sl] += rows @ c[cols]
+    return [(rho / (4.0 * np.pi)) * out for out in outs]
+
+
+def _lower_layer_field(
+    points: np.ndarray,
+    sources: np.ndarray,
+    currents: np.ndarray,
+    soil: TwoLayerSoil,
+    min_distance: float,
+    line: LineSegments | None = None,
+    far_field: str = "quadrupole",
+) -> np.ndarray:
+    """Potential in V of the source / point pairs that involve layer 2.
+
+    The Tagg/Sunde series of :func:`_series_field` holds for sources and
+    field points in the upper layer only (audit 2026-07-08, WP-D1); every
+    other pair goes through the spectral kernel of
+    :mod:`groundfield.coupling.layered_green`, with the line kernel
+    corrected from point to line sources
+    (:func:`_lower_layer_line_correction`). Up to 2026.11.0 the line kernel
+    kept the point form here (ADR-0007).
+
+    Parameters
+    ----------
+    points
+        Field points in m, shape ``(M, 3)``.
+    sources
+        Source positions (segment midpoints) in m, shape ``(N, 3)``.
+    currents
+        Complex source currents in A, shape ``(N,)`` or ``(N, J)``.
+    soil
+        Two-layer soil.
+    min_distance
+        Distance clamp in m.
+    line
+        Source segments for the exact line-source kernel; ``None``
+        (default) evaluates point sources.
+    far_field
+        Form of the far images with the line kernel
+        (``Engine.image_far_field``).
+
+    Returns
+    -------
+    numpy.ndarray
+        Complex potential in V, shape ``(M,)`` or ``(M, J)``, without the
+        pairs inside the upper layer.
+    """
+    from groundfield.coupling.layered_green import _probe_sums
+
+    _require_finite(points)
+    parts = [currents.real]
+    if np.any(currents.imag):
+        parts.append(currents.imag)
+    outs = [np.zeros((points.shape[0],) + c.shape[1:]) for c in parts]
+    obs_l2 = points[:, 2] >= soil.h_1
+    src_l2 = sources[:, 2] >= soil.h_1
+    for obs_lower, src_lower in ((False, True), (True, True), (True, False)):
+        rows = np.flatnonzero(obs_l2 == obs_lower)
+        cols = np.flatnonzero(src_l2 == src_lower)
+        if not rows.size or not cols.size:
+            continue
+        here = [c[cols] for c in parts]
+        terms = [
+            _probe_sums(
+                points[rows],
+                sources[cols],
+                here,
+                rho_1=soil.rho_1,
+                rho_2=soil.rho_2,
+                h_1=soil.h_1,
+                min_distance=min_distance,
+            )
+        ]
+        if line is not None:
+            terms.append(
+                _lower_layer_line_correction(
+                    points[rows],
+                    line.subset(cols),
+                    here,
+                    soil,
+                    min_distance,
+                    far_field,
+                    obs_lower=obs_lower,
+                    src_lower=src_lower,
                 )
             )
-        sparse = SparseCorrection.concatenate(corr)
-        if sparse.rows.size:
-            C = csr_matrix(
-                (sparse.values, (sparse.rows, sparse.cols)), shape=(pts.shape[0], n)
-            )
-            for out, c in zip(outs, real_parts, strict=True):
-                out[sl] += C @ c
-    return outs
+        for sums in terms:
+            for out, part in zip(outs, sums, strict=True):
+                out[rows] += part
+    return outs[0] + 1j * outs[1] if len(outs) > 1 else outs[0].astype(complex)

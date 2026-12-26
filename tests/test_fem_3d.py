@@ -1121,6 +1121,9 @@ def test_the_port_refusal_names_the_option(monkeypatch) -> None:
     assert "FemOptions.max_ports_3d" in str(info.value)
     with pytest.raises(ResourceLimitError, match="above its limit of 150 ports"):
         _solve(_galvanic_chain(), max_ports_3d=150)
+    # Too many nodes as well: more of them alone would not solve the world.
+    with pytest.raises(ResourceLimitError, match="162 ports"):
+        _solve(_galvanic_chain(), max_nodes_3d=1000)
 
 
 def test_a_raised_port_limit_lets_the_3d_model_mesh_the_world(monkeypatch) -> None:

@@ -319,6 +319,8 @@ Findings 10.15 (F02), 10.25, 10.26, 10.28, 10.32 and 10.50 (F43).
    applies above the interface too, where the series takes the image of
    the segment in the interface as a point source: a ring 1 µm above
    $h_1$ read −1931 Ω with the point kernel and the `mom` family (A3S-02).
+   Since the amendment of 2026-12 below these limits hold only with every wire
+   above $h_1$.
 5. **Series bookkeeping.** Cross-layer solves report `series_used = False`
    and no false `SeriesTruncationWarning` (10.50); the post-solve field
    evaluation uses the series controls of the solve (10.25).
@@ -348,7 +350,8 @@ the roadmap row *Vectorise the ADR-0007 cross-layer Sommerfeld path*.
    2 m to 0.125 m, before 1.3e-4 … 2.4e-4) and the path reproduces the
    series for wires in the upper layer to 1.7e-7 (before 6.2e-4). The
    field of sources in the lower layer (`FieldResult.potential`,
-   `solve_mutual_field`) stays in point form.
+   `solve_mutual_field`) stays in point form (until 2026.11.0; line form
+   since, see the amendment 2026-12 below).
 2. **Memory.** A depth group larger than one block is planned once from
    the range of its distances and evaluated in row chunks (bit-identical),
    and beyond the matrix budget the path works in row blocks like the
@@ -386,3 +389,81 @@ amendment W3A).
 3. With `Engine.image_far_field = "point"` the layered correction is in
    line form for the interface image of pairs in one layer only — near pairs
    blended, the diagonal at every distance — as before wave 3.
+
+---
+
+## Amendment 2026-12 — line form of the field, cut conductors
+
+Findings 4 and 5 of the solver comparison of December 2026.
+
+1. **Field of sources in the lower layer.** `FieldResult.potential` and
+    `solve_mutual_field` took one point per segment for every pair that
+    involves layer 2. They now add the line-kernel correction of point 1 of
+    the wave-3 amendment to the spectral point values, per image generation,
+    like the reaction matrix. With the image depths $z'$ of that list the
+    potential of a segment with current $I$, length $L$ and centre
+    $\mathbf r_c$ is
+
+    $$
+    \varphi(\mathbf r) = \sum_g \frac{w_g I}{4\pi L} \int_{-L/2}^{L/2}
+    \frac{\mathrm ds}{\lvert\mathbf r - \mathbf r_c^{(g)}(s)\rvert} ,
+    $$
+
+    with $w_g$ the weight of image $g$ in Ω·m and $\mathbf r_c^{(g)}(s)$ the
+    point at the arc length $s$ of its axis. What is left against an independent
+    evaluation is the interpolation of the spectral point kernel: up to 3e-5
+    along the surface in 500 / 100, 1000 / 30 and 30 / 1000 Ω·m, and some 1e-4
+    over a lower layer that conducts much better (3.7e-4 in 100 / 1.02 Ω·m,
+    $h_1$ = 7.8 m). The points put the potential at the surface above a bare conductor
+    0.3 m below $h_1$ = 0.5 m in 500 / 100 Ω·m up to 131 / 51 / 9 / 1.5 % off
+    with pieces of 10 / 5 / 2 / 1 m. The touch voltages there were too low,
+    with 10 m pieces even of the wrong sign.
+
+    Below a thin top layer with a high contrast the series has thousands of
+    images. The first ones are summed one by one, the tail with a Gauss rule of
+    the measure $K^m$ on panels for $K > 0$ and with the Euler transform for
+    $K < 0$, so that a map costs at most some sixty images. The sum is good to
+    5e-7 of the total against the plain series ($h_1$ = 0.01 … 2 m,
+    $\lvert K\rvert$ up to 0.9999, pieces of 0.1 … 60 m). Every image, near or far, is
+    evaluated with the exact logarithm and the 1 mm regularisation, so the
+    potential on the axis of a wire at the interface is right for top layers of
+    a few millimetres too. Tests:
+    `tests/test_solver_comparison_2026_12.py::test_finding_4_potential_of_sources_in_the_lower_layer`,
+    `::test_finding_4_mutual_field_agrees_with_the_solve`.
+
+2. **Bare conductors are cut at the interfaces.** A leaking sub-piece of a
+    distributed conductor (ADR-0003) that crosses a layer interface had one
+    current density in both layers and was evaluated in the layer of its
+    midpoint. It is now cut there, as electrodes are; each part is an owner of
+    its own, and the longitudinal resistance is shared by length. A 30 m wire
+    sloping from 0.8 m to 2 m through $h_1$ = 1.5 m in 300 / 50 Ω·m read up to
+    +86 % in one piece and up to 6 % off in 2 … 6 pieces (12 % in
+    1000 / 30 Ω·m). It reads
+    +0.4 … +1.0 % now (against an independent Galerkin solution with 48
+    segments). The 3-D `fem` makes the same cut, and each part is a port of its
+    own. Tests: `::test_finding_5_bare_conductor_through_the_interface`,
+    `::test_finding_5_resistance_is_shared_by_length`,
+    `::test_finding_5_fem_potential_beside_the_conductor`.
+
+3. **The point form takes the direction of the wire.** On the cross-layer path
+    the three nodes of the diagonal (`mom`, `mom_sommerfeld`, `kernel="point"`)
+    lay on a vertical line through the segment midpoint, whatever the direction
+    of the wire. They lie on the segment now: with the length $L$, the midpoint
+    depth $z$, the direction cosine $t_z$ and the Gauss nodes $x_i$ on
+    $[-1, 1]$, at the depths $z + \tfrac{x_i}{2} L\,t_z$ and at the horizontal
+    distances $\sqrt{a^2 + (x_i - x_j)^2 L^2 (1 - t_z^2)/4}$. A ring 0.2 m
+    below $h_1$ = 1.2 m read +8 … −22 % and reads −1.0 … −1.3 % now (3 m radius,
+    0.5 m segments, four soils). Rods keep their numbers.
+
+    The guard refused every segment within 0.387 segment lengths of $h_1$, which
+    is most bare conductors through it. On this path the limit is now 0.1
+    segment lengths, without a warning. A conductor that is cut at $h_1$ keeps
+    $0.5\,L\sin\alpha$ from it at every piece length, so the point form solves it
+    from about 12° to the horizontal on: 384 leads at 52 … 64° in six soils read
+    −1.2 … +0.1 % with two to five pieces, a lead at 15° in one piece +5.3 %. A
+    flatter one is refused, and `image_2layer` takes it. The series path, with
+    every wire above $h_1$, keeps its rule and the limits 0.387 and 0.6. Tests:
+    `::test_finding_5_point_form_solves_a_sloping_lead`,
+    `::test_finding_5_horizontal_wire_beside_a_wire_through_the_interface`,
+    `::test_finding_5_point_form_refuses_a_wire_along_the_interface`,
+    `::test_finding_5_the_limit_is_continuous_at_the_interface`.

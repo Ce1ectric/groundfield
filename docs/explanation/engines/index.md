@@ -187,11 +187,15 @@ Each row names what goes wrong, how large the error is, what the code
 tells you and what to use instead. The entries of the
 [known limitations](../../reference/known-limitations.md) give the
 measurements; [warnings and errors](../../reference/warnings.md) describes
-every class. Three limits hold for every engine: the model is
+every class. Five limits hold for every engine: the model is
 quasi-static and validated below 1 kHz, the soil is linear and
-horizontally layered, and potentials in the soil (touch and step voltages,
+horizontally layered, potentials in the soil (touch and step voltages,
 plots, field exports) are available for one and two layers only
-(`NotImplementedError` for three or more).
+(`NotImplementedError` for three or more), the soil kernel stays at direct
+current (over a conductive top layer the impedance of networks reads too high
+at 1 kHz, by 5 / 16 / 54 % in 30 / 1000 Ω·m with a top layer of 2 / 5 / 15 m,
+`GalvanicFrequencyWarning`), and an electrode is one equipotential body (a
+300 m strip in 100 Ω·m reads 18 % too low at 50 Hz, `LongElectrodeWarning`).
 
 **`image` and `image_2layer`**
 ([current ansatz](../../reference/known-limitations.md#current-ansatz-and-source-kernels),
@@ -200,6 +204,8 @@ plots, field exports) are available for one and two layers only
 | Do not use it for | Error | Signal | Instead |
 |---|---|---|---|
 | touch, step and mesh voltages within 5 m of grids, stars, strip ends, open polylines, bonded clusters | grid corner +6.4 % / −11 %, star tip +10 % / −23 % (touch / step) | `UniformCurrentFieldWarning` | `mom` |
+| potentials near passive rings and strips | surface potential −73 … +17 % (ring), −90 … +62 % (strip), touch voltage up to twice the true value | `UniformCurrentFieldWarning`, `diagnose()` `passive` | `mom` |
+| touch voltage at a ring or closed polyline near a bare PEN or another electrode, and at a long foundation over a resistive layer | −5 … −67 %, between two rings down to −124 % | `UniformCurrentFieldWarning` | `mom`, pieces of at most 1 m |
 | impedances of stars with many arms | +3.5 % (4 arms), +10.5 % (8 arms) | none | `mom` |
 | three or more distinct layers | not supported | `BackendCapabilityError` | `mom_sommerfeld` |
 | a layer contrast with $\lvert K\rvert$ > 0.94 (2000 / 30 Ω·m) | series truncated at 300 terms | `SeriesTruncationWarning` | raise `image_max_terms` |
@@ -212,7 +218,11 @@ plots, field exports) are available for one and two layers only
 | Do not use it for | Error | Signal | Instead |
 |---|---|---|---|
 | absolute impedances at the 1 % level | 0.6 … 1.9 % low, drifting with the segment length | none | `image` where the ansatz holds, `fem`, or a convergence study |
-| horizontal wires within 0.6 segment lengths of a layer interface | a ring 5 cm below the interface −46 % at 0.5 m segments | `PointKernelInterfaceWarning`; within 0.387: `BackendCapabilityError` | shorter segments |
+| wires within 0.1 segment lengths of a layer interface (0.387 with every wire above it) | not supported | `BackendCapabilityError` | shorter segments or `image_2layer` |
+| parallel wires closer than half a segment length, crossing wires | impedance +16.8 % at 0.1, +5 % at 0.2 segment lengths; crossing 5 cm apart −2.4 instead of 13.8 Ω | `PointKernelDistanceWarning` | shorter segments, `image` |
+| touch voltage above bare conductors with long pieces | 0.8 m above 5 / 2 / 1 m pieces up to 50 / 8 / 3 % off | `PointKernelDistanceWarning` | pieces of at most 1 m |
+| bare conductors through a layer interface at less than about 12° to the horizontal | not supported | `BackendCapabilityError` | `image_2layer` |
+| bare leads in one long piece | +4 % at a ring of 2 m radius, +5 % at a 0.4 m rod (0.8 m to 4 m, 1000 / 30 Ω·m) | none | pieces of 0.5 m, `image_2layer` |
 | segments longer than four times their depth | point self image biased high | `ShallowSegmentWarning` | shorter segments |
 | three or more distinct layers | not supported | `BackendCapabilityError` | `mom_sommerfeld` |
 | very large networks | 3.6 GiB at 9 626 segments, growing like $N^2$ | `ResourceLimitError` above `max_segments` | `image` |
@@ -226,7 +236,7 @@ limits of the image family (`InterfaceContactWarning`).
 | Do not use it for | Error | Signal | Instead |
 |---|---|---|---|
 | touch and step voltages, potential plots with three or more layers | not implemented | `NotImplementedError` | — (impedances only) |
-| electrodes below the top layer with three or more layers | not supported | `ValueError` | — |
+| wires below the top layer with three or more layers | not supported | `BackendCapabilityError` | 3-D `fem` |
 | two layers of extreme contrast or a top layer thinner than 0.2 m | the quadrature may not converge | `SommerfeldConvergenceWarning`, `metadata["converged"]` | `image_2layer` |
 | segment midpoints within about 1 mm of an interface | interface term saturated | none | — |
 
@@ -249,7 +259,7 @@ The point-kernel limits of `mom` apply as well.
 
 Before a long run, `gf.diagnose(world, engine)` collects the checks that
 need no solve: resolution, segment budget, thin wires, close and
-interpenetrating wires, rod ends and wires at a layer interface, mixed
+interpenetrating wires, passive wires, rod ends and wires at a layer interface, mixed
 coordinates and overlapping cables
 ([read and act on warnings](../../how-to/warnings-and-diagnostics.md)).
 After it, `gf.compare_engines` runs the world through a second engine and
@@ -315,7 +325,9 @@ Frequency enters through the conductors only: their longitudinal impedance
 correction, see [earth return](../earth-return.md)) makes the network
 equations complex and frequency dependent, while the soil kernel stays
 real. A galvanic world is therefore solved once and reused for every
-frequency.
+frequency. The direct-current kernel is an approximation of its own in
+layered soil
+([line ends in layered soil](../earth-return.md#line-ends-in-layered-soil)).
 
 The Green's function of this problem is the potential of a unit point
 current at depth $z_s$, observed at horizontal distance $s$ and depth $z$

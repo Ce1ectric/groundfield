@@ -230,7 +230,7 @@ applies (bit for bit) and takes the 3-D model otherwise; `"3d"` forces it,
   of another over its whole length) are kept at least $1.5\,R$ apart, two
   wires end to end in line with a gap at least $5\,R$: $R$ becomes their
   axis distance over 1.5 (end to end: their gap over 5) for the whole
-  world, and below 2.2 radii of the thickest bare wire of the world the
+  world, and below 2.205 radii of the thickest bare wire of the world the
   solve is refused before meshing (`BackendCapabilityError`, naming the
   distance and the integral engines). Wires that meet at 10° or more
   (junctions, corners, a V or a branch of 10 … 30°) and crossings at more

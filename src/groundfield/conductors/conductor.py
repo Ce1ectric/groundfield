@@ -225,7 +225,8 @@ class Conductor(BaseModel):
             "Maximum segment length used to *discretise* the conductor "
             "for the distributed-conductor model (ADR-0003). ``None`` "
             "keeps the conductor lumped — a single segment that exchanges "
-            "current with the soil only at its end electrodes. A finite "
+            "current with the soil only at its end electrodes; a world with "
+            "a ``'galvanic'`` conductor without it is not solved. A finite "
             "value splits the conductor into ``n = ceil(length / "
             "discretize_segment_length)`` sub-segments, each with its own "
             "longitudinal current and (if ``coupling_to_soil == "
@@ -240,7 +241,8 @@ class Conductor(BaseModel):
             "wire; the only earth contact is via the end electrodes. "
             '``"galvanic"`` — every segment leaks current into the soil '
             "through the same Green's-function kernel as the electrode "
-            "segments. For a buried bare-copper conductor or an exposed "
+            "segments; needs ``discretize_segment_length``. For a buried "
+            "bare-copper conductor or an exposed "
             'cable shield, set ``"galvanic"``; for an insulated cable '
             '(PEN inside NAYY) keep ``"isolated"``.'
         ),
@@ -403,6 +405,45 @@ class Conductor(BaseModel):
                 "tube without the internal inductance of a solid wire, whose "
                 "skin effect is not modelled. Use resistance_model='dc'."
             )
+
+    def _check_leakage_pieces(self) -> None:
+        """Reject a bare conductor that has no pieces to leak through.
+
+        ``coupling_to_soil="galvanic"`` acts through the midpoint leakage of
+        the sub-pieces (ADR-0003). Without ``discretize_segment_length``
+        there is none: up to 2026.11.0 such a conductor was solved as one
+        insulated branch without a word (a 50 m bare wire between two 2 m
+        rods in 100 Ω·m: 22.1 instead of 3.6 Ω). A conductor with a free end
+        is not part of the network and carries no current either way;
+        :func:`~groundfield.diagnostics.diagnose` lists it as inert. Called
+        by :meth:`World.check() <groundfield.world.World.check>` before every
+        solve and by the topology step of the solver pipeline.
+
+        Raises
+        ------
+        ValueError
+            For ``coupling_to_soil="galvanic"`` with
+            ``discretize_segment_length=None`` between two nodes.
+        """
+        if self.coupling_to_soil != "galvanic" or self.is_distributed:
+            return
+        if self.start_electrode is None or self.end_electrode is None:
+            return
+        section = (
+            ""
+            if not self.is_ideal()
+            else ", together with a finite cross_section (e.g. 'from_radius'; an "
+            "ideal bond has no pieces)"
+        )
+        raise ValueError(
+            f"Conductor {self.name!r}: coupling_to_soil='galvanic' needs "
+            "discretize_segment_length. The conductor leaks into the soil "
+            "through its sub-pieces and has none, so it would be solved as an "
+            "insulated wire. Set discretize_segment_length in m (1 to 2 m "
+            f"resolves the current along the wire){section}, or "
+            "coupling_to_soil='isolated' if it does not touch the soil: that "
+            "gives the numbers of the releases up to 2026.11.0."
+        )
 
     @property
     def is_shield(self) -> bool:

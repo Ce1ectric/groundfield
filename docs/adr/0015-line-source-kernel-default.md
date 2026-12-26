@@ -26,7 +26,8 @@ this kernel converges to a **biased** limit:
   wire at typical segment lengths (finding 10.33).
 - Near a layer interface the point form of the interface image needs
   segments much shorter than the distance to the interface (−46 % for a
-  ring 5 cm below $h_1$ at ds = 0.5 m).
+  ring 5 cm below $h_1$ at ds = 0.5 m at the time of this decision; +0.8 %
+  since the amendment of 2026-12 to [ADR-0007](0007-cross-layer-electrodes.md)).
 - The kernel error has the opposite sign of the uniform-current ansatz
   error, so for impedances the two partly cancel — which made the old
   numbers look closer to some references than they were.

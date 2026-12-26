@@ -74,7 +74,9 @@ releases:
   −0.15 % (1 m) and −0.99 % (3 m) at 30 Ω·m, 1 kHz — more than the
   documented "< 0.05 %".
 
-Both are now exact at every frequency (quasi-static) for the same cost.
+Both are now exact at every frequency (quasi-static); the quadrature adds
+an error of about 1e-13 of the bracket :math:`[\,\cdot\,]` in absolute terms
+(see the Notes of :func:`pollaczek_mutual_impedance` for wires far apart).
 
 Note the exponent: for a conductor **buried in the earth** the vertical
 decay of the reflected field is governed by :math:`u_1`, not by
@@ -125,7 +127,7 @@ from __future__ import annotations
 import cmath
 import math
 
-from scipy.integrate import quad
+import numpy as np
 from scipy.special import kv
 
 from .earth_return import MU_0, _check_positive
@@ -136,6 +138,23 @@ __all__ = [
     "pollaczek_mutual_impedance",
     "loop_impedance_conductor_earth",
 ]
+
+
+#: Quadrature of :func:`_spectral_integral`: Gauss nodes per panel, growth of
+#: the panels, cosine periods per panel (16 nodes integrate two periods to
+#: round-off), panels evaluated at once, and the size of the neglected tail.
+#: The tail is absolute: the bracket of the impedance is of order 1 to 10 for a
+#: self impedance and for close wires, and small for wires far apart.
+_PANEL_NODES = 16
+_PANEL_GROWTH = 1.5
+_PANEL_PERIODS = 2.0
+_PANEL_CHUNK = 1 << 14
+_TAIL_TOL = 1e-13
+
+#: Distance times the skin wavenumber of the more resistive layer from which
+#: :func:`_end_point_integral` replaces the panels, and its Gauss nodes.
+_END_POINT_DISTANCE = 64.0
+_END_POINT_NODES = 60
 
 
 def layered_effective_wavenumber(
@@ -177,22 +196,24 @@ def layered_effective_wavenumber(
     return u1 * (u2 + u1 * t) / (u1 + u2 * t)
 
 
-def _wavenumbers(lam: float, rho_1: float, rho_2: float, omega: float) -> tuple:
+def _wavenumbers(
+    lam: np.ndarray, rho_1: float, rho_2: float, omega: float
+) -> tuple[np.ndarray, np.ndarray]:
     """``(u_1, u_2)`` at the spectral variable ``lam`` (1/m)."""
-    u1 = cmath.sqrt(lam * lam + 1j * omega * MU_0 / rho_1)
-    u2 = cmath.sqrt(lam * lam + 1j * omega * MU_0 / rho_2)
+    u1 = np.sqrt(lam * lam + 1j * omega * MU_0 / rho_1)
+    u2 = np.sqrt(lam * lam + 1j * omega * MU_0 / rho_2)
     return u1, u2
 
 
 def _two_layer_amplitude(
-    lam: float,
+    lam: np.ndarray,
     rho_1: float,
     rho_2: float,
     h_1: float,
     omega: float,
     depth_obs: float,
     depth_src: float,
-) -> complex:
+) -> np.ndarray:
     r"""Exact spectral amplitude $F(\lambda)$ of a buried line current.
 
     Two-layer earth (layer 1 of thickness ``h_1`` over a half-space),
@@ -214,38 +235,69 @@ def _two_layer_amplitude(
       $R_\uparrow = (-K + r_0 e^{-2u_1 d})/(1 - K r_0 e^{-2u_1 d})$;
     * source in layer 1, observer in layer 2 (and, by reciprocity, the
       reverse), $F = 2[e^{-u_1(d-h')} + r_0 e^{-u_1(d+h')}]
-      e^{-u_2(h-d)} / [(u_1+u_2)(1 - r_0 K e^{-2u_1 d})]$ — the full
-      field, there is no direct term.
+      e^{-u_2(h-d)} / [(u_1+u_2)(1 - r_0 K e^{-2u_1 d})]
+      - e^{-u_1|h-h'|}/u_1$ — the transmitted field less the direct term
+      $K_0(\gamma_1 R)$ of the upper layer, which the callers add as for
+      two conductors in one layer.
 
     For $\rho_1 = \rho_2$ every case collapses to the homogeneous
-    $r_0 e^{-u(h+h')}/u$.
+    $r_0 e^{-u(h+h')}/u$. For large $\lambda$ every case falls at least like
+    $p^2/(2\lambda^3)$ with the larger skin wavenumber
+    $p = \sqrt{\omega\mu_0/\rho}$, also without any exponential decay
+    (conductors at the surface or at the layer interface).
     """
     u1, u2 = _wavenumbers(lam, rho_1, rho_2, omega)
     d = h_1
     r0 = (u1 - lam) / (u1 + lam)
     K = (u1 - u2) / (u1 + u2)
-    E2 = cmath.exp(-2.0 * u1 * d)
+    E2 = np.exp(-2.0 * u1 * d)
     in1_obs = depth_obs < d
     in1_src = depth_src < d
     if in1_obs and in1_src:
         h, hp = depth_obs, depth_src
         num = (
-            r0 * cmath.exp(-u1 * (h + hp))
-            + K * cmath.exp(-u1 * (2.0 * d - h - hp))
+            r0 * np.exp(-u1 * (h + hp))
+            + K * np.exp(-u1 * (2.0 * d - h - hp))
             + r0
             * K
-            * (
-                cmath.exp(-u1 * (2.0 * d - h + hp))
-                + cmath.exp(-u1 * (2.0 * d + h - hp))
-            )
+            * (np.exp(-u1 * (2.0 * d - h + hp)) + np.exp(-u1 * (2.0 * d + h - hp)))
         )
         return num / (u1 * (1.0 - r0 * K * E2))
     if not in1_obs and not in1_src:
         R_up = (-K + r0 * E2) / (1.0 - K * r0 * E2)
-        return R_up * cmath.exp(-u2 * (depth_obs + depth_src - 2.0 * d)) / u2
+        return R_up * np.exp(-u2 * (depth_obs + depth_src - 2.0 * d)) / u2
     h1_pt, h2_pt = (depth_src, depth_obs) if in1_src else (depth_obs, depth_src)
-    num = cmath.exp(-u1 * (d - h1_pt)) + r0 * cmath.exp(-u1 * (d + h1_pt))
-    return 2.0 * num * cmath.exp(-u2 * (h2_pt - d)) / ((u1 + u2) * (1.0 - r0 * K * E2))
+    num = np.exp(-u1 * (d - h1_pt)) + r0 * np.exp(-u1 * (d + h1_pt))
+    full = 2.0 * num * np.exp(-u2 * (h2_pt - d)) / ((u1 + u2) * (1.0 - r0 * K * E2))
+    return full - np.exp(-u1 * (h2_pt - h1_pt)) / u1
+
+
+def _end_point_integral(
+    rho_1: float,
+    rho_2: float,
+    h_1: float,
+    omega: float,
+    depth_obs: float,
+    depth_src: float,
+    x: float,
+) -> complex:
+    r"""$\int_0^\infty F(\lambda)\cos(\lambda x)\,d\lambda$ for large ``x``.
+
+    The two halves $e^{\pm j\lambda x}/2$ of the cosine are taken along
+    $\lambda = \pm js$, where they decay:
+    $\frac j2 \int_0^\infty [F(js) - F(-js)]\,e^{-sx}\,ds$. The branch points
+    of $F$ in the right half-plane, $e^{-j\pi/4}\sqrt{\omega\mu_0/\rho_k}$, add
+    terms of $e^{-px/\sqrt 2}$, below 3e-20 for
+    $p_\text{min} x \ge$ :data:`_END_POINT_DISTANCE`.
+    """
+    reach = _END_POINT_DISTANCE / math.sqrt(2.0)
+    nodes, weights = np.polynomial.legendre.leggauss(_END_POINT_NODES)
+    t = 0.5 * reach * (nodes + 1.0)
+    above, below = (
+        _two_layer_amplitude(lam, rho_1, rho_2, h_1, omega, depth_obs, depth_src)
+        for lam in (1j * t / x, -1j * t / x)
+    )
+    return complex(0.25j * reach / x * np.sum(weights * np.exp(-t) * (above - below)))
 
 
 def _spectral_integral(
@@ -257,20 +309,28 @@ def _spectral_integral(
     depth_src: float,
     x: float,
 ) -> complex:
-    r"""$\int_0^\infty F(\lambda)\cos(\lambda x)\,d\lambda$ (adaptive quadrature).
+    r"""$\int_0^\infty F(\lambda)\cos(\lambda x)\,d\lambda$ (composite Gauss rule).
 
-    The integrand is smooth and decays exponentially; for horizontal
-    distances beyond the decay length the oscillatory tail is handled by
-    QUADPACK's Fourier rule. Breakpoints at the skin and layer scales
-    keep the adaptive rule on the transitions.
+    Panels grow geometrically by :data:`_PANEL_GROWTH` from a thousandth of
+    the smallest physical wavenumber (skin, layer, depth), so that they
+    resolve every transition of $F$, and are no wider than
+    :data:`_PANEL_PERIODS` periods $2\pi/x$ of the cosine. The rule ends at
+    the wavenumber $\Lambda$ beyond which the rest is below
+    :data:`_TAIL_TOL`: from the exponential decay of $F$, or from
+    $|F| \le p^2/(2\lambda^3)$, i.e. $p^2/(4\Lambda^2)$ and, with the
+    oscillation, $p^2/(\Lambda^3 x)$. Far apart, :func:`_end_point_integral`
+    takes over.
+
+    Up to 2026.11.0 the integral was left to QUADPACK, whose Fourier rule on
+    $[0, \infty)$ starts with panels of one period: at horizontal distances
+    of 2 to 30 cm that is 20 to 300 1/m, and the skin range below 0.01 1/m
+    was missed (14 of 112 cases off by 4 to 5.5 % or by 300 orders of
+    magnitude, some without a warning).
     """
-
-    def part(lam: float, which: int) -> float:
-        v = _two_layer_amplitude(lam, rho_1, rho_2, h_1, omega, depth_obs, depth_src)
-        return v.real if which == 0 else v.imag
-
-    p1 = math.sqrt(omega * MU_0 / rho_1)
-    p2 = math.sqrt(omega * MU_0 / rho_2)
+    p_max = math.sqrt(omega * MU_0 / min(rho_1, rho_2))
+    p_min = math.sqrt(omega * MU_0 / max(rho_1, rho_2))
+    if p_min * x >= _END_POINT_DISTANCE:
+        return _end_point_integral(rho_1, rho_2, h_1, omega, depth_obs, depth_src, x)
     in1_obs, in1_src = depth_obs < h_1, depth_src < h_1
     if in1_obs and in1_src:
         decay = min(depth_obs + depth_src, 2.0 * h_1 - depth_obs - depth_src)
@@ -278,25 +338,29 @@ def _spectral_integral(
         decay = depth_obs + depth_src - 2.0 * h_1
     else:
         decay = abs(depth_obs - depth_src)
-    decay = max(decay, 1e-3)
-    if x > 0.3 * decay:
-        re = quad(part, 0.0, math.inf, args=(0,), weight="cos", wvar=x, limit=400)[0]
-        im = quad(part, 0.0, math.inf, args=(1,), weight="cos", wvar=x, limit=400)[0]
-        return complex(re, im)
-
-    def part_cos(lam: float, which: int) -> float:
-        return part(lam, which) * math.cos(lam * x)
-
-    lam_split = 40.0 / decay
-    pts = sorted(
-        {s for s in (p1, p2, 1.0 / decay, 1.0 / max(h_1, 1e-9)) if 0.0 < s < lam_split}
-    )
-    kw = dict(limit=800, epsabs=1e-14, epsrel=1e-12)
-    re = quad(part_cos, 0.0, lam_split, args=(0,), points=pts or None, **kw)[0]
-    im = quad(part_cos, 0.0, lam_split, args=(1,), points=pts or None, **kw)[0]
-    re += quad(part_cos, lam_split, math.inf, args=(0,), **kw)[0]
-    im += quad(part_cos, lam_split, math.inf, args=(1,), **kw)[0]
-    return complex(re, im)
+    depth = max(depth_obs, depth_src, h_1)
+    end = 0.5 * p_max / math.sqrt(_TAIL_TOL)
+    if x > 0.0:
+        end = min(end, (p_max * p_max / (_TAIL_TOL * x)) ** (1.0 / 3.0))
+    end = max(end, 50.0 * p_max)
+    if decay > 0.0:
+        end = min(end, -math.log(1e-3 * _TAIL_TOL) / decay)
+    start = 1e-3 * min(p_min, 1.0 / depth, end)
+    n_geo = math.ceil(math.log(end / start) / math.log(_PANEL_GROWTH))
+    edges = np.concatenate([[0.0], np.geomspace(start, end, n_geo + 1)])
+    nodes, weights = np.polynomial.legendre.leggauss(_PANEL_NODES)
+    total = 0.0j
+    for lo, hi in zip(edges[:-1], edges[1:], strict=True):
+        n = max(1, math.ceil((hi - lo) * x / (_PANEL_PERIODS * 2.0 * math.pi)))
+        half = 0.5 * (hi - lo) / n
+        for k0 in range(0, n, _PANEL_CHUNK):
+            centres = lo + (2.0 * np.arange(k0, min(k0 + _PANEL_CHUNK, n)) + 1.0) * half
+            lam = centres[:, None] + half * nodes
+            values = _two_layer_amplitude(
+                lam, rho_1, rho_2, h_1, omega, depth_obs, depth_src
+            )
+            total += half * complex(np.sum((values * np.cos(lam * x)) @ weights))
+    return complex(total)
 
 
 def pollaczek_self_impedance(
@@ -386,8 +450,9 @@ def pollaczek_mutual_impedance(
     with the horizontal separation :math:`x`, the direct distance
     :math:`d = \sqrt{x^2 + (h_i - h_j)^2}`, :math:`\gamma_k` of the common
     layer and the exact two-layer amplitude :math:`F` (module docstring).
-    For two conductors in different layers there is no direct
-    :math:`K_0` term and :math:`F` is the transmitted amplitude. In the
+    For two conductors in different layers :math:`\gamma_k` is the one of the
+    upper layer and :math:`F` the transmitted amplitude less that direct
+    term. In the
     homogeneous case the bracket is
     :math:`K_0(\gamma d) - K_0(\gamma D) + 2\int_0^\infty
     e^{-(h_i+h_j)u}/(\lambda + u)\cos(\lambda x)\,d\lambda` with
@@ -442,6 +507,14 @@ def pollaczek_mutual_impedance(
     with :math:`depth_i = depth_j` it recovers
     :func:`pollaczek_self_impedance`.
 
+    The accuracy is absolute, about 1e-13 in the bracket, while the bracket
+    itself falls with the distance: 1000 over 1 Ω·m with :math:`h_1` = 1 m,
+    both wires 1 m deep and 2.2 km apart, 100 kHz, has a bracket of 5e-7 and a
+    relative error of 4e-8. The run time grows with the distance as well (0.7 s
+    in this case), because the rule follows every period of the cosine. From
+    :math:`x = 64 / \sqrt{\omega\mu_0/\rho}` on, with the more resistive
+    layer, an integral of 60 nodes replaces it (1 ms).
+
     Raises
     ------
     ValueError
@@ -470,12 +543,8 @@ def pollaczek_mutual_impedance(
         )
     if rho_1 == rho_2:
         rho_2, h_1 = rho_1, max(h_1, 1e3 * max(depth_i, depth_j))
-    same_layer = (depth_i < h_1) == (depth_j < h_1)
-    head = 0.0j
-    if same_layer:
-        rho_k = rho_1 if depth_i < h_1 else rho_2
-        gamma = cmath.sqrt(1j * omega * MU_0 / rho_k)
-        head = complex(kv(0, gamma * d))
+    rho_k = rho_1 if min(depth_i, depth_j) < h_1 else rho_2
+    head = complex(kv(0, cmath.sqrt(1j * omega * MU_0 / rho_k) * d))
     integral = _spectral_integral(rho_1, rho_2, h_1, omega, depth_i, depth_j, x)
     return 1j * omega * MU_0 / (2.0 * math.pi) * (head + integral)
 

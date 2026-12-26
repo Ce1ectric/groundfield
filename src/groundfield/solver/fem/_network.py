@@ -9,8 +9,8 @@ pipeline of the integral backends (:mod:`groundfield.solver._pipeline`):
    :func:`~groundfield.solver._pipeline.impressed_voltages` lists the
    voltage sources;
 2. :func:`~groundfield.solver._pipeline.build_topology` builds clusters,
-   lumped branches, junctions and the chains of isolated distributed
-   conductors on a discretisation with **one pseudo-segment per port**;
+   lumped branches, junctions and the chains of distributed conductors on
+   a discretisation with **one pseudo-segment per port**;
 3. :func:`~groundfield.solver._pipeline.assemble_branches` assembles the
    frequency-dependent branch block (inductance, Carson / Sommerfeld
    earth return, skin effect);
@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from groundfield.solver._discretize import _Segment
+from groundfield.solver._layered import interface_depths
 from groundfield.solver._pipeline import (
     Discretisation,
     SegmentArrays,
@@ -79,7 +80,12 @@ def port_topology(world: "World") -> "tuple[Discretisation, Topology]":
     One pseudo-segment (unit length, at the electrode's connection point)
     per electrode; :func:`~groundfield.solver._pipeline.build_topology`
     appends the leaking pieces of galvanic distributed conductors, each its
-    own owner (and port of the earth model).
+    own owner (and port of the earth model). A piece through a layer
+    interface is cut there, as in the integral backends: its two parts leak
+    different currents per metre, which one port (one uniform display
+    segment) cannot carry: uncut, the surface potential 0.7 m beside a
+    bare lead from 0.8 m to 4 m through $h_1$ = 1.5 m in 1000/30 Ω·m comes
+    out 13 % too high.
     """
     names = [e.name for e in world.electrodes]
     segments = [
@@ -92,7 +98,9 @@ def port_topology(world: "World") -> "tuple[Discretisation, Topology]":
         for e in world.electrodes
     ]
     disc = Discretisation(
-        segments=segments, owner_segments={n: [k] for k, n in enumerate(names)}
+        segments=segments,
+        owner_segments={n: [k] for k, n in enumerate(names)},
+        layer_interfaces=interface_depths(world.soil) or None,
     )
     topo = build_topology(world, disc)
     return disc, topo
