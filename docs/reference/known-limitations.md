@@ -330,7 +330,8 @@ solve.
     | closed square, 10 m side, PEN at a corner | 100 Ω·m | −11 % | −4 % |
     | | 30 / 1000 Ω·m, $h_1$ = 2 m | −27 % | −13 % |
     | two rings, 3 m radius, 1 m apart, side between them | 100 Ω·m | −32 % | −32 % |
-    | | 30 / 1000 Ω·m, $h_1$ = 2 m | −96 % | −98 % |
+    | | 50 / 500 Ω·m, $h_1$ = 2 m | −98 % | −98 % |
+    | | 30 / 1000 Ω·m, $h_1$ = 2 m | −124 % (wrong sign) | −124 % |
     | two closed squares, 10 m side, 1 m apart, all around one | 100 Ω·m | −8 … +5 % | −7 … +3 % |
     | | 30 / 1000 Ω·m, $h_1$ = 2 m | −23 … +17 % | −22 … +9 % |
     | closed square, 10 m side, 1 m inside another one at 0.5 m | 100 Ω·m | −2 … +4 % | −5 … +10 % |
@@ -339,21 +340,27 @@ solve.
     | | 30 / 1000 Ω·m, $h_1$ = 2 m | −67 … +40 % | −38 … +23 % |
     | closed square alone, 10 / 20 / 40 m side | 30 / 1000 Ω·m, $h_1$ = 2 m | ±6 / ±18 / −36 … +42 % | ±3 / ±9 / ±22 % |
 
-    **Instead:** `backend="mom"` with conductor pieces of at most 1 m. The
-    safety functions warn with
-    [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning) where
-    the estimated uneven current changes a voltage of the call by 5 % or more of
-    the largest one, and give the change in V. Without a warning the touch voltage
-    1 m beside a loop was −5.5 … +6.0 % of its largest value off in 756 worlds
-    (rings and squares of 6 and 14 m, other loops and bare conductors 1 … 30 m
-    away, contrasts of 0.17 … 33); of the 289 warnings 9 stood for less than 3 %.
+    Longer pieces of the PEN add to it, because each carries one uniform current:
+    1 m outside a closed rectangle of 12 m × 10 m with the PEN at it the touch
+    voltage is up to 1 / 6 / 11 % too low with pieces of 1 / 10 / 30 m in 100 Ω·m,
+    and 8 / 15 % with 10 / 30 m in 50 / 500 Ω·m. A rod of 20 m, 0.7 m beside a
+    foundation of 10 m × 8 m and joined to it by a cable, takes 8 % off in 100 Ω·m.
 
-    **What the estimate does not see:** it takes the currents of all other wires
-    as solved. Between loops close to each other it is up to five times too large.
-    Where the current of the other wire is uneven too, it is too small: beside a
-    foundation of 14 m (20 m) side with a 9 m rod 0.7 m away, joined by a cable,
-    the touch voltage in 100 Ω·m reads up to 6.5 % (7.6 %) of its largest value too
-    low without a warning. From 30 m side on (−9 %) it warns.
+    **Instead:** `backend="mom"` with conductor pieces of at most 1 m. The
+    safety functions solve the currents of the loop and of the wires around it
+    again, in short pieces, and warn with
+    [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning) where
+    that changes a voltage of the call by 5 % or more of the largest one. The message
+    gives the change in V. Without a warning the touch voltage
+    1 m beside a loop was −6.5 … +5.1 % of its largest value off in 756 worlds
+    (rings and squares of 6 and 14 m, other loops and bare conductors 1 … 30 m
+    away, contrasts of 0.17 … 33); each of the 270 warnings stood for 5 % or more.
+
+    **What the estimate does not see:** wires farther from the loop than three of
+    its widths, or beyond the 400 nearest ones, count with their solved currents
+    (−6.5 % at a ring of 3 m radius with one of 20 m radius 25 m away). A change
+    below 0.1 % of the largest electrode potential is not reported: voltages of
+    about 1 % of it were up to 13 % off without a warning.
 
 - **Line kernel in two-layer soil.** The exact line kernel leaves three
   small remainders in two-layer soil: the ends of a finite wire next to the

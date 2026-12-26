@@ -690,8 +690,8 @@ class FieldResult(BaseModel):
     # :meth:`potential` (10.65), keyed by the identity and length of the
     # list (see ``_point_source_arrays``).
     _ps_cache: tuple | None = PrivateAttr(default=None)
-    #: ``(point_sources, {(loop, frequency_index): value})`` of the safety
-    #: helpers, see :func:`groundfield.postprocess._loops._uneven_current`.
+    #: ``((point_sources, world), {(loops, frequency_index): value})`` of the
+    #: safety helpers, see :func:`groundfield.postprocess._loops._cached_change`.
     _loop_cache: tuple | None = PrivateAttr(default=None)
 
     @field_validator("metadata", mode="before")

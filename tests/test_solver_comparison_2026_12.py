@@ -30,6 +30,7 @@ import math
 import re
 import time
 import warnings
+from functools import partial
 
 import numpy as np
 import pytest
@@ -2704,16 +2705,21 @@ def test_finding_6_touch_voltage_at_a_loop_near_a_bare_pen(kind, gap, expected) 
     result = w.solve(gf.create_engine(segment_length=0.5))
     solved = result.electrode_potentials["A"][0] - result.potential(above)[0]
     assert 100.0 * (solved.real / touch - 1.0) == pytest.approx(expected, abs=2.0)
-    _, record = _recorded(lambda: safety.touch_voltage(result, w, electrode="A"))
+    _, record = _recorded(
+        lambda: safety.touch_voltage_envelope(result, w, electrode="A")
+    )
     assert len(_of(record, "UniformCurrentFieldWarning")) == 1
 
 
-def _loop_beside(soil, sides, other: str | None, gap: float):
+def _loop_beside(
+    soil, sides, other: str | None, gap: float, piece: float = 2.0, depth: float = 9.0
+):
     """A loop ``A``, other wires ``gap`` beside it and the independent solver.
 
     ``sides`` is the diameter of a ring or the sides of a rectangle, ``other``
     ``"loop"``, a second one of the same size, ``"grid"``, eight of them around
-    ``A``, ``"pen"``, 60 m of bare conductor, or ``"rod"``, 9 m long.
+    ``A``, ``"pen"``, 60 m of bare conductor in pieces of ``piece`` metres, or
+    ``"rod"``, ``depth`` metres long.
     """
     width = sides if np.isscalar(sides) else sides[0]
     w = gf.create_world(
@@ -2747,10 +2753,11 @@ def _loop_beside(soil, sides, other: str | None, gap: float):
             loop(f"B{k}", (k % 3 - 1) * pitch, (k // 3 - 1) * pitch)
     elif other == "rod":
         gf.create_electrode(
-            w, "rod", name="B", position=(start, 0, 0.8), length=9.0, wire_radius=0.01
+            w, "rod", name="B", position=(start, 0, 0.8), length=depth, wire_radius=0.01
         )
         gf.create_conductor(w, start="A", end="B", cross_section=0.009)
-        reference.wire((start, 0, 0.8), (start, 0, 9.8), 18, 0.01)
+        end = (start, 0, 0.8 + depth)
+        reference.wire((start, 0, 0.8), end, round(2 * depth), 0.01)
     elif other == "pen":
         for name, x in (("j", start), ("k", start + 60.0)):
             gf.create_junction(w, name=name, position=(x, 0, 0.8))
@@ -2761,7 +2768,7 @@ def _loop_beside(soil, sides, other: str | None, gap: float):
             end="k",
             cross_section=0.009,
             coupling_to_soil="galvanic",
-            discretize_segment_length=2.0,
+            discretize_segment_length=piece,
         )
         x = start + np.concatenate([[0.0], np.geomspace(0.5, 60.0, 14)])
         for a, b in zip(x[:-1], x[1:], strict=True):
@@ -2791,7 +2798,7 @@ def _loop_beside(soil, sides, other: str | None, gap: float):
         ((100.0,), (20.0, 6.0), None, 0.0, -1.1, False),
         # a rod beside the middle of a long side
         ((100.0,), (60.0, 60.0), "rod", 0.7, -12.2, True),
-        ((100.0,), (40.0, 40.0), "pen", 0.0, -4.5, True),
+        ((100.0,), (40.0, 40.0), "pen", 0.0, -4.5, False),
     ],
 )
 def test_finding_6_uneven_potential_along_a_loop(
@@ -2983,20 +2990,105 @@ def test_finding_6_only_loops_near_the_foot_are_checked(monkeypatch) -> None:
     gf.create_source(w, attached_to="H0", magnitude=1.0)
     result = w.solve(gf.create_engine(segment_length=5.0))
     asked = []
-    original = _loops._redistribute
+    original = _loops._change
     monkeypatch.setattr(
         _loops,
-        "_redistribute",
-        lambda loop, *args: asked.append(loop.name) or original(loop, *args),
+        "_change",
+        lambda loops, *args: (
+            asked.extend(e.name for e in loops) or original(loops, *args)
+        ),
     )
     for _ in range(2):
         _, record = _recorded(lambda: safety.touch_voltage(result, w, electrode="H19"))
         assert not _of(record, "UniformCurrentFieldWarning")
     assert asked == ["H19"]
-    # Other sources, other values.
+    # Other sources or another world, other values.
     changed = result.model_copy(update={"point_sources": result.point_sources[:]})
     safety.touch_voltage(changed, w, electrode="H19")
-    assert asked == ["H19", "H19"]
+    safety.touch_voltage(changed, w.model_copy(), electrode="H19")
+    assert asked == ["H19"] * 3
+
+
+@pytest.mark.parametrize(
+    ("soil", "sides", "other", "gap", "extra", "part", "expected"),
+    [
+        # a PEN at a foundation: each piece carries one uniform current
+        ((100.0,), (12.0, 10.0), "pen", 0.0, {"piece": 30.0}, None, -10.8),
+        ((50.0, 500.0, 2.0), (12.0, 10.0), "pen", 0.0, {"piece": 10.0}, None, -7.6),
+        # a rod takes over the more, the closer to the loop
+        ((100.0,), (10.0, 8.0), "rod", 0.7, {"depth": 20.0}, None, -8.1),
+        # a hall alone: its own potential is 0.3 % too high, too
+        ((30.0, 1000.0, 2.0), (60.0, 30.0), None, 0.0, {}, (20.0, 15.0), 11.7),
+        ((50.0, 500.0, 2.0), 6.0, "grid", 9.0, {}, None, -9.3),
+    ],
+)
+def test_finding_6_the_message_gives_the_error_beside_a_loop(
+    soil, sides, other, gap, extra, part, expected
+) -> None:
+    """The largest error of a call, in % of its largest touch voltage.
+
+    The first estimate kept the currents of all other wires and the potential of
+    the loop as solved: these calls were silent, or the message was several times
+    off.
+    """
+    w, reference = _loop_beside(soil, sides, other, gap, **extra)
+    result = w.solve(gf.create_engine())
+    options = {"return_points": True}
+    if part is None:
+        call = partial(safety.touch_voltage_envelope, electrode="A", **options)
+    else:
+        call = partial(
+            safety.touch_voltage_at_part, position=part, bonded_to="A", **options
+        )
+    (_, touched, points), record = _recorded(lambda: call(result, w))
+    true = reference.solve({0: 1.0})[0] - reference.potential(points)
+    error = touched.real - true
+    worst = error[np.argmax(np.abs(error))]
+    assert 100.0 * worst / np.max(true) == pytest.approx(expected, abs=0.3)
+    text = _of(record, "UniformCurrentFieldWarning")[0]
+    named = float(re.search(r"off by about ([\d.e+-]+) V", text)[1])
+    assert named == pytest.approx(abs(worst), rel=0.12)
+
+
+def test_finding_6_the_check_of_a_loop_with_many_corners_is_cheap() -> None:
+    """One piece per side of 0.9 m; two of them took 75 s for 720 sides."""
+    from groundfield.postprocess import _loops
+
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=2.0))
+    angle = 2.0 * np.pi * np.arange(120) / 120
+    corners = [(18.0 * math.cos(a), 14.0 * math.sin(a), 0.8) for a in angle]
+    gf.create_electrode(w, "polyline", name="A", vertices=corners, closed=True)
+    gf.create_source(w, attached_to="A", magnitude=1.0)
+    result = w.solve(gf.create_engine())
+    change = _loops._change([w.electrodes[0]], result, w, 0, 5.0)
+    assert len(change.current) == 120
+
+
+@pytest.mark.parametrize("edit", ["series", "sources", "directions", "side", "world"])
+def test_finding_6_an_edited_result_keeps_its_voltages(edit) -> None:
+    """The check of the loops neither raises nor changes a voltage."""
+    w, _ = _loop_beside((100.0,), (6.0, 6.0), "pen", 0.0)
+    result = w.solve(gf.create_engine())
+    sources, metadata, world = result.point_sources, result.metadata, w
+    if edit == "series":  # no record of the image series: the defaults
+        metadata = {**metadata, "series": None}
+    elif edit == "sources":
+        sources = [s for s in sources if s.electrode_name != "A"]
+    elif edit == "directions":  # results written before 2026.11
+        sources = [s.model_copy(update={"direction": None}) for s in sources]
+    elif edit == "side":
+        sources = [s for s in sources if s.position[0] < 2.9]
+    else:
+        world = gf.create_world(soil=w.soil)
+        gf.create_electrode(world, "ring", name="A", center=(0, 0, 0.8), radius=3.0)
+    edited = result.model_copy(update={"point_sources": sources, "metadata": metadata})
+    touched, record = _recorded(
+        lambda: safety.touch_voltage(edited, world, electrode="A")
+    )
+    foot = edited.potential(np.array([[4.0, 0.0, 0.0]]))[0]
+    expected = result.electrode_potentials["A"][0] - foot
+    assert touched == pytest.approx(expected, rel=1e-12)
+    assert not _of(record, "RuntimeWarning")
 
 
 def _station_with_bare_pen(piece: float) -> gf.World:

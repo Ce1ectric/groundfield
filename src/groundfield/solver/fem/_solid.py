@@ -875,6 +875,17 @@ class _RadiusChoice:
         length = self.model.total_length
         return predicted_nodes(length, 0.5 * r, self.growth, r) * self.halvings**3
 
+    def by_geometry(self) -> float:
+        """Source radius in m of the geometry alone, whatever nodes it takes."""
+        return source_radius(
+            self.world,
+            self.engine,
+            self.model,
+            self.interfaces,
+            self.requested,
+            self.prisms_side,
+        )
+
     def _finest(self) -> float:
         """Source radius in m that is predicted to take 0.8 of the node limit."""
         low, high = 1e-4, DEFAULT_SOURCE_RADIUS
@@ -1376,6 +1387,21 @@ def solid_earth(
         extrapolate=extrapolate,
         max_nodes=max_nodes,
     )
+    if n_ports > max_ports:
+        predicted_fine = choice.nodes(choice.by_geometry())
+        minutes = n_ports * PORT_SECONDS_PER_NODE * predicted_fine / 60.0
+        raise ResourceLimitError(
+            f"Backend 'fem': the three-dimensional model would solve {n_ports} "
+            f"ports, above its limit of {max_ports} ports "
+            "(FemOptions.max_ports_3d; every electrode and every leaking piece "
+            "of a galvanic distributed conductor is a port, and every port one "
+            "conjugate-gradient solve per mesh level: about "
+            f"{minutes:.0f} minutes at the predicted {predicted_fine} nodes of the "
+            "finer mesh). Coarsen the galvanic conductors "
+            "(discretize_segment_length), use an integral backend "
+            "(image, image_2layer, mom), or raise FemOptions.max_ports_3d to "
+            "solve it on purpose."
+        )
     r_src = choice.choose()
     hits = short_ends(model, depths, rhos, r_src)
     if hits:
@@ -1406,21 +1432,6 @@ def solid_earth(
     center = np.array([0.5 * (lower[0] + upper[0]), 0.5 * (lower[1] + upper[1]), 0.0])
     inside = [d for d in depths if d < r_far]
 
-    predicted_fine = choice.nodes(r_src)
-    if n_ports > max_ports:
-        minutes = n_ports * PORT_SECONDS_PER_NODE * predicted_fine / 60.0
-        raise ResourceLimitError(
-            f"Backend 'fem': the three-dimensional model would solve {n_ports} "
-            f"ports, above its limit of {max_ports} ports "
-            "(FemOptions.max_ports_3d; every electrode and every leaking piece "
-            "of a galvanic distributed conductor is a port, and every port one "
-            "conjugate-gradient solve per mesh level: about "
-            f"{minutes:.0f} minutes at the predicted {predicted_fine} nodes of the "
-            "finer mesh). Coarsen the galvanic conductors "
-            "(discretize_segment_length), use an integral backend "
-            "(image, image_2layer, mom), or raise FemOptions.max_ports_3d to "
-            "solve it on purpose."
-        )
     coefficient, relative = choice.radial(r_src)
 
     # Coarse mesh: isotropic background refined towards the wire axes (and

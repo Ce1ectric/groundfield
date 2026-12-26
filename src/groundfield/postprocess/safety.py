@@ -140,7 +140,7 @@ from groundfield.postprocess._footprint import (
     foundation_wires,
     interior_points_of,
 )
-from groundfield.postprocess._loops import is_loop, uneven_current_field
+from groundfield.postprocess._loops import is_loop, uneven_current_change
 
 if TYPE_CHECKING:  # pragma: no cover
     from groundfield.solver.result import FieldResult
@@ -187,8 +187,9 @@ class UniformCurrentFieldWarning(UserWarning):
       middle of a long side) or another wire faces the loop. Above the wire
       next to the start of a 60 m PEN it is 13 % too low in 100 Ω·m and 48 % in
       30/1000 Ω·m (:math:`h_1` = 2 m) with the PEN at the ring, 2 % and 20 %
-      with a gap of 10 m. Between two such rings 1 m apart it is 32 % and 98 %
-      too low, beside a foundation of 40 m x 6 m alone up to 4 % and 38 %;
+      with a gap of 10 m. Between two such rings 1 m apart it is 32 % and 124 %
+      too low (there it has the wrong sign), beside a foundation of 40 m x 6 m
+      alone up to 4 % and 38 %;
     * in a **passive** ring (no source reaches it): its net current is zero, so
       the ansatz leaves no current on it at all, while the true ring carries
       current from its near to its far side. For a ring of r = 5 m the
@@ -201,15 +202,18 @@ class UniformCurrentFieldWarning(UserWarning):
       voltage 1 m beyond its far end 1 % … 102 % too high, its own potential
       1 % … 11 % too low.
 
-    For these loops the helpers estimate the current that the metal, which has
-    one potential, allows, with the currents of all other wires as solved. They
-    warn where it changes a voltage of the call by 5 % or more of the largest
-    one, and give the change in V. Without a warning the touch voltage 1 m
-    beside a loop was off by at most 6 % of its largest value (756 worlds,
-    contrasts of 0.17 … 33). The estimate is a first step: it is several times
-    too large between loops close to each other, and it does not see the uneven
-    current of the other wires. Beside a foundation of 14 m to 20 m side with a
-    9 m rod 0.7 m away, joined by a cable, up to 8 % go without a warning.
+    Long pieces of a bare conductor add to it, because each carries one uniform
+    current: beside a foundation of 12 m x 10 m with a PEN in 100 Ω·m the touch
+    voltage is 1 % too low with 1 m pieces, 6 % with 10 m and 11 % with 30 m.
+
+    For these loops the helpers solve the currents again, those of the loop and of
+    the wires within three of its widths in short pieces, so that each wire gets
+    the one potential that the metal has. They warn where that changes a voltage of
+    the call by 5 % or more of the largest one (and by more than 0.1 % of the
+    largest electrode potential), and give the change in V. Without a warning the
+    touch voltage 1 m beside a loop was -6.5 % … +5.1 % of its largest value off,
+    and each warning stood for 5 % or more (756 worlds, contrasts of 0.17 … 33).
+    Wires farther away count as solved.
 
     (Station ring of r = 3 m, all wires 0.8 m deep and of 5 mm radius; passive
     wires with gaps of 0.5, 1, 2 and 5 m to it in 100, 1000/30, 30/1000 and
@@ -454,17 +458,19 @@ def _field_caveats(
     frequency_index: int,
     *,
     caller: str,
+    touched: str | None = None,
 ) -> None:
     """Warn once per call where the source model is too coarse at ``points``.
 
     ``phi`` holds the potentials there in V; ``voltage`` turns potentials into
-    the voltages that the caller returns.
+    the voltages that the caller returns, of the electrode or junction ``touched``
+    against the feet or, without it, between two points.
     """
     _uniform_current_caveat(
-        result, world, points, phi, voltage, frequency_index, caller=caller
+        result, world, points, phi, voltage, frequency_index, touched, caller=caller
     )
     _point_kernel_caveat(
-        result, world, points, phi, voltage, frequency_index, caller=caller
+        result, world, points, phi, voltage, frequency_index, touched, caller=caller
     )
 
 
@@ -475,6 +481,7 @@ def _point_kernel_caveat(
     phi: np.ndarray,
     voltage: "Callable[[np.ndarray], np.ndarray]",
     frequency_index: int,
+    touched: str | None,
     *,
     caller: str,
 ) -> None:
@@ -545,7 +552,9 @@ def _point_kernel_caveat(
         or remedy
         and (
             _near_crowding_wires(result, world, points)
-            or _loop_error(result, world, points, phi, voltage, frequency_index)
+            or _loop_error(
+                result, world, points, phi, voltage, frequency_index, touched
+            )
         )
         else f" The line kernel ({lines}) integrates the segments exactly."
     )
@@ -593,6 +602,7 @@ def _loop_error(
     phi: np.ndarray,
     voltage: "Callable[[np.ndarray], np.ndarray]",
     frequency_index: int,
+    touched: str | None,
 ) -> float:
     """Error in V of a voltage of the call by uniform currents along loops.
 
@@ -605,8 +615,8 @@ def _loop_error(
     if world is None:
         return 0.0
     points, phi = np.asarray(points, dtype=float), np.asarray(phi)
-    change = uneven_current_field(
-        result, world, points, frequency_index, NEAR_FIELD_DISTANCE_M
+    change = uneven_current_change(
+        result, world, points, frequency_index, NEAR_FIELD_DISTANCE_M, touched
     )
     before = voltage(phi)
     error = float(np.max(np.abs(voltage(phi + change) - before)))
@@ -622,6 +632,7 @@ def _uniform_current_caveat(
     phi: np.ndarray,
     voltage: "Callable[[np.ndarray], np.ndarray]",
     frequency_index: int,
+    touched: str | None,
     *,
     caller: str,
 ) -> None:
@@ -642,14 +653,14 @@ def _uniform_current_caveat(
             stacklevel=4,
         )
         return
-    error = _loop_error(result, world, points, phi, voltage, frequency_index)
+    error = _loop_error(result, world, points, phi, voltage, frequency_index, touched)
     if error:
         largest = float(np.max(np.abs(voltage(np.asarray(phi)))))
         warnings.warn(
             f"{caller}: uniform-current backend '{result.backend}' near a ring or "
             "closed polyline whose true current is uneven (other wires near it, a "
             "passive ring or a long foundation): a voltage of this call is off by "
-            f"about {error:.2g} V (first estimate; the largest one is "
+            f"about {error:.2g} V (estimate; the largest one is "
             f"{largest:.4g} V). Use backend='mom' for field-grade touch and step "
             "voltages.",
             UniformCurrentFieldWarning,
@@ -781,6 +792,7 @@ def touch_voltage(
         lambda phi: U_E - phi,
         frequency_index,
         caller="touch_voltage",
+        touched=electrode,
     )
     return U_E - complex(phi_feet[0])
 
@@ -956,6 +968,7 @@ def touch_voltage_envelope(
         lambda phi: U_E - phi,
         frequency_index,
         caller="touch_voltage_envelope",
+        touched=electrode,
     )
     voltages = U_E - phi_feet
     if return_points:
@@ -1107,6 +1120,7 @@ def touch_voltage_at_part(
         lambda phi: u_part - phi,
         frequency_index,
         caller="touch_voltage_at_part",
+        touched=bonded_to,
     )
     voltages = u_part - phi_feet
     if return_points:
@@ -1389,6 +1403,7 @@ def touch_voltage_spectrum(
                 lambda values, u_e=u_e: u_e - values,
                 k,
                 caller="touch_voltage_spectrum",
+                touched=electrode,
             )
             warned.add(res.backend)
         u_t = u_e - complex(phi[0])

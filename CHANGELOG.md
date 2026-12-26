@@ -153,15 +153,15 @@ and a way out in the message:
 - `UniformCurrentFieldWarning` also covers a passive ring (−73 … +17 % in the
   surface potential 1 m outside it, up to +98 % in the touch voltage behind it)
   and a ring or closed polyline whose true current is uneven (C6). The helpers
-  estimate the current that the metal allows and warn where it changes a voltage
-  of the call by 5 % or more of the largest one; the message gives the change in
-  V. A bare conductor or another electrode near the loop does that, and so do the
-  corners of a long foundation. In
+  solve the currents of the loop and of the wires around it again, in short pieces,
+  and warn where that changes a voltage of the call by 5 % or more of the largest
+  one; the message gives the change in V. A bare conductor (above all one in
+  pieces of 5 m and more) or another electrode near the loop does that, and so do
+  the corners of a long foundation. In
   30 / 1000 Ω·m with $h_1$ = 2 m the touch voltage above a ring of 3 m radius is
   48 % too low with a 60 m PEN at it, between two such rings 1 m apart up to
-  98 %, and 1 m beside a foundation of 40 m × 6 m up to 38 %. Without a warning
-  it was off by at most 6 % of the largest value in 756 worlds; beside a compact
-  foundation with a 9 m rod next to it, joined by a cable, by up to 8 %. Tests:
+  124 %, and 1 m beside a foundation of 40 m × 6 m up to 38 %. Without a warning
+  it was −6.5 … +5.1 % of the largest value off in 756 worlds. Tests:
   `tests/test_solver_comparison_2026_12.py`, finding 6.
 - `InterfaceContactWarning` also covers free ends of bare wires, and leads that
   meet, a short way inside a more conductive layer in the 3-D `fem`, from an
