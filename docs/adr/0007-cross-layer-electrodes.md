@@ -395,32 +395,34 @@ amendment W3A).
 Findings 4 and 5 of the solver comparison of December 2026.
 
 1. **Field of sources in the lower layer.** `FieldResult.potential` and
-   `solve_mutual_field` took one point per segment for every pair that
-   involves layer 2. They now add the line-kernel correction of point 1 of
-   the wave-3 amendment to the spectral point values, per image generation,
-   like the reaction matrix. With the image depths $z'$ of that list the
-   potential of a segment with current $I$, length $L$ and centre
-   $\mathbf r_c$ is
+    `solve_mutual_field` took one point per segment for every pair that
+    involves layer 2. They now add the line-kernel correction of point 1 of
+    the wave-3 amendment to the spectral point values, per image generation,
+    like the reaction matrix. With the image depths $z'$ of that list the
+    potential of a segment with current $I$, length $L$ and centre
+    $\mathbf r_c$ is
 
-   $$
-   \varphi(\mathbf r) = \sum_g \frac{w_g I}{4\pi L} \int_{-L/2}^{L/2}
-   \frac{\mathrm ds}{\lvert\mathbf r - \mathbf r_c^{(g)}(s)\rvert} ,
-   $$
+    $$
+    \varphi(\mathbf r) = \sum_g \frac{w_g I}{4\pi L} \int_{-L/2}^{L/2}
+    \frac{\mathrm ds}{\lvert\mathbf r - \mathbf r_c^{(g)}(s)\rvert} ,
+    $$
 
-   with $w_g$ the weight of image $g$ in Ω·m and $\mathbf r_c^{(g)}(s)$ the
-   point at the arc length $s$ of its axis.
-   Against an independent evaluation it is exact to 3e-6 in three soils. The
-   points put the potential at the surface above a bare conductor 0.3 m below
-   $h_1$ = 0.5 m in 500 / 100 Ω·m up to 131 / 51 / 9 / 1.5 % off with pieces
-   of 10 / 5 / 2 / 1 m, and touch voltages by up to twice as much.
-   Below a thin top layer with a high contrast the series has thousands of
-   images. The first ones are summed one by one, the tail with a Gauss rule of
-   the measure $K^m$ on panels for $K > 0$ and with the Euler transform for
-   $K < 0$, so that a map costs some twenty to fifty images; the sum is good to 1.6e-9 of the total against the plain
-   series (eleven soils, $h_1$ = 0.01 … 2 m), and a map as a whole to 2e-6,
-   the limit of the spectral point kernel. Tests:
-   `tests/test_solver_comparison_2026_12.py::test_finding_4_potential_of_sources_in_the_lower_layer`,
-   `::test_finding_4_mutual_field_agrees_with_the_solve`.
+    with $w_g$ the weight of image $g$ in Ω·m and $\mathbf r_c^{(g)}(s)$ the
+    point at the arc length $s$ of its axis. At the surface it agrees with an
+    independent evaluation within 3e-5, the limit of the spectral point
+    kernel. The points put the potential at the surface above a bare conductor
+    0.3 m below $h_1$ = 0.5 m in 500 / 100 Ω·m up to 131 / 51 / 9 / 1.5 % off
+    with pieces of 10 / 5 / 2 / 1 m. The touch voltages there were too low,
+    with 10 m pieces even of the wrong sign.
+
+    Below a thin top layer with a high contrast the series has thousands of
+    images. The first ones are summed one by one, the tail with a Gauss rule of
+    the measure $K^m$ on panels for $K > 0$ and with the Euler transform for
+    $K < 0$, so that a map costs some ten to sixty images. The sum is good to
+    1.6e-9 of the total against the plain series (eleven soils,
+    $h_1$ = 0.01 … 2 m). Tests:
+    `tests/test_solver_comparison_2026_12.py::test_finding_4_potential_of_sources_in_the_lower_layer`,
+    `::test_finding_4_mutual_field_agrees_with_the_solve`.
 2. **Bare conductors are cut at the interfaces.** A leaking sub-piece of a
    distributed conductor (ADR-0003) that crosses a layer interface had one
    current density in both layers and was evaluated in the layer of its

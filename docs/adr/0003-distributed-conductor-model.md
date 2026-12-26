@@ -272,7 +272,7 @@ Pieces that cross a layer interface are cut there
 ([ADR-0007](0007-cross-layer-electrodes.md)).
 
 The last sentence of the decision above, "midpoint-only leakage" for
-`None`, therefore holds for isolated conductors only.
+`None`, no longer applies.
 
 ## References
 
