@@ -151,7 +151,7 @@ def _cached_change(
     loops, result: "FieldResult", world: "World", frequency_index: int, near: float
 ) -> _Change:
     """:func:`_change`, kept with the result for the next call."""
-    solved = result.point_sources, world
+    solved = result.point_sources, result.soil, world
     cache = result._loop_cache
     if cache is None or any(a is not b for a, b in zip(cache[0], solved, strict=True)):
         cache = result._loop_cache = (solved, {})
@@ -330,14 +330,18 @@ def _pieces(wires: _Wires, loop: np.ndarray) -> tuple[LineSegments, np.ndarray]:
 
 def _resistances(result: "FieldResult", pieces: LineSegments) -> np.ndarray:
     """Resistance matrix in Ω of the pieces, as the ``image`` family has it."""
-    from groundfield.soil.models import TwoLayerSoil
+    from groundfield.soil.models import HomogeneousSoil, TwoLayerSoil
     from groundfield.solver._layered import canonical_soil
     from groundfield.solver._pipeline import SegmentArrays
     from groundfield.solver._series import series_controls
     from groundfield.solver.image import _HalfSpaceGreen
     from groundfield.solver.image_2layer import _TwoLayerGreen
 
-    soil = canonical_soil(result.soil)
+    if result.soil is None:
+        # Homogeneous, as :meth:`FieldResult.potential` takes such a result.
+        soil = HomogeneousSoil(rho=result.soil_resistivity)
+    else:
+        soil = canonical_soil(result.soil)
     green: _TwoLayerGreen | _HalfSpaceGreen
     if isinstance(soil, TwoLayerSoil):
         terms = series_controls(result.metadata)[0]

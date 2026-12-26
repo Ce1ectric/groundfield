@@ -2578,6 +2578,24 @@ def test_finding_6_touch_voltage_near_a_passive_ring_warns() -> None:
     assert not record
 
 
+def test_finding_6_result_without_a_soil_model() -> None:
+    """``FieldResult.soil`` is optional: homogeneous soil of ``soil_resistivity``.
+
+    The estimate for loops needs a soil; the helpers raised a TypeError there.
+    """
+    w = _station_and_neighbour("ring")
+    result = w.solve(gf.create_engine(backend="image", segment_length=0.5))
+    bare = result.model_copy(update={"soil": None})
+    values, messages = [], []
+    for r in (bare, result):
+        value, record = _recorded(lambda r=r: safety.touch_voltage(r, w, electrode="B"))
+        values.append(value)
+        messages.append([str(m.message) for m in record])
+    assert values[0] == values[1]
+    assert messages[0] == messages[1]
+    assert len(messages[0]) == 1
+
+
 @pytest.mark.parametrize(
     ("soil", "surface", "touch"),
     [((1000.0, 30.0, 5.0), -73.4, 44.6), ((30.0, 1000.0, 2.0), -12.4, 98.0)],
