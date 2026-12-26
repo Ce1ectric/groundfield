@@ -63,10 +63,8 @@ jobs:
         run: poetry check --lock
 
   types:
-    name: Types (mypy, non-blocking)
+    name: Types (mypy)
     runs-on: ubuntu-latest
-    # Non-blocking until the post-release cleanup pass (finding 10.94).
-    continue-on-error: true
     permissions:
       contents: read
     steps:
