@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Collection
-from typing import ClassVar, Optional
+from typing import ClassVar, Optional, cast
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -389,8 +389,8 @@ class LvNetworkLayout(
             deprecated,
             {"kvs_lat_lons": "cabinet_lat_lons", "kvs_xys": "cabinet_xys"},
         )
-        cabinet_lat_lons = renamed.get("cabinet_lat_lons", cabinet_lat_lons)  # type: ignore[assignment]
-        cabinet_xys = renamed.get("cabinet_xys", cabinet_xys)  # type: ignore[assignment]
+        cabinet_lat_lons = renamed.get("cabinet_lat_lons", cabinet_lat_lons)
+        cabinet_xys = renamed.get("cabinet_xys", cabinet_xys)
         if substation_lat_lon is not None and substation_xy is not None:
             raise ValueError(
                 "LvNetworkLayout.from_osm: substation_lat_lon and "
@@ -426,7 +426,8 @@ class LvNetworkLayout(
         if substation_lat_lon is not None:
             sub_xy = projector.to_xy_m(*substation_lat_lon)
         elif substation_xy is not None:
-            sub_xy = tuple(substation_xy)
+            # ``tuple`` of a pair is a pair (mypy loses the length).
+            sub_xy = cast(tuple[float, float], tuple(substation_xy))
         else:
             sub_xy = (0.0, 0.0)
 
@@ -557,10 +558,12 @@ class LvNetworkLayout(
 
     def _anchor_position(self, name: str) -> tuple[float, float]:
         if name == self.substation_name:
-            return tuple(self.substation_xy)
+            x, y = self.substation_xy
+            return x, y
         for k in self.cabinet_placements:
             if k.name == name:
-                return tuple(k.position_xy)
+                x, y = k.position_xy
+                return x, y
         raise KeyError(
             f"LvNetworkLayout: anchor {name!r} is unknown. "
             f"Known anchors: [{self.substation_name!r}] + "
@@ -622,8 +625,8 @@ class LvNetworkLayout(
                 "source_magnitude_A": "source_magnitude_a",
             },
         )
-        cabinet_grounding = renamed.get("cabinet_grounding", cabinet_grounding)  # type: ignore[assignment]
-        source_magnitude_a = renamed.get("source_magnitude_a", source_magnitude_a)  # type: ignore[assignment]
+        cabinet_grounding = renamed.get("cabinet_grounding", cabinet_grounding)
+        source_magnitude_a = renamed.get("source_magnitude_a", source_magnitude_a)
         if foundation_mask is not None and len(foundation_mask) != len(
             self.footprints,
         ):
@@ -776,8 +779,8 @@ class LvNetworkLayout(
         # 6. Service drops: tap node on the cable -> house (its foundation
         #    point nearest to the tap node, user decision Q41).
         for c in self.connections:
-            house = houses.get(c.house_idx)
-            if house is None or house.anchor is None:
+            served = houses.get(c.house_idx)
+            if served is None or served.anchor is None:
                 continue
             tap = self._tap_anchor_for(c, cable_nodes, taps.get(c.house_idx))
             if tap is None:
@@ -786,13 +789,13 @@ class LvNetworkLayout(
             # A tap at the substation or a cabinet with a foundation leaves
             # it at its point nearest to the house (two foundations: their
             # closest pair).
-            start_contact, end_contact = meet.contacts(tap, tap_xy, house.name, None)
+            start_contact, end_contact = meet.contacts(tap, tap_xy, served.name, None)
             branches.append(
                 PlannedBranch(
                     name=f"service_{c.house_idx:03d}",
                     role="service_drop",
                     start=tap,
-                    end=house.name,
+                    end=served.name,
                     conductor=conductor,
                     cable=c.cable_name,
                     start_contact=start_contact,
@@ -817,7 +820,7 @@ class LvNetworkLayout(
 
         return NetworkPlan(
             name=name,
-            soil=soil or HomogeneousSoil(resistivity=100.0),
+            soil=soil or HomogeneousSoil(rho=100.0),
             sites=sites,
             junctions=junctions,
             branches=branches,
@@ -933,8 +936,8 @@ class LvNetworkLayout(
                 "source_magnitude_A": "source_magnitude_a",
             },
         )
-        cabinet_grounding = renamed.get("cabinet_grounding", cabinet_grounding)  # type: ignore[assignment]
-        source_magnitude_a = renamed.get("source_magnitude_a", source_magnitude_a)  # type: ignore[assignment]
+        cabinet_grounding = renamed.get("cabinet_grounding", cabinet_grounding)
+        source_magnitude_a = renamed.get("source_magnitude_a", source_magnitude_a)
         return materialise_plan(
             self.plan(
                 name=name,
@@ -1075,12 +1078,12 @@ class LvNetworkLayout(
         only touches a site (along a side, through a corner) does not pass
         inside it.
         """
-        segments = [(tuple(a), tuple(b)) for a, b in cable.segments()]
+        segments = [((x0, y0), (x1, y1)) for (x0, y0), (x1, y1) in cable.segments()]
         outlines = outlines or {}
         built = _BuiltCable([[seg] for seg in segments], [], frozenset())
         if not segments:
             return built
-        points = [tuple(float(v) for v in wp) for wp in cable.waypoints]
+        points = [(float(x), float(y)) for x, y in cable.waypoints]
         m = len(points) - 1
         start = wires.get(cable.start_anchor)
         end = wires.get(cable.end_anchor) if cable.end_anchor is not None else None
@@ -1120,21 +1123,21 @@ class LvNetworkLayout(
         first = k_start - 1 if start else 0
         last = k_end if end else m - 1
         for name in passing:
-            inside = outlines.get(name)
+            passed = outlines.get(name)
             site_wires = wires.get(name)
-            if not inside or not site_wires:
+            if not passed or not site_wires:
                 continue
             j = first
             while j <= last:
                 a, b = segments[j]
-                if not segment_enters(lo.get(j, a), hi.get(j, b), inside):
+                if not segment_enters(lo.get(j, a), hi.get(j, b), passed):
                     j += 1
                     continue
                 # A passage: in on segment j, out on the first segment l >= j
                 # whose second waypoint lies outside the site. A free end
                 # inside the site ends the cable there.
                 l = j
-                while l < last and inside_outlines(points[l + 1], inside):
+                while l < last and inside_outlines(points[l + 1], passed):
                     l += 1
                 enter = _foot_on_segment(
                     nearest_point(points[j], site_wires).xy, segments[j]
@@ -1143,7 +1146,7 @@ class LvNetworkLayout(
                 if (
                     cable.end_anchor is None
                     and l == m - 1
-                    and inside_outlines(points[m], inside)
+                    and inside_outlines(points[m], passed)
                 ):
                     leave: Optional[tuple[float, float]] = None
                     cuts.setdefault(j, []).append((enter, segments[j][1]))
@@ -1201,7 +1204,7 @@ class LvNetworkLayout(
         taps_for_cable = sorted(
             {
                 (
-                    tuple(c.tap_point_xy)
+                    (c.tap_point_xy[0], c.tap_point_xy[1])
                     if taps is None or c.house_idx not in taps
                     else taps[c.house_idx]
                 ): c.house_idx
@@ -1223,7 +1226,7 @@ class LvNetworkLayout(
                 )
         nodes: list[tuple[str, tuple[float, float]]] = []
         for k, wp in enumerate(cable.waypoints):
-            wp_t = tuple(wp)
+            wp_t = (wp[0], wp[1])
             if k == 0:
                 nodes.append((self._resolve_anchor(cable.start_anchor), wp_t))
             elif k == len(cable.waypoints) - 1 and cable.end_anchor is not None:

@@ -152,7 +152,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Collection, Mapping
-from typing import Any, NamedTuple, Optional
+from typing import Any, NamedTuple, Optional, cast
 
 from groundfield.api import (
     create_conductor,
@@ -161,8 +161,19 @@ from groundfield.api import (
     create_source,
     create_world,
 )
-from groundfield.conductors.conductor import Conductor
-from groundfield.geometry.electrodes import concrete_shell_coefficient
+from groundfield.conductors.conductor import (
+    Conductor,
+    ConductorType,
+    InductanceModel,
+    SoilCoupling,
+)
+from groundfield.geometry.electrodes import (
+    PolylineElectrode,
+    RingElectrode,
+    StripElectrode,
+    concrete_shell_coefficient,
+)
+from groundfield.generators.distributions import Distribution
 from groundfield.generators.electrode_specs import (
     ElectrodeSpec,
     FoundationElectrodeSpec,
@@ -249,6 +260,16 @@ def clean_polygon(
     return kept
 
 
+def _concrete(value: float | Distribution) -> float:
+    """Value of a numeric field of a resolved spec as a float.
+
+    The specs of a plan hold no distributions
+    (:class:`~groundfield.generators.plan.PlannedElectrode` checks it); for
+    one in a spec given directly, ``float`` raises a :class:`TypeError`.
+    """
+    return float(cast(float, value))
+
+
 def concrete_shell(
     spec: FoundationElectrodeSpec, *, encased_length_m: float
 ) -> tuple[float, float, float]:
@@ -286,8 +307,8 @@ def concrete_shell(
     """
     if spec.concrete_rho_ohm_m is None:
         return float(spec.wire_radius_m), 0.0, 0.0
-    rho_c = float(spec.concrete_rho_ohm_m)
-    t = float(spec.concrete_thickness_m)
+    rho_c = _concrete(spec.concrete_rho_ohm_m)
+    t = _concrete(spec.concrete_thickness_m)
     if rho_c <= 0.0 or t <= 0.0:
         return float(spec.wire_radius_m), 0.0, 0.0
     r_a = float(spec.wire_radius_m)
@@ -343,8 +364,8 @@ def materialise_electrode(
             world,
             "rod",
             name=name,
-            position=(ex, ey, float(spec.depth_m)),
-            length=float(spec.length_m),
+            position=(ex, ey, _concrete(spec.depth_m)),
+            length=_concrete(spec.length_m),
             wire_radius=spec.wire_radius_m,
         )
         return
@@ -353,15 +374,15 @@ def materialise_electrode(
             world,
             "ring",
             name=name,
-            center=(ex, ey, float(spec.depth_m)),
-            radius=float(spec.radius_m),
+            center=(ex, ey, _concrete(spec.depth_m)),
+            radius=_concrete(spec.radius_m),
             wire_radius=spec.wire_radius_m,
         )
         return
     if isinstance(spec, StripElectrodeSpec):
-        length = float(spec.length_m)
-        angle = math.radians(float(spec.orientation_deg))
-        depth = float(spec.depth_m)
+        length = _concrete(spec.length_m)
+        angle = math.radians(_concrete(spec.orientation_deg))
+        depth = _concrete(spec.depth_m)
         sx = ex - 0.5 * length * math.cos(angle)
         sy = ey - 0.5 * length * math.sin(angle)
         tx = ex + 0.5 * length * math.cos(angle)
@@ -411,7 +432,7 @@ def _materialise_foundation(
     coefficient :math:`C` on every wire of the foundation, the cross-braces
     of a mesh included (user decision Q20, DIN 18014).
     """
-    depth = float(spec.depth_m)
+    depth = _concrete(spec.depth_m)
     if spec.polygon_xy_m is not None:
         _materialise_polygon_foundation(
             world, spec, centre_xy=centre_xy, depth=depth, name=name
@@ -420,7 +441,7 @@ def _materialise_foundation(
     if spec.size_xy_m is not None:
         dx, dy = (float(v) for v in spec.size_xy_m)
     else:
-        size = float(spec.size_m)
+        size = _concrete(spec.size_m)
         dx, dy = size, size
     # The sides are checked here, after the draws of a Distribution: four
     # strips accept a negative side and build the mirrored rectangle (audit
@@ -505,6 +526,7 @@ def _materialise_polygon_foundation(
 ) -> None:
     """Foundation along the building outline (one closed polyline, solved as one owner per straight side, user decisions Q30/Q44)."""
     cx, cy = centre_xy
+    assert spec.polygon_xy_m is not None  # the caller branches on it
     verts = clean_polygon(spec.polygon_xy_m, min_edge_m=MIN_POLYGON_EDGE_M)
     if len(verts) < 3:
         raise ValueError(
@@ -547,7 +569,8 @@ def _bond_to_anchor(
             name=f"{name}_bond_{j}",
             start=anchor,
             end=wire,
-            conductor_type=bond_conductor_type,
+            # a plan holds a plain string; Conductor validates it
+            conductor_type=cast(ConductorType, bond_conductor_type),
         )
 
 
@@ -612,6 +635,7 @@ def _materialise_foundation_wires(
     for j, local in enumerate(wires):
         sub_name = name if j == 0 else f"{name}_w{j}"
         vertices = [to_world(lx, ly) for lx, ly in local]
+        wire: StripElectrode | PolylineElectrode
         if len(vertices) == 2:
             wire = create_electrode(
                 world,
@@ -667,6 +691,7 @@ def site_anchor_point(site: PlannedSite) -> Optional[tuple[float, float, float]]
         return None
     scratch = create_world(soil=HomogeneousSoil(rho=100.0))
     anchor = materialise_site(scratch, site)
+    assert anchor is not None  # the site has electrodes (above)
     return tuple(float(v) for v in _node_point(scratch, anchor))  # type: ignore[return-value]
 
 
@@ -761,6 +786,7 @@ def _site_geometry(site: PlannedSite, *, anchor: bool = True) -> SiteGeometry:
         for electrode in scratch.electrodes[first:]:
             z = float(electrode.connection_point[2])
             if isinstance(spec, RingElectrodeSpec):
+                assert isinstance(electrode, RingElectrode)  # built from the spec
                 ex, ey, _ = electrode.center
                 circle = (float(ex), float(ey), float(electrode.radius))
                 xy = circle_polygon(*circle)
@@ -852,7 +878,8 @@ def _materialise_site(
             name=f"{site.name}_bond_{k}",
             start=anchor,
             end=electrode,
-            conductor_type=site.bond_conductor_type,
+            # a plan holds a plain string; Conductor validates it
+            conductor_type=cast(ConductorType, site.bond_conductor_type),
         )
     return anchor.name, foundation
 
@@ -988,6 +1015,7 @@ def _check_contact(
     off = math.inf
     if kind == "ring":
         # The exact circle (user decision Q43).
+        assert isinstance(wire, RingElectrode)  # the only node of this kind
         cx, cy, _ = (float(v) for v in wire.center)
         off = abs(math.hypot(x - cx, y - cy) - float(wire.radius))
     for run in [] if kind == "ring" else wire.wire_polylines():
@@ -1083,17 +1111,19 @@ def materialise_branch(
         and branch.end_contact is None
         and branch.axis_offset_m == 0.0
     ):
+        # The plan holds plain strings for the three tags; Conductor
+        # validates them.
         return create_conductor(
             world,
             name=branch.name,
             start=start_node,
             end=end_node,
-            conductor_type=p.conductor_type,
+            conductor_type=cast(ConductorType, p.conductor_type),
             wire_radius=p.wire_radius_m,
             cross_section=p.cross_section,
             discretize_segment_length=p.segment_length_m,
-            coupling_to_soil=p.coupling_to_soil,
-            inductance_model=p.inductance_model,
+            coupling_to_soil=cast(SoilCoupling, p.coupling_to_soil),
+            inductance_model=cast(Optional[InductanceModel], p.inductance_model),
         )
     (sx, sy, sz), start = _branch_end(
         world,

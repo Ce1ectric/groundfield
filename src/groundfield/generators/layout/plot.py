@@ -6,7 +6,8 @@ solver work happens here.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Optional, cast
 
 import numpy as np
 
@@ -15,11 +16,29 @@ from groundfield.world import World
 if TYPE_CHECKING:  # pragma: no cover - typing only
     import matplotlib.axes as _mpl_axes
 
+    from groundfield.generators.layout.measurement import (
+        AuxiliaryElectrodePlacement,
+        VoltageProbePlacement,
+    )
+    from groundfield.generators.layout.model import CabinetPlacement
+    from groundfield.generators.layout.routing import BuildingConnection, PenCable
+    from groundfield.geo.footprint import BuildingFootprint
+    from groundfield.solver.result import FieldResult
+
 __all__: list[str] = []
 
 
 class _PlotMixin:
     """Plot methods of :class:`~groundfield.generators.layout.LvNetworkLayout`."""
+
+    if TYPE_CHECKING:  # pragma: no cover - attributes of the layout model
+        footprints: list[BuildingFootprint]
+        substation_xy: tuple[float, float]
+        cabinet_placements: list[CabinetPlacement]
+        pen_cables: list[PenCable]
+        connections: list[BuildingConnection]
+        auxiliary_electrode: Optional[AuxiliaryElectrodePlacement]
+        voltage_probe: Optional[VoltageProbePlacement]
 
     def plot(
         self,
@@ -59,6 +78,7 @@ class _PlotMixin:
             retrieved via ``ax.figure``.
         """
         import matplotlib.pyplot as plt
+        from matplotlib.colors import ListedColormap
 
         if ax is None:
             _, ax = plt.subplots(figsize=figsize)
@@ -74,6 +94,7 @@ class _PlotMixin:
                 f"count {len(self.footprints)}."
             )
 
+        colour: str | tuple[float, float, float]
         # Building footprints.
         for i, fp in enumerate(self.footprints):
             xs = [p[0] for p in fp.polygon_xy_m] + [fp.polygon_xy_m[0][0]]
@@ -104,8 +125,11 @@ class _PlotMixin:
                 )
 
         # PEN cables.
-        cable_colours = {}
-        palette = plt.get_cmap("tab10").colors
+        cable_colours: dict[str, str | tuple[float, float, float]] = {}
+        tab10 = plt.get_cmap("tab10")
+        assert isinstance(tab10, ListedColormap)  # a qualitative colormap
+        # its ten colours are RGB triples
+        palette = cast(Sequence[tuple[float, float, float]], tab10.colors)
         for k, cable in enumerate(self.pen_cables):
             colour = palette[k % len(palette)]
             cable_colours[cable.name] = colour
@@ -180,9 +204,13 @@ class _PlotMixin:
         )
 
         # Cable-cabinet markers.
-        for k in self.cabinet_placements:
+        for cabinet in self.cabinet_placements:
             ax.plot(
-                *k.position_xy, marker="s", color="tab:blue", markersize=11, zorder=7
+                *cabinet.position_xy,
+                marker="s",
+                color="tab:blue",
+                markersize=11,
+                zorder=7,
             )
         if self.cabinet_placements:
             ax.plot(
@@ -275,7 +303,7 @@ class _PlotMixin:
 
     def plot_surface_potential(
         self,
-        result: object,
+        result: FieldResult,
         world: World,
         *,
         frequency_index: int = 0,
@@ -389,7 +417,9 @@ class _PlotMixin:
             positive = phi_abs[phi_abs > 0]
             v_min = float(positive.min()) if positive.size else 1e-9
             v_max = float(phi_abs.max()) if phi_abs.size else 1.0
-            norm = LogNorm(vmin=max(v_min, 1e-9), vmax=max(v_max, 10 * v_min))
+            norm: Normalize = LogNorm(
+                vmin=max(v_min, 1e-9), vmax=max(v_max, 10 * v_min)
+            )
             cs = ax.contourf(A, B, phi_abs, levels=levels, cmap=cmap, norm=norm)
             cbar_label = "|φ| in V (log scale)"
         elif symmetric:

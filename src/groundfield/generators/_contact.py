@@ -170,7 +170,7 @@ def _arc_on_circle(
 
 
 def _radial(
-    point: Sequence[float], circle: tuple[float, float, float]
+    point: Sequence[float] | np.ndarray, circle: tuple[float, float, float]
 ) -> tuple[float, float]:
     """Point of the circle on the ray from its centre through ``point``
     (the connection point when ``point`` is the centre)."""
@@ -296,7 +296,7 @@ def _wire_segments(
 ]:
     """Segments of every wire: start, direction, wire index, arc offset, length."""
     if isinstance(wires, PreparedWires):
-        return wires[:6]  # type: ignore[return-value]
+        return wires[:6]
     starts, dirs, index, arc0, length, owner = [], [], [], [], [], []
     for wire in wires:
         pts = np.asarray(wire.xy, dtype=float).reshape(-1, 2)
@@ -607,8 +607,8 @@ def join(
     b_segments, _ = _pieces([b_wire])
     k, tb, ca = closest_pair(b_segments, [a_wire])
     (x0, y0), (x1, y1) = b_segments[k]
-    xb = (x0 + tb * (x1 - x0), y0 + tb * (y1 - y0))
-    return (ca.xy, a_wire.electrode), (xb, b_wire.electrode)
+    b_point = (x0 + tb * (x1 - x0), y0 + tb * (y1 - y0))
+    return (ca.xy, a_wire.electrode), (b_point, b_wire.electrode)
 
 
 @dataclass(frozen=True)
