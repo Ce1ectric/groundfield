@@ -2408,7 +2408,8 @@ def _exact_block(out, omegas, earth, sub, idx_a, idx_b, symmetric, handled=None)
             dot = float(units[i] @ units[j])
             if abs(dot) < 1e-12:
                 continue
-            vals = _subpair_values(*ends[a], *ends[b], dot, omegas, earth)
+            (a_1, a_2), (b_1, b_2) = ends[a], ends[b]
+            vals = _subpair_values(a_1, a_2, b_1, b_2, dot, omegas, earth)
             out[:, i, j] += vals
             if not (symmetric and a == b):
                 out[:, j, i] += vals

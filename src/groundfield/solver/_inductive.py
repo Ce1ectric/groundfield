@@ -108,7 +108,7 @@ import warnings
 from collections import defaultdict, deque
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -453,7 +453,7 @@ def _assemble_inductance_matrix(
     n_total_branches: int,
     earth_model: str = "perfect_mirror",
     sigma_earth: float | None = None,
-    layered_earth: object = None,
+    layered_earth: LayeredEarth | None = None,
     lumped_branches: Sequence[BranchGeometry | None] | None = None,
     skin_terms: Sequence[SkinTerm] = (),
     omegas: Sequence[float] | None = None,
@@ -640,7 +640,7 @@ def _assemble_inductance_matrix(
             earth_model=earth_model,
             sigma_earth=sigma_earth,
             # the caller passes what ``resolve_earth_layers`` returns, or None
-            layered_earth=cast("LayeredEarth | None", layered_earth),
+            layered_earth=layered_earth,
             skin_terms=skin_terms,
             omegas=omegas,
             sommerfeld_method=sommerfeld_method,

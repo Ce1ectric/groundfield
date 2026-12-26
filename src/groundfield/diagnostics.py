@@ -1401,7 +1401,7 @@ def _proximity_findings(world: "World", engine: "Engine | None") -> list[Diagnos
             # sides of a narrow ring, the parallel wires of a fine mesh) is
             # real proximity (audit R4A-04).
             pair = tuple(sorted((h.name_a, h.name_b)))
-            corners = shared.get(pair)  # type: ignore[arg-type]
+            corners = shared.get(pair)
             if corners is not None:
                 reach = PROXIMITY_REL_THRESHOLD * (radii[h.index_a] + radii[h.index_b])
                 da = np.linalg.norm(corners - np.asarray(h.point_a), axis=1)
