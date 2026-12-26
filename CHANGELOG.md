@@ -105,7 +105,8 @@ and a way out in the message:
 - **Warnings with a size and a way out (C1, C3, C12).** Three limits of the
   model that gave no sign now warn once per solve, with the size for the
   solved world. The checks change no number and cost about 1 % of a solve
-  (0.03 s for 21 rods and 50 frequencies, 0.07 s for 5040 segments).
+  (0.03 s for 21 rods and 50 frequencies, 0.07 s for 5040 segments). Tests:
+  `tests/test_solver_comparison_2026_12.py`, findings 1, 3, 7 and 12.
     - `solver.PointKernelDistanceWarning` (point kernel, C3): parallel or
       crossing wires too close for their segment length, from 3 % of the
       largest potential on (two bonded strips at 0.1 segment lengths: +16.8 %
@@ -120,8 +121,6 @@ and a way out in the message:
     - `solver.LongElectrodeWarning` (C12): a 300 m strip in 100 Ω·m is one
       equipotential body and reads 18 % too low at 50 Hz, a star with four
       such arms 15 %.
-
-  Tests: `tests/test_solver_comparison_2026_12.py`, findings 1, 3, 7 and 12.
 - **`diagnose()` checks two more things before a solve (C3, C6):**
   `segment_spacing` (parallel and crossing wires against the segment length,
   point kernel) and `passive` (strips and rings without a source, on which the

@@ -279,8 +279,8 @@ solve.
     | strip, 100 Ω·m | −52 … +48 % | +25 … +29 % |
     | strip, all soils | −90 … +62 % | +1 … +102 % |
 
-    Too low a surface potential lies on the far side; the touch voltage there
-    is too high, on the safe side. Rods stay within 0.8 %.
+    The surface potential is too low on the far side, so the touch voltage
+    there is too high (the safe side). Rods stay within 0.8 %.
 
     **Instead:** `backend="mom"` for transferred potentials (within 1.2 % in
     the six cases compared). `diagnose()` lists such electrodes under `passive`; the
