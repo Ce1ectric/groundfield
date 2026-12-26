@@ -548,11 +548,11 @@ def _contacts(model: "WireModel", reach: float = 0.0) -> _Contacts:
     lo_bare = np.minimum(start, end)
     hi_bare = np.maximum(start, end)
     out_i, out_j = [], []
-    for i in range(m - 1):
-        j = np.arange(i + 1, m)
-        j = j[np.all((lo_bare[j] <= hi[i]) & (hi_bare[j] >= lo[i]), axis=1)]
+    for k in range(m - 1):
+        j = np.arange(k + 1, m)
+        j = j[np.all((lo_bare[j] <= hi[k]) & (hi_bare[j] >= lo[k]), axis=1)]
         if j.size:
-            out_i.append(np.full(j.size, i, dtype=int))
+            out_i.append(np.full(j.size, k, dtype=int))
             out_j.append(j)
     if not out_i:
         return _Contacts(
@@ -958,9 +958,9 @@ def beside_wires(model: WireModel, reach: float) -> Beside | None:
     )
     if np.any(line):
         k = int(np.argmin(np.where(line, contacts.distance, np.inf)))
-        i, j = int(contacts.i[k]), int(contacts.j[k])
+        p_, q_ = int(contacts.i[k]), int(contacts.j[k])
         found = Beside(
-            float(contacts.distance[k]), int(ports[i]), int(ports[j]), "in line"
+            float(contacts.distance[k]), int(ports[p_]), int(ports[q_]), "in line"
         )
         if best is None or found.limit < best.limit:
             best = found

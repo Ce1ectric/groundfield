@@ -693,6 +693,8 @@ def _refuse_inside_shell(
         f"of {p.shell:.3g} Ohm m"
     )
     if limited is None:
+        # The default radius solves the world: the refused one was asked for.
+        assert requested is not None
         raise ValueError(
             f"FemOptions.source_radius = {float(requested):.4g} m is too small: "
             f"{what}. Use source_radius >= {_round_up(needed):.3g} m or leave it "
@@ -1365,14 +1367,18 @@ def solid_earth(
     n_ports = len(model.names)
 
     prisms: tuple = ()
-    side = None
+    side: float | None = None
     if concrete_resistivity is not None or concrete_mesh is not None:
         prisms, side = _prisms(world, engine, model, 0.0)
     mesh_prisms = prisms
     if concrete_resistivity is None:
         prisms = ()  # concrete_mesh: refine at the prism faces only
     n_levels = 2 if extrapolate else 1
-    rho_c = float(concrete_resistivity) if prisms else None
+    rho_c = (
+        float(concrete_resistivity)
+        if prisms and concrete_resistivity is not None
+        else None
+    )
     choice = _RadiusChoice(
         world=world,
         engine=engine,
@@ -1444,7 +1450,7 @@ def solid_earth(
         ]
     )
     bis = mesh3.background(center, r_far)
-    prism_size = None if not mesh_prisms else side / PRISM_DIVISIONS
+    prism_size = None if side is None else side / PRISM_DIVISIONS
     mesh3.refine_towards(
         bis,
         samples,
@@ -1494,6 +1500,7 @@ def solid_earth(
         for k, h in enumerate(inside)
     ]
     for q in mesh_prisms:
+        assert side is not None  # the side of the thinnest of these prisms
         for axis in range(3):
             material_planes += [
                 (axis, float(q.lower[axis]), 0.25 * side),
@@ -1522,7 +1529,7 @@ def solid_earth(
             np.asarray(inside, dtype=float),
             sigma_layers,
             prisms,
-            None if not prisms else 1.0 / rho_c,
+            None if rho_c is None else 1.0 / rho_c,
         )
         faces = mesh3.box_faces(p, t, planes)
         if far_field == "robin":
@@ -1600,8 +1607,8 @@ def solid_earth(
         "fem_source_radius": r_src,
         "fem_growth": float(growth),
         "fem_concrete": "shell coefficient per wire"
-        if not prisms
-        else f"resolved, {float(concrete_resistivity):g} Ohm m",
+        if rho_c is None
+        else f"resolved, {rho_c:g} Ohm m",
         "fem_peak_memory_gb": max(0.0, peak_after - peak_before),
         "fem_process_peak_memory_gb": peak_after,
         "fem_time_s": time.perf_counter() - t_start,

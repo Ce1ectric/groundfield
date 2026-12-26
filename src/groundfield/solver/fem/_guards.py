@@ -252,19 +252,20 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
         arrays = SegmentArrays.from_segments(disc.segments)
         z = arrays.points[:, 2]
         cross_layer = bool(z.max() >= h_1)
+        tangents = arrays.tangents()
         try:
             _check_point_interface_diagonal(
                 disc.segments,
                 arrays.points,
                 arrays.lengths,
-                arrays.tangents(),
+                tangents,
                 h_1,
                 backend=f"'{backend}'",
                 remedy="Use another backend",
                 cross_layer=cross_layer,
             )
         except (ValueError, NotImplementedError) as exc:
-            slope = np.abs(arrays.tangents()[:, 2])
+            slope = np.abs(tangents[:, 2])
             _, _, finer = _close_to_interface(
                 z, arrays.lengths, slope, arrays.radii, h_1, cross_layer
             )
@@ -305,23 +306,19 @@ def remedy(world: "World", engine: "Engine") -> str:
                     needs_limit.add(b)
                 continue
         refusals[b] = _Refusal("world", r.reason)
-    named = [
-        b for b in candidates if refusals[b] is None or refusals[b].kind != "world"
-    ]
+    named = [b for b, r in refusals.items() if r is None or r.kind != "world"]
     limited = {
-        b: refusals[b].reason
-        for b in named
-        if refusals[b] is not None and refusals[b].kind == "limit"
+        b: r.reason for b, r in refusals.items() if r is not None and r.kind == "limit"
     }
     finer = {
-        b: refusals[b]
-        for b in named
-        if refusals[b] is not None and refusals[b].kind == "segment_length"
+        b: r
+        for b, r in refusals.items()
+        if r is not None and r.kind == "segment_length"
     }
     by_reason: dict[str, list[str]] = {}
-    for b in candidates:
-        if refusals[b] is not None and refusals[b].kind == "world":
-            by_reason.setdefault(refusals[b].reason, []).append(f"'{b}'")
+    for b, r in refusals.items():
+        if r is not None and r.kind == "world":
+            by_reason.setdefault(r.reason, []).append(f"'{b}'")
     refused = " ".join(
         f"{' and '.join(names)} refuse{'s' if len(names) == 1 else ''} this "
         f"world: {reason}."

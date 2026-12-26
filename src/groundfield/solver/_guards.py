@@ -33,6 +33,7 @@ if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Sequence
 
     from groundfield.solver._discretize import _Segment
+    from groundfield.world import World
 
 __all__ = [
     "InterfaceContactWarning",
@@ -668,7 +669,7 @@ def _check_point_interface_diagonal(
     )
     if finer > 0.0:
         text += f", or segments below {finer:.3g} m"
-        if any(segments[i].conductor_name for i in np.flatnonzero(refused | near)):
+        if any(segments[int(i)].conductor_name for i in np.flatnonzero(refused | near)):
             text += " (for a conductor Conductor.discretize_segment_length)"
     if refused.any():
         raise BackendCapabilityError(
@@ -935,7 +936,7 @@ def wire_contact_reach(rho_wire: float, rho_other: float) -> float:
 
 
 def _wires_near_interfaces(
-    world: "object",
+    world: World,
 ) -> list[tuple[str, str, float, float, float, float, float, float]]:
     """Horizontal wires within the reach of a contrasting interface.
 
@@ -1026,7 +1027,7 @@ def _wires_near_interfaces(
     return out
 
 
-def _warn_wires_near_interfaces(world: "object") -> None:
+def _warn_wires_near_interfaces(world: World) -> None:
     """Emit :class:`InterfaceContactWarning` for horizontal wires (W4A-07)."""
     hits = _wires_near_interfaces(world)
     if not hits:

@@ -110,10 +110,10 @@ class CoaxialElectrode(NamedTuple):
     """One electrode of an axisymmetric world."""
 
     #: Index in ``world.electrodes`` (the port index).
-    index: int
+    port: int
     name: str
-    #: ``RodGeometry`` or ``RingGeometry`` (meridian plane, m).
-    geometry: object
+    #: The solid body in the meridian plane (m).
+    geometry: RodGeometry | RingGeometry
     #: Concrete-shell coefficient $C$ in Ω·m (ADR-0012).
     shell: float
 
@@ -198,12 +198,16 @@ def classify(world: "World") -> tuple[tuple[float, float], list[CoaxialElectrode
             "three-dimensional model solves them (FemOptions.model='auto', the "
             "default, or '3d'; the fem3d extra)."
         )
+    # every electrode of the world, all of them rods or rings here
+    electrodes = [
+        e for e in world.electrodes if isinstance(e, (RodElectrode, RingElectrode))
+    ]
     out: list[CoaxialElectrode] = []
-    for k, e in enumerate(world.electrodes):
+    for k, e in enumerate(electrodes):
         shell = float(getattr(e, "concrete_shell_coefficient_ohm_m", 0.0) or 0.0)
         if isinstance(e, RodElectrode):
             z0 = max(float(e.position[2]), 0.0)  # a head at round-off above 0
-            geo: object = RodGeometry(
+            geo: RodGeometry | RingGeometry = RodGeometry(
                 radius=float(e.wire_radius),
                 z_top=z0,
                 z_bottom=float(e.position[2]) + float(e.length),
@@ -217,13 +221,13 @@ def classify(world: "World") -> tuple[tuple[float, float], list[CoaxialElectrode
             )
         out.append(CoaxialElectrode(k, e.name, geo, shell))
     points = []
-    for e in world.electrodes:
+    for e in electrodes:
         p = e.position if isinstance(e, RodElectrode) else e.center
         points.append((float(p[0]), float(p[1])))
     xy = np.array(points)
     x0, y0 = float(xy[0, 0]), float(xy[0, 1])
     scale = max(1.0, float(np.max(np.abs(xy))))
-    for e in world.electrodes:
+    for e in electrodes:
         extent = e.length if isinstance(e, RodElectrode) else e.radius
         scale = max(scale, float(extent))
     tol = max(AXIS_TOL * _offset_scale(out), _AXIS_ROUND_OFF * scale)
@@ -231,14 +235,14 @@ def classify(world: "World") -> tuple[tuple[float, float], list[CoaxialElectrode
     off = offset > tol
     if off.any():
         k = int(np.argmax(off))
-        e = world.electrodes[k]
+        e = electrodes[k]
         what = "rod head" if isinstance(e, RodElectrode) else "ring centre"
         raise NotAxisymmetric(
             "its axisymmetric model needs every rod on one vertical axis and "
             f"every ring centred on it, and the {what} of electrode '{e.name}' "
             f"lies at (x, y) = ({xy[k, 0]:.6g}, {xy[k, 1]:.6g}) m, "
             f"{float(offset[k]):.3g} m off the axis of "
-            f"'{world.electrodes[0].name}' at ({x0:.6g}, {y0:.6g}) m (tolerance "
+            f"'{electrodes[0].name}' at ({x0:.6g}, {y0:.6g}) m (tolerance "
             f"{tol:.3g} m). " + _THREE_D
         )
     _check_overlaps(out)
@@ -282,43 +286,44 @@ def _offset_scale(electrodes: list[CoaxialElectrode]) -> float:
 
 
 def _check_overlaps(electrodes: list[CoaxialElectrode]) -> None:
-    rods = [e for e in electrodes if isinstance(e.geometry, RodGeometry)]
-    rings = [e for e in electrodes if isinstance(e.geometry, RingGeometry)]
-    by_top = sorted(rods, key=lambda e: e.geometry.z_top)
-    for upper, lower in zip(by_top[:-1], by_top[1:], strict=True):
-        if lower.geometry.z_top <= upper.geometry.z_bottom:
+    rods = [
+        (e.name, e.geometry) for e in electrodes if isinstance(e.geometry, RodGeometry)
+    ]
+    rings = [
+        (e.name, e.geometry) for e in electrodes if isinstance(e.geometry, RingGeometry)
+    ]
+    by_top = sorted(rods, key=lambda rod: rod[1].z_top)
+    for (name_up, up), (name_lo, lo) in zip(by_top[:-1], by_top[1:], strict=True):
+        if lo.z_top <= up.z_bottom:
             raise NotAxisymmetric(
-                f"rods '{upper.name}' and '{lower.name}' on the same axis touch or "
-                f"overlap (z = {upper.geometry.z_top:.4g} ... "
-                f"{upper.geometry.z_bottom:.4g} m and {lower.geometry.z_top:.4g} ... "
-                f"{lower.geometry.z_bottom:.4g} m); bond them or move one."
+                f"rods '{name_up}' and '{name_lo}' on the same axis touch or "
+                f"overlap (z = {up.z_top:.4g} ... "
+                f"{up.z_bottom:.4g} m and {lo.z_top:.4g} ... "
+                f"{lo.z_bottom:.4g} m); bond them or move one."
             )
-    for ring in rings:
-        g = ring.geometry
+    for name, g in rings:
         a = g.wire_radius
         if g.depth - a <= _CLEARANCE * a:
             raise NotAxisymmetric(
-                f"the wire of ring '{ring.name}' (radius {a:.4g} m at z = "
+                f"the wire of ring '{name}' (radius {a:.4g} m at z = "
                 f"{g.depth:.4g} m) reaches within {_CLEARANCE:.0%} of its radius "
                 "to the soil surface or above it; fem models the wire as the "
                 "solid torus it is. Bury it deeper."
             )
-        for rod in rods:
-            r = rod.geometry
+        for rod_name, r in rods:
             euclid, _ = _rect_gap(g.radius, g.depth, r.radius, r.z_top, r.z_bottom)
             if euclid <= (1.0 + _CLEARANCE) * a:
                 raise NotAxisymmetric(
-                    f"ring '{ring.name}' touches or nearly touches rod '{rod.name}' "
+                    f"ring '{name}' touches or nearly touches rod '{rod_name}' "
                     f"(wire surface {euclid - a:.3g} m from the rod); fem models "
                     "both as the solid bodies they are."
                 )
-    for i, first in enumerate(rings):
-        for second in rings[i + 1 :]:
-            g1, g2 = first.geometry, second.geometry
+    for i, (name_1, g1) in enumerate(rings):
+        for name_2, g2 in rings[i + 1 :]:
             gap = math.hypot(g1.radius - g2.radius, g1.depth - g2.depth)
             if gap <= (1.0 + _CLEARANCE) * (g1.wire_radius + g2.wire_radius):
                 raise NotAxisymmetric(
-                    f"rings '{first.name}' and '{second.name}' touch or nearly "
+                    f"rings '{name_1}' and '{name_2}' touch or nearly "
                     "touch; bond them or move one."
                 )
 
@@ -350,10 +355,13 @@ def block_half_widths(
         runs this check, so the dispatch takes the 3-D model instead.
     """
     rods = [e.geometry for e in electrodes if isinstance(e.geometry, RodGeometry)]
-    rings = [e for e in electrodes if isinstance(e.geometry, RingGeometry)]
-    limit: dict[int, tuple[float, bool]] = {}
-    for ring in rings:
-        g = ring.geometry
+    rings = [
+        (e.port, e.name, e.geometry)
+        for e in electrodes
+        if isinstance(e.geometry, RingGeometry)
+    ]
+    limit: dict[int, tuple[float, bool, tuple[float, ...]]] = {}
+    for k, name, g in rings:
         a = g.wire_radius
         c = params.box_half_width * a
         c = min(c, a + _SHARE * (g.depth - a), a + _SHARE * (g.radius - a))
@@ -369,36 +377,35 @@ def block_half_widths(
             else:
                 near = True
                 contacts += _contact_angles(g.depth, a, h)
-        for other in rings:
-            if other is ring:
+        for other, _, o in rings:
+            if other == k:
                 continue
-            o = other.geometry
             cheb = max(abs(g.radius - o.radius), abs(g.depth - o.depth))
             c = min(c, a + _SHARE * (cheb - a - o.wire_radius))
         if not c > a:
             raise NotAxisymmetric(
                 f"there is no room for the mesh block around the wire of ring "
-                f"'{ring.name}' (half-width {c:.3g} m <= wire radius {a:.3g} m): "
+                f"'{name}' (half-width {c:.3g} m <= wire radius {a:.3g} m): "
                 "the wire lies within about its radius, diagonally, of a rod's "
                 "end edge, another ring or the soil surface, where the "
                 "axisymmetric mesh cannot resolve the gap. " + _THREE_D
             )
-        limit[ring.index] = (c, near, tuple(contacts))
+        limit[k] = (c, near, tuple(contacts))
     out = []
     for e in electrodes:
-        if e.index in limit:
-            g = e.geometry
-            c, near, contacts = limit[e.index]
+        geo = e.geometry
+        if isinstance(geo, RingGeometry):
+            c, near, angles = limit[e.port]
             e = e._replace(
                 geometry=RingGeometry(
-                    radius=g.radius,
-                    depth=g.depth,
-                    wire_radius=g.wire_radius,
+                    radius=geo.radius,
+                    depth=geo.depth,
+                    wire_radius=geo.wire_radius,
                     half_width=c,
                     near_interface=near,
-                    contacts=contacts,
-                    contact_size=params.contact_size * g.wire_radius
-                    if contacts
+                    contacts=angles,
+                    contact_size=params.contact_size * geo.wire_radius
+                    if angles
                     else 0.0,
                 )
             )
@@ -648,9 +655,9 @@ def axisymmetric_earth(
 
     rods = [e for e in electrodes if isinstance(e.geometry, RodGeometry)]
     rings = [e for e in electrodes if isinstance(e.geometry, RingGeometry)]
-    port_of_mesh = [e.index for e in rods] + [e.index for e in rings]
-    rod_geo = [e.geometry for e in rods]
-    ring_geo = [e.geometry for e in rings]
+    port_of_mesh = [e.port for e in rods] + [e.port for e in rings]
+    rod_geo = [e.geometry for e in electrodes if isinstance(e.geometry, RodGeometry)]
+    ring_geo = [e.geometry for e in electrodes if isinstance(e.geometry, RingGeometry)]
     shells = []
     for k in port_of_mesh:
         e = electrodes[k]

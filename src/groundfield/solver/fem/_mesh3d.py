@@ -37,8 +37,12 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
+
+if TYPE_CHECKING:  # pragma: no cover
+    from collections.abc import Sequence
 
 __all__: list[str] = []
 
@@ -196,7 +200,7 @@ def refine_towards(
     h_w: float,
     growth: float,
     r_core: float,
-    interfaces: list[float] = (),
+    interfaces: Sequence[float] = (),
     interface_ratio: float = 0.3,
     prisms: tuple["Prism", ...] = (),
     prism_size: float | None = None,
@@ -343,7 +347,7 @@ def snap_to_planes(
     return p
 
 
-def below_fraction(z: np.ndarray, h: float) -> np.ndarray:
+def below_fraction(z: np.ndarray, h: float | np.ndarray) -> np.ndarray:
     """Volume fraction of each tetrahedron above depth ``h`` (where $z < h$).
 
     Exact for any vertex depths, ties included (the fraction depends on the
@@ -360,7 +364,7 @@ def below_fraction(z: np.ndarray, h: float) -> np.ndarray:
     z
         Vertex depths in m, shape ``(4, ne)``.
     h
-        Depth in m.
+        Depth in m, one for all tetrahedra or one per tetrahedron ``(ne,)``.
     """
     z = np.asarray(z, dtype=float)
     ne = z.shape[1]
@@ -380,7 +384,7 @@ def below_fraction(z: np.ndarray, h: float) -> np.ndarray:
         f[three] = np.where(zb == hh, 1.0, 1.0 - part)
     two = np.nonzero(n_up == 2)[0]
     if two.size:
-        h = h_all[two]
+        h_two = h_all[two]
         za, zb, zc, zd = zs[0, two], zs[1, two], zs[2, two], zs[3, two]
         m = two.size
         a = np.stack([np.zeros(m), np.zeros(m), za], axis=1)
@@ -389,7 +393,7 @@ def below_fraction(z: np.ndarray, h: float) -> np.ndarray:
         d = np.stack([np.zeros(m), np.zeros(m), zd], axis=1)
 
         def at(u, w, zu, zw):
-            frac = (h - zu) / (zw - zu)
+            frac = (h_two - zu) / (zw - zu)
             return u + frac[:, None] * (w - u)
 
         pac, pad = at(a, c, za, zc), at(a, d, za, zd)
