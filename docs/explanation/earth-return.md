@@ -95,27 +95,44 @@ Physically, the return current of a line stays within a skin depth. Over a
 **resistive lower layer** the direct current of an electrode leaves the thin
 conductive top layer slowly and raises the potential far around; at 1 kHz it
 stays in the top layer and that part of the potential is missing. Over a
-**conductive lower layer** the current enters it at every frequency, and $K$
-hardly changes.
+**conductive lower layer** the current enters it at every frequency: $K$
+changes little next to the self impedances, and the impedance of a network
+moves by about 1 % or less.
 
-| Soil | $\lvert Z\rvert$ of a network, 1 kHz | 50 Hz |
-|---|---|---|
-| 30 / 1000 Ω·m, 30 / 200 Ω·m, 100 / 1000 Ω·m | 5 … 16 % too high | 0.2 … 0.8 % too high |
-| 1000 / 30 Ω·m | at most 0.4 % | below 0.1 % |
-| homogeneous | about 0.2 % | below 0.1 % |
+The size grows with the thickness $h_1$ of the top layer and with the
+frequency. A station (ring of 3 m radius) with four lines of five houses
+(rings of 4 m radius, 30 m apart), 0.8 m deep, reads $\lvert Z\rvert$ too
+high by this much against a full solve with the term:
 
-(ten and twenty electrodes). From an estimated 5 % on the solve warns with
+| Soil in Ω·m | $h_1$ | 50 Hz | 250 Hz | 1 kHz |
+|---|---|---|---|---|
+| 30 / 1000 | 2 m | +0.2 % | +1.1 % | +5.0 % |
+| | 5 m | +0.8 % | +3.9 % | +16 % |
+| | 15 m | +3.5 % | +16 % | +54 % |
+| 30 / 200 | 2 m | +0.1 % | +0.7 % | +2.9 % |
+| | 5 m | +0.4 % | +1.9 % | +7.7 % |
+| | 15 m | +1.3 % | +6.9 % | +22 % |
+| 100 / 1000 | 2 m | below 0.1 % | +0.2 % | +0.9 % |
+| | 5 m | +0.1 % | +0.7 % | +2.9 % |
+| | 15 m | +0.5 % | +2.6 % | +11 % |
+| 1000 / 30 | 2 … 15 m | below 0.1 % | below 0.1 % | −0.04 … −0.3 % |
+| 100 / 10 | 5 m | −0.1 % | −0.3 % | −0.8 % |
+| 30 … 100, homogeneous | | below 0.1 % | | +0.4 … +0.2 % |
+
+From an estimated 5 % on the solve warns with
 [`GalvanicFrequencyWarning`](../reference/warnings.md#galvanicfrequencywarning).
 The estimate is $\Delta Z = \sum_{ij} I_i I_j\,[K(r_{ij};\omega) -
-K(r_{ij};0)]/I^2$ with the solved leakage currents $I_i$.
+K(r_{ij};0)]/I^2$ with the solved leakage currents $I_i$, within 0.2
+percentage points of the full solve in the networks of the table.
 
 ??? note "Check against empymod"
 
     Two parallel earthed lines of 100 m, 50 m apart, 0.7 m deep, in 100 / 1000,
     30 / 1000, 30 / 200 and 1000 / 30 Ω·m against `empymod` 2.7.0 (exact
     layered half-space): the change of the mutual impedance from 0 to 50 Hz
-    and 1 kHz agrees within 2 % with the term and is 1.8 to 2.7 times too
-    high in its reactance without it over a conductive top layer
+    and 1 kHz agrees within 2 % with the term. Without it its reactance is
+    1.7 to 2.7 times too high over a conductive top layer and 15 … 18 % too
+    low in 1000 / 30 Ω·m
     (`tests/benchmarks/test_published_networks.py::test_lines_over_layered_soil_against_empymod`).
 
 ??? note "Corrected statement"

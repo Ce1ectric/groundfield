@@ -175,13 +175,27 @@ class UniformCurrentFieldWarning(UserWarning):
 
     * a **passive** ring (no source reaches it): its net current is zero, so
       the ansatz leaves no current on it at all, while the true ring carries
-      current from its near to its far side. The surface potential 1 m
-      outside the ring is 10 % … 35 % too low on the far side and 12 % … 29 %
-      too high on the near side (a ring r = 5 m beside a station in four
-      soils); a passive strip 50 m long is 9 % … 53 % off;
-    * a ring with a **bare conductor** at it (a galvanic PEN): the conductor
-      takes over part of the current there, the touch voltage above the
-      connection is 2 % … 44 % too low.
+      current from its near to its far side. For a ring of r = 5 m the
+      surface potential 1 m outside it is 5 % … 73 % too low on the far side
+      (most in 1000/30 Ω·m with :math:`h_1` = 5 m) and 5 % … 14 % too high on
+      the near side, the touch voltage at its far side 24 % … 98 % too high
+      (most in 30/1000 Ω·m with :math:`h_1` = 2 m); its own potential is right
+      to 3 %. Along the ground above a passive strip of 50 m that points away
+      from the station the potential is off by -90 % … +62 %, the touch
+      voltage 1 m beyond its far end 1 % … 102 % too high, its own potential
+      1 % … 11 % too low;
+    * a ring with a **bare conductor** at it or across it (a galvanic PEN):
+      the conductor takes over part of the current there. Above a station ring
+      at the start of a 60 m PEN with 1 m pieces the touch voltage is 13 % too
+      low in 100 Ω·m, 10 % in 1000/30 Ω·m (:math:`h_1` = 5 m), 6 % in
+      300/50 Ω·m (2 m) and 48 % in 30/1000 Ω·m (2 m); 1 m farther out 6 %,
+      4 %, 2 % and 25 %.
+
+    (Station ring of r = 3 m, all wires 0.8 m deep and of 5 mm radius; passive
+    wires with gaps of 0.5, 1, 2 and 5 m to it in 100, 1000/30, 30/1000 and
+    300/50 Ω·m, the layered ones with :math:`h_1` = 2 and 5 m. Reference: an
+    independent thin-wire solver; ``mom`` with 0.5 m segments is within 1.2 %
+    of it in the six passive cases compared.)
 
     Re-solve with ``backend="mom"`` for field-grade values,
     or silence the category with
@@ -425,17 +439,27 @@ def _is_passive(name: str, result: "FieldResult") -> bool:
     return max(abs(i) for i in currents) <= 1e-9 * total
 
 
-def _meets_bare_conductor(electrode, world: "World") -> bool:
-    """Whether a leaking conductor ends within 1 m of the electrode's wires."""
-    ends = [
-        point[:2]
-        for c in world.conductors
-        if c.coupling_to_soil == "galvanic" and c.is_distributed
-        for point in (c.start, c.end)
-    ]
-    if not ends:
-        return False
-    return bool(footprint(electrode).distance(np.asarray(ends, float)).min() <= 1.0)
+def _meets_bare_conductor(ring, world: "World") -> bool:
+    """Whether a leaking conductor comes within 1 m of the wire of a ring.
+
+    Horizontal distance between the whole conductor and the ring: a conductor
+    that starts inside the ring and crosses it counts like one that starts at
+    its wire.
+    """
+    centre = np.asarray(ring.center[:2], dtype=float)
+    for c in world.conductors:
+        if c.coupling_to_soil != "galvanic" or not c.is_distributed:
+            continue
+        start = np.asarray(c.start[:2], dtype=float) - centre
+        end = np.asarray(c.end[:2], dtype=float) - centre
+        run = end - start
+        square = float(run @ run)
+        t = 0.0 if square <= 0.0 else min(max(-float(start @ run) / square, 0.0), 1.0)
+        nearest = float(np.linalg.norm(start + t * run))
+        farthest = max(float(np.linalg.norm(start)), float(np.linalg.norm(end)))
+        if nearest - 1.0 <= ring.radius <= farthest + 1.0:
+            return True
+    return False
 
 
 def _field_caveats(
@@ -454,11 +478,14 @@ def _field_caveats(
     the voltages that the caller returns.
     """
     _uniform_current_caveat(result, world, points, caller=caller)
-    _point_kernel_caveat(result, points, phi, voltage, frequency_index, caller=caller)
+    _point_kernel_caveat(
+        result, world, points, phi, voltage, frequency_index, caller=caller
+    )
 
 
 def _point_kernel_caveat(
     result: "FieldResult",
+    world: "World | None",
     points: np.ndarray,
     phi: np.ndarray,
     voltage: "Callable[[np.ndarray], np.ndarray]",
@@ -507,10 +534,15 @@ def _point_kernel_caveat(
         return
     # A foot on the wire itself has no sensible segment length.
     remedy = (
-        f"Use segments of at most {2.0 * distance:.2g} m (Engine.segment_length, "
-        "Conductor.discretize_segment_length); "
+        f" Use segments of at most {2.0 * distance:.2g} m (Engine.segment_length, "
+        "Conductor.discretize_segment_length)."
         if distance >= 0.05
         else ""
+    )
+    image = (
+        ""
+        if remedy and _near_crowding_wires(result, world, points)
+        else " The line kernel of backend='image' integrates the segments exactly."
     )
     warnings.warn(
         f"{caller}: a foot position lies {distance:.3g} m from a segment of "
@@ -518,10 +550,38 @@ def _point_kernel_caveat(
         f"{length[index]:.3g} m long, and backend '{result.backend}' evaluates "
         "its field as that of one point. With line sources and the same currents "
         f"the largest voltage of this call is {after:.4g} V instead of "
-        f"{before:.4g} V. {remedy}backend='image' integrates the segments exactly.",
+        f"{before:.4g} V.{remedy}{image}",
         PointKernelDistanceWarning,
         stacklevel=4,
     )
+
+
+def _near_crowding_wires(
+    result: "FieldResult", world: "World | None", points: np.ndarray
+) -> bool:
+    """Whether a point lies near wires that one uniform current misdescribes."""
+    xy = np.asarray(points, dtype=float)[:, :2]
+    if world is None:
+        # Without the world the electrode shapes are unknown: use the
+        # point sources as the wire positions (conservative).
+        if not result.point_sources:
+            return False
+        src = np.array([ps.position[:2] for ps in result.point_sources])
+        half = np.array([0.5 * ps.length for ps in result.point_sources])
+        d = np.sqrt(((xy[:, None, :] - src[None, :, :]) ** 2).sum(-1)) - half
+        return bool(d.min() <= NEAR_FIELD_DISTANCE_M)
+    for e in world.electrodes:
+        if e.name not in result.electrode_potentials:
+            continue
+        if not _crowding(e, result, world):
+            continue
+        try:
+            fp = footprint(e)
+        except TypeError:  # unknown kind: assume crowding everywhere
+            return True
+        if float(fp.distance(xy).min()) <= NEAR_FIELD_DISTANCE_M:
+            return True
+    return False
 
 
 def _uniform_current_caveat(
@@ -534,41 +594,18 @@ def _uniform_current_caveat(
     """Warn once if a uniform-current result is evaluated near crowding wires."""
     if result.backend not in _UNIFORM_CURRENT_BACKENDS:
         return
-    xy = np.asarray(points, dtype=float)[:, :2]
-    near = False
-    if world is None:
-        # Without the world the electrode shapes are unknown: use the
-        # point sources as the wire positions (conservative).
-        if result.point_sources:
-            src = np.array([ps.position[:2] for ps in result.point_sources])
-            half = np.array([0.5 * ps.length for ps in result.point_sources])
-            d = np.sqrt(((xy[:, None, :] - src[None, :, :]) ** 2).sum(-1)) - half
-            near = bool(d.min() <= NEAR_FIELD_DISTANCE_M)
-    else:
-        for e in world.electrodes:
-            if e.name not in result.electrode_potentials:
-                continue
-            if not _crowding(e, result, world):
-                continue
-            try:
-                fp = footprint(e)
-            except TypeError:  # unknown kind: assume crowding everywhere
-                near = True
-                break
-            if float(fp.distance(xy).min()) <= NEAR_FIELD_DISTANCE_M:
-                near = True
-                break
-    if near:
+    if _near_crowding_wires(result, world, points):
         warnings.warn(
             f"{caller}: uniform-current backend '{result.backend}' within "
             f"{NEAR_FIELD_DISTANCE_M:g} m of a grid, mesh, star, strip, open "
             "polyline, bonded multi-electrode cluster, passive ring or ring with "
-            "a bare conductor: the surface potential "
+            "a bare conductor at or across it: the surface potential "
             "is impedance-grade (against 'mom': 20 m grid corner touch 1 m "
             "outside +6 %, step from 1 m to 2 m outside -8 %, step from the "
             "point above the corner 1 m outwards -11 %; 4-arm star beyond a tip "
-            "touch +8 %, step -9 %; beside a passive ring up to 35 %; above a "
-            "bare PEN at a ring touch up to -44 %). Use backend='mom' for "
+            "touch +8 %, step -9 %; beside a passive ring of 5 m radius surface "
+            "potential down to -73 %, touch up to +98 %; above a bare PEN at a "
+            "ring touch down to -48 %). Use backend='mom' for "
             "field-grade touch and step voltages.",
             UniformCurrentFieldWarning,
             stacklevel=4,

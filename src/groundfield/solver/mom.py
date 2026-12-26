@@ -120,6 +120,11 @@ Limitations
   shares this discretisation and evaluates the layered kernel by
   quadrature.
 - Point source kernel only (``Engine(kernel="point")``).
+- A bare conductor through the layer interface at 65° to the horizontal or
+  steeper; a flatter one raises (the point form of its two parts beside the
+  interface is up to +33 % off at 52°,
+  :func:`~groundfield.solver._guards._check_point_cross_layer_diagonal`).
+  The line kernel of ``image_2layer`` solves it at any angle.
 """
 
 from __future__ import annotations

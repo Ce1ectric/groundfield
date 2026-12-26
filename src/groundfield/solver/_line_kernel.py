@@ -91,13 +91,21 @@ integrals. The far-image work follows the pair (:class:`FarImages`: an image
 is evaluated on the pairs whose longer segment reaches it, audit W3A-01)
 and, in the reaction matrix, which is symmetric, on its upper half
 (:func:`add_symmetric`).
+
+At field points, the image series of a source or a point in the lower layer
+has neither form: every pair takes the exact logarithm
+(:func:`image_line_rows`), and some twenty to fifty images stand for the
+whole series (:func:`geometric_images`).
 """
 
 from __future__ import annotations
 
+import math
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 import numpy as np
+from numpy.polynomial.chebyshev import chebvander
 from numpy.polynomial.legendre import leggauss
 
 __all__ = [
@@ -1719,16 +1727,15 @@ def series_corrections(
 
 def field_corrections(
     points: np.ndarray, segs: LineSegments, min_distance: float
-) -> SparseCorrection:
+) -> Iterator[SparseCorrection]:
     """Exact line potential minus point value at near field points.
 
-    Direct and surface-image sources nearer than :data:`SWITCH_FACTOR`
-    segment lengths, blended towards the far form beyond
-    :data:`NEAR_FACTOR`; the line potential is regularised with
+    Direct and surface-image sources (one correction each) nearer than
+    :data:`SWITCH_FACTOR` segment lengths, blended towards the far form
+    beyond :data:`NEAR_FACTOR`; the line potential is regularised with
     ``min_distance`` (the point kernel's clamp).
     """
     zero = np.zeros(points.shape[0])
-    parts = []
     for src in (segs, segs.image()):
         i, j, w, far = switch_pairs(points, zero, src.mid, src.length)
         if i.size:
@@ -1737,8 +1744,7 @@ def field_corrections(
                 None, points, zero, src, i, j, w, far, point, min_distance,
                 with_quadrupole=True,
             )  # fmt: skip
-            parts.append(SparseCorrection(i, j, values))
-    return SparseCorrection.concatenate(parts)
+            yield SparseCorrection(i, j, values)
 
 
 def field_quadrupole_rows(points: np.ndarray, segs: LineSegments) -> np.ndarray:
@@ -1752,16 +1758,17 @@ def series_field_corrections(
     images: list[tuple[float, float, float]],
     min_distance: float,
     quadrupole: bool = True,
-) -> SparseCorrection:
+) -> Iterator[SparseCorrection]:
     """Weighted exact-minus-far-form corrections of near series images at field points.
 
+    One correction per image, so that the caller applies it to the currents
+    and lets it go: of a thin top layer hundreds of images are near.
     ``quadrupole`` as in :func:`series_corrections`.
     """
     zero = np.zeros(points.shape[0])
     z_pts = points[:, 2]
     z = segs.mid[:, 2]
     reach = SWITCH_FACTOR * float(segs.length.max())
-    parts = []
     for weight, offset, sign in images:
         band = sorted((offset + sign * float(z.min()), offset + sign * float(z.max())))
         gap = _depth_gap(z_pts, band[0], band[1])
@@ -1777,5 +1784,182 @@ def series_field_corrections(
                 None, points, zero, img, i, j, w, far, point, min_distance,
                 with_quadrupole=quadrupole,
             )  # fmt: skip
-            parts.append(SparseCorrection(i, j, weight * values))
-    return SparseCorrection.concatenate(parts)
+            yield SparseCorrection(i, j, weight * values)
+
+
+# ---------------------------------------------------------------------
+# Geometric image series of the lower layer at field points
+# ---------------------------------------------------------------------
+
+#: Relative tolerance of :func:`geometric_images`.
+_GEOMETRIC_TOL: float = 1e-9
+
+#: Generations below this one are summed one by one.
+_GEOMETRIC_START: int = 8
+
+#: Most entries of one panel of :func:`geometric_images`, over three.
+_GEOMETRIC_ENTRIES: int = 2048
+
+
+def _gauss_rule(
+    x: np.ndarray, w: np.ndarray, order: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """Gauss rule ``(nodes, weights)`` of the positive discrete measure ``w`` at ``x``.
+
+    The nodes are the eigenvalues of the multiplication by ``x`` on the
+    polynomials of degree ``< order``.
+    """
+    if x.size <= order:
+        return x, w
+    root = np.sqrt(w)
+    u = (2.0 * x - x[0] - x[-1]) / (x[-1] - x[0])
+    basis = np.linalg.qr(chebvander(u, order - 1) * root[:, None])[0]
+    nodes, vectors = np.linalg.eigh(basis.T @ (x[:, None] * basis))
+    return nodes, (root @ basis @ vectors) ** 2
+
+
+def geometric_images(
+    ratio: float, spacing: float, length: float
+) -> tuple[np.ndarray, np.ndarray]:
+    r"""Few images that stand for :math:`\sum_{m \ge 1} K^m f(m)`.
+
+    ``f(m)`` is the potential of a line source minus that of the point at
+    its middle, at a distance of at least ``m · spacing``. As a function of a
+    complex :math:`m` it has no singularity at :math:`\Re m > 0`, so few values
+    of it, also between the integers, give the sum of a long tail. The images
+    from :data:`_GEOMETRIC_START` on are not dropped one by one: with
+    :math:`K = 0.998` some ten thousand of them add up.
+
+    * :math:`K > 0`: panels ``[a, 4a)`` with the Gauss rule of the measure
+      :math:`K^m` on their integers. The nearest singularity (``m = 0``)
+      lies on the Bernstein ellipse of parameter 3, so ``p`` nodes leave
+      :math:`9^{-p}`.
+    * :math:`K < 0`: the Euler transform
+      :math:`\sum_n K^n (1 - K)^{-n-1} \Delta^n f(a)`, whose terms fall
+      like :math:`2^{-n} / \binom{a + n}{n}`.
+
+    Line minus point is at most ``share = L² / (12 D²)`` of the point value
+    at the distance ``D``, which sets the orders and ends the sum where it
+    falls below :data:`_GEOMETRIC_TOL`; the other end is
+    :math:`|K|^m / (1 - |K|)` below that tolerance.
+
+    Parameters
+    ----------
+    ratio
+        Reflection factor :math:`K`, ``|K| <= 1``.
+    spacing
+        Distance of two generations of images in m.
+    length
+        Longest segment in m.
+
+    Returns
+    -------
+    tuple[numpy.ndarray, numpy.ndarray]
+        Generations :math:`m` (real numbers) and weights.
+    """
+    k = abs(ratio)
+    if k == 0.0:
+        return np.zeros(0), np.zeros(0)
+
+    def share(m: float) -> float:
+        return min(1.0, (length / (m * spacing)) ** 2 / 12.0)
+
+    start, tol = _GEOMETRIC_START, _GEOMETRIC_TOL
+    last = math.inf
+    if k < 1.0:
+        last = max(1, math.ceil(math.log(tol * (1.0 - k)) / math.log(k)))
+    if last < (2 * start if ratio < 0.0 else start):
+        m = np.arange(1.0, last + 1.0)
+        return m, ratio**m
+    m = np.arange(1.0, start)
+    nodes, weights = [m], [ratio**m]
+    if ratio < 0.0:
+        order = 1
+        while share(start) * 0.5**order > tol * math.comb(start + order, order):
+            order += 1
+        coef = np.zeros(order + 1)
+        for n in range(order + 1):
+            delta = [math.comb(n, i) * (-1) ** (n - i) for i in range(n + 1)]
+            coef[: n + 1] += ratio**n / (1.0 - ratio) ** (n + 1) * np.array(delta)
+        nodes.append(start + np.arange(order + 1.0))
+        weights.append(ratio**start * coef)
+        return np.concatenate(nodes), np.concatenate(weights)
+    a = start
+    while a <= last and share(a) > tol:
+        # Beyond the entry limit c neighbours are one entry at their middle.
+        c = max(1, a // _GEOMETRIC_ENTRIES)
+        m = np.arange(a, min(4 * a, last + 1), c, dtype=float)
+        entry = k**m * np.sum(k ** np.arange(c))
+        order = math.ceil(math.log(share(a) / tol) / math.log(9.0))
+        x, w = _gauss_rule(m + 0.5 * (c - 1), entry, order)
+        nodes.append(x)
+        weights.append(w)
+        a *= 4
+    return np.concatenate(nodes), np.concatenate(weights)
+
+
+def image_line_rows(
+    points: np.ndarray,
+    segs: LineSegments,
+    images: list[tuple[float, float, float]],
+    near_only: bool = False,
+) -> np.ndarray:
+    """Line minus point potential of images at field points, ``Σ_k w_k · D_k``.
+
+    The exact logarithm for every pair, near or far: for images that no field
+    point touches (they are not regularised) and of which many are near.
+
+    Parameters
+    ----------
+    points
+        Field points in m, shape ``(M, 3)``.
+    segs
+        The source segments.
+    images
+        ``(weight, offset, sign)`` of every image.
+    near_only
+        Blend every pair into the point form between :data:`NEAR_FACTOR` and
+        :data:`SWITCH_FACTOR` segment lengths
+        (``Engine.image_far_field = "point"``).
+
+    Returns
+    -------
+    numpy.ndarray
+        Shape ``(M, len(segs.mid))``, in 1/m.
+    """
+    n_obs, n_src = points.shape[0], segs.mid.shape[0]
+    out = np.zeros((n_obs, n_src))
+    length = segs.length
+    ends = (segs.start, segs.start + length[:, None] * segs.tangent, segs.mid)
+    step = max(1, min(n_obs, _NUMPY_SUB_BLOCK // max(n_src, 1)))
+    work = np.empty((6, step, n_src))
+    for r0 in range(0, n_obs, step):
+        pts, block = points[r0 : r0 + step], out[r0 : r0 + step]
+        z = pts[:, 2:3]
+        if np.all(z == z[0]):
+            z = z[:1]
+        r1, r2, r, *dxy2 = work[:, : pts.shape[0]]
+        for xy2, end in zip(dxy2, ends, strict=True):
+            np.subtract.outer(pts[:, 0], end[:, 0], out=xy2)
+            np.subtract.outer(pts[:, 1], end[:, 1], out=r)
+            xy2 *= xy2
+            r *= r
+            xy2 += r
+        for weight, offset, sign in images:
+            for dist, xy2, end in zip((r1, r2, r), dxy2, ends, strict=True):
+                dz = z - (offset + sign * end[:, 2])
+                np.add(xy2, dz * dz, out=dist)
+                np.sqrt(dist, out=dist)
+            # ln((r1 + r2 + L) / (r1 + r2 - L)) / L - 1 / r
+            r1 += r2
+            np.subtract(r1, length, out=r2)
+            r1 += length
+            r1 /= r2
+            np.log(r1, out=r1)
+            r1 /= length
+            r1 -= np.divide(1.0, r, out=r2)
+            if near_only:
+                r1 *= _switch(r * r, NEAR_FACTOR * length)[0]
+            r1 *= weight
+            block += r1
+    return out

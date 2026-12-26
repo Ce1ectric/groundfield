@@ -74,7 +74,9 @@ releases:
   −0.15 % (1 m) and −0.99 % (3 m) at 30 Ω·m, 1 kHz — more than the
   documented "< 0.05 %".
 
-Both are now exact at every frequency (quasi-static) for the same cost.
+Both are now exact at every frequency (quasi-static); the quadrature adds
+an error of about 1e-13 of the bracket :math:`[\,\cdot\,]` in absolute terms
+(see the Notes of :func:`pollaczek_mutual_impedance` for wires far apart).
 
 Note the exponent: for a conductor **buried in the earth** the vertical
 decay of the reflected field is governed by :math:`u_1`, not by
@@ -140,13 +142,19 @@ __all__ = [
 
 #: Quadrature of :func:`_spectral_integral`: Gauss nodes per panel, growth of
 #: the panels, cosine periods per panel (16 nodes integrate two periods to
-#: round-off), panels evaluated at once, and the size of the neglected tail
-#: (the bracket of the impedance is of order 1 to 10).
+#: round-off), panels evaluated at once, and the size of the neglected tail.
+#: The tail is absolute: the bracket of the impedance is of order 1 to 10 for a
+#: self impedance and for close wires, and small for wires far apart.
 _PANEL_NODES = 16
 _PANEL_GROWTH = 1.5
 _PANEL_PERIODS = 2.0
 _PANEL_CHUNK = 1 << 14
 _TAIL_TOL = 1e-13
+
+#: Distance times the skin wavenumber of the more resistive layer from which
+#: :func:`_end_point_integral` replaces the panels, and its Gauss nodes.
+_END_POINT_DISTANCE = 64.0
+_END_POINT_NODES = 60
 
 
 def layered_effective_wavenumber(
@@ -264,6 +272,34 @@ def _two_layer_amplitude(
     return full - np.exp(-u1 * (h2_pt - h1_pt)) / u1
 
 
+def _end_point_integral(
+    rho_1: float,
+    rho_2: float,
+    h_1: float,
+    omega: float,
+    depth_obs: float,
+    depth_src: float,
+    x: float,
+) -> complex:
+    r"""$\int_0^\infty F(\lambda)\cos(\lambda x)\,d\lambda$ for large ``x``.
+
+    The two halves $e^{\pm j\lambda x}/2$ of the cosine are taken along
+    $\lambda = \pm js$, where they decay:
+    $\frac j2 \int_0^\infty [F(js) - F(-js)]\,e^{-sx}\,ds$. The branch points
+    of $F$ in the right half-plane, $e^{-j\pi/4}\sqrt{\omega\mu_0/\rho_k}$, add
+    terms of $e^{-px/\sqrt 2}$, below 3e-20 for
+    $p_\text{min} x \ge$ :data:`_END_POINT_DISTANCE`.
+    """
+    reach = _END_POINT_DISTANCE / math.sqrt(2.0)
+    nodes, weights = np.polynomial.legendre.leggauss(_END_POINT_NODES)
+    t = 0.5 * reach * (nodes + 1.0)
+    above, below = (
+        _two_layer_amplitude(lam, rho_1, rho_2, h_1, omega, depth_obs, depth_src)
+        for lam in (1j * t / x, -1j * t / x)
+    )
+    return complex(0.25j * reach / x * np.sum(weights * np.exp(-t) * (above - below)))
+
+
 def _spectral_integral(
     rho_1: float,
     rho_2: float,
@@ -278,19 +314,23 @@ def _spectral_integral(
     Panels grow geometrically by :data:`_PANEL_GROWTH` from a thousandth of
     the smallest physical wavenumber (skin, layer, depth), so that they
     resolve every transition of $F$, and are no wider than
-    :data:`_PANEL_PERIODS` periods $2\pi/x$ of the cosine. The rule ends at the wavenumber $\Lambda$ beyond
-    which the rest is below :data:`_TAIL_TOL`: from the exponential decay of
-    $F$, or from $|F| \le p^2/(2\lambda^3)$, i.e. $p^2/(4\Lambda^2)$ and,
-    with the oscillation, $p^2/(\Lambda^3 x)$.
+    :data:`_PANEL_PERIODS` periods $2\pi/x$ of the cosine. The rule ends at
+    the wavenumber $\Lambda$ beyond which the rest is below
+    :data:`_TAIL_TOL`: from the exponential decay of $F$, or from
+    $|F| \le p^2/(2\lambda^3)$, i.e. $p^2/(4\Lambda^2)$ and, with the
+    oscillation, $p^2/(\Lambda^3 x)$. Far apart, :func:`_end_point_integral`
+    takes over.
 
     Up to 2026.11.0 the integral was left to QUADPACK, whose Fourier rule on
     $[0, \infty)$ starts with panels of one period: at horizontal distances
     of 2 to 30 cm that is 20 to 300 1/m, and the skin range below 0.01 1/m
-    was missed (14 of 112 cases off by up to a factor, some without a
-    warning).
+    was missed (14 of 112 cases off by 4 to 5.5 % or by 300 orders of
+    magnitude, some without a warning).
     """
     p_max = math.sqrt(omega * MU_0 / min(rho_1, rho_2))
     p_min = math.sqrt(omega * MU_0 / max(rho_1, rho_2))
+    if p_min * x >= _END_POINT_DISTANCE:
+        return _end_point_integral(rho_1, rho_2, h_1, omega, depth_obs, depth_src, x)
     in1_obs, in1_src = depth_obs < h_1, depth_src < h_1
     if in1_obs and in1_src:
         decay = min(depth_obs + depth_src, 2.0 * h_1 - depth_obs - depth_src)
@@ -466,6 +506,14 @@ def pollaczek_mutual_impedance(
     air kernel :math:`e^{-(h_i+h_j)\lambda}`. As :math:`x \to \mathrm{GMR}`
     with :math:`depth_i = depth_j` it recovers
     :func:`pollaczek_self_impedance`.
+
+    The accuracy is absolute, about 1e-13 in the bracket, while the bracket
+    itself falls with the distance: 1000 over 1 Ω·m with :math:`h_1` = 1 m,
+    both wires 1 m deep and 2.2 km apart, 100 kHz, has a bracket of 5e-7 and a
+    relative error of 4e-8. The run time grows with the distance as well (0.7 s
+    in this case), because the rule follows every period of the cosine. From
+    :math:`x = 64 / \sqrt{\omega\mu_0/\rho}` on, with the more resistive
+    layer, an integral of 60 nodes replaces it (1 ms).
 
     Raises
     ------

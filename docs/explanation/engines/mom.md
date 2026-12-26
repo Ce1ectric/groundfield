@@ -198,6 +198,8 @@ Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11
 | Kernel | point | `BackendCapabilityError` for an explicit `kernel="line"` |
 | Concrete shells | thin shell per segment, $C/\Delta s$ on the diagonal (ADR-0012) | — |
 | Horizontal wires near $h_1$, point form | at least 0.6 segment lengths from $h_1$, on either side | `PointKernelInterfaceWarning`; within 0.387: `BackendCapabilityError` |
+| Bare conductors through $h_1$, point form | at 65° to the horizontal or more (+5 % at 65°, 1000 / 30 Ω·m) | `BackendCapabilityError` naming `image_2layer`, which takes every angle |
+| Wires beside each other, crossing wires, field points | at least half a segment length away | `PointKernelDistanceWarning` with the estimated change ([size](../../reference/known-limitations.md#current-ansatz-and-source-kernels)) |
 | Rod ends at an interface | head and tip more than one wire radius away (+21 % with the tip at $h_1$) | `InterfaceContactWarning` |
 | Horizontal wires next to an interface | axis outside the reach (3.9 wire radii at contrast 33; +3.6 % at 2 radii) | `InterfaceContactWarning` |
 | Size | dense $N \times N$ matrix, one LU per inductive frequency, $O(N^3)$ | memory and time ([performance](../performance.md)) |

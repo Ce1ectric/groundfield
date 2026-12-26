@@ -94,8 +94,9 @@ electromagnetic field of the layered half-space. Compared is the change of
 the mutual impedance between direct current and 50 Hz or 1 kHz. The solve
 evaluates the part per length at every frequency and keeps the part of the
 line ends at direct current; with the missing term added the change agrees
-within 2 % in all four soils. Without it, over a conductive top layer, the
-reactance at 1 kHz reads 1.8 to 2.7 times too high. The term, its size in
+within 2 % in all four soils. Without it the reactance reads 1.7 to 2.7 times
+too high over a conductive top layer and 15 … 18 % too low over the
+conductive lower layer (1000 / 30 Ω·m). The term, its size in
 networks and the warning are described under
 [line ends in layered soil](earth-return.md#line-ends-in-layered-soil).
 

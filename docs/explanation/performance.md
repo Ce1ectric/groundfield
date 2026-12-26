@@ -69,7 +69,13 @@ budget the kernels work in row blocks of 4 MiB with
 $O(N\cdot\text{block})$ memory; results then differ at round-off (about
 $10^{-15}$). Field evaluation (`FieldResult.potential`) runs in pieces of
 at most 16 MiB, so a 200 × 200 grid of field points costs memory
-proportional to the grid, not to grid times sources.
+proportional to the grid, not to grid times sources. With sources or field
+points in the lower layer of a two-layer soil the spectral kernel works on at
+most 4.2 million pairs of field point and source at a time: 14 400 points over
+2120 segments peak at about 540 MB (2.7 GB up to 2026.11.0, which had no
+limit). Such maps cost about three times the run time of 2026.11.0, because
+every image is a line and no longer a point (12 instead of 4 s in the same
+case, 1000 / 30 Ω·m, one thread, without numba).
 
 The resource limit of the engine, `Engine.max_segments` (default
 `diagnostics.HARD_LIMIT`, 20 000 segments or nodal unknowns), stops a

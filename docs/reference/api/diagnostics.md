@@ -49,18 +49,21 @@ The checks guard the assumptions of the thin-wire model (see
   `kernel="point"`) sees a parallel wire correctly from about one segment
   length on. Category `segment_spacing`, a warning, for parallel wires closer
   than half a segment length (two bonded strips at 0.1 / 0.2 / 0.4 segment
-  lengths: impedance +16.8 / +5.0 / +0.7 %); the solve warns with
-  `PointKernelDistanceWarning` too.
+  lengths: impedance +16.8 / +5.0 / +0.7 %) and for crossing wires where the
+  midpoints of two segments are closer than 0.2 segment lengths. This is
+  geometry only; the solve estimates the size with its currents and warns
+  with `PointKernelDistanceWarning` from 3 % on.
 - **Passive wires.** An electrode without a source carries no net current,
   and one uniform current per wire is then no current at all. Category
   `passive`, a warning, for strips, rings and other single wires that the
   image family solves without a source and without another wire bonded to
-  them: their own potential is right to 0.3 % (ring) and 5 % (strip), the
-  surface potential near them is up to 53 % off
+  them: their own potential is right to 3 % (ring) and 11 % (strip), the
+  surface potential near them is −90 … +62 % off
   ([known limitations](../known-limitations.md#current-ansatz-and-source-kernels)).
 - **Bare conductors without pieces.** `coupling_to_soil="galvanic"` without
   `discretize_segment_length` leaks nothing; category `inert`, a warning, and
-  the solve refuses the world.
+  the solve refuses such a conductor between two nodes. A conductor with a
+  free end is listed as inert and solved as before.
 - **Interface contact.** The thin-wire model has no end face. A rod
   whose head or tip lies within one wire radius of a layer interface is
   either entirely on one side of it (end at the interface) or touches the

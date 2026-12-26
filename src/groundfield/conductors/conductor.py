@@ -412,18 +412,22 @@ class Conductor(BaseModel):
         ``coupling_to_soil="galvanic"`` acts through the midpoint leakage of
         the sub-pieces (ADR-0003). Without ``discretize_segment_length``
         there is none: up to 2026.11.0 such a conductor was solved as one
-        insulated branch without a word (a 50 m bare wire at a 2 m ring in
-        100 Ω·m: 42.1 instead of 5.5 Ω). Called by :meth:`World.check()
-        <groundfield.world.World.check>` before every solve and by the
-        topology step of the solver pipeline.
+        insulated branch without a word (a 50 m bare wire between two 2 m
+        rods in 100 Ω·m: 22.1 instead of 3.6 Ω). A conductor with a free end
+        is not part of the network and carries no current either way;
+        :func:`~groundfield.diagnostics.diagnose` lists it as inert. Called
+        by :meth:`World.check() <groundfield.world.World.check>` before every
+        solve and by the topology step of the solver pipeline.
 
         Raises
         ------
         ValueError
             For ``coupling_to_soil="galvanic"`` with
-            ``discretize_segment_length=None``.
+            ``discretize_segment_length=None`` between two nodes.
         """
         if self.coupling_to_soil != "galvanic" or self.is_distributed:
+            return
+        if self.start_electrode is None or self.end_electrode is None:
             return
         section = (
             ""

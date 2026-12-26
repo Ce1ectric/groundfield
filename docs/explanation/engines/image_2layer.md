@@ -297,7 +297,7 @@ Kernel check — signed deviation from the exact uniform-current resistance:
 | Electrodes | anywhere in the soil; at or through $h_1$ via the slower Sommerfeld path | — |
 | Rod ends | head and tip more than one wire radius from $h_1$ | `InterfaceContactWarning` |
 | Horizontal wires next to $h_1$ | axis outside the reach of the interface (3.9 wire radii at contrast 33) | `InterfaceContactWarning` |
-| Point kernel near $h_1$ | horizontal wires at least 0.6 segment lengths from $h_1$ | `PointKernelInterfaceWarning`; within 0.387: `BackendCapabilityError` |
+| Point kernel near $h_1$ | horizontal wires at least 0.6 segment lengths from $h_1$; bare conductors through $h_1$ at 65° or more | `PointKernelInterfaceWarning`; within 0.387 or flatter: `BackendCapabilityError` |
 | Thin wire, burial, shallow segments | as for [`image`](image.md#validity-range) | `ValueError` / `ShallowSegmentWarning` |
 | Field quantities near grids, stars, strip ends | uniform-current ansatz, see [`image`](image.md#field-quantities-and-the-uniform-current-ansatz) | `UniformCurrentFieldWarning` |
 | Frequency | quasi-static, $f < 1$ kHz | — |
@@ -363,8 +363,11 @@ shorter than twice its distance to the interface:
 
 On either side of the interface a wire closer than 0.387 segment lengths
 therefore raises `BackendCapabilityError`, and one within 0.6 segment
-lengths warns with `PointKernelInterfaceWarning`. The default line kernel
-needs no such care.
+lengths warns with `PointKernelInterfaceWarning`. A bare conductor that
+crosses $h_1$ is cut there, and its parts end at the interface whatever their
+length; the point form takes it at 65° to the horizontal or more (+5 % at 65°
+in 1000 / 30 Ω·m) and refuses it below. The default line kernel needs no such
+care.
 
 ## Literature
 

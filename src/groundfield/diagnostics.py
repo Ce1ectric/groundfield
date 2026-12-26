@@ -344,22 +344,26 @@ _CAUSES: dict[str, tuple[str, tuple[str, str], str, str]] = {
     ),
     "segment_spacing": (
         "segment spacing",
-        ("pair of parallel wires is", "pairs of parallel wires are"),
-        "closer than half a segment length",
-        "the point kernel takes every segment as one point (two bonded strips "
-        "at 0.1 / 0.2 / 0.4 segment lengths: +16.8 / +5.0 / +0.7 % impedance, "
-        "+33 / +9.8 / +1 % touch voltage); use a segment length of at most "
-        "twice the distance, or the line kernel of backend 'image'",
+        ("pair of wires is", "pairs of wires are"),
+        "close for their segment length",
+        "the point kernel takes every segment as one point: two bonded 10 m "
+        "strips 5 cm apart in 100 Ohm m read +16.8 % impedance with 0.5 m and "
+        "+301 % with 5 m segments, and two strips that cross 5 cm apart can read "
+        "a negative one; the solve estimates the size with its currents and warns "
+        "from 3 % on; use a segment length of at most twice the distance, or, but "
+        "for stars and passive wires, the line kernel of backend 'image'",
     ),
     "passive": (
         "passive",
         ("electrode without a source has", "electrodes without a source have"),
         "one uniform current, which is zero",
         "the image family cannot show how such a wire carries potential from "
-        "one end to the other: near a passive 50 m strip the surface potential "
-        "is 9 % … 53 % off, near a passive ring r = 5 m up to 35 %; its own "
-        "potential is right to 0.3 % (ring) and 5 % (strip); use backend='mom' for "
-        "transferred potentials",
+        "one end to the other: 0.5 … 5 m beside a station ring (100, 1000/30, "
+        "30/1000 and 300/50 Ohm m, h_1 = 2 and 5 m) the surface potential near a "
+        "passive ring r = 5 m is -73 % … +17 % off and the touch voltage at its "
+        "far side 24 % … 98 % too high, the surface potential along a passive 50 m "
+        "strip is -90 % … +62 % off; its own potential is right to 3 % (ring) and "
+        "11 % (strip); use backend='mom' for transferred potentials",
     ),
     "overlap": (
         "overlap",
@@ -1286,10 +1290,10 @@ def _solves_with(
 
 
 def _spacing_findings(world: "World", engine: "Engine | None") -> list[Diagnostic]:
-    """Parallel wires closer than half a segment length (point kernel)."""
+    """Wires beside or across each other that the point kernel takes too coarsely."""
     import numpy as np
 
-    from groundfield.solver._advisories import close_parallel_segments
+    from groundfield.solver._advisories import close_segments
 
     if engine is None or _solves_with(world, engine)[1] != "point":
         return []
@@ -1298,7 +1302,7 @@ def _spacing_findings(world: "World", engine: "Engine | None") -> list[Diagnosti
         return []
     axis = ends[:, 1] - ends[:, 0]
     lengths = np.linalg.norm(axis, axis=1)
-    pairs = close_parallel_segments(
+    pairs = close_segments(
         0.5 * (ends[:, 0] + ends[:, 1]), axis / lengths[:, None], lengths
     )
     worst: dict[tuple[str, ...], Any] = {}
@@ -1311,7 +1315,8 @@ def _spacing_findings(world: "World", engine: "Engine | None") -> list[Diagnosti
             "warning",
             key,
             f"{'–'.join(repr(n) for n in key)}: {pair.distance:.3g} m between "
-            f"parallel wires, segments of {pair.length:.3g} m",
+            f"{'crossing' if pair.crossing else 'parallel'} wires, segments of "
+            f"{pair.length:.3g} m",
             {"distance_m": pair.distance, "segment_length_m": pair.length},
         )
         for key, pair in worst.items()
@@ -1645,7 +1650,9 @@ def _inert_findings(world: "World") -> list[Diagnostic]:
 
     out: list[Diagnostic] = []
     for c in world.conductors:
-        if c.coupling_to_soil == "galvanic" and not c.is_distributed:
+        ends = (c.start_electrode, c.end_electrode)
+        attached = all(n is not None for n in ends)
+        if attached and c.coupling_to_soil == "galvanic" and not c.is_distributed:
             out.append(
                 Diagnostic(
                     "inert",
@@ -1657,8 +1664,7 @@ def _inert_findings(world: "World") -> list[Diagnostic]:
                     {"coupling_to_soil": c.coupling_to_soil},
                 )
             )
-        ends = (c.start_electrode, c.end_electrode)
-        if all(n is not None for n in ends):
+        if attached:
             continue
         out.append(
             Diagnostic(
@@ -1821,17 +1827,23 @@ def diagnose(
         integrates near pairs), ``crossing`` / ``touching`` (wires that
         meet without a bond in the model) are information.
     ``segment_spacing``
-        Parallel wires closer than half the length of the segments that
-        ``engine`` cuts them into, with a backend that uses the point kernel
-        (``mom``, ``mom_sommerfeld``, ``kernel="point"``); warning. The solve
-        warns with :class:`~groundfield.solver.PointKernelDistanceWarning`
-        too. ``proximity`` compares the distance with the radii instead.
+        Wires close to each other for the segments that ``engine`` cuts them
+        into, with a backend that uses the point kernel (``mom``,
+        ``mom_sommerfeld``, ``kernel="point"``); warning. Parallel wires
+        closer than half a segment length and crossing wires where the
+        midpoints of two segments are closer than 0.2 lengths of the longer
+        one; not the wires that leave a common point (a star, two strips from
+        one corner). This is geometry only: the solve knows the currents,
+        estimates the size and warns with
+        :class:`~groundfield.solver.PointKernelDistanceWarning` where it
+        matters. ``proximity`` compares the distance with the radii instead.
     ``passive``
         A strip, a ring or another single wire without a source and without
         another wire bonded to it, solved by a backend of the image family
         (warning): one uniform current per wire means no current at all on
         it, so the potential it transfers to its far end is missing from the
-        field. Rods are too short for the effect.
+        field, and the touch voltage there is too high. Rods are too short for
+        the effect.
     ``overlap``
         Two conductors with an ``inductance_model`` (insulated or bare) that
         lie beside each other closer than touching — axis distance below

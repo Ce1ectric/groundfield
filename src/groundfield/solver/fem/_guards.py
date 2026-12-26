@@ -138,7 +138,7 @@ class _Refusal(NamedTuple):
     #: The backend's own reason: the first clause of its message.
     reason: str
     #: For ``"segment_length"``: the segment length in m below which the
-    #: point form accepts every horizontal segment (the hint of its guard).
+    #: point form accepts every segment (the hint of its guard; 0: none).
     finer: float = math.nan
 
 
@@ -150,8 +150,9 @@ def _below_the_top_layer(world: "World", h_1: float) -> tuple[str, float] | None
     independent of the engine's segment length and resource limit (audit
     R2A-04): a rod reaching below ``h_1`` (it is cut there, so a tip on the
     interface keeps every midpoint above it), any other electrode at or
-    below ``h_1``, a midpoint of a galvanic distributed conductor at or
-    below it. Returns the owner and its depth in m, or ``None``.
+    below ``h_1``, a galvanic distributed conductor with a piece at or below
+    it (cut there like a rod, since the release after 2026.11.0). Returns
+    the owner and its deepest point in m, or ``None``.
     """
     from groundfield.solver._discretize import _discretize_conductor
 
@@ -165,9 +166,9 @@ def _below_the_top_layer(world: "World", h_1: float) -> tuple[str, float] | None
             continue
         if getattr(c, "coupling_to_soil", "isolated") != "galvanic":
             continue
-        segments, _ = _discretize_conductor(c)
-        z_deep = max((float(seg.midpoint[2]) for seg in segments), default=-math.inf)
-        if z_deep >= h_1:
+        segments, _ = _discretize_conductor(c, (h_1,))
+        if any(float(seg.midpoint[2]) >= h_1 for seg in segments):
+            z_deep = max(float(c.start[2]), float(c.end[2]))
             found.append((z_deep, f"conductor '{c.name}'"))
     if not found:
         return None
@@ -192,17 +193,17 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
 
     A refusal by the resource limit is a setting of the engine (kind
     ``"limit"``; the later checks are not run). A refusal by the point form
-    names, as its guard does, the segment length below which every
-    horizontal segment passes (kind ``"segment_length"``); whether that
-    length lifts the refusal is checked by :func:`remedy`. The reason is
+    names, as its guard does, the segment length below which every segment
+    passes (kind ``"segment_length"``); whether that length lifts the refusal
+    is checked by :func:`remedy`. The reason is
     the backend's own (the first clause of its message).
     """
     from groundfield.diagnostics import ResourceLimitError
     from groundfield.solver._guards import (
-        CROSS_LAYER_DIAGONAL_SPREAD,
-        CROSS_LAYER_WARN_DISTANCE,
         _check_point_interface_diagonal,
         _check_segment_depths,
+        _finer_length,
+        _slopes,
     )
     from groundfield.solver._kernels import DEFAULT_KERNEL
     from groundfield.solver._pipeline import (
@@ -265,19 +266,11 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
                 cross_layer=cross_layer,
             )
         except (ValueError, NotImplementedError) as exc:
-            horizontal = (
-                np.ones(z.shape, dtype=bool)
-                if arrays.directions is None
-                else np.abs(arrays.directions[:, 2]) < 1.0 - 1e-9
-            )
-            finer = np.abs(z - h_1) / CROSS_LAYER_WARN_DISTANCE
-            if cross_layer:
-                finer = np.minimum(finer, z / CROSS_LAYER_DIAGONAL_SPREAD)
-            finer = finer[horizontal]
+            slope = _slopes(arrays.directions, z.size)
             return _Refusal(
                 "segment_length",
                 _first_clause(str(exc), backend),
-                float(finer.min()) if finer.size else math.nan,
+                _finer_length(z, arrays.lengths, slope, h_1, cross_layer),
             )
     return None
 

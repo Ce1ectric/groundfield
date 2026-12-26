@@ -192,10 +192,10 @@ quasi-static and validated below 1 kHz, the soil is linear and
 horizontally layered, potentials in the soil (touch and step voltages,
 plots, field exports) are available for one and two layers only
 (`NotImplementedError` for three or more), the soil kernel stays at direct
-current (over a conductive top layer the impedance of networks reads
-5 … 16 % too high at 1 kHz, `GalvanicFrequencyWarning`), and an electrode is
-one equipotential body (a 300 m strip in 100 Ω·m reads 19 % too low at 50 Hz,
-`LongElectrodeWarning`).
+current (over a conductive top layer the impedance of networks reads too high
+at 1 kHz, by 5 / 16 / 54 % in 30 / 1000 Ω·m with a top layer of 2 / 5 / 15 m,
+`GalvanicFrequencyWarning`), and an electrode is one equipotential body (a
+300 m strip in 100 Ω·m reads 18 % too low at 50 Hz, `LongElectrodeWarning`).
 
 **`image` and `image_2layer`**
 ([current ansatz](../../reference/known-limitations.md#current-ansatz-and-source-kernels),
@@ -204,8 +204,8 @@ one equipotential body (a 300 m strip in 100 Ω·m reads 19 % too low at 50 Hz,
 | Do not use it for | Error | Signal | Instead |
 |---|---|---|---|
 | touch, step and mesh voltages within 5 m of grids, stars, strip ends, open polylines, bonded clusters | grid corner +6.4 % / −11 %, star tip +10 % / −23 % (touch / step) | `UniformCurrentFieldWarning` | `mom` |
-| potentials near passive rings and strips | up to 35 % (ring) and 53 % (strip) off | `UniformCurrentFieldWarning`, `diagnose()` `passive` | `mom` |
-| touch voltage where a bare PEN leaves a ring | up to −44 % | `UniformCurrentFieldWarning` | `mom`, pieces of at most 1 m |
+| potentials near passive rings and strips | surface potential −73 … +17 % (ring), −90 … +62 % (strip), touch voltage up to twice the true value | `UniformCurrentFieldWarning`, `diagnose()` `passive` | `mom` |
+| touch voltage where a bare PEN leaves or crosses a ring | −6 … −48 % | `UniformCurrentFieldWarning` | `mom`, pieces of at most 1 m |
 | impedances of stars with many arms | +3.5 % (4 arms), +10.5 % (8 arms) | none | `mom` |
 | three or more distinct layers | not supported | `BackendCapabilityError` | `mom_sommerfeld` |
 | a layer contrast with $\lvert K\rvert$ > 0.94 (2000 / 30 Ω·m) | series truncated at 300 terms | `SeriesTruncationWarning` | raise `image_max_terms` |
@@ -219,8 +219,9 @@ one equipotential body (a 300 m strip in 100 Ω·m reads 19 % too low at 50 Hz,
 |---|---|---|---|
 | absolute impedances at the 1 % level | 0.6 … 1.9 % low, drifting with the segment length | none | `image` where the ansatz holds, `fem`, or a convergence study |
 | horizontal wires within 0.6 segment lengths of a layer interface | a ring 5 cm below the interface −46 % at 0.5 m segments | `PointKernelInterfaceWarning`; within 0.387: `BackendCapabilityError` | shorter segments |
-| parallel wires closer than half a segment length | impedance +16.8 % at 0.1, +5 % at 0.2 segment lengths | `PointKernelDistanceWarning` | shorter segments, `image` |
-| touch voltage above bare conductors with long pieces | 0.8 m above 5 / 2 / 1 m pieces up to 50 / 12 / 3 % off | `PointKernelDistanceWarning` | pieces of at most 1 m |
+| parallel wires closer than half a segment length, crossing wires | impedance +16.8 % at 0.1, +5 % at 0.2 segment lengths; crossing 5 cm apart −2.4 instead of 13.8 Ω | `PointKernelDistanceWarning` | shorter segments, `image` |
+| touch voltage above bare conductors with long pieces | 0.8 m above 5 / 2 / 1 m pieces up to 50 / 8 / 3 % off | `PointKernelDistanceWarning` | pieces of at most 1 m |
+| bare conductors through a layer interface | +27 / +6.6 / +5.1 / +3.6 % at 52 / 60 / 65 / 90° to the horizontal (1000 / 30 Ω·m) | `PointKernelInterfaceWarning`; below 65°: `BackendCapabilityError` | `image_2layer` |
 | segments longer than four times their depth | point self image biased high | `ShallowSegmentWarning` | shorter segments |
 | three or more distinct layers | not supported | `BackendCapabilityError` | `mom_sommerfeld` |
 | very large networks | 3.6 GiB at 9 626 segments, growing like $N^2$ | `ResourceLimitError` above `max_segments` | `image` |

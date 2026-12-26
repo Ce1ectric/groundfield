@@ -183,6 +183,7 @@ Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11
 | Electrodes, $n = 2$ | anywhere (cross-layer path of `layered_green`) | — |
 | Quadrature | converged within `epsrel` / `epsabs` (defaults $10^{-7}$ / $10^{-9}$) | `SommerfeldConvergenceWarning`, `metadata["converged"] = False` |
 | Interface distance | segment midpoints more than about 1 mm from an interface | interface term saturated by the 1 mm floor |
+| Wires beside each other, crossing wires, field points | at least half a segment length away | `PointKernelDistanceWarning`, as in [`mom`](mom.md#validity-range) |
 | Line kernel | not supported | `BackendCapabilityError` |
 | Concrete shells | thin shell per segment, as in [`mom`](mom.md) | — |
 | Size | dense matrix, one quadrature per distinct pair argument | seconds to minutes ([performance](../performance.md)) |

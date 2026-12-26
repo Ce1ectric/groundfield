@@ -700,6 +700,11 @@ def solve_mutual_matrix(
     ``(Y_L + Z_G⁻¹) u = i`` reproduces the solve of the clusters joined
     by the branches ``Y_L``. With probe off-diagonals it does not
     (evidence in the 2026.11 changelog).
+
+    The soil kernel is the direct-current one at every frequency, as in
+    :meth:`Engine.solve`, but this call emits none of the warnings with which
+    a solve reports the limits of its result, such as
+    :class:`~groundfield.solver.GalvanicFrequencyWarning`.
     """
     if world.soil is None:
         raise ValueError("World has no soil model.")
@@ -946,6 +951,13 @@ def solve_mutual_field(
         (only homogeneous and 2-layer soils are supported).
     TypeError
         If the soil model type is not supported.
+
+    Notes
+    -----
+    The soil kernel is the direct-current one at every frequency, as in
+    :meth:`Engine.solve`, but this call emits none of the warnings with which
+    a solve reports the limits of its result, such as
+    :class:`~groundfield.solver.GalvanicFrequencyWarning`.
 
     See Also
     --------

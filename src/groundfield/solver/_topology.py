@@ -72,7 +72,7 @@ def _build_distributed_topology(
     Raises
     ------
     ValueError
-        If a galvanic conductor has no sub-pieces
+        If a galvanic conductor between two nodes has no sub-pieces
         (``discretize_segment_length=None``) or a distributed one a
         floating end.
     """

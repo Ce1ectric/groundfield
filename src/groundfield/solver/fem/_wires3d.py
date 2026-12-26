@@ -83,10 +83,13 @@ counts (audit W4B-01: up to 2026.11 the surface images and every wire within
 $20\\,R$ counted, +1.9e-3 for a ring 6 cm deep, +4.6e-3 for two rings 10 cm
 apart). Interface images are left out for the same reason; the axial cells
 end at every interface (:func:`axial_quadrature`), so each stretch of a wire
-sees the resistivity of its own layer. What remains is the source smoothed
-over $R$: an end that reaches less than about $3\\,R$ into a much more
-conductive layer reads too high a resistance and warns
-(``_solid.short_ends``). Far inside a
+sees the resistivity of its own layer. An end that reaches only a few $R$
+into a more conductive layer still reads too high a resistance, because the
+source is smoothed over $R$ and, up to about 3 cm, because the image of the end
+in the interface is missing (8 mm rod through 1.45 m of 1000 Ω·m, $R$ = 6 cm:
++6.7 / +3.1 % for 2 / 5 cm in 30 Ω·m, +3.7 / +2.9 % in a trial with that
+image); it warns from about 1 % on
+(:func:`groundfield.solver.fem._solid.short_ends`). Far inside a
 straight wire this is Sunde's $\\frac{\\rho}{2\\pi}\\ln(r_\\eta/a)$; near a free
 end, a corner or a junction it carries the three-dimensional geometry.
 The smoothed source differs from the reduced kernel only in how its end
@@ -754,6 +757,20 @@ def _runs(model: "WireModel", contacts: _Contacts) -> np.ndarray:
     parallel = np.linalg.norm(np.cross(direction[i], direction[j]), axis=1) < 1e-6
     keep = (contacts.distance <= TOUCH_TOL) & parallel
     return _union(len(pieces), i[keep], j[keep])
+
+
+def straight_runs(model: "WireModel") -> np.ndarray:
+    """Label of the straight run of every piece (:func:`_runs`)."""
+    return _runs(model, _contacts(model))
+
+
+def axis_distances(model: "WireModel", x: np.ndarray) -> np.ndarray:
+    """Distance in m of the point ``x`` from the axis of every piece."""
+    start = np.array([p.start for p in model.pieces])
+    d = np.array([p.end for p in model.pieces]) - start
+    t = np.einsum("ij,ij->i", x - start, d) / np.einsum("ij,ij->i", d, d)
+    foot = start + np.clip(t, 0.0, 1.0)[:, None] * d
+    return np.linalg.norm(foot - x, axis=1)
 
 
 def beside_wires(model: WireModel, reach: float) -> Beside | None:

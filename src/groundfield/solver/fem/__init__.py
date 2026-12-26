@@ -248,10 +248,16 @@ def solve_fem(
         every other world; ``"3d"`` forces the three-dimensional model.
     source_radius
         3-D model: radius in m of the disc over which each wire's leakage
-        is smoothed; ``None`` (default) takes 0.06 m (at least 2.2 bare
-        wire radii, at most what the depth of the wires, their gap to the
-        interfaces and the distance of wires that run beside each other —
-        kept 1.5 source radii apart — allow).
+        is smoothed; ``None`` (default) takes 0.06 m, at least 2.205 bare
+        wire radii, and in resistive soil as much more as concrete-encased
+        wires need: the smallest radius that leaves the metal a positive
+        resistance to the soil at every point, at most 1.84 outer radii of
+        the shell (a 5 mm bar in 5 cm of 100 Ω·m concrete: 0.06 m up to
+        about 320 Ω·m, 0.085 m in 1000 Ω·m, 0.096 m in 3000 Ω·m). A value or
+        the default is at most what the depth of the wires, their gap to the
+        interfaces and the distance of wires that run beside each other
+        (kept 1.5 source radii apart) allow; a value too small for an
+        encased wire is refused with one that works.
     growth
         3-D model: growth of the element size per metre away from the
         wires (default 0.5; smaller is finer and slower).
@@ -302,11 +308,13 @@ def solve_fem(
         less than 10° or touch along their length) closer than 1.5 times
         the smallest source radius, and wires end to end in line with a
         gap, such as stacked rods, closer than 5 times it (the smallest
-        source radius is 2.2 radii of the thickest bare wire of the world,
+        source radius is 2.205 radii of the thickest bare wire of the world,
         so 3.3 and 11 such radii, axis to axis); wires that meet at 10° or
         more are left alone; resolved concrete around a wire that is not straight along x, y or
         z, or whose cover is so thin that the smoothed source does not
-        reach beyond the metal. After meshing: conjugate gradients that do
+        reach beyond the metal; an encased wire in resistive soil where no
+        wire of the world leaves room for the source radius it needs. After
+        meshing: conjugate gradients that do
         not converge (layer contrasts above about 300). The message names
         the backends that solve the world. A subclass of ``ValueError`` and
         ``NotImplementedError``.

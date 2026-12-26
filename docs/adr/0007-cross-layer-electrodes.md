@@ -232,41 +232,6 @@ straightforward extension once Phase A is stable.
 - The new `_Segment.layer_index` field is exposed but not
   documented as a public API — internal solver detail.
 
-## Amendment 2026-12 — line form of the field, cut conductors
-
-Findings 4 and 5 of the solver comparison of December 2026.
-
-1. **Field of sources in the lower layer.** `FieldResult.potential` and
-   `solve_mutual_field` took one point per segment for every pair that
-   involves layer 2. They now add the line-kernel correction of point 1 of
-   the wave-3 amendment to the spectral point values, per image generation,
-   like the reaction matrix. With the image depths $z'$ of that list the
-   potential of a segment with current $I$, length $L$ and centre
-   $\mathbf r_c$ is
-
-   $$
-   \varphi(\mathbf r) = \sum_g \frac{w_g I}{4\pi L} \int_{-L/2}^{L/2}
-   \frac{\mathrm ds}{\lvert\mathbf r - \mathbf r_c^{(g)}(s)\rvert} ,
-   $$
-
-   with $w_g$ the weight of image $g$ in Ω·m and $\mathbf r_c^{(g)}(s)$ the
-   point at the arc length $s$ of its axis.
-   Against an independent evaluation it is exact to 3e-6 in three soils; the
-   points were off by up to 68 % 0.8 m above 10 m pieces and by 4 % at 2 m
-   pieces. Tests:
-   `tests/test_solver_comparison_2026_12.py::test_finding_4_potential_of_sources_in_the_lower_layer`,
-   `::test_finding_4_mutual_field_agrees_with_the_solve`.
-2. **Bare conductors are cut at the interfaces.** A leaking sub-piece of a
-   distributed conductor (ADR-0003) that crosses a layer interface had one
-   current density in both layers and was evaluated in the layer of its
-   midpoint. It is now cut there, as electrodes are; each part is an owner of
-   its own, and the longitudinal resistance is shared by length. A 30 m wire
-   sloping from 0.8 m to 2 m through $h_1$ = 1.5 m in 300 / 50 Ω·m read
-   −4 … +68 % with 1 … 6 pieces and reads +0.4 … +1.0 % now (against an
-   independent Galerkin solution with 48 segments). `mom` solves a steep bare
-   conductor through an interface, which its guard refused before. Test:
-   `::test_finding_5_bare_conductor_through_the_interface`.
-
 ## References
 
 - **Sunde, E. D.** (1968). *Earth Conduction Effects in
@@ -383,7 +348,8 @@ the roadmap row *Vectorise the ADR-0007 cross-layer Sommerfeld path*.
    2 m to 0.125 m, before 1.3e-4 … 2.4e-4) and the path reproduces the
    series for wires in the upper layer to 1.7e-7 (before 6.2e-4). The
    field of sources in the lower layer (`FieldResult.potential`,
-   `solve_mutual_field`) stays in point form.
+   `solve_mutual_field`) stays in point form (until 2026.11.0; line form
+   since, see the amendment 2026-12 below).
 2. **Memory.** A depth group larger than one block is planned once from
    the range of its distances and evaluated in row chunks (bit-identical),
    and beyond the matrix budget the path works in row blocks like the
@@ -421,3 +387,57 @@ amendment W3A).
 3. With `Engine.image_far_field = "point"` the layered correction is in
    line form for the interface image of pairs in one layer only — near pairs
    blended, the diagonal at every distance — as before wave 3.
+
+---
+
+## Amendment 2026-12 — line form of the field, cut conductors
+
+Findings 4 and 5 of the solver comparison of December 2026.
+
+1. **Field of sources in the lower layer.** `FieldResult.potential` and
+   `solve_mutual_field` took one point per segment for every pair that
+   involves layer 2. They now add the line-kernel correction of point 1 of
+   the wave-3 amendment to the spectral point values, per image generation,
+   like the reaction matrix. With the image depths $z'$ of that list the
+   potential of a segment with current $I$, length $L$ and centre
+   $\mathbf r_c$ is
+
+   $$
+   \varphi(\mathbf r) = \sum_g \frac{w_g I}{4\pi L} \int_{-L/2}^{L/2}
+   \frac{\mathrm ds}{\lvert\mathbf r - \mathbf r_c^{(g)}(s)\rvert} ,
+   $$
+
+   with $w_g$ the weight of image $g$ in Ω·m and $\mathbf r_c^{(g)}(s)$ the
+   point at the arc length $s$ of its axis.
+   Against an independent evaluation it is exact to 3e-6 in three soils. The
+   points put the potential at the surface above a bare conductor 0.3 m below
+   $h_1$ = 0.5 m in 500 / 100 Ω·m up to 131 / 51 / 9 / 1.5 % off with pieces
+   of 10 / 5 / 2 / 1 m, and touch voltages by up to twice as much.
+   Below a thin top layer with a high contrast the series has thousands of
+   images. The first ones are summed one by one, the tail with a Gauss rule of
+   the measure $K^m$ on panels for $K > 0$ and with the Euler transform for
+   $K < 0$, so that a map costs some twenty to fifty images; the sum is good to 1.6e-9 of the total against the plain
+   series (eleven soils, $h_1$ = 0.01 … 2 m), and a map as a whole to 2e-6,
+   the limit of the spectral point kernel. Tests:
+   `tests/test_solver_comparison_2026_12.py::test_finding_4_potential_of_sources_in_the_lower_layer`,
+   `::test_finding_4_mutual_field_agrees_with_the_solve`.
+2. **Bare conductors are cut at the interfaces.** A leaking sub-piece of a
+   distributed conductor (ADR-0003) that crosses a layer interface had one
+   current density in both layers and was evaluated in the layer of its
+   midpoint. It is now cut there, as electrodes are; each part is an owner of
+   its own, and the longitudinal resistance is shared by length. A 30 m wire
+   sloping from 0.8 m to 2 m through $h_1$ = 1.5 m in 300 / 50 Ω·m read
+   −4 … +68 % with 1 … 6 pieces and reads +0.4 … +1.0 % now (against an
+   independent Galerkin solution with 48 segments). The 3-D `fem` makes the
+   same cut, and each part is a port of its own.
+   The point form (`mom`, `mom_sommerfeld`, `kernel="point"`) solves a bare
+   conductor through an interface from 65° to the horizontal on and refuses a
+   flatter one: its two parts keep $0.5\,L\sin\alpha$ from the interface at
+   every piece length, and the 3-point rule of the diagonal is +6.6 % off at
+   60° and +27 % at 52° (1000 / 30 Ω·m, $h_1$ = 3 m; +5.1 % at 65°, +3.6 % at
+   90°). Before, its guard refused every bare conductor through an interface
+   and solved one that a user had split there at 51 … 65°. Tests:
+   `::test_finding_5_bare_conductor_through_the_interface`,
+   `::test_finding_5_point_form_refuses_a_flat_lead`,
+   `::test_finding_5_resistance_is_shared_by_length`,
+   `::test_finding_5_fem_potential_beside_the_conductor`.

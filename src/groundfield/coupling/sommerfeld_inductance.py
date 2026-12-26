@@ -355,8 +355,18 @@ _TAIL_EPS = 1e-10
 # length that keeps this Lambda and eight times the largest layer scale, at
 # most _DECAY_FLOOR_MAX and never below _DECAY_FLOOR_MIN, the fixed floor of
 # the releases up to 2026.11.0: it took lambda to 3e4 /m, at which the nodes
-# of a 20 m conductor buried exactly at h_1 needed 15 s instead of 0.5 s for
-# the same impedance to 1e-9.
+# of a 20 m conductor buried exactly at h_1 needed 15 s instead of 0.5 s.
+# The impedance of such a conductor in one piece is the same to 1e-9. Two
+# others moved, both towards the reference (h_1 = 0.7 m):
+# - conductors in pieces, longer than 27 m: their blocks exceeded the node
+#   budget at 3e4 /m and took the per-pair rule instead of the table. 30 m in
+#   12 pieces at h_1, 1000 / 1 Ohm m, 1 kHz: 5.3e-7 of |Z| off, now 5.5e-9.
+#   Single pairs were up to 6.3e-6 of their own value off, now 5.2e-8 (45 m
+#   in 9 pieces in the surface plane, 100 Ohm m, 1 kHz);
+# - the mutual impedance of wires within millimetres on either side of h_1,
+#   whose weight tends to -1 for lambda -> 0: the grid starts at 1e-12 of
+#   lambda_max. Two 20 m wires 0.3 m apart, one 1 mm above h_1, 300 / 100
+#   Ohm m, 50 Hz: 7.7e-8 off, now 1.5e-9.
 _DECAY_FLOOR_MIN = 1e-3
 _DECAY_FLOOR_MAX = 0.05
 _DECAY_FLOOR_RATIO = 3e4

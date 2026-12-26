@@ -501,15 +501,28 @@ CROSS_LAYER_DIAGONAL_SPREAD = 0.5 * math.sqrt(0.6)
 CROSS_LAYER_WARN_DISTANCE = 0.6
 
 
+#: A piece of a bare conductor that ends at the interface is solved by the
+#: point-form cross-layer path only from this angle in degrees to the
+#: horizontal on (:func:`_check_point_cross_layer_diagonal` has the sizes).
+INTERFACE_PIECE_MIN_ANGLE = 65.0
+
+#: A segment end within this distance in m of an interface lies on it.
+_INTERFACE_TOL = 1e-6
+
+#: Last words of the ``remedy`` texts of the callers; left out where a segment
+#: ends at the interface, because no segment length helps there.
+_REFINE_ADVICE = ", or a finer segment_length"
+
+
 class PointKernelInterfaceWarning(UserWarning):
-    """A horizontal segment lies close to a layer interface (point form).
+    """A horizontal or slanted wire lies close to a layer interface (point form).
 
     The point form of the reaction matrix (``kernel="point"`` of the image
     family, the ``mom`` family and ``solve_mutual_*`` with the point kernel)
     cannot represent a horizontal wire next to a layer interface, on either
     side of it:
 
-    * on the cross-layer path of a two-layer soil (an electrode reaches the
+    * on the cross-layer path of a two-layer soil (a wire reaches the
       interface :math:`h_1`) it averages the layered correction on the
       diagonal over a 3-point rule along the *depth* axis,
       :math:`\\pm 0.387 L` around the segment midpoint, whatever the
@@ -520,26 +533,109 @@ class PointKernelInterfaceWarning(UserWarning):
       where the image *line* of a horizontal segment is much closer to the
       wire than that point (audit A3S-02).
 
-    A horizontal segment within :math:`0.6 L` of :math:`h_1` draws this
-    warning: measured −3 % … −17 % against the exact line kernel on the
-    cross-layer path (a 20 m strip and a ring r = 3 m in 300/50 and
-    100/1000 Ω·m), −2.5 % and −0.4 % above :math:`h_1` (a ring r = 3 m,
-    ``segment_length = 0.5`` m, 0.2 m above :math:`h_1` = 5 m in 1000/30
-    and 30/1000 Ω·m). Closer still (:math:`|z - h_1| < 0.387 L`), or where
-    the 3-point rule reaches above the soil surface, the solve raises
+    A segment within :math:`0.6 L` of :math:`h_1` that is not vertical draws
+    this warning.
+
+    **Cross-layer path.** The impedance is too low where the wire lies in the
+    more resistive layer and too high in the more conductive one. ``mom``
+    against an independent thin-wire solution, a 20 m strip and a ring
+    r = 3 m next to :math:`h_1` = 1.5 m in 1000/30, 100/20 and 30/300 Ω·m,
+    0.5 m and 2 m segments:
+
+    =======================  ==================  ================
+    distance from the        more resistive      more conductive
+    interface                layer               layer
+    =======================  ==================  ================
+    :math:`0.39 L`           −32 % … −106 %      +8 % … +60 %
+    :math:`0.42 L`           −4.5 % … −9.1 %     +1.1 % … +5.4 %
+    :math:`0.47 L`           −1.3 % … −4.5 %     +0.2 % … +1.9 %
+    :math:`0.55 L`           −0.3 % … −2.9 %     −0.5 % … +0.6 %
+    =======================  ==================  ================
+
+    A bare conductor through the interface is cut there. Its two parts end at
+    :math:`h_1`, so their midpoints keep :math:`0.5 L \\sin\\alpha` from it at
+    every piece length, with :math:`\\alpha` the angle to the horizontal: the
+    warning stays (except at 90°) and names no piece length. A lead from
+    0.8 m to 4 m at a ring r = 2 m, in one piece: +5.1 % at 65°, +4.4 % at 70°
+    and +3.6 % at 90° in 1000/30 Ω·m (:math:`h_1` = 3 m), +1.7 %, +1.4 % and
+    +1.0 % in 300/50 Ω·m (:math:`h_1` = 1.5 m).
+
+    **Above** :math:`h_1`: −2.5 % and −0.4 % (a ring r = 3 m,
+    ``segment_length = 0.5`` m, 0.2 m above :math:`h_1` = 5 m in 1000/30 and
+    30/1000 Ω·m).
+
+    Closer still (:math:`|z - h_1| < 0.387 L`), where the 3-point rule reaches
+    above the soil surface, or where a piece of a bare conductor ends at
+    :math:`h_1` at less than 65° to the horizontal, the solve raises
     :class:`~groundfield.solver.registry.BackendCapabilityError` instead
-    (negative impedances: −552 % on the cross-layer path; −1931 Ω instead
-    of 4.18 Ω for the ring 1 µm above :math:`h_1`). The exact line kernel,
-    the default of the image family, integrates these segments exactly.
+    (−759 % and +915 % on the cross-layer path; −1931 Ω instead of 4.18 Ω for
+    the ring 1 µm above :math:`h_1`; +27 % at 52° for the lead in
+    1000/30 Ω·m). The exact line kernel, the default of the image family,
+    integrates these segments exactly.
     """
 
 
-def _conductor_hint(segments: "Sequence[_Segment]", mask: np.ndarray) -> str:
-    """Name the conductor knob when a flagged segment belongs to a conductor."""
-    flagged = np.flatnonzero(mask)
-    if any(getattr(segments[int(k)], "conductor_name", None) for k in flagged):
-        return "; for a conductor piece refine Conductor.discretize_segment_length"
-    return ""
+def _slopes(directions: np.ndarray | None, n: int) -> np.ndarray:
+    """``|e_z|`` of ``n`` segments; without directions 0 (horizontal)."""
+    if directions is None:
+        return np.zeros(n)
+    return np.abs(np.asarray(directions, dtype=float)[:, 2])
+
+
+def _finer_length(
+    z: np.ndarray, lengths: np.ndarray, slope: np.ndarray, h_1: float, cross_layer: bool
+) -> float:
+    """Segment length in m below which no segment trips the point-form guard.
+
+    Cut finer, a wire keeps the depths of its ends, so its nearest segment
+    keeps the clearance $c$ of its near end: $c + L|e_z|/2 \\ge 0.6 L$ at the
+    interface and, on the cross-layer path, $c + L|e_z|/2 \\ge 0.387 L$ at the
+    soil surface.
+
+    Parameters
+    ----------
+    z, lengths
+        Midpoint depths and segment lengths in m.
+    slope
+        ``|e_z|`` of the segments (0 horizontal, 1 vertical).
+    h_1
+        Interface depth in m.
+    cross_layer
+        Whether the surface counts (the 3-point rule of the cross-layer path).
+
+    Returns
+    -------
+    float
+        The length in m; 0 where a segment ends at the interface or lies in
+        it (no length helps), ``inf`` where every length does.
+    """
+    half = 0.5 * lengths * slope
+    slanted = slope < 1.0 - 1e-9
+    checks = [(np.abs(z - h_1) - half, CROSS_LAYER_WARN_DISTANCE)]
+    if cross_layer:
+        checks.append((z - half, CROSS_LAYER_DIAGONAL_SPREAD))
+    finest = math.inf
+    for clearance, factor in checks:
+        steep = factor - 0.5 * slope
+        rows = slanted & (steep > 0.0)
+        if rows.any():
+            clear = np.where(clearance > _INTERFACE_TOL, clearance, 0.0)
+            finest = min(finest, float(np.min(clear[rows] / steep[rows])))
+    return finest
+
+
+def _advice(
+    remedy: str, segments: "Sequence[_Segment]", flagged: np.ndarray, finer: float
+) -> str:
+    """``remedy`` with the segment length that lifts the guard, if one does."""
+    if finer <= 0.0:
+        return remedy.removesuffix(_REFINE_ADVICE)
+    text = remedy
+    if math.isfinite(finer):
+        text += f" (here below {finer:.3g} m)"
+    if any(segments[int(k)].conductor_name for k in np.flatnonzero(flagged)):
+        text += "; for a conductor piece refine Conductor.discretize_segment_length"
+    return text
 
 
 def _check_point_cross_layer_diagonal(
@@ -566,13 +662,49 @@ def _check_point_cross_layer_diagonal(
     * the rule reaches above the soil surface (:math:`z < 0.387 L`):
       ``layered_green`` raised a bare ``ValueError`` about negative depths;
     * the rule reaches across the interface (:math:`q < 1`): −14 % …
-      −552 % (negative impedances, ``mom`` alike);
-    * :math:`1 \\le q < 1.55` (:math:`|z - h_1| < 0.6 L`): −3 % … −17 %;
+      −552 % (negative impedances, ``mom`` alike); for a ring r = 3 m next to
+      :math:`h_1` = 1.5 m, 0.5 m segments, −53 % … −759 % in the more
+      resistive layer of 1000/30 and 30/300 Ω·m, +62 % … +915 % in the more
+      conductive one;
+    * :math:`1 \\le q < 1.55` (:math:`|z - h_1| < 0.6 L`): too low in the
+      more resistive layer, too high in the more conductive one, −106 % …
+      +60 % at 0.39 L, −9 % … +5 % at 0.42 L
+      (:class:`PointKernelInterfaceWarning` has the table);
     * :math:`q \\ge 1.8`: −0.9 % … −2.1 %, the usual offset between
       point matching and the line kernel.
 
-    The first two raise for every segment, the third warns for horizontal
-    (non-vertical) segments.
+    The first two raise for every segment, the third warns for segments that
+    are not vertical.
+
+    **Bare conductors through the interface.** They are cut there, so two
+    pieces end at :math:`h_1` and :math:`|z - h_1| = 0.5 L \\sin\\alpha`,
+    :math:`\\alpha` the angle to the horizontal, at every piece length:
+    :math:`q = \\sin\\alpha / 0.775`, below 1 up to 50.8°. ``mom`` against an
+    independent thin-wire solution, a lead from 0.8 m to 4 m at a ring
+    r = 2 m, one piece / three pieces, in per cent:
+
+    ==================  ===========  ===========  ===========  ===========  ===========
+    soil, :math:`h_1`   52°          60°          65°          70°          90°
+    ==================  ===========  ===========  ===========  ===========  ===========
+    1000/30 Ω·m, 3 m    +27.1/+31.8  +6.6/+6.7    +5.1/+5.1    +4.4/+4.4    +3.6/+3.6
+    1000/30 Ω·m, 1.5 m  +32.7/+2.4   +6.6/+0.7    +5.0/+0.5    +4.3/+0.4    +3.5/+0.2
+    300/50 Ω·m, 3 m     +4.2/+9.3    +1.1/+1.4    +0.7/+0.9    +0.6/+0.7    +0.4/+0.4
+    300/50 Ω·m, 1.5 m   +12.9/−0.1   +2.4/−0.3    +1.7/−0.4    +1.4/−0.5    +1.0/−0.5
+    100/20 Ω·m, 1.5 m   +10.8/−0.3   +1.9/−0.4    +1.3/−0.5    +1.0/−0.6    +0.7/−0.6
+    30/300 Ω·m, 1.5 m   −1.3/−0.3    −0.5/−0.5    −0.5/−0.5    −0.5/−0.5    −0.5/−0.5
+    ==================  ===========  ===========  ===========  ===========  ===========
+
+    At a small electrode, where the lead carries nearly all the current, the
+    largest values are +10.0 % at 60°, +7.9 % at 65° and +6.0 % at 90° (0.8 m
+    to 2.2 m in one piece at a 0.3 m rod, 1000/30 Ω·m, :math:`h_1` = 1.5 m).
+    Below :data:`INTERFACE_PIECE_MIN_ANGLE` (65°) such a piece raises, from
+    there on the solve warns; a vertical one does not warn. The rule asks
+    only for the end of the piece, so a conductor that ends at :math:`h_1`
+    by itself falls under it as well, on this path: the upper part of the lead
+    alone, with a rod through the interface 40 m away, reads −15.2 % at 52°,
+    −2.7 % at 60° and −2.2 % at 65° against the line kernel (1000/30 Ω·m,
+    :math:`h_1` = 3 m). ``mom_sommerfeld`` and ``kernel="point"`` give the
+    same numbers to 0.3 points.
 
     Parameters
     ----------
@@ -596,49 +728,55 @@ def _check_point_cross_layer_diagonal(
     ------
     groundfield.solver.registry.BackendCapabilityError
         If the diagonal rule of a segment reaches above the soil surface or
-        across the interface.
+        across the interface, or if a piece of a bare conductor ends at the
+        interface at less than :data:`INTERFACE_PIECE_MIN_ANGLE` degrees to
+        the horizontal.
 
     Warns
     -----
     PointKernelInterfaceWarning
-        If a horizontal segment lies within ``0.6 L`` of the interface.
+        If a segment that is not vertical lies within ``0.6 L`` of the
+        interface.
     """
     z = np.asarray(points, dtype=float)[:, 2]
     L = np.asarray(lengths, dtype=float)
+    slope = _slopes(directions, L.size)
     spread = CROSS_LAYER_DIAGONAL_SPREAD * L
-    if directions is None:
-        horizontal = np.ones(z.shape, dtype=bool)
-    else:
-        horizontal = np.abs(np.asarray(directions, dtype=float)[:, 2]) < 1.0 - 1e-9
     gap = np.abs(z - h_1)
     in_air = z < spread
     across = gap < spread
-    near = horizontal & ~across & (gap < CROSS_LAYER_WARN_DISTANCE * L)
+    near = (slope < 1.0 - 1e-9) & ~across & (gap < CROSS_LAYER_WARN_DISTANCE * L)
     if not (in_air.any() or across.any() or near.any()):
         return
-    finer = np.minimum(
-        np.where(horizontal, z / CROSS_LAYER_DIAGONAL_SPREAD, np.inf),
-        np.where(horizontal, gap / CROSS_LAYER_WARN_DISTANCE, np.inf),
+    # Pieces of bare conductors that end at the interface, slanted.
+    ends = (
+        np.array([seg.conductor_name is not None for seg in segments], dtype=bool)
+        & (np.abs(gap - 0.5 * L * slope) <= _INTERFACE_TOL)
+        & (slope > 1e-9)
     )
+    flat = ends & (slope < math.sin(math.radians(INTERFACE_PIECE_MIN_ANGLE)) - 1e-9)
 
-    def example(mask: np.ndarray) -> str:
+    def example(mask: np.ndarray, angle: bool = False) -> str:
         k = int(np.flatnonzero(mask)[0])
-        return (
+        text = (
             f"{_segment_owner_label(segments[k])}, segment at z = {z[k]:.3g} m, "
             f"length {L[k]:.3g} m"
         )
+        if angle:
+            text += f", {math.degrees(math.asin(min(slope[k], 1.0))):.3g} degrees"
+        return text
 
-    def counted(mask: np.ndarray) -> str:
+    def counted(mask: np.ndarray, noun: str = "segment") -> str:
         n = int(mask.sum())
-        return f"{n} segment{'s' if n != 1 else ''}"
+        return f"{n} {noun}{'s' if n != 1 else ''}"
 
-    hint = ""
-    if np.isfinite(finer).any():
-        hint = f" (here below {float(np.min(finer[np.isfinite(finer)])):.3g} m)"
-    hint += _conductor_hint(segments, in_air | across | near)
-    if in_air.any() or across.any():
+    advice = _advice(
+        remedy, segments, in_air | across | near, _finer_length(z, L, slope, h_1, True)
+    )
+    if in_air.any() or across.any() or flat.any():
         from groundfield.solver.registry import BackendCapabilityError
 
+        across &= ~flat
         parts = []
         if in_air.any():
             parts.append(
@@ -648,24 +786,56 @@ def _check_point_cross_layer_diagonal(
         if across.any():
             parts.append(
                 f"{counted(across)} reach across the layer interface at "
-                f"h_1 = {h_1:.3g} m (e.g. {example(across)})"
+                f"h_1 = {h_1:.3g} m (e.g. {example(across)}), where the impedance "
+                "is far off, up to -759 % (negative) in the more resistive and "
+                "+915 % in the more conductive layer (a ring r = 3 m next to "
+                "h_1 = 1.5 m, 1000/30 Ohm m)"
+            )
+        if flat.any():
+            parts.append(
+                f"{counted(flat, 'piece')} of bare conductors end at the layer "
+                f"interface at h_1 = {h_1:.3g} m at less than "
+                f"{INTERFACE_PIECE_MIN_ANGLE:g} degrees to the horizontal (e.g. "
+                f"{example(flat, angle=True)}), where the impedance can be far "
+                "off at every piece length: +6.6 % at 60, +27 % at 52 degrees "
+                "(lead from 0.8 m to 4 m, h_1 = 3 m, 1000/30 Ohm m)"
+            )
+            advice += (
+                ", or lead the conductor through the interface at "
+                f"{INTERFACE_PIECE_MIN_ANGLE:g} degrees or more"
             )
         raise BackendCapabilityError(
             f"Backend {backend} cannot solve this world: the point form of the "
             "cross-layer reaction matrix averages the layered correction on "
             "its diagonal over +-0.387 segment lengths in depth, and "
             + "; ".join(parts)
-            + ". Measured against the exact line kernel: -14 % ... -552 % "
-            "(negative impedances). " + remedy + hint + "."
+            + f". {advice}."
         )
     from groundfield.solver.registry import warn_external
 
+    parts = []
+    wires = near & ~ends
+    if wires.any():
+        parts.append(
+            f"{counted(wires)} of horizontal or slanted wires lie closer to the "
+            f"layer interface at h_1 = {h_1:.3g} m than 0.6 segment lengths (e.g. "
+            f"{example(wires)}; too low in the more resistive layer, -32 % ... "
+            "-106 % at 0.39 and -5 % ... -9 % at 0.42 segment lengths, too high in "
+            "the more conductive one, +8 % ... +60 % and +1 % ... +5 %)"
+        )
+    pieces = near & ends
+    if pieces.any():
+        parts.append(
+            f"{counted(pieces, 'piece')} of bare conductors end at the layer "
+            f"interface at h_1 = {h_1:.3g} m at an angle (e.g. "
+            f"{example(pieces, angle=True)}; +5.1 % at 65 and +3.6 % at 90 degrees "
+            "for a lead from 0.8 m to 4 m in 1000/30 Ohm m, h_1 = 3 m, at every "
+            "piece length)"
+        )
     warn_external(
-        f"{backend}: {counted(near)} of horizontal wires lie closer to the "
-        f"layer interface at h_1 = {h_1:.3g} m than 0.6 segment lengths (e.g. "
-        f"{example(near)}); the point form of the cross-layer reaction matrix "
-        "samples the layered correction next to the interface there "
-        "(-3 % ... -17 % against the exact line kernel). " + remedy + hint + ".",
+        f"{backend}: {' and '.join(parts)}. The point form of the cross-layer "
+        "reaction matrix samples the layered correction on a vertical line next "
+        f"to the interface there. {advice}.",
         PointKernelInterfaceWarning,
     )
 
@@ -770,20 +940,15 @@ def _check_point_interface_diagonal(
         )
         return
     L = np.asarray(lengths, dtype=float)
-    if directions is None:
-        horizontal = np.ones(z.shape, dtype=bool)
-    else:
-        horizontal = np.abs(np.asarray(directions, dtype=float)[:, 2]) < 1.0 - 1e-9
+    slope = _slopes(directions, L.size)
     gap = np.abs(z - h_1)
     across = gap < CROSS_LAYER_DIAGONAL_SPREAD * L
-    near = horizontal & ~across & (gap < CROSS_LAYER_WARN_DISTANCE * L)
+    near = (slope < 1.0 - 1e-9) & ~across & (gap < CROSS_LAYER_WARN_DISTANCE * L)
     if not (across.any() or near.any()):
         return
-    finer = np.where(horizontal, gap / CROSS_LAYER_WARN_DISTANCE, np.inf)
-    hint = ""
-    if np.isfinite(finer).any():
-        hint = f" (here below {float(np.min(finer[np.isfinite(finer)])):.3g} m)"
-    hint += _conductor_hint(segments, across | near)
+    advice = _advice(
+        remedy, segments, across | near, _finer_length(z, L, slope, h_1, False)
+    )
 
     def example(mask: np.ndarray) -> str:
         k = int(np.flatnonzero(mask)[0])
@@ -808,7 +973,7 @@ def _check_point_interface_diagonal(
             "where the image line of a horizontal wire runs much closer to the "
             "wire than that point. Measured against the exact line kernel for a "
             "ring 1 um ... 0.1 m above h_1: -1931 instead of 4.18 Ohm ... -5.8 % "
-            "(1000/30 Ohm m), +853 % ... +0.1 % (30/1000 Ohm m). " + remedy + hint + "."
+            f"(1000/30 Ohm m), +853 % ... +0.1 % (30/1000 Ohm m). {advice}."
         )
     from groundfield.solver.registry import warn_external
 
@@ -818,7 +983,7 @@ def _check_point_interface_diagonal(
         f"{example(near)}); the point form takes the image of each segment in "
         "the interface as a point source there (-2.5 % and -0.4 % against the "
         "exact line kernel for a ring 0.2 m above h_1, 1000/30 and 30/1000 "
-        "Ohm m). " + remedy + hint + ".",
+        f"Ohm m). {advice}.",
         PointKernelInterfaceWarning,
     )
 
