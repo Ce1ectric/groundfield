@@ -747,8 +747,9 @@ class _Builder:
     def _multiply(self, a: _Number, b: _Number, node: ast.AST) -> _Number:
         if a.value == 0 or b.value == 0:
             return self._zero
-        both = a.exact is not None and b.exact is not None
-        exact = a.exact * b.exact if both else None
+        exact = None
+        if a.exact is not None and b.exact is not None:
+            exact = a.exact * b.exact
         product = self._number(a.value * b.value, exact, a.rational and b.rational)
         return self._checked(product, node)
 
@@ -757,8 +758,9 @@ class _Builder:
             raise self._fail("division by zero", node)
         if a.value == 0:
             return self._zero
-        both = a.exact is not None and b.exact is not None
-        exact = a.exact / b.exact if both else None
+        exact = None
+        if a.exact is not None and b.exact is not None:
+            exact = a.exact / b.exact
         quotient = self._number(a.value / b.value, exact, a.rational and b.rational)
         return self._checked(quotient, node)
 
@@ -939,9 +941,9 @@ class _Builder:
             return operand
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
             return self._power(node)
-        if _chain_family(node) == "sum":
+        if isinstance(node, ast.BinOp) and _chain_family(node) == "sum":
             return self._sum(node)
-        if _chain_family(node) == "product":
+        if isinstance(node, ast.BinOp) and _chain_family(node) == "product":
             return self._product(node)
         if isinstance(node, ast.Call):
             return self._call(node)
@@ -954,10 +956,11 @@ class _Builder:
         """Head operand and the links of a left-deep chain of one family."""
         family = _chain_family(node)
         links: list[ast.BinOp] = []
-        while _chain_family(node) == family:
-            links.append(node)
-            node = node.left
-        return node, links[::-1]
+        head: ast.expr = node
+        while isinstance(head, ast.BinOp) and _chain_family(head) == family:
+            links.append(head)
+            head = head.left
+        return head, links[::-1]
 
     def _literal(self, node: ast.Constant) -> _Number:
         """A numeric literal, bounded by its exact decimal value."""
@@ -970,7 +973,7 @@ class _Builder:
         if type(value) is float or type(value) is complex:
             imaginary = type(value) is complex
             digits = text[:-1] if imaginary else text  # an imaginary literal ends in j
-            if not math.isfinite(value.imag if imaginary else value):
+            if not math.isfinite(value.imag if isinstance(value, complex) else value):
                 raise self._fail("numeric literal is not finite", node)
             size = _decimal_log10(digits)
             if size is not None and abs(size) > MAX_LOG10_MAGNITUDE:
@@ -1027,19 +1030,21 @@ class _Builder:
             if term.count == 1:
                 term.exact, term.rational = number.exact, number.rational
             elif term.rational and number.rational:
+                # A rational number is its exact value.
+                assert term.exact is not None and number.exact is not None
                 term.exact = term.exact + number.exact
             else:
                 term.exact, term.rational = None, False
         constant = self._zero
         symbolic: list[_Part] = []
         for factors, term in terms.items():
-            number = self._collected(term, node)
-            if number is None:
+            collected = self._collected(term, node)
+            if collected is None:
                 continue
             if factors:
-                symbolic.append(_Part(number, factors, term.inner, 1.0))
+                symbolic.append(_Part(collected, factors, term.inner, 1.0))
             else:
-                constant = number
+                constant = collected
         if not symbolic:
             return self._constant(constant, degree)
         if len(symbolic) == 1 and constant.value == 0:
@@ -1169,7 +1174,7 @@ class _Builder:
 
     def _power(self, node: ast.BinOp) -> _Part:
         exponent = self._exponent(node.right)
-        if exponent is None or abs(exponent) > MAX_POW:
+        if exponent is None or not -MAX_POW <= exponent <= MAX_POW:
             raise self._fail(
                 f"exponent must be a numeric literal with |n| <= {MAX_POW}", node
             )
@@ -1417,7 +1422,7 @@ def _significant_digits(significant_digits: object) -> int:
             "the number of significant digits must be a positive integer, "
             f"got {significant_digits!r}"
         )
-    return min(int(significant_digits), _MAX_SIGNIFICANT_DIGITS)
+    return min(int(float(significant_digits)), _MAX_SIGNIFICANT_DIGITS)
 
 
 def _rounded_text(value: float, digits: int) -> str:

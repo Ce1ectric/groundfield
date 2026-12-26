@@ -348,7 +348,7 @@ class GroundingSystemSpec(GeneratorConfig):
             ]
         return PlannedSite(
             name=name,
-            role=role,  # type: ignore[arg-type]
+            role=role,
             position_xy=(float(position_xy[0]), float(position_xy[1])),
             electrodes=electrodes,
             bond_conductor_type=self.bond_conductor_type,

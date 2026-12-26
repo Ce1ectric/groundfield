@@ -80,7 +80,7 @@ tests of one review finding.
 ```bash
 poetry run ruff format .
 poetry run ruff check --select F,E9,B,W605 .   # blocking subset in CI
-poetry run mypy                                # report only for now
+poetry run mypy                                # blocking in CI
 ```
 
 The same checks run as [pre-commit](https://pre-commit.com/) hooks

@@ -137,7 +137,7 @@ An electrode or junction, the name of a registered electrode or
 junction, or a point ``(x, y, z)`` in m.
 """
 
-_ELECTRODE_CLASSES: dict[str, type[_ElectrodeBase]] = {
+_ELECTRODE_CLASSES: dict[str, type[Electrode]] = {
     "rod": RodElectrode,
     "ring": RingElectrode,
     "strip": StripElectrode,
@@ -204,7 +204,7 @@ def _auto_name(world: World, attr: str, prefix: str) -> str:
     return f"{prefix}_{n}"
 
 
-def _parameters_of(cls: type[_ElectrodeBase]) -> list[str]:
+def _parameters_of(cls: type[Electrode]) -> list[str]:
     """Keyword parameters :func:`create_electrode` accepts for ``cls``.
 
     Required parameters first, then the optional ones, each in field order.
@@ -337,7 +337,7 @@ def create_electrode(
     *,
     name: str | None = None,
     **params: Any,
-) -> _ElectrodeBase:
+) -> Electrode:
     """Create an electrode and register it with ``world``.
 
     Parameters

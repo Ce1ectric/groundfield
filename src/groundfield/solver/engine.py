@@ -304,28 +304,30 @@ def _guarded_sources(world: "World") -> Iterator[None]:
             world.sources = source_list
 
 
-def _legacy_sommerfeld_property(option: str) -> property:
-    """Deprecated read / write access ``Engine.sommerfeld_<option>``."""
+def _legacy_sommerfeld_message(option: str) -> str:
     flat = f"sommerfeld_{option}"
-    message = (
+    return (
         f"Engine.{flat} is deprecated; use Engine.options['mom_sommerfeld']"
         f".{option} (or Engine.backend_options('mom_sommerfeld').{option}). "
         f"It will be removed no earlier than {DEPRECATION_REMOVAL}."
     )
 
-    def getter(self: "Engine") -> Any:
-        warn_external(message, DeprecationWarning)
-        return getattr(self.backend_options("mom_sommerfeld"), option)
 
-    def setter(self: "Engine", value: Any) -> None:
-        warn_external(message, DeprecationWarning)
-        current = self.backend_options("mom_sommerfeld")
-        updated = MomSommerfeldOptions.model_validate(
-            {**current.model_dump(), option: value}
-        )
-        self.options = {**self.options, "mom_sommerfeld": updated}
+def _get_legacy_sommerfeld(engine: "Engine", option: str) -> Any:
+    """Deprecated read access ``Engine.sommerfeld_<option>``."""
+    warn_external(_legacy_sommerfeld_message(option), DeprecationWarning)
+    return getattr(engine.backend_options("mom_sommerfeld"), option)
 
-    return property(getter, setter, doc=f"Deprecated alias of the option ``{option}``.")
+
+def _set_legacy_sommerfeld(engine: "Engine", option: str, value: Any) -> None:
+    """Deprecated write access ``Engine.sommerfeld_<option>``."""
+    warn_external(_legacy_sommerfeld_message(option), DeprecationWarning)
+    current = engine.backend_options("mom_sommerfeld")
+    assert current is not None  # mom_sommerfeld registers an options model
+    updated = MomSommerfeldOptions.model_validate(
+        {**current.model_dump(), option: value}
+    )
+    engine.options = {**engine.options, "mom_sommerfeld": updated}
 
 
 class Engine(BaseModel):
@@ -725,10 +727,41 @@ class Engine(BaseModel):
     )
 
     # Deprecated flat access to the mom_sommerfeld options (0.15.0 API).
-    sommerfeld_lambda_max_factor = _legacy_sommerfeld_property("lambda_max_factor")
-    sommerfeld_epsabs = _legacy_sommerfeld_property("epsabs")
-    sommerfeld_epsrel = _legacy_sommerfeld_property("epsrel")
-    sommerfeld_max_osc_panels = _legacy_sommerfeld_property("max_osc_panels")
+    @property
+    def sommerfeld_lambda_max_factor(self) -> float:
+        """Deprecated alias of the option ``lambda_max_factor``."""
+        return _get_legacy_sommerfeld(self, "lambda_max_factor")
+
+    @sommerfeld_lambda_max_factor.setter
+    def sommerfeld_lambda_max_factor(self, value: float) -> None:
+        _set_legacy_sommerfeld(self, "lambda_max_factor", value)
+
+    @property
+    def sommerfeld_epsabs(self) -> float:
+        """Deprecated alias of the option ``epsabs``."""
+        return _get_legacy_sommerfeld(self, "epsabs")
+
+    @sommerfeld_epsabs.setter
+    def sommerfeld_epsabs(self, value: float) -> None:
+        _set_legacy_sommerfeld(self, "epsabs", value)
+
+    @property
+    def sommerfeld_epsrel(self) -> float:
+        """Deprecated alias of the option ``epsrel``."""
+        return _get_legacy_sommerfeld(self, "epsrel")
+
+    @sommerfeld_epsrel.setter
+    def sommerfeld_epsrel(self, value: float) -> None:
+        _set_legacy_sommerfeld(self, "epsrel", value)
+
+    @property
+    def sommerfeld_max_osc_panels(self) -> int:
+        """Deprecated alias of the option ``max_osc_panels``."""
+        return _get_legacy_sommerfeld(self, "max_osc_panels")
+
+    @sommerfeld_max_osc_panels.setter
+    def sommerfeld_max_osc_panels(self, value: int) -> None:
+        _set_legacy_sommerfeld(self, "max_osc_panels", value)
 
     # ------------------------------------------------------------------
     # Validation of backend, options and legacy fields
@@ -808,6 +841,7 @@ class Engine(BaseModel):
     @classmethod
     def _warn_inert(cls, value: float, info: ValidationInfo) -> float:
         """Warn when an inert field carries a non-default value (10.51)."""
+        assert info.field_name is not None  # validator of two named fields
         if value != _INERT_DEFAULTS[info.field_name]:
             warn_external(_inert_message(info.field_name), DeprecationWarning)
         return value
@@ -1230,6 +1264,7 @@ class Engine(BaseModel):
         self, world: "World", resolved: "_registry.ResolvedBackend"
     ) -> FieldResult:
         """Checks, dispatch and metadata core (see :meth:`solve`)."""
+        assert world.soil is not None  # checked by solve()
         _registry.emit_resolution_warnings(resolved)
         # The kernel request is carried in the value (audit A1-03): None
         # leaves the choice to the backend, so an engine rebuilt from JSON,

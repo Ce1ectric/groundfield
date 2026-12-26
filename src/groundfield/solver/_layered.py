@@ -176,7 +176,7 @@ class LayerStack:
         return (rho[1:] - rho[:-1]) / (rho[1:] + rho[:-1])
 
 
-def as_layer_stack(soil: SoilModel, *, canonical: bool = True) -> LayerStack:
+def as_layer_stack(soil: SoilModel | None, *, canonical: bool = True) -> LayerStack:
     """Cast any ``SoilModel`` to a :class:`LayerStack`.
 
     Parameters
@@ -197,7 +197,8 @@ def as_layer_stack(soil: SoilModel, *, canonical: bool = True) -> LayerStack:
     Raises
     ------
     TypeError
-        If ``soil`` is not one of the three soil models.
+        If ``soil`` is not one of the three soil models, e.g. ``None`` for
+        a world without soil.
 
     Notes
     -----
@@ -298,7 +299,7 @@ def _canonical_groups(
     return groups
 
 
-def interface_depths(soil: SoilModel) -> tuple[float, ...]:
+def interface_depths(soil: SoilModel | None) -> tuple[float, ...]:
     """Depths of the physical layer interfaces of ``soil`` in m.
 
     The interfaces of the canonical stack (:func:`canonical_layer_stack`):
@@ -318,6 +319,12 @@ def interface_depths(soil: SoilModel) -> tuple[float, ...]:
     tuple of float
         Interface depths in m, increasing; empty for a soil that is
         homogeneous after canonicalisation.
+
+    Raises
+    ------
+    TypeError
+        If ``soil`` is not one of the three soil models, e.g. ``None`` for
+        a world without soil.
     """
     stack = as_layer_stack(soil)
     if stack.n_layers <= 1:
@@ -372,9 +379,7 @@ def canonical_soil(soil: SoilModel) -> SoilModel:
     eps_declared = _relative_permittivities(soil)
     eps = [eps_declared[g[0]] for g in _canonical_groups(raw)]
     if stack.n_layers == 1:
-        return HomogeneousSoil(
-            resistivity=float(stack.rhos[0]), relative_permittivity=eps[0]
-        )
+        return HomogeneousSoil(rho=float(stack.rhos[0]), relative_permittivity=eps[0])
     if stack.n_layers == 2:
         return TwoLayerSoil(
             rho_1=float(stack.rhos[0]),
@@ -383,15 +388,11 @@ def canonical_soil(soil: SoilModel) -> SoilModel:
             relative_permittivity=eps[0],
         )
     layers = [
-        SoilLayer(resistivity=float(r), thickness=float(t), relative_permittivity=e)
+        SoilLayer(rho=float(r), h=float(t), relative_permittivity=e)
         for r, t, e in zip(stack.rhos[:-1], stack.h, eps[:-1], strict=True)
     ]
     layers.append(
-        SoilLayer(
-            resistivity=float(stack.rhos[-1]),
-            thickness=None,
-            relative_permittivity=eps[-1],
-        )
+        SoilLayer(rho=float(stack.rhos[-1]), h=None, relative_permittivity=eps[-1])
     )
     return MultiLayerSoil(layers=layers)
 

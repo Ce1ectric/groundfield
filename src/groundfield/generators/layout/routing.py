@@ -16,7 +16,7 @@ turns them into the junctions and branches of a
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, NamedTuple, Optional
+from typing import TYPE_CHECKING, NamedTuple, Optional, cast
 
 from pydantic import BaseModel, ConfigDict
 
@@ -280,7 +280,8 @@ class _RoutingMixin:
             end_xy_resolved = self.lat_lon_to_xy(*end_lat_lon)
         else:
             assert end_xy is not None  # narrowing for type checkers
-            end_xy_resolved = tuple(end_xy)
+            # ``tuple`` of a pair is a pair (mypy loses the length).
+            end_xy_resolved = cast(tuple[float, float], tuple(end_xy))
 
         clearance = self.obstacle_clearance_m if clearance_m is None else clearance_m
         obstacles = self._obstacle_boxes()

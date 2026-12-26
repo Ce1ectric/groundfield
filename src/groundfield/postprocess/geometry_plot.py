@@ -248,7 +248,7 @@ def _draw_source_2d(ax, source: "Source", world: "World", plane: str) -> None:
         zorder=5,
         label="_nolegend_",
     )
-    if getattr(source, "return_to", None):
+    if source.return_to:
         try:
             ret_e = world.get_electrode(source.return_to)
         except KeyError:
@@ -307,7 +307,7 @@ def _build_legend(
         ax.legend(handles, labels, loc="best", fontsize=8, framealpha=0.9)
 
 
-def _legend_line(color: str, linestyle: str):
+def _legend_line(color: str, linestyle: Literal["-", "--"]):
     from matplotlib.lines import Line2D
 
     return Line2D([], [], color=color, linestyle=linestyle, linewidth=1.6)

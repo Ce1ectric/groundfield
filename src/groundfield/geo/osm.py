@@ -89,14 +89,12 @@ import uuid
 import warnings
 from collections.abc import Collection
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Optional
+from types import ModuleType
+from typing import Any, Optional
 from urllib.parse import urlsplit
 
 from groundfield.geo.footprint import BuildingFootprint, Ring
 from groundfield.geo.projection import Projector
-
-if TYPE_CHECKING:  # pragma: no cover - typing only
-    import requests as _requests_module
 
 
 def _groundfield_version() -> str:
@@ -266,7 +264,7 @@ class OverpassError(RuntimeError):
 # ---------------------------------------------------------------------
 
 
-def _import_requests() -> "_requests_module":
+def _import_requests() -> ModuleType:
     try:
         import requests  # noqa: F401
     except ImportError as exc:  # pragma: no cover - exercised in tests

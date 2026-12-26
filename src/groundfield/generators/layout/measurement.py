@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, Optional, cast
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from groundfield.generators._compat import DeprecatedKeyDict, take_renamed_kwargs
 from groundfield.generators.electrode_specs import RodElectrodeSpec
 from groundfield.generators.grounding import GroundingSystemSpec
+from groundfield.solver.result import FieldResult
 
 #: Source kinds whose (impressed or solved) current is the test current of
 #: the reading (a voltage source since 2026.11, audit W2A-01).
@@ -290,7 +291,8 @@ class _MeasurementMixin:
             xy = self.lat_lon_to_xy(*position_lat_lon)
         else:
             assert position_xy is not None
-            xy = tuple(position_xy)
+            # ``tuple`` of a pair is a pair (mypy loses the length).
+            xy = cast(tuple[float, float], tuple(position_xy))
 
         if name == self.substation_name:
             raise ValueError(
@@ -433,6 +435,7 @@ class _MeasurementMixin:
                     )
                 xy = (sx + f * d_aux * u_inline[0], sy + f * d_aux * u_inline[1])
             else:
+                assert perpendicular_fraction is not None  # one of the two is set
                 f = float(perpendicular_fraction)
                 if not 0.0 <= f <= 1.0:
                     raise ValueError(
@@ -450,7 +453,8 @@ class _MeasurementMixin:
             xy = self.lat_lon_to_xy(*position_lat_lon)
         else:
             assert position_xy is not None
-            xy = tuple(position_xy)
+            # ``tuple`` of a pair is a pair (mypy loses the length).
+            xy = cast(tuple[float, float], tuple(position_xy))
 
         if name == self.substation_name:
             raise ValueError(
@@ -480,7 +484,7 @@ class _MeasurementMixin:
 
     def measured_grounding_impedance(
         self,
-        result: object,
+        result: FieldResult,
         *,
         frequency_index: int = 0,
         source_magnitude_a: Optional[float] = None,
@@ -659,7 +663,7 @@ class _MeasurementMixin:
 
     def verify_current_balance(
         self,
-        result: object,
+        result: FieldResult,
         *,
         frequency_index: int = 0,
         source_magnitude_a: Optional[float] = None,

@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import sys
 import warnings
+from types import FrameType
 from typing import Annotated, ClassVar, Literal, Optional, Union
 
 import numpy as np
@@ -85,7 +86,7 @@ def _user_stacklevel() -> int:
     Counted from the function that calls :func:`warnings.warn` (level 1),
     i.e. the caller of this helper.
     """
-    frame = sys._getframe(1)
+    frame: FrameType | None = sys._getframe(1)
     level = 1
     while frame is not None:
         module = str(frame.f_globals.get("__name__", ""))

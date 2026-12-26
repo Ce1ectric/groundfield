@@ -315,7 +315,7 @@ def _matrix_pencil_beta(g: np.ndarray, delta: float, n_images: int) -> np.ndarra
     s_max = float(S.max()) if S.size else 0.0
     if s_max == 0.0:
         return empty
-    P = int(min(n_images, np.sum(S > s_max * 1e-10)))
+    P = min(n_images, int(np.sum(S > s_max * 1e-10)))
     if P < 1:
         return empty
     Up = U[:, :P]

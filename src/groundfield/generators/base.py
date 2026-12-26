@@ -38,6 +38,7 @@ from typing import (
     Any,
     Generic,
     Optional,
+    Self,
     TypeVar,
     Union,
     get_args,
@@ -147,9 +148,7 @@ class GeneratorConfig(PickleUpgrade, BaseModel):
                 return True
         return False
 
-    def sample(
-        self: "GeneratorConfig", rng: Optional[Union[int, np.random.Generator]] = None
-    ) -> "GeneratorConfig":
+    def sample(self, rng: Optional[Union[int, np.random.Generator]] = None) -> Self:
         """Return a copy with every :class:`Distribution` resolved.
 
         Each distribution anywhere in the config tree — fields of this

@@ -207,15 +207,15 @@ def ife_face_terms(
     m = t.shape[1]
     if m == 0:
         return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64), np.zeros(0)
-    faces, owner, opposite = [], [], []
+    face_parts, owner_parts, opposite_parts = [], [], []
     for drop in range(4):
         keep = [k for k in range(4) if k != drop]
-        faces.append(np.sort(t[keep], axis=0))
-        owner.append(np.arange(m))
-        opposite.append(t[drop])
-    faces = np.concatenate(faces, axis=1)
-    owner = np.concatenate(owner)
-    opposite = np.concatenate(opposite)
+        face_parts.append(np.sort(t[keep], axis=0))
+        owner_parts.append(np.arange(m))
+        opposite_parts.append(t[drop])
+    faces = np.concatenate(face_parts, axis=1)
+    owner = np.concatenate(owner_parts)
+    opposite = np.concatenate(opposite_parts)
     # Pair the faces by their sorted node triples (lexicographic, stable).
     # A packed integer key of the three node numbers aliased above 2**21
     # nodes and coupled unrelated elements (audit W4B-06).
@@ -319,7 +319,7 @@ def classify_elements(
     prisms: tuple = (),
     sigma_concrete: float | None = None,
     chunk: int = 500_000,
-) -> dict:
+) -> dict[str, np.ndarray]:
     """Material model of every element (see :func:`stiffness_matrix`).
 
     Returns a dict of per-element arrays: ``kind`` (0: scalar conductivity
@@ -329,7 +329,7 @@ def classify_elements(
     from groundfield.solver.fem._mesh3d import below_fraction
 
     ne = t.shape[1]
-    out = {
+    out: dict[str, np.ndarray] = {
         "kind": np.zeros(ne, dtype=np.int8),
         "sigma": np.zeros(ne),
         "axis": np.full(ne, -1, dtype=np.int8),
@@ -381,6 +381,7 @@ def classify_elements(
                 out["sigma_v"][sl][lam] = 1.0 / (frac.T @ (1.0 / sigma_layers))
                 kind[lam] = 2
         if prisms:
+            assert sigma_concrete is not None  # comes with the prisms
             concrete, plane, mixed = _concrete_elements(x, prisms)
             kind[concrete | mixed] = 0
             sigma = np.where(concrete, sigma_concrete, sigma)

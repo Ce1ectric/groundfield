@@ -24,6 +24,8 @@ import warnings
 from collections.abc import Mapping
 from typing import Any, ClassVar
 
+from pydantic import BaseModel
+
 __all__ = [
     "REMOVAL_RELEASE",
     "DeprecatedKeyDict",
@@ -187,7 +189,7 @@ class DeprecatedKeyDict(dict):
         return super().__contains__(key)
 
 
-def upgrade_pickled_state(model: type, state: Any) -> Any:
+def upgrade_pickled_state(model: type[BaseModel], state: Any) -> Any:
     """Bring the pickled state of a Pydantic model up to date.
 
     Pydantic restores a pickled model from its ``__dict__`` without
@@ -281,4 +283,6 @@ class PickleUpgrade:
         if current is not None:
             # Same fields and slots as the alias subclass it replaces.
             object.__setattr__(self, "__class__", current)
-        super().__setstate__(upgrade_pickled_state(type(self), state))  # type: ignore[misc]
+        model = type(self)
+        assert issubclass(model, BaseModel)  # the class is a mixin of models
+        super().__setstate__(upgrade_pickled_state(model, state))  # type: ignore[misc]

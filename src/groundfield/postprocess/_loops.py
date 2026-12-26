@@ -41,6 +41,7 @@ from groundfield.postprocess._footprint import footprint
 from groundfield.solver._line_kernel import LineSegments
 
 if TYPE_CHECKING:  # pragma: no cover
+    from groundfield.soil.models import SoilModel
     from groundfield.solver.result import FieldResult
     from groundfield.world import World
 
@@ -338,8 +339,10 @@ def _resistances(result: "FieldResult", pieces: LineSegments) -> np.ndarray:
     from groundfield.solver.image_2layer import _TwoLayerGreen
 
     if result.soil is None:
-        # Homogeneous, as :meth:`FieldResult.potential` takes such a result.
-        soil = HomogeneousSoil(rho=result.soil_resistivity)
+        # Homogeneous, as :meth:`FieldResult.potential` takes such a result; the
+        # callers have evaluated it, so the resistivity is there.
+        assert result.soil_resistivity is not None
+        soil: SoilModel = HomogeneousSoil(rho=result.soil_resistivity)
     else:
         soil = canonical_soil(result.soil)
     green: _TwoLayerGreen | _HalfSpaceGreen
@@ -347,6 +350,8 @@ def _resistances(result: "FieldResult", pieces: LineSegments) -> np.ndarray:
         terms = series_controls(result.metadata)[0]
         green = _TwoLayerGreen(soil, terms, _SERIES_TOL, 1.0, "line", "point")
     else:
+        # ``result.potential`` of the callers rejects three and more layers.
+        assert isinstance(soil, HomogeneousSoil)
         green = _HalfSpaceGreen(soil.rho, "line")
     geometry = pieces.mid, pieces.length, pieces.radius
     arrays = SegmentArrays(*geometry, 0.0 * pieces.length, pieces.tangent)

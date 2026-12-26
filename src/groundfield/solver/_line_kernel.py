@@ -249,8 +249,8 @@ class LineSegments:
         """Start points in m, shape ``(N, 3)``."""
         return self.mid - 0.5 * self.length[:, None] * self.tangent
 
-    def subset(self, mask: np.ndarray) -> LineSegments:
-        """The segments selected by a boolean or index array."""
+    def subset(self, mask: np.ndarray | slice) -> LineSegments:
+        """The segments selected by a boolean or index array, or by a slice."""
         return LineSegments(
             self.mid[mask], self.length[mask], self.tangent[mask], self.radius[mask]
         )
@@ -1284,7 +1284,7 @@ def image_quadrupole_rows(
     if n_obs * n_src * len(images) >= LINE_NUMBA_MIN_PAIRS:
         kernel = _numba_image_quadrupole_rows()
     has_t = obs_t is not None
-    t = obs_t if has_t else np.zeros_like(obs_mid)
+    t = obs_t if obs_t is not None else np.zeros_like(obs_mid)
     obs_len = np.asarray(obs_len, dtype=float)
     ro = obs_radius if (has_t and obs_radius is not None) else np.zeros(n_obs)
     plan = _image_plan(obs_mid[:, 2], obs_len, ro, segs, images)

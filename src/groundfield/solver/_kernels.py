@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import warnings
 from itertools import chain
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -104,7 +104,7 @@ USE_NUMBA: bool = True
 #: below it the one-off compilation (about 1 s) would not pay off.
 NUMBA_MIN_WORK: int = 50_000_000
 
-DEFAULT_KERNEL = "line"
+DEFAULT_KERNEL: Literal["point", "line"] = "line"
 """Kernel an engine requests when it leaves the choice to the backend.
 
 Applies to ``Engine.kernel = None``, the default since 2026.11 (review
@@ -332,11 +332,13 @@ class HalfSpaceKernel:
     def _corrections(self) -> SparseCorrection:
         """Sparse line-kernel corrections (built once)."""
         if self._line_corrections is None:
+            assert self.line is not None  # called with the line kernel only
             self._line_corrections = reaction_corrections(self.line, _MIN_DISTANCE)
         return self._line_corrections
 
     def _apply_line(self, rows: np.ndarray, i0: int) -> None:
         """Turn point-kernel rows ``i0 …`` into line-kernel rows (in place)."""
+        assert self.line is not None  # called with the line kernel only
         rows += reaction_quadrupole_rows(self.line, i0, i0 + rows.shape[0])
         self._corrections().add_to_rows(rows, i0)
 
@@ -689,6 +691,7 @@ class TwoLayerSeriesKernel:
     def _line_series(self) -> SparseCorrection:
         """Exact-minus-far-form corrections of near series images (line kernel)."""
         if self._series_corrections is None:
+            assert self.line is not None  # called with the line kernel only
             # Symmetrised (reciprocity, audit W3A-02: skew image pairs).
             self._series_corrections = series_corrections(
                 self.line, self._images(), _MIN_DISTANCE, quadrupole=self.quadrupole
@@ -709,6 +712,7 @@ class TwoLayerSeriesKernel:
     def _far_rows(self, i0: int, i1: int, c0: int = 0) -> np.ndarray:
         """Far-image terms of rows ``i0:i1`` against the segments ``c0 …``."""
         line = self.line
+        assert line is not None  # called with the line kernel only
         sl = slice(i0, i1)
         return far_image_rows(
             line.mid[sl],
@@ -722,6 +726,7 @@ class TwoLayerSeriesKernel:
     def _far_images(self) -> FarImages:
         """Far images with the pairs that need them (built once)."""
         if self._far is None:
+            assert self.line is not None  # called with the line kernel only
             self._far = far_images(self.line.mid[:, 2], self.line, self._images())
         return self._far
 
@@ -908,7 +913,8 @@ def _point_field(
     obs_all = _xyz(points)
     out = np.empty((points.shape[0],) + currents.shape[1:], dtype=complex)
     for sl in _field_row_blocks(points.shape[0], sources.shape[0]):
-        kernel, _ = _half_space_block(tuple(c[sl] for c in obs_all), src, min_distance)
+        obs = (obs_all[0][sl], obs_all[1][sl], obs_all[2][sl])
+        kernel, _ = _half_space_block(obs, src, min_distance)
         out[sl] = (rho / (4.0 * np.pi)) * (
             kernel @ currents.real + 1j * (kernel @ currents.imag)
         )

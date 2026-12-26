@@ -89,6 +89,7 @@ from groundfield.sources import _internal_impedance
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Sequence
 
+    from groundfield.coupling.sommerfeld_inductance import LayeredEarth
     from groundfield.solver._discretize import _DistributedBranch, _Segment
     from groundfield.solver.engine import Engine
     from groundfield.world import World
@@ -273,6 +274,23 @@ class SegmentArrays:
             ),
             directions=directions,
         )
+
+    def tangents(self) -> np.ndarray:
+        """The unit tangents, for a rule that needs them for every segment.
+
+        Returns
+        -------
+        np.ndarray
+            :attr:`directions`, shape ``(N, 3)``.
+
+        Raises
+        ------
+        ValueError
+            If a segment has no recorded orientation.
+        """
+        if self.directions is None:
+            raise ValueError("A segment without a direction was discretised.")
+        return self.directions
 
     def line_segments(self) -> LineSegments:
         """The segments as uniform line sources (``kernel="line"``).
@@ -689,7 +707,7 @@ def assemble_branches(world: World, engine: Engine, topo: Topology) -> BranchMod
 
     model = engine.earth_inductive_model
     sigma_earth: float | None = None
-    layered_earth: object = None
+    layered_earth: LayeredEarth | None = None
     if model == "carson_series":
         from groundfield.coupling import resolve_earth_conductivity
 

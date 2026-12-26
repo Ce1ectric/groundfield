@@ -805,13 +805,13 @@ def build_mesh(
     n_next = nodes.shape[0]
     port_parts = [port]
     for k, (ring, (i0, i1, j0, j1)) in enumerate(zip(rings, blocks, strict=True)):
-        perimeter = (
+        rim = (
             [nid(i, j0) for i in range(i0, i1)]
             + [nid(i1, j) for j in range(j0, j1)]
             + [nid(i, j1) for i in range(i1, i0, -1)]
             + [nid(i0, j) for j in range(j1, j0, -1)]
         )
-        perimeter = np.array(perimeter, dtype=int)
+        perimeter = np.array(rim, dtype=int)
         centre = np.array([ring.radius, _o_grid_centre_z(ring, cut_lines)])
         offset = nodes[perimeter] - centre
         dist = np.hypot(offset[:, 0], offset[:, 1])

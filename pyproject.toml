@@ -200,20 +200,29 @@ files = ["src/groundfield"]
 plugins = ["pydantic.mypy"]
 warn_unused_configs = true
 warn_redundant_casts = true
-# Not strict yet (finding 10.94: 110 errors in default mode on v0.15.0);
-# the cleanup pass after the calendar release tightens this module by
-# module, starting with the public layer.
+warn_unused_ignores = true
+check_untyped_defs = true
+# Free of errors with these settings since the cleanup pass of 2026.12
+# (finding 10.94). `--strict` is a further step: it asks for annotations
+# on every function and for the parameters of every generic type.
 
 [[tool.mypy.overrides]]
-# Third-party packages without inline types or installed stubs
-# (scipy-stubs, pandas-stubs and types-shapely are not dependencies).
+# Third-party packages without inline types or installed stubs (the stub
+# packages, e.g. scipy-stubs and pandas-stubs, are not dependencies), and
+# optional extras that the lint environment does not install.
 module = [
     "groundinsight.*",
     "mpl_toolkits.*",
+    "mpmath.*",
+    "numba.*",
     "pandas.*",
+    "pyamg.*",
+    "requests.*",
     "scipy.*",
     "shapely.*",
+    "skfem.*",
     "sympy.*",
+    "threadpoolctl.*",
 ]
 ignore_missing_imports = true
 

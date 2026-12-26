@@ -121,7 +121,8 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import Annotated, ClassVar, Literal, NamedTuple, Optional, Union
+from collections.abc import Mapping
+from typing import Annotated, Any, ClassVar, Literal, NamedTuple, Optional, Union
 
 import numpy as np
 from pydantic import Field, model_validator
@@ -1227,6 +1228,12 @@ class TnNetworkGenerator(WorldGenerator[TnNetworkConfig]):
     (:meth:`plan`), then materialise the plan (:meth:`build`).
     """
 
+    # The plan :meth:`plan` returned last: the RNG that drew it, the RNG's
+    # state after the draws, the configuration and the plan.
+    _last_plan: Optional[
+        tuple[np.random.Generator, Mapping[str, Any], TnNetworkConfig, NetworkPlan]
+    ]
+
     def build(
         self,
         cfg: Optional[TnNetworkConfig] = None,
@@ -1361,14 +1368,14 @@ class TnNetworkGenerator(WorldGenerator[TnNetworkConfig]):
         # ``footprint_at(i)`` hook (currently :class:`OsmBuildingPlacement`)
         # shapes every foundation of the building after the footprint
         # (``GroundingSystemSpec.with_footprint``, OMBR rule).
-        has_footprints = hasattr(cfg.placement, "footprint_at")
+        footprint_at = getattr(cfg.placement, "footprint_at", None)
         buildings: list[PlannedSite] = []
         idx = 0
         for btype, count in building_assignments:
             for k in range(count):
                 site_xy = positions[idx]
                 grounding = btype.grounding
-                footprint = cfg.placement.footprint_at(idx) if has_footprints else None
+                footprint = None if footprint_at is None else footprint_at(idx)
                 if footprint is not None:
                     grounding = grounding.with_footprint(
                         footprint, site_xy=site_xy, outline="ombr"

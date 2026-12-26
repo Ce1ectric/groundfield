@@ -200,6 +200,13 @@ and a way out in the message:
   0.1 % with 2 m segments and 0.02 % with 1 m, touch voltages by up to 0.3 %.
 - `references.pollaczek` takes 120 values of the integrand for wires far apart
   (millions before) (C11).
+- `mypy` reports no errors any more (430 before); it now also checks the bodies
+  of functions without annotations and superfluous `type: ignore` comments. Type
+  checkers of user code see more: `vector_fit`, `VectorFitResult.evaluate`,
+  `evaluate_spec` and `penetration_depth` accept arrays and sequences of
+  frequencies, `World.add_electrode` returns the class it was given, and the
+  deprecated `Engine.sommerfeld_*` have a type. Results do not change. The CI
+  job "Types (mypy)" now fails on a type error (10.94).
 
 ### Fixed
 

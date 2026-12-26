@@ -789,16 +789,16 @@ def _close_pair_mutual(
             w *= 2.0
         edges += left[1:] + [mid] + right[::-1]
     e = np.asarray(edges)
-    lo = e[:-1, None]
-    half = 0.5 * (e[1:, None] - lo)
-    x = (lo + half * (_GL_NODES[None, :] + 1.0)).ravel()
-    w = (half * _GL_WEIGHTS[None, :]).ravel()
-    v = v0[None, :] + x[:, None] * ua[None, :]
-    t0 = c0 + x * dot
+    lo_arr = e[:-1, None]
+    half = 0.5 * (e[1:, None] - lo_arr)
+    x_arr = (lo_arr + half * (_GL_NODES[None, :] + 1.0)).ravel()
+    wts = (half * _GL_WEIGHTS[None, :]).ravel()
+    v = v0[None, :] + x_arr[:, None] * ua[None, :]
+    t0 = c0 + x_arr * dot
     rho = np.linalg.norm(v - t0[:, None] * ub[None, :], axis=1)
     rho = np.maximum(rho, floor)
     g = np.arcsinh((lb - t0) / rho) + np.arcsinh(t0 / rho)
-    return MU_0 / (4.0 * math.pi) * dot * float(w @ g)
+    return MU_0 / (4.0 * math.pi) * dot * float(wts @ g)
 
 
 def _needs_close_rule(
@@ -1450,7 +1450,7 @@ def _offdiag_row(
             dots[ks],
             r_min_out=r_min,
         )
-        if close_rule:
+        if r_min is not None:
             near = r_min < _CLOSE_PAIR_FRACTION * np.maximum(la_a, lb_b[ks])
             p2_a = p1_a + da_a
             for n in np.flatnonzero(near & (dots[ks] != 0.0)):
@@ -1713,8 +1713,8 @@ def _beside_integral(plan: tuple) -> float:
         + (w[2] + x * ua[2] - t0 * ub[2]) ** 2
     )
     rho_e = np.repeat(np.asarray(p_rho), _GL_NODES.size)
-    free = np.isnan(rho_e)
-    rho_e[free] = np.maximum(rho[free], floor)
+    free_arr = np.isnan(rho_e)
+    rho_e[free_arr] = np.maximum(rho[free_arr], floor)
     g = np.arcsinh((lb - t0) / rho_e) + np.arcsinh(t0 / rho_e)
     return float(wts @ g)
 
@@ -1905,7 +1905,7 @@ def _x_log_abs_x(x: np.ndarray) -> np.ndarray:
 def _stretch_integral(
     s1: np.ndarray,
     s2: np.ndarray,
-    beta_lo: np.ndarray,
+    beta_lo: np.ndarray | float,
     beta_hi: np.ndarray,
     d: np.ndarray,
     on_axis: np.ndarray,
@@ -2739,7 +2739,7 @@ def _inductance_blocks(
     want_image: bool,
     self_from_rows: bool,
     include_internal: np.ndarray,
-    touching: str,
+    touching: TouchingRule,
     diagonal: bool = True,
     shields: np.ndarray | None = None,
     beside_hits: list[tuple[int, int]] | None = None,
@@ -2793,7 +2793,8 @@ def _inductance_blocks(
 
     # Diagonal — cheap (M operations); scalar helpers.
     for i in range(M):
-        if want_direct and diagonal:
+        if L_dir is not None and diagonal:
+            assert radii is not None  # only diagonal=False comes without radii
             if self_from_rows:
                 length_i = la[i]
             else:
@@ -2801,7 +2802,7 @@ def _inductance_blocks(
             L_dir[i, i] = thin_wire_self_inductance(
                 length_i, radii[i], include_internal=bool(include_internal[i])
             )
-        if want_image:
+        if L_img is not None:
             L_img[i, i] = neumann_mutual(
                 p1[i], p2[i], _mirror(p1[i]), _mirror(p2[i]), touching=touching
             )
@@ -2809,7 +2810,7 @@ def _inductance_blocks(
     # Off-diagonal — for each row i, L[i, i+1:M] as a batch.
     for i in range(M - 1):
         slc = slice(i + 1, M)
-        if want_direct:
+        if L_dir is not None:
             M_pri = _offdiag_row(
                 p1[i],
                 ua[i],
@@ -2849,7 +2850,7 @@ def _inductance_blocks(
                     beside_hits += [(i, i + 1 + int(k)) for k in np.flatnonzero(beside)]
             L_dir[i, slc] = M_pri
             L_dir[slc, i] = M_pri
-        if want_image:
+        if L_img is not None:
             M_img = _offdiag_row(
                 p1[i],
                 ua[i],
@@ -3030,9 +3031,11 @@ def build_inductance_matrix(
         shields=shield,
         beside_hits=hits,
     )
+    assert L_dir is not None  # want_direct=True
     _apply_bundles(L_dir, p1, p2, radii, shield, labels, hits)
     if mode == "none":
         return L_dir
+    assert L_img is not None  # want_image: the mode has an image
     if mode == "additive":
         return L_dir + L_img
     L = L_dir - L_img
@@ -3080,6 +3083,7 @@ def _image_inductance_matrix(
         touching=touching,
         shields=_shield_array(shields, M),
     )
+    assert L_img is not None  # want_image=True
     return L_img
 
 
@@ -3353,6 +3357,7 @@ def _direct_mutual_matrix(
         touching="exact",
         diagonal=False,
     )
+    assert L_dir is not None  # want_direct=True
     return L_dir
 
 
@@ -3405,7 +3410,11 @@ def _carson_fallback_values(
     out: dict[tuple[int, int], np.ndarray] = {}
     for i, j in fallback:
         vals = table[:, where[i], where[j]]
-        shift = L_dir[i, j] if opposite[i, j] else L_img[i, j]
+        if opposite[i, j]:
+            assert L_dir is not None  # built above for such a pair
+            shift = L_dir[i, j]
+        else:
+            shift = L_img[i, j]
         out[(i, j)] = vals + np.where(om > 0.0, 1j * om * shift, 0.0)
     return out
 

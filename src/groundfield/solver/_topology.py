@@ -1042,6 +1042,7 @@ def _complex_matrix(
     if not use_inductive and not reactive:
         return None
     if use_inductive:
+        assert inductance_matrix is not None  # part of use_inductive
         A_c = _branch_impedance_matrix(
             A,
             system,

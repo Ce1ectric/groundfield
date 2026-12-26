@@ -33,7 +33,7 @@ assessment.
 from __future__ import annotations
 
 import warnings
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from groundfield.coupling.sommerfeld_inductance import LayeredEarth
@@ -157,7 +157,10 @@ def resolve_earth_layers(soil) -> "LayeredEarth":
         )
     if isinstance(soil, MultiLayerSoil):
         rhos = tuple(float(layer.resistivity) for layer in soil.layers)
-        thicknesses = tuple(float(layer.thickness) for layer in soil.layers[:-1])
+        # MultiLayerSoil accepts a missing thickness for the last layer only.
+        thicknesses = tuple(
+            float(cast(float, layer.thickness)) for layer in soil.layers[:-1]
+        )
         return LayeredEarth(rhos=rhos, thicknesses=thicknesses)
     raise TypeError(
         f"Unsupported soil type for Sommerfeld kernel: {type(soil).__name__}"

@@ -133,7 +133,9 @@ class PlannedElectrode(BaseModel):
                     f"{self.spec.kind} spec still holds a distribution; a "
                     "plan must be concrete (resolve the spec first)."
                 )
-        if float(self.spec.presence_prob) != 1.0:
+        presence_prob = self.spec.presence_prob
+        assert not isinstance(presence_prob, Distribution)  # checked above
+        if float(presence_prob) != 1.0:
             raise ValueError(
                 "PlannedElectrode: presence_prob must be 1 -- absent "
                 "electrodes are left out of the plan."

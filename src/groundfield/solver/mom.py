@@ -138,7 +138,7 @@ Limitations
 from __future__ import annotations
 
 import warnings
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 import numpy as np
 
@@ -179,7 +179,6 @@ if TYPE_CHECKING:  # pragma: no cover
         BranchModel,
         Discretisation,
         ImpressedVoltage,
-        SelfKernel,
         Topology,
     )
     from groundfield.solver._topology import VoltageTerminals
@@ -656,6 +655,9 @@ def _point_matching_solve(
     use_inductive = inductance_matrix is not None and omega != 0.0 and M_a > 0
     reactive = _has_source_reactance(voltage_sources)
 
+    I_active: np.ndarray
+    phi_active: np.ndarray
+    i_volt: np.ndarray
     if not use_inductive and not reactive:
         # DC / no-inductive fast path: A is real; one LU factorisation
         # for both right-hand sides (multi-RHS, ADR-0010 Tier 1).
@@ -677,6 +679,7 @@ def _point_matching_solve(
         # Inductive coupling: the branch block carries jω·L, with
         # ``inductance_matrix`` covering the full ``finite_branches``
         # ordering; restrict to the active subset.
+        assert inductance_matrix is not None  # part of use_inductive
         n_total_branches = inductance_matrix.shape[0]
         if inductance_matrix.shape != (
             n_total_branches,
@@ -857,6 +860,30 @@ _galerkin_solve = _point_matching_solve
 # ---------------------------------------------------------------------
 
 
+class _ReactionKernel(Protocol):
+    """Reaction operator that can also return its full matrix.
+
+    A :data:`~groundfield.solver._pipeline.SelfKernel` with
+    :meth:`matrix`, which the per-segment solve needs.
+    """
+
+    def matrix(
+        self, seg_points: np.ndarray, seg_lengths: np.ndarray, wire_radii: np.ndarray
+    ) -> np.ndarray:
+        """Reaction matrix in Ω, ``N × N``."""
+        ...
+
+    def __call__(
+        self,
+        seg_points: np.ndarray,
+        seg_lengths: np.ndarray,
+        wire_radii: np.ndarray,
+        currents: np.ndarray,
+    ) -> np.ndarray:
+        """Segment-midpoint potentials in V of ``currents`` in A."""
+        ...
+
+
 class _PointMatchingGreen:
     """Soil-specific part of the point-matching backends.
 
@@ -898,17 +925,19 @@ class _PointMatchingGreen:
 
     def prepare(
         self, segments: list[_Segment], arrays: SegmentArrays, *, stacklevel: int
-    ) -> SelfKernel:
+    ) -> _ReactionKernel:
         """Reaction operator of the discretised geometry (``matrix()`` and call)."""
         raise NotImplementedError
 
-    def reaction_matrix(self, kernel: SelfKernel, arrays: SegmentArrays) -> np.ndarray:
+    def reaction_matrix(
+        self, kernel: _ReactionKernel, arrays: SegmentArrays
+    ) -> np.ndarray:
         """Full ``N × N`` reaction matrix in Ω, assembled directly (10.59)."""
         return kernel.matrix(arrays.points, arrays.lengths, arrays.radii)
 
     def segment_potentials(
         self,
-        kernel: SelfKernel,
+        kernel: _ReactionKernel,
         Z: np.ndarray,
         arrays: SegmentArrays,
         seg_currents: np.ndarray,
@@ -944,6 +973,7 @@ class _MomGreen(_PointMatchingGreen):
     """
 
     where = "mom"
+    soil: HomogeneousSoil | TwoLayerSoil
 
     def __init__(
         self,
@@ -967,7 +997,7 @@ class _MomGreen(_PointMatchingGreen):
 
     def prepare(
         self, segments: list[_Segment], arrays: SegmentArrays, *, stacklevel: int
-    ) -> SelfKernel:
+    ) -> _ReactionKernel:
         """Reaction operator; the cross-layer path when a segment reaches ``h_1``."""
         soil = self.soil
         if isinstance(soil, HomogeneousSoil):
@@ -990,7 +1020,7 @@ class _MomGreen(_PointMatchingGreen):
             segments,
             arrays.points,
             arrays.lengths,
-            arrays.directions,
+            arrays.tangents(),
             float(soil.h_1),
             backend=repr(self.backend),
             remedy="Use backend='image_2layer' with its default line kernel, "
@@ -1007,7 +1037,7 @@ class _MomGreen(_PointMatchingGreen):
 
     def segment_potentials(
         self,
-        kernel: SelfKernel,
+        kernel: _ReactionKernel,
         Z: np.ndarray,
         arrays: SegmentArrays,
         seg_currents: np.ndarray,
@@ -1215,6 +1245,9 @@ def _point_matching_step(
             ],
             potentials,
         )
+    sc_per_freq: list[np.ndarray]
+    phi_per_freq: list[np.ndarray]
+    node_phi_per_freq: list[dict[str, complex]]
     if swept is not None:
         sc_per_freq = [sc for sc, _, _, _ in swept]
         phi_per_freq = [ph for _, ph, _, _ in swept]
@@ -1224,9 +1257,9 @@ def _point_matching_step(
             for _, _, _, currents in swept
         ]
     elif per_frequency:
-        sc_per_freq: list[np.ndarray] = []
-        phi_per_freq: list[np.ndarray] = []
-        node_phi_per_freq: list[dict[str, complex]] = []
+        sc_per_freq = []
+        phi_per_freq = []
+        node_phi_per_freq = []
         for f in engine.frequencies:
             sc, ph, node_phi = _solve_at(2.0 * np.pi * float(f))
             sc_per_freq.append(sc)
