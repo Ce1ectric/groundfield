@@ -358,7 +358,9 @@ solve.
 
     **What the estimate does not see:** wires farther from the loop than three of
     its widths, or beyond the 400 nearest ones, count with their solved currents
-    (−6.5 % at a ring of 3 m radius with one of 20 m radius 25 m away). A change
+    (−6.5 % at a ring of 3 m radius with one of 20 m radius 25 m away; 14 % too
+    high at a ring of 1 m radius that no source reaches, whose PEN runs 8 m from it
+    and 2 m beside the PEN of the source, both in pieces of 10 m). A change
     below 0.1 % of the largest electrode potential is not reported: voltages of
     about 1 % of it were up to 13 % off without a warning.
 
