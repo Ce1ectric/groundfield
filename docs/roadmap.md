@@ -6,11 +6,12 @@ description: Planned and possible work on groundfield and the items left open af
 # Roadmap
 
 This page collects work that is planned or possible. The first section lists
-what is scheduled for the release after 2026.11.0; everything below it is not
-scheduled. Up to 0.15.0 the roadmap was the last section of the changelog; it
-moved here in 2026.11.0, when the release notes were condensed (see the
-[changelog](changelog.md)). Ideas that a review pass recorded as *roadmap
-candidates* stay on the page of that pass in the [audit history](audit/index.md).
+what is scheduled for the release after 2026.11.0, the second what is planned
+after that; everything below is not scheduled. Up to 0.15.0 the roadmap was
+the last section of the changelog; it moved here in 2026.11.0, when the
+release notes were condensed (see the [changelog](changelog.md)). Ideas that a
+review pass recorded as *roadmap candidates* stay on the page of that pass in
+the [audit history](audit/index.md).
 
 ## Scheduled for the next release
 
@@ -24,11 +25,24 @@ corrections are in the *Unreleased* section of the [changelog](changelog.md).
   ([`PointKernelDistanceWarning`](reference/warnings.md#pointkerneldistancewarning))
   and leaves their impedances 1 … 2 % low. The matrix and the field
   evaluation would both take the exact line integrals of the image family.
+  The line kernel is to become the default, the point kernel stays
+  selectable; impedances then move by up to 0.8 % and touch voltages by about
+  2 %.
 - **The frequency term of the soil kernel.** In layered soil the leakage part
   stays at direct current
   ([`GalvanicFrequencyWarning`](reference/warnings.md#galvanicfrequencywarning)).
   The missing term is known and checked against `empymod`; so far it only
   serves the estimate of the warning.
+
+## Planned after that
+
+Not tied to a release, in this order:
+
+1. **A soil model from measurements.** Fit a layered soil to Wenner and
+   Schlumberger sounding curves, with a link to `groundmeas`. The uncertainty
+   of the soil model usually exceeds the error of the solvers.
+2. **Conductors in any layer of an `n`-layer soil.** Potentials and touch
+   voltages for three layers and more, with conductors in every layer.
 
 ## Left open by 2026.11.0
 
