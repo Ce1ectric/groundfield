@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "environment": {
-  "date": "2026-11-16",
+  "date": "2026-12-26",
   "groundfield": "2026.11.0",
   "python": "3.12.16",
   "numpy": "2.4.4",
@@ -11,7 +11,7 @@
  },
  "suite": {
   "counts": {
-   "passed": 71,
+   "passed": 87,
    "skipped": 7
   },
   "exit_code": 0
@@ -476,7 +476,7 @@
    "benchmark": "B8",
    "backend": "mom",
    "case": "cross_layer",
-   "value": 7.2149626273443346e-09,
+   "value": 7.214962183255125e-09,
    "bound": 1e-07
   },
   {
@@ -490,7 +490,7 @@
    "benchmark": "B8",
    "backend": "bem",
    "case": "cross_layer",
-   "value": 7.2149626273443346e-09,
+   "value": 7.214962183255125e-09,
    "bound": 1e-07
   },
   {
@@ -504,7 +504,7 @@
    "benchmark": "B8",
    "backend": "mom_sommerfeld",
    "case": "cross_layer",
-   "value": 3.3306690738754696e-16,
+   "value": 4.440892098500626e-16,
    "bound": 1e-07
   },
   {
@@ -630,21 +630,21 @@
    "benchmark": "B9",
    "backend": "layer_limit_integral",
    "case": "image_2layer h1=0.004",
-   "value": 0.0005051156607271956,
+   "value": 0.0005000109613124692,
    "bound": 0.001
   },
   {
    "benchmark": "B9",
    "backend": "layer_limit_integral",
    "case": "mom h1=0.004",
-   "value": 0.0005051156607271956,
+   "value": 0.0005000109613126913,
    "bound": 0.001
   },
   {
    "benchmark": "B9",
    "backend": "layer_limit_integral",
    "case": "mom_sommerfeld h1=0.004",
-   "value": 0.0005051155941404595,
+   "value": 0.0005000108947259552,
    "bound": 0.001
   },
   {
@@ -770,7 +770,7 @@
    "benchmark": "B13",
    "backend": "pollaczek_x",
    "case": "X' 1 kHz",
-   "value": 9.033850317141656e-06,
+   "value": 9.033850316919612e-06,
    "bound": 0.005
   },
   {
