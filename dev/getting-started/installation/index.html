@@ -4417,7 +4417,7 @@ tests of one review finding.</p>
 <h3 id="code-standards">Code standards<a class="headerlink" href="#code-standards" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>format<span class="w"> </span>.
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>F,E9,B,W605<span class="w"> </span>.<span class="w">   </span><span class="c1"># blocking subset in CI</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>poetry<span class="w"> </span>run<span class="w"> </span>mypy<span class="w">                                </span><span class="c1"># report only for now</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>poetry<span class="w"> </span>run<span class="w"> </span>mypy<span class="w">                                </span><span class="c1"># blocking in CI</span>
 </code></pre></div>
 <p>The same checks run as <a href="https://pre-commit.com/">pre-commit</a> hooks
 (<code>.pre-commit-config.yaml</code>; install pre-commit with pipx, then
