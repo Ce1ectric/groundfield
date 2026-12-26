@@ -128,7 +128,7 @@ from __future__ import annotations
 import math
 import warnings
 from collections.abc import Callable, Mapping, Sequence
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 import numpy as np
 
@@ -544,10 +544,10 @@ def _point_kernel_caveat(
         if distance >= 0.05
         else ""
     )
-    lines = line_kernel_option(result)
+    option = line_kernel_option(result)
     image = (
         ""
-        if lines is None
+        if option is None
         or beyond_end
         or remedy
         and (
@@ -556,7 +556,7 @@ def _point_kernel_caveat(
                 result, world, points, phi, voltage, frequency_index, touched
             )
         )
-        else f" The line kernel ({lines}) integrates the segments exactly."
+        else f" The line kernel ({option}) integrates the segments exactly."
     )
     warnings.warn(
         f"{caller}: a foot position lies {distance:.3g} m from a segment of "
@@ -1338,7 +1338,11 @@ def touch_voltage_spectrum(
     IEC 60479-2 (the body tolerates more current at higher frequencies),
     which is conservative.
     """
-    results = [result] if hasattr(result, "frequencies") else list(result)
+    results: list[FieldResult] = (
+        [cast("FieldResult", result)]  # it has frequencies: not a sequence
+        if hasattr(result, "frequencies")
+        else list(result)
+    )
     pairs = [
         (res, k, float(f)) for res in results for k, f in enumerate(res.frequencies)
     ]
@@ -1395,12 +1399,16 @@ def touch_voltage_spectrum(
         u_e = _cluster_potential(res, electrode, k)
         phi = res.potential(feet, frequency_index=k)
         if res.backend not in warned:
+
+            def touch(potential: np.ndarray, u_e: complex = u_e) -> np.ndarray:
+                return u_e - potential
+
             _field_caveats(
                 res,
                 world,
                 feet,
                 phi,
-                lambda values, u_e=u_e: u_e - values,
+                touch,
                 k,
                 caller="touch_voltage_spectrum",
                 touched=electrode,

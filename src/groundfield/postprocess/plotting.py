@@ -614,7 +614,7 @@ def plot_surface_potential(
         v_min = float(positive.min()) if positive.size else 1e-9
         v_max = float(phi_abs.max()) if phi_abs.size else 1.0
         v_lo = max(v_min, 1e-9)
-        norm = LogNorm(vmin=v_lo, vmax=max(v_max, 10 * v_lo))
+        norm: Normalize = LogNorm(vmin=v_lo, vmax=max(v_max, 10 * v_lo))
         cs = ax.contourf(A, B, phi_abs, levels=levels, cmap=cmap, norm=norm)
         cbar_label = _label(component, log=True)
     elif symmetric:

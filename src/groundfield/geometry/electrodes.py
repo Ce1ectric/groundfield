@@ -236,7 +236,7 @@ def shell_coefficient_from_resistance(
 
 
 def shell_resistance_from_coefficient(
-    electrode: "_ElectrodeBase", coefficient_ohm_m: float | None = None
+    electrode: "Electrode", coefficient_ohm_m: float | None = None
 ) -> float:
     """Lumped shell resistance of ``electrode`` for a per-length coefficient.
 

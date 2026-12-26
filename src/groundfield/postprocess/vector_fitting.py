@@ -396,8 +396,8 @@ def _solve_lstsq(M: np.ndarray, rhs: np.ndarray, poles: np.ndarray) -> np.ndarra
 
 
 def vector_fit(
-    frequencies: Sequence[float],
-    Z_values: Sequence[complex],
+    frequencies: Sequence[float] | np.ndarray,
+    Z_values: Sequence[complex] | np.ndarray,
     *,
     n_poles: int = 4,
     n_iter: int = 8,
@@ -487,18 +487,18 @@ def vector_fit(
     -------
     VectorFitResult
     """
-    frequencies = np.asarray(frequencies, dtype=float)
+    freqs = np.asarray(frequencies, dtype=float)
     Z = np.asarray(Z_values, dtype=complex)
-    if frequencies.shape != Z.shape:
+    if freqs.shape != Z.shape:
         raise ValueError("frequencies and Z_values must have the same shape")
-    if not (np.all(np.isfinite(frequencies)) and np.all(np.isfinite(Z))):
+    if not (np.all(np.isfinite(freqs)) and np.all(np.isfinite(Z))):
         raise ValueError("vector_fit: frequencies and Z_values must be finite.")
-    if not np.any(frequencies > 0.0):
+    if not np.any(freqs > 0.0):
         raise ValueError(
             "vector_fit: needs at least one sample with f > 0; a pure DC "
             "data set has no frequency dependence to fit."
         )
-    dc = frequencies == 0.0
+    dc = freqs == 0.0
     if np.any(dc) and np.any(Z[dc].imag != 0.0):
         # A real-coefficient rational model is real at s = 0: project
         # the 0 Hz samples onto their real part (10.41). Bit-neutral for
@@ -539,9 +539,9 @@ def vector_fit(
     # positive.
     if complex_poles:
         n_independent_poles = n_poles // 2 + (n_poles % 2)
-        is_underdetermined = 2 * n_independent_poles > frequencies.size
+        is_underdetermined = 2 * n_independent_poles > freqs.size
     else:
-        is_underdetermined = 2 * n_poles >= frequencies.size
+        is_underdetermined = 2 * n_poles >= freqs.size
     if is_underdetermined:
         import warnings as _warnings
 
@@ -557,14 +557,14 @@ def vector_fit(
             )
         _warnings.warn(
             "vector_fit: n_poles="
-            f"{n_poles} with len(frequencies)={frequencies.size} "
+            f"{n_poles} with len(frequencies)={freqs.size} "
             "leads to an under- or exactly-determined least-squares "
             "fit (each pole contributes residue + pole-location "
             f"DOFs; {ratio_explanation}). The numerical solve may "
             "succeed but produces an identity interpolation of the "
             "input samples that carries no information beyond the "
             "raw frequency response. Reduce n_poles to "
-            f"{max(1, frequencies.size // 2 - 1)} or fewer, or supply "
+            f"{max(1, freqs.size // 2 - 1)} or fewer, or supply "
             "more frequency samples.",
             VectorFitUnderdeterminedWarning,
             stacklevel=2,
@@ -574,13 +574,13 @@ def vector_fit(
             "vector_fit: weighting must be 'uniform' or "
             f"'inverse_magnitude', got {weighting!r}."
         )
-    s = 2j * math.pi * frequencies
+    s = 2j * math.pi * freqs
     if weighting == "inverse_magnitude":
         w = 1.0 / np.maximum(np.abs(Z), 1e-12 * float(np.max(np.abs(Z))))
     else:
         w = np.ones(s.size)
 
-    poles = _initial_poles(frequencies, n_poles, complex_conj=complex_poles)
+    poles = _initial_poles(freqs, n_poles, complex_conj=complex_poles)
     poles = _enforce_conjugate_symmetry(poles)
 
     # Outer loop: pole relocation. The system is, schematically,
@@ -709,7 +709,7 @@ def vector_fit(
         R_inf=R_inf,
         L_inf=L_inf,
         rms_error=rms,
-        fit_frequencies=frequencies,
+        fit_frequencies=freqs,
         fit_values=Z,
     )
 
@@ -942,6 +942,7 @@ def _check_passivity(
 
     if bilinear:
         # Re Z is bilinear in (rho, f): its minimum lies at a corner.
+        assert rho_range is not None  # set above for a standard-form fit
         rho_pts = np.array([rho_range[0], rho_range[1]])
         f_pts = np.unique([0.0, f_top])
         rho_grid, f_grid = np.meshgrid(rho_pts, f_pts, indexing="ij")
@@ -978,8 +979,8 @@ def _check_passivity(
             np.flatnonzero((re[1:-1] <= re[:-2]) & (re[1:-1] <= re[2:])) + 1
         )
         candidates = sorted(set(interior) | {0, re.size - 1}, key=lambda k: re[k])
-        for i in candidates[:_PASSIVITY_N_REFINE]:
-            lo, hi = f_grid[max(i - 1, 0)], f_grid[min(i + 1, re.size - 1)]
+        for m in candidates[:_PASSIVITY_N_REFINE]:
+            lo, hi = f_grid[max(m - 1, 0)], f_grid[min(m + 1, re.size - 1)]
             if hi <= lo:
                 continue
             res = minimize_scalar(

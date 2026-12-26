@@ -906,6 +906,7 @@ def _build_spec(
         )
         f_fit_max = float(np.max(fit.sample_f)) if np.size(fit.sample_f) else 0.0
     else:
+        assert rho_at_fit is not None  # _check_rho_at_fit above
         samples = _samples_from_vector_fit(fit, rho_at_fit=rho_at_fit)
         metadata = _metadata_from_vector_fit(
             fit,

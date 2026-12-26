@@ -16,10 +16,8 @@ as the user does not call :class:`Projector`. The first call raises
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional
-
-if TYPE_CHECKING:  # pragma: no cover - typing only
-    import pyproj
+from types import ModuleType
+from typing import Optional
 
 __all__ = [
     "Projector",
@@ -33,7 +31,7 @@ _GEO_IMPORT_HINT = (
 )
 
 
-def _import_pyproj() -> "pyproj":
+def _import_pyproj() -> ModuleType:
     """Lazy import of :mod:`pyproj` with a friendly error message."""
     try:
         import pyproj  # noqa: F401
