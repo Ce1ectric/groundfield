@@ -1144,23 +1144,23 @@ def _layered_diagonal(
         a_i = float(wire_radii[i])
         rho_baseline_i = float(rho_per_segment[i])
         t_z = min(float(slope[i]), 1.0)
-        key = tuple(round(v, 9) for v in (z_i, L_i, a_i, rho_baseline_i, t_z))
-        if key in diag_cache:
-            out[i] = diag_cache[key]
+        point_key = tuple(round(v, 9) for v in (z_i, L_i, a_i, rho_baseline_i, t_z))
+        if point_key in diag_cache:
+            out[i] = diag_cache[point_key]
             continue
         dz = L_i * t_z
         ds = L_i * math.sqrt(1.0 - t_z * t_z)
         z_lo = z_i - 0.5 * dz
         delta_G = 0.0
-        for a, w_a in zip(gl3_nodes, gl3_weights, strict=True):
-            z_a = z_lo + a * dz
-            for b, w_b in zip(gl3_nodes, gl3_weights, strict=True):
-                z_b = z_lo + b * dz
+        for x_a, w_a in zip(gl3_nodes, gl3_weights, strict=True):
+            z_a = z_lo + x_a * dz
+            for x_b, w_b in zip(gl3_nodes, gl3_weights, strict=True):
+                z_b = z_lo + x_b * dz
                 delta_G += (
                     w_a
                     * w_b
                     * two_layer_layered_correction_real_space(
-                        s=math.hypot(a_i, (a - b) * ds),
+                        s=math.hypot(a_i, (x_a - x_b) * ds),
                         z=z_a,
                         z_s=z_b,
                         rho_1=rho_1,
@@ -1170,8 +1170,8 @@ def _layered_diagonal(
                         min_distance=a_i,
                     )
                 )
-        diag_cache[key] = delta_G / (2.0 * np.pi)
-        out[i] = diag_cache[key]
+        diag_cache[point_key] = delta_G / (2.0 * np.pi)
+        out[i] = diag_cache[point_key]
     return out
 
 
@@ -1256,6 +1256,7 @@ class _PhiHomRows:
         # terms, with the transmitted resistivity for pairs in different
         # layers.
         corr = reaction_quadrupole_rows(self.line, i0, i1)
+        assert self.corrections is not None  # built with the line kernel
         self.corrections.add_to_rows(corr, i0)
         blk += corr
         blk *= self.scale
@@ -1612,11 +1613,13 @@ def solve_image_2layer(
         tol = engine.image_series_tol
     if far_field is None:
         far_field = engine.image_far_field
-    if engine.kernel is None:
+    kernel = engine.kernel
+    if kernel is None:
         # The backend's preferred kernel (Engine.kernel = None, 10.28).
-        engine = engine._with(kernel=DEFAULT_KERNEL)
+        kernel = DEFAULT_KERNEL
+        engine = engine._with(kernel=kernel)
     green = _TwoLayerGreen(
-        soil, max_terms, tol, engine.segment_length, engine.kernel, far_field
+        soil, max_terms, tol, engine.segment_length, kernel, far_field
     )
     owner_interfaces = None
     if _crosses_interface(world, _owner_interfaces(soil)):

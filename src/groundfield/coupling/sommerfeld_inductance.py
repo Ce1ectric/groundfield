@@ -1258,7 +1258,7 @@ def _interp_spectral(
     shape: tuple[int, ...],
 ) -> np.ndarray:
     """Linear interpolation of $S$ in $t = \\ln(\\rho + z)$ to the grid."""
-    if t_nodes is None:
+    if t_nodes is None or t_grid is None:
         return np.full(shape, complex(s_nodes[0]), dtype=complex)
     s_re = np.interp(t_grid.ravel(), t_nodes, s_nodes.real)
     s_im = np.interp(t_grid.ravel(), t_nodes, s_nodes.imag)
@@ -1463,7 +1463,7 @@ def _self_values(
         for k in ks:
             omega = omegas[k]
             u, w = rules[_skin_width(omega, earth)]
-            if vertical:
+            if t_nodes is None:  # vertical: one node
                 s_u = np.full(u.shape, complex(node_vals[k][0]), dtype=complex)
             elif k in node_vals:
                 s_u = _spline_eval(t_nodes, node_vals[k], np.log(c * u + z_off))
@@ -1987,7 +1987,15 @@ def _sub_segments(
     seg_endpoints: np.ndarray,
     earth: LayeredEarth,
     pieces: Sequence[int] | None = None,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+]:
     """Sub-segments (split at the surface and the interfaces) of all segments.
 
     Returns ``(parent, nodes, lengths, depth, units, ends, base)``: parent
@@ -2292,14 +2300,14 @@ def _tabulated_values_none(
     memo: dict[tuple[float, ...], np.ndarray] = {}
     for i, (a, b) in zip(base_parent, base_ends, strict=True):
         d = b - a
-        key = (
+        geometry = (
             round(float(np.linalg.norm(d)), 12),
             round(math.hypot(float(d[0]), float(d[1])), 12),
             round(0.5 * float(a[2] + b[2]), 12),
         )
-        if key not in memo:
-            memo[key] = _self_values(a, b, omegas, earth)
-        out[:, i, i] += memo[key]
+        if geometry not in memo:
+            memo[geometry] = _self_values(a, b, omegas, earth)
+        out[:, i, i] += memo[geometry]
     return out
 
 

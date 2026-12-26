@@ -108,19 +108,24 @@ import warnings
 from collections import defaultdict, deque
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
 
 if TYPE_CHECKING:  # pragma: no cover
     from groundfield.conductors import Conductor
+    from groundfield.coupling.inductance import ImageConvention, TouchingRule
+    from groundfield.coupling.sommerfeld_inductance import (
+        LayeredEarth,
+        SommerfeldAssembly,
+    )
     from groundfield.solver._discretize import _DistributedBranch
 
 __all__: list[str] = []
 
 #: Image convention of the partial-inductance matrix per earth-return
 #: model (review pass 10, findings 10.20 / F32 and 10.46).
-IMAGE_OF_EARTH_MODEL: dict[str, str] = {
+IMAGE_OF_EARTH_MODEL: dict[str, ImageConvention] = {
     "perfect_mirror": "additive",
     "carson_series": "antiparallel",
     "sommerfeld": "none",
@@ -128,7 +133,7 @@ IMAGE_OF_EARTH_MODEL: dict[str, str] = {
 
 #: Neumann rule for segments that share an end point or an axis
 #: (review pass 10, 10.46): closed forms instead of the 16x16 rule.
-SOLVER_TOUCHING = "exact"
+SOLVER_TOUCHING: TouchingRule = "exact"
 
 #: Memory bound in bytes of the multi-frequency branch correction: matrices
 #: of one assembly plus the cached ones (W3, 30 houses: about 2 MB per
@@ -251,10 +256,10 @@ class _BranchCorrection:
         radii: np.ndarray,
         earth_model: str,
         sigma_earth: float | None,
-        layered_earth: object,
+        layered_earth: LayeredEarth | None,
         skin_terms: Sequence[SkinTerm],
         omegas: Sequence[float] | None,
-        sommerfeld_method: str = "exact",
+        sommerfeld_method: SommerfeldAssembly = "exact",
     ) -> None:
         self._n = int(n_total)
         self._index = np.asarray(index, dtype=int)
@@ -321,6 +326,7 @@ class _BranchCorrection:
                 build_carson_correction_matrices,
             )
 
+            assert self._sigma is not None  # _assemble_inductance_matrix checks
             return build_carson_correction_matrices(
                 self._seg,
                 self._radii,
@@ -332,6 +338,7 @@ class _BranchCorrection:
             build_sommerfeld_correction_matrices,
         )
 
+        assert self._earth is not None  # _assemble_inductance_matrix checks
         return build_sommerfeld_correction_matrices(
             self._seg,
             self._radii,
@@ -450,7 +457,7 @@ def _assemble_inductance_matrix(
     lumped_branches: Sequence[BranchGeometry | None] | None = None,
     skin_terms: Sequence[SkinTerm] = (),
     omegas: Sequence[float] | None = None,
-    sommerfeld_method: str = "exact",
+    sommerfeld_method: SommerfeldAssembly = "exact",
 ) -> tuple[np.ndarray | None, bool, _BranchCorrection | None]:
     """Build the partial-inductance matrix and the branch correction.
 
@@ -548,7 +555,7 @@ def _assemble_inductance_matrix(
             f"earth_model must be one of {tuple(IMAGE_OF_EARTH_MODEL)}, "
             f"got {earth_model!r}"
         )
-    records: list[tuple[int, object]] = []
+    records: list[tuple[int, BranchGeometry | _DistributedBranch]] = []
     if lumped_branches is not None:
         if len(lumped_branches) != n_lumped_branches:
             raise ValueError(
@@ -578,11 +585,9 @@ def _assemble_inductance_matrix(
         radii = np.array([b.wire_radius for _, b in records])
         # user decisions Q32 / Q33: the concentric reading needs the shield
         # marker, and a (thin-walled) shield has no internal inductance of
-        # a solid wire. Without shields the call is that of 2026.11 before.
+        # a solid wire. Without shields both arguments keep their defaults.
         shields = np.array([bool(getattr(b, "shield", False)) for _, b in records])
-        extra = {}
-        if shields.any():
-            extra = {"shields": shields, "include_internal": ~shields}
+        has_shield = bool(shields.any())
         # audit W1A-02: the pieces of two conductors lying beside each other
         # along one axis (a core inside a shield, two cables drawn on one
         # axis) couple at the on-axis distance, so they add up to the lumped
@@ -599,9 +604,10 @@ def _assemble_inductance_matrix(
             seg_endpoints,
             radii,
             image=IMAGE_OF_EARTH_MODEL[earth_model],
+            include_internal=~shields if has_shield else True,
             touching=SOLVER_TOUCHING,
+            shields=shields if has_shield else None,
             conductors=np.array(labels, dtype=int),
-            **extra,
         )
         L_full[np.ix_(idx, idx)] = L_sub
         if earth_model == "perfect_mirror":
@@ -633,7 +639,8 @@ def _assemble_inductance_matrix(
             radii=radii,
             earth_model=earth_model,
             sigma_earth=sigma_earth,
-            layered_earth=layered_earth,
+            # the caller passes what ``resolve_earth_layers`` returns, or None
+            layered_earth=cast("LayeredEarth | None", layered_earth),
             skin_terms=skin_terms,
             omegas=omegas,
             sommerfeld_method=sommerfeld_method,
@@ -731,8 +738,8 @@ def branch_records(
         ``model_copy(update=...)`` lets through (user decision Q33, audit
         W1A-05).
     """
-    for c in conductors:
-        check = getattr(c, "_check_shield_resistance_model", None)
+    for conductor in conductors:
+        check = getattr(conductor, "_check_shield_resistance_model", None)
         if check is not None:
             check()
     lumped_conductors = _lumped_branch_conductors(
@@ -766,7 +773,10 @@ def branch_records(
     ]
     if chain_skin:
         by_name = {c.name: c for c in chain_skin}
-        owners = [by_name.get(db.conductor) for db in distributed_branches]
+        owners = [
+            None if db.conductor is None else by_name.get(db.conductor)
+            for db in distributed_branches
+        ]
         for offset, (db, c) in enumerate(
             zip(distributed_branches, owners, strict=True)
         ):
