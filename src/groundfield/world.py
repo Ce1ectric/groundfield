@@ -25,7 +25,7 @@ import math
 import warnings
 import weakref
 from collections import Counter
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
@@ -34,7 +34,7 @@ from groundfield.conductors.conductor import Conductor
 from groundfield.conductors.conductor import (
     _IDEAL_RESISTANCE_THRESHOLD as _IDEAL_BOND_OHM,
 )
-from groundfield.geometry.electrodes import Electrode
+from groundfield.geometry.electrodes import Electrode, _ElectrodeBase
 from groundfield.geometry.junction import Junction
 from groundfield.soil.models import SoilModel
 from groundfield.sources import Source, VoltageSource, _internal_impedance_problem
@@ -64,6 +64,8 @@ if TYPE_CHECKING:  # pragma: no cover - type-hint imports only
     from groundfield.solver.result import FieldResult
 
 __all__ = ["World"]
+
+_ElectrodeT = TypeVar("_ElectrodeT", bound=_ElectrodeBase)
 
 
 class World(BaseModel):
@@ -156,7 +158,7 @@ class World(BaseModel):
                 return j
         raise KeyError(f"Junction '{name}' not found in world.")
 
-    def add_electrode(self, electrode: Electrode) -> Electrode:
+    def add_electrode(self, electrode: _ElectrodeT) -> _ElectrodeT:
         """Add an electrode and check for unique name.
 
         Electrodes and junctions share one node namespace.
@@ -175,7 +177,7 @@ class World(BaseModel):
             raise ValueError(
                 f"Electrode name '{electrode.name}' already taken by a junction."
             )
-        self.electrodes.append(electrode)
+        self.electrodes.append(cast(Electrode, electrode))
         index.added(self, "electrodes", electrode.name)
         return electrode
 

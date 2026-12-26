@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Optional, cast
 
 import numpy as np
 
+from groundfield.solver.result import FieldResult
 from groundfield.world import World
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -23,7 +24,6 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from groundfield.generators.layout.model import CabinetPlacement
     from groundfield.generators.layout.routing import BuildingConnection, PenCable
     from groundfield.geo.footprint import BuildingFootprint
-    from groundfield.solver.result import FieldResult
 
 __all__: list[str] = []
 

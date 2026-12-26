@@ -558,12 +558,10 @@ class LvNetworkLayout(
 
     def _anchor_position(self, name: str) -> tuple[float, float]:
         if name == self.substation_name:
-            x, y = self.substation_xy
-            return x, y
+            return cast(tuple[float, float], tuple(self.substation_xy))
         for k in self.cabinet_placements:
             if k.name == name:
-                x, y = k.position_xy
-                return x, y
+                return cast(tuple[float, float], tuple(k.position_xy))
         raise KeyError(
             f"LvNetworkLayout: anchor {name!r} is unknown. "
             f"Known anchors: [{self.substation_name!r}] + "

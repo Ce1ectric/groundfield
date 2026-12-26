@@ -99,6 +99,8 @@ import numpy as np
 from groundfield.soil.models import HomogeneousSoil, MultiLayerSoil, TwoLayerSoil
 
 if TYPE_CHECKING:  # pragma: no cover - type-hint imports only
+    from collections.abc import Sequence
+
     from groundfield.soil.models import SoilModel
 
 __all__ = ["PenetrationDepth", "penetration_depth"]
@@ -280,7 +282,7 @@ def _frequencies(frequencies: object) -> np.ndarray:
 
 
 def penetration_depth(
-    soil: SoilModel, frequencies: float | np.ndarray
+    soil: SoilModel, frequencies: float | Sequence[float] | np.ndarray
 ) -> PenetrationDepth:
     r"""Complex penetration depth and equivalent resistivity of a soil.
 

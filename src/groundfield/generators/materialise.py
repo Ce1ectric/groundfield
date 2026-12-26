@@ -260,7 +260,7 @@ def clean_polygon(
     return kept
 
 
-def _concrete(value: float | Distribution) -> float:
+def _resolved_float(value: float | Distribution) -> float:
     """Value of a numeric field of a resolved spec as a float.
 
     The specs of a plan hold no distributions
@@ -307,8 +307,8 @@ def concrete_shell(
     """
     if spec.concrete_rho_ohm_m is None:
         return float(spec.wire_radius_m), 0.0, 0.0
-    rho_c = _concrete(spec.concrete_rho_ohm_m)
-    t = _concrete(spec.concrete_thickness_m)
+    rho_c = _resolved_float(spec.concrete_rho_ohm_m)
+    t = _resolved_float(spec.concrete_thickness_m)
     if rho_c <= 0.0 or t <= 0.0:
         return float(spec.wire_radius_m), 0.0, 0.0
     r_a = float(spec.wire_radius_m)
@@ -364,8 +364,8 @@ def materialise_electrode(
             world,
             "rod",
             name=name,
-            position=(ex, ey, _concrete(spec.depth_m)),
-            length=_concrete(spec.length_m),
+            position=(ex, ey, _resolved_float(spec.depth_m)),
+            length=_resolved_float(spec.length_m),
             wire_radius=spec.wire_radius_m,
         )
         return
@@ -374,15 +374,15 @@ def materialise_electrode(
             world,
             "ring",
             name=name,
-            center=(ex, ey, _concrete(spec.depth_m)),
-            radius=_concrete(spec.radius_m),
+            center=(ex, ey, _resolved_float(spec.depth_m)),
+            radius=_resolved_float(spec.radius_m),
             wire_radius=spec.wire_radius_m,
         )
         return
     if isinstance(spec, StripElectrodeSpec):
-        length = _concrete(spec.length_m)
-        angle = math.radians(_concrete(spec.orientation_deg))
-        depth = _concrete(spec.depth_m)
+        length = _resolved_float(spec.length_m)
+        angle = math.radians(_resolved_float(spec.orientation_deg))
+        depth = _resolved_float(spec.depth_m)
         sx = ex - 0.5 * length * math.cos(angle)
         sy = ey - 0.5 * length * math.sin(angle)
         tx = ex + 0.5 * length * math.cos(angle)
@@ -432,7 +432,7 @@ def _materialise_foundation(
     coefficient :math:`C` on every wire of the foundation, the cross-braces
     of a mesh included (user decision Q20, DIN 18014).
     """
-    depth = _concrete(spec.depth_m)
+    depth = _resolved_float(spec.depth_m)
     if spec.polygon_xy_m is not None:
         _materialise_polygon_foundation(
             world, spec, centre_xy=centre_xy, depth=depth, name=name
@@ -441,7 +441,7 @@ def _materialise_foundation(
     if spec.size_xy_m is not None:
         dx, dy = (float(v) for v in spec.size_xy_m)
     else:
-        size = _concrete(spec.size_m)
+        size = _resolved_float(spec.size_m)
         dx, dy = size, size
     # The sides are checked here, after the draws of a Distribution: four
     # strips accept a negative side and build the mirrored rectangle (audit

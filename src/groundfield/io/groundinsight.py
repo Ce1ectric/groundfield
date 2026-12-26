@@ -1562,7 +1562,7 @@ def bustype_from_spec(spec: BusTypeSpec, *, rho_preset: Optional[str] = None):
 
 def evaluate_spec(
     spec: BusTypeSpec,
-    frequencies: Sequence[float],
+    frequencies: Sequence[float] | np.ndarray,
     rho: float,
     *,
     rho_preset: Optional[str] = None,
@@ -1582,7 +1582,7 @@ def evaluate_spec(
     ----------
     spec : BusTypeSpec
         Loaded spec (e.g. from :func:`load_bustype_json`).
-    frequencies : sequence of float
+    frequencies : sequence of float or ndarray
         Frequencies in Hz.
     rho : float
         Soil resistivity in $\\Omega\\,\\mathrm{m}$. Ignored if the

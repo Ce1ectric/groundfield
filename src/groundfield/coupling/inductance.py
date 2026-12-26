@@ -3410,8 +3410,11 @@ def _carson_fallback_values(
     out: dict[tuple[int, int], np.ndarray] = {}
     for i, j in fallback:
         vals = table[:, where[i], where[j]]
-        # L_dir exists as soon as one pair of ``fallback`` is on opposite sides
-        shift = L_dir[i, j] if L_dir is not None and opposite[i, j] else L_img[i, j]
+        if opposite[i, j]:
+            assert L_dir is not None  # built above for such a pair
+            shift = L_dir[i, j]
+        else:
+            shift = L_img[i, j]
         out[(i, j)] = vals + np.where(om > 0.0, 1j * om * shift, 0.0)
     return out
 

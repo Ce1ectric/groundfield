@@ -319,6 +319,12 @@ def interface_depths(soil: SoilModel | None) -> tuple[float, ...]:
     tuple of float
         Interface depths in m, increasing; empty for a soil that is
         homogeneous after canonicalisation.
+
+    Raises
+    ------
+    TypeError
+        If ``soil`` is not one of the three soil models, e.g. ``None`` for
+        a world without soil.
     """
     stack = as_layer_stack(soil)
     if stack.n_layers <= 1:

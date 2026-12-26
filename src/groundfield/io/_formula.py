@@ -1174,7 +1174,7 @@ class _Builder:
 
     def _power(self, node: ast.BinOp) -> _Part:
         exponent = self._exponent(node.right)
-        if exponent is None or exponent > MAX_POW or exponent < -MAX_POW:
+        if exponent is None or not -MAX_POW <= exponent <= MAX_POW:
             raise self._fail(
                 f"exponent must be a numeric literal with |n| <= {MAX_POW}", node
             )
@@ -1422,9 +1422,7 @@ def _significant_digits(significant_digits: object) -> int:
             "the number of significant digits must be a positive integer, "
             f"got {significant_digits!r}"
         )
-    # typeshed: ``numbers.Real`` has no ``__int__`` and an unusable ``__trunc__``.
-    digits = int(significant_digits)  # type: ignore[call-overload]
-    return min(digits, _MAX_SIGNIFICANT_DIGITS)
+    return min(int(float(significant_digits)), _MAX_SIGNIFICANT_DIGITS)
 
 
 def _rounded_text(value: float, digits: int) -> str:

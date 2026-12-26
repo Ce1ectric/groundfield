@@ -1258,8 +1258,9 @@ def _interp_spectral(
     shape: tuple[int, ...],
 ) -> np.ndarray:
     """Linear interpolation of $S$ in $t = \\ln(\\rho + z)$ to the grid."""
-    if t_nodes is None or t_grid is None:
+    if t_nodes is None:
         return np.full(shape, complex(s_nodes[0]), dtype=complex)
+    assert t_grid is not None  # comes with t_nodes
     s_re = np.interp(t_grid.ravel(), t_nodes, s_nodes.real)
     s_im = np.interp(t_grid.ravel(), t_nodes, s_nodes.imag)
     return (s_re + 1j * s_im).reshape(shape)

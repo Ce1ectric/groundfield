@@ -860,7 +860,7 @@ _galerkin_solve = _point_matching_solve
 # ---------------------------------------------------------------------
 
 
-class _MatrixKernel(Protocol):
+class _ReactionKernel(Protocol):
     """Reaction operator that can also return its full matrix.
 
     A :data:`~groundfield.solver._pipeline.SelfKernel` with
@@ -925,19 +925,19 @@ class _PointMatchingGreen:
 
     def prepare(
         self, segments: list[_Segment], arrays: SegmentArrays, *, stacklevel: int
-    ) -> _MatrixKernel:
+    ) -> _ReactionKernel:
         """Reaction operator of the discretised geometry (``matrix()`` and call)."""
         raise NotImplementedError
 
     def reaction_matrix(
-        self, kernel: _MatrixKernel, arrays: SegmentArrays
+        self, kernel: _ReactionKernel, arrays: SegmentArrays
     ) -> np.ndarray:
         """Full ``N × N`` reaction matrix in Ω, assembled directly (10.59)."""
         return kernel.matrix(arrays.points, arrays.lengths, arrays.radii)
 
     def segment_potentials(
         self,
-        kernel: _MatrixKernel,
+        kernel: _ReactionKernel,
         Z: np.ndarray,
         arrays: SegmentArrays,
         seg_currents: np.ndarray,
@@ -997,7 +997,7 @@ class _MomGreen(_PointMatchingGreen):
 
     def prepare(
         self, segments: list[_Segment], arrays: SegmentArrays, *, stacklevel: int
-    ) -> _MatrixKernel:
+    ) -> _ReactionKernel:
         """Reaction operator; the cross-layer path when a segment reaches ``h_1``."""
         soil = self.soil
         if isinstance(soil, HomogeneousSoil):
@@ -1037,7 +1037,7 @@ class _MomGreen(_PointMatchingGreen):
 
     def segment_potentials(
         self,
-        kernel: _MatrixKernel,
+        kernel: _ReactionKernel,
         Z: np.ndarray,
         arrays: SegmentArrays,
         seg_currents: np.ndarray,

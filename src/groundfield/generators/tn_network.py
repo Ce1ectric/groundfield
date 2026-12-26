@@ -1368,10 +1368,7 @@ class TnNetworkGenerator(WorldGenerator[TnNetworkConfig]):
         # ``footprint_at(i)`` hook (currently :class:`OsmBuildingPlacement`)
         # shapes every foundation of the building after the footprint
         # (``GroundingSystemSpec.with_footprint``, OMBR rule).
-        placement = cfg.placement
-        footprint_at = (
-            placement.footprint_at if hasattr(placement, "footprint_at") else None
-        )
+        footprint_at = getattr(cfg.placement, "footprint_at", None)
         buildings: list[PlannedSite] = []
         idx = 0
         for btype, count in building_assignments:

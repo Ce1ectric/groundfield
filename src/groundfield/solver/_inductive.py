@@ -639,7 +639,6 @@ def _assemble_inductance_matrix(
             radii=radii,
             earth_model=earth_model,
             sigma_earth=sigma_earth,
-            # the caller passes what ``resolve_earth_layers`` returns, or None
             layered_earth=layered_earth,
             skin_terms=skin_terms,
             omegas=omegas,

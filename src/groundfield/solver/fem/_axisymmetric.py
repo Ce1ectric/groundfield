@@ -653,11 +653,15 @@ def axisymmetric_earth(
     r_far = float(r_far_factor) * length
     inside = [d for d in depths if d < r_far]
 
-    rods = [e for e in electrodes if isinstance(e.geometry, RodGeometry)]
-    rings = [e for e in electrodes if isinstance(e.geometry, RingGeometry)]
-    port_of_mesh = [e.port for e in rods] + [e.port for e in rings]
-    rod_geo = [e.geometry for e in electrodes if isinstance(e.geometry, RodGeometry)]
-    ring_geo = [e.geometry for e in electrodes if isinstance(e.geometry, RingGeometry)]
+    rods = [
+        (e.port, e.geometry) for e in electrodes if isinstance(e.geometry, RodGeometry)
+    ]
+    rings = [
+        (e.port, e.geometry) for e in electrodes if isinstance(e.geometry, RingGeometry)
+    ]
+    port_of_mesh = [port for port, _ in rods] + [port for port, _ in rings]
+    rod_geo = [geometry for _, geometry in rods]
+    ring_geo = [geometry for _, geometry in rings]
     shells = []
     for k in port_of_mesh:
         e = electrodes[k]

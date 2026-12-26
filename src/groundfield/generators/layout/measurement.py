@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from groundfield.generators._compat import DeprecatedKeyDict, take_renamed_kwargs
 from groundfield.generators.electrode_specs import RodElectrodeSpec
 from groundfield.generators.grounding import GroundingSystemSpec
+from groundfield.solver.result import FieldResult
 
 #: Source kinds whose (impressed or solved) current is the test current of
 #: the reading (a voltage source since 2026.11, audit W2A-01).
@@ -43,7 +44,6 @@ def _preferred_record(result: object, match: Callable[[Any], bool]) -> Any:
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from groundfield.generators.layout.model import CabinetPlacement
-    from groundfield.solver.result import FieldResult
 
 __all__ = [
     "AuxiliaryElectrodePlacement",

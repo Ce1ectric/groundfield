@@ -27,7 +27,7 @@ import functools
 import math
 import warnings
 from collections.abc import Sequence
-from typing import Annotated, Any, ClassVar, Literal, Union
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, Union
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
@@ -236,7 +236,7 @@ def shell_coefficient_from_resistance(
 
 
 def shell_resistance_from_coefficient(
-    electrode: "Electrode", coefficient_ohm_m: float | None = None
+    electrode: "_ElectrodeBase", coefficient_ohm_m: float | None = None
 ) -> float:
     """Lumped shell resistance of ``electrode`` for a per-length coefficient.
 
@@ -286,6 +286,8 @@ class _ElectrodeBase(BaseModel):
         allow_inf_nan=False,
         description="Wire radius in m (default 5 mm ≙ ⌀ 10 mm).",
     )
+    if TYPE_CHECKING:  # pragma: no cover - a field of every electrode kind
+        concrete_shell_coefficient_ohm_m: float
 
     #: Kinds that carry ``concrete_shell_coefficient_ohm_m`` since 2026.11
     #: write it to JSON only when it is non-zero, so the JSON of every

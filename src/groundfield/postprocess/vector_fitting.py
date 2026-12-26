@@ -176,7 +176,7 @@ class VectorFitResult:
     # rho_f_from_field_result ("input" / "cluster" / "electrode").
     quantity: str | None = None
 
-    def evaluate(self, frequencies: Sequence[float]) -> np.ndarray:
+    def evaluate(self, frequencies: Sequence[float] | np.ndarray) -> np.ndarray:
         """Evaluate the fitted $Z(s)$ at arbitrary frequencies."""
         s = 2j * math.pi * np.asarray(frequencies, dtype=float)
         Z = np.full_like(s, self.R_inf, dtype=complex)
