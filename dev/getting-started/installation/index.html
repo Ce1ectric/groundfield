@@ -4402,9 +4402,9 @@ committed lock file:</p>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>poetry<span class="w"> </span>install<span class="w"> </span>--extras<span class="w"> </span><span class="s2">&quot;geo fast&quot;</span><span class="w"> </span><span class="c1"># optional extras</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>poetry<span class="w"> </span>install<span class="w"> </span>--all-extras<span class="w">        </span><span class="c1"># every extra, fem3d included</span>
 </code></pre></div>
-<p>The <code>dev</code> group contains pytest (with pytest-cov and pytest-xdist),
-ruff, mypy, ipykernel, and <code>groundinsight</code>, <code>requests</code>, <code>shapely</code> and
-<code>pyproj</code>, so the bridge and OSM tests run end to end.</p>
+<p>The <code>dev</code> group contains pytest (with pytest-cov, pytest-xdist and
+pytest-split), ruff, mypy, ipykernel, and <code>groundinsight</code>, <code>requests</code>,
+<code>shapely</code> and <code>pyproj</code>, so the bridge and OSM tests run end to end.</p>
 <h3 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-n<span class="w"> </span>auto<span class="w">                  </span><span class="c1"># full suite, parallel</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-m<span class="w"> </span><span class="s2">&quot;not slow&quot;</span><span class="w">            </span><span class="c1"># skip long-running tests</span>
@@ -4413,19 +4413,31 @@ ruff, mypy, ipykernel, and <code>groundinsight</code>, <code>requests</code>, <c
 </code></pre></div>
 <p>The markers <code>finding</code>, <code>slow</code>, <code>network</code>, <code>benchmark</code> and <code>golden</code> are
 registered in <code>pyproject.toml</code>; <code>pytest --finding 10.28</code> selects the
-tests of one review finding.</p>
+tests of one review finding. Tests that need an extra which is not
+installed are skipped; <code>poetry install --all-extras</code> runs them all.</p>
+<p>The tests use one BLAS thread per process (<code>tests/conftest.py</code>): with
+OpenBLAS (Linux and Windows), parallel test processes with several threads
+each slow one another down. Set <code>OPENBLAS_NUM_THREADS</code> to choose another
+number.</p>
+<p>CI runs the whole suite on every supported Python version, split over
+three machines with pytest-split. <code>.test_durations</code> lists the slow tests
+with their times and balances the three parts; new tests need no entry. If
+the parts of a CI run differ by minutes, update the file:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-n<span class="w"> </span>auto<span class="w"> </span>--store-durations<span class="w"> </span>--clean-durations
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>python<span class="w"> </span>scripts/trim_test_durations.py
+</code></pre></div>
 <h3 id="code-standards">Code standards<a class="headerlink" href="#code-standards" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>format<span class="w"> </span>.
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>F,E9,B,W605<span class="w"> </span>.<span class="w">   </span><span class="c1"># blocking subset in CI</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>poetry<span class="w"> </span>run<span class="w"> </span>mypy<span class="w">                                </span><span class="c1"># blocking in CI</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>format<span class="w"> </span>.
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>F,E9,B,W605<span class="w"> </span>.<span class="w">   </span><span class="c1"># blocking subset in CI</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>poetry<span class="w"> </span>run<span class="w"> </span>mypy<span class="w">                                </span><span class="c1"># blocking in CI</span>
 </code></pre></div>
 <p>The same checks run as <a href="https://pre-commit.com/">pre-commit</a> hooks
 (<code>.pre-commit-config.yaml</code>; install pre-commit with pipx, then
 <code>pre-commit install</code>). Docstrings follow the NumPy convention.</p>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>poetry<span class="w"> </span>install<span class="w"> </span>--with<span class="w"> </span>docs
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>serve<span class="w">           </span><span class="c1"># live preview on http://127.0.0.1:8000</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>poetry<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict<span class="w">  </span><span class="c1"># what CI runs</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>poetry<span class="w"> </span>install<span class="w"> </span>--with<span class="w"> </span>docs
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>serve<span class="w">           </span><span class="c1"># live preview on http://127.0.0.1:8000</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>poetry<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>build<span class="w"> </span>--strict<span class="w">  </span><span class="c1"># what CI runs</span>
 </code></pre></div>
 <p>The docs group contains MkDocs with Material, mkdocstrings,
 mkdocs-jupyter (renders the tutorial notebooks with their stored
@@ -4443,10 +4455,10 @@ two releases and six months; see <a href="../../reference/deprecations/">Depreca
 <summary>For maintainers: cutting a release</summary>
 <p>The release tool lives in the repository and is not installed with
 the package:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>calver<span class="w"> </span>--dry-run<span class="w">   </span><span class="c1"># all checks, prints the plan</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>calver<span class="w">             </span><span class="c1"># writes, commits, tags</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>main
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>vYYYY.M.MICRO
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>calver<span class="w"> </span>--dry-run<span class="w">   </span><span class="c1"># all checks, prints the plan</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>python<span class="w"> </span>scripts/release.py<span class="w"> </span>calver<span class="w">             </span><span class="c1"># writes, commits, tags</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>main
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>vYYYY.M.MICRO
 </code></pre></div>
 <p>The tool validates everything before it writes (clean tree, branch
 up to date with its upstream, the three version sources
@@ -4463,9 +4475,9 @@ set 2026.11.0rc1</code> sets an explicit version, e.g. a release candidate.</p>
 <p><code>groundfield</code>, <code>groundinsight</code> and <code>groundmeas</code> can share one Poetry
 environment through path dependencies, which is useful when changing
 the interface between them:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[tool.poetry.group.dev.dependencies]</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">groundinsight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;../groundinsight&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">develop</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">groundmeas</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;../groundmeas&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">develop</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[tool.poetry.group.dev.dependencies]</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">groundinsight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;../groundinsight&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">develop</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">groundmeas</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;../groundmeas&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">develop</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <ul>

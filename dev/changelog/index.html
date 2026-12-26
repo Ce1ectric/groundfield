@@ -6158,6 +6158,12 @@ and a way out in the message:</p>
   frequencies, <code>World.add_electrode</code> returns the class it was given, and the
   deprecated <code>Engine.sommerfeld_*</code> have a type. Results do not change. The CI
   job "Types (mypy)" now fails on a type error (10.94).</li>
+<li>The CI splits the test suite of each Python version over three machines and
+  runs four processes on each instead of two, with one BLAS thread per process
+  (<code>tests/conftest.py</code>; local runs on Linux and Windows gain as well). On Python
+  3.12 it installs every extra: 109 tests that need scikit-fem, and those that
+  need numba, never ran there before. Coverage is measured on 3.12 only. New
+  development dependency: pytest-split. Tests: <code>tests/test_ci_split.py</code>.</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
