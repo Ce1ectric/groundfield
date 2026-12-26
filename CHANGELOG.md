@@ -84,7 +84,7 @@ below 1e-6 under C9. The same holds for `mom`, `mom_sommerfeld` and
 | C4 | `FieldResult.potential`, `solve_mutual_field` and everything built on them (touch, step, plots, exports) with sources or field points in the lower layer, line kernel | potential at the surface above a bare PEN 0.3 m below $h_1$ = 0.5 m in 500 / 100 Ω·m: up to 131 / 51 / 9 / 1.5 % off with 10 / 5 / 2 / 1 m pieces. The touch voltage above the middle of a piece was too low, the unsafe side (PEN of 20 or 60 m from a 2 m rod on): a tenth of the right value with 5 m pieces, 13 % too low with 2 m pieces, of the wrong sign with 10 m pieces; above the joints it was up to 47 % (5 m) and 83 % (10 m) too high. Potentials above rods, strips and rings with 0.5 m segments up to 2 % ($h_1$ = 0.5 m, 500 / 100 Ω·m) and 6 % ($h_1$ = 0.2 m, 1000 / 30 Ω·m) | two-layer worlds with metal below $h_1$ | no switch; `kernel="point"` keeps points for the whole solve |
 | C5 | impedance and potentials of worlds with a bare distributed conductor that crosses $h_1$ between two of its pieces' ends | 30 m sloping from 0.8 m to 2 m through $h_1$ = 1.5 m: in one piece −17 % (30 / 300 Ω·m), +69 … +86 % (300 / 50 Ω·m) and +442 … +556 % (1000 / 30 Ω·m), in 2 … 6 pieces up to 12 %, in 12 … 30 pieces up to 2.2 %; a vertical lead from 0.8 m to 4 m through $h_1$ = 3 m in one piece +132 … +303 % (1000 / 30 Ω·m) and +13 … +35 % (300 / 50 Ω·m), the more the smaller the electrode at it, in 4 pieces up to 11 %; 3-D `fem`: surface potential beside a 3.2 m down-lead in one piece −6.7 … +5.1 % | bare down-leads and sloping PENs in two-layer soil | no switch |
 | C5 | `mom`, `mom_sommerfeld` and `kernel="point"` in two-layer soil: horizontal and sloping wires once a wire of the world reaches $h_1$ | in 1000 / 30, 300 / 50, 100 / 300 and 30 / 1000 Ω·m against a thin-wire solution: a rod through $h_1$ = 1.2 m with a 20 m PEN at 0.8 m in 1 m pieces −9.2 / −12.9 / +3.8 / +3.1 %, now within 0.6 %; a ring of 3 m radius 0.2 m below $h_1$ with 0.5 m segments +8.0 / +6.0 / −8.0 / −22 %, now −1.0 … −1.3 %. Worlds that 2026.11.0 solved without a warning move by less than 1 % | point-kernel studies with metal on both sides of $h_1$; rods keep their numbers | no switch |
-| C5 | 3-D `fem`: a sloping bare conductor that ends a little inside a much more conductive layer takes a smaller source radius, which makes the solve up to about four times as long, or is refused | 0.8 m to 1.55 m deep over 2.5 m, $h_1$ = 1.5 m, 1000 / 30 Ω·m: +3.6 → +2.0 % against the thin-wire solution; 1.43 m to 1.505 m over 3 m read +23 % and is refused | sloping bare conductors in the 3-D model | no switch; end the conductor at least 3 radii of the thickest bare wire above the interface, or take it deeper; `image_2layer` with pieces of 0.5 m solves both (+0.9 … +4.0 %) |
+| C5 | 3-D `fem`: a sloping bare conductor that ends a little inside a much more conductive layer takes a smaller source radius, which makes the solve up to about seven times as long in a small world, or is refused | 0.8 m to 1.55 m deep over 2.5 m, $h_1$ = 1.5 m, 1000 / 30 Ω·m: +3.6 → +2.0 % against the thin-wire solution; 1.43 m to 1.505 m over 3 m read +23 % and is refused | sloping bare conductors in the 3-D model | no switch; `image_2layer` with pieces of 0.5 m solves both (+0.9 … +4.0 %); or end the conductor at least 8 cm above the interface (5 cm in a world of up to about 25 m of wire), or take it deeper |
 | C2 | a bare conductor between two nodes without `discretize_segment_length` raises `ValueError` | it leaked nothing: 22.1 instead of 3.6 Ω (50 m between two rods, 100 Ω·m) | worlds with `coupling_to_soil="galvanic"` and no piece length | `coupling_to_soil="isolated"` |
 | C10 | 3-D `fem`: encased wires in resistive soil take a larger source radius, no more than needed (5 mm bar in 5 cm of 100 Ω·m concrete: from about 440 Ω·m on, at the centre of a 6-arm star from about 160 Ω·m on) | below 0.01 % where 2026.11.0 solved too | encased electrodes in the 3-D model | `FemOptions(source_radius=0.06)` where it is accepted |
 | C10 | 3-D `fem`: rods through a layer interface | below 0.1 % for 1 m beyond the interface; ends of 2 … 30 cm up to 3 % (8 mm rod, 1000 / 30 Ω·m): closer to the axisymmetric model for 3, 7, 10, 15 and 30 cm, farther from it for 2, 5 and 20 cm | rods through an interface in the 3-D model | no switch |
@@ -104,9 +104,10 @@ and a way out in the message:
 - `mom_sommerfeld` in soil of three or more layers: a bare conductor that
   reaches below $h_1$ while the midpoints of its pieces lay above it (each
   piece was solved as if it lay in the top layer). The message names the wire
-  and the 3-D `fem`, which takes it; from about 10 m of conductor on it needs a
-  larger `FemOptions.max_nodes_3d` than the default (about 2.9 GB per million
-  nodes).
+  and the 3-D `fem`, which takes it. From about 35 m of wire in the world on
+  (conductors and electrodes together; less where a short sloping end needs a
+  smaller source radius) that needs a larger `FemOptions.max_nodes_3d` than the
+  default (about 2.9 GB per million nodes).
 
 ### Added
 
@@ -151,13 +152,17 @@ and a way out in the message:
 
 - `UniformCurrentFieldWarning` also covers a passive ring (−73 … +17 % in the
   surface potential 1 m outside it, up to +98 % in the touch voltage behind it)
-  and a ring or closed polyline near other wires (C6). A bare conductor counts
-  within one width of the loop, above a more resistive layer within up to ten,
-  by the contrast and the depth of the interface (touch voltage above the ring
-  up to −48 % with the conductor at it, −20 % with a gap of 10 m; 3 m radius,
-  30 / 1000 Ω·m, $h_1$ = 2 m). Another electrode counts within a quarter of
-  that, bonded or joined by a cable (two foundations 1 m apart, one in the
-  other, 50 / 500 Ω·m: −20 % 1 m outside the inner one).
+  and a ring or closed polyline whose true current is uneven (C6). The helpers
+  estimate the current that the metal allows and warn where it changes a voltage
+  of the call by 5 % or more of the largest one; the message gives the change in
+  V. A bare conductor or another electrode near the loop does that, and so do the
+  corners of a long foundation. In
+  30 / 1000 Ω·m with $h_1$ = 2 m the touch voltage above a ring of 3 m radius is
+  48 % too low with a 60 m PEN at it, between two such rings 1 m apart up to
+  98 %, and 1 m beside a foundation of 40 m × 6 m up to 38 %. Without a warning
+  it was off by at most 6 % of the largest value in 756 worlds; beside a compact
+  foundation with a 9 m rod next to it, joined by a cable, by up to 8 %. Tests:
+  `tests/test_solver_comparison_2026_12.py`, finding 6.
 - `InterfaceContactWarning` also covers free ends of bare wires, and leads that
   meet, a short way inside a more conductive layer in the 3-D `fem`, from an
   estimated error of 1 % on (+6.7 / +3.1 / +1.8 % for 2 / 5 / 10 cm in
@@ -228,12 +233,15 @@ and a way out in the message:
 - ⚠ **3-D `fem`: sloping bare conductors that end near an interface (C5).** The
   source disc fed a part of the current of the end into the resistive layer.
   The disc shrinks with the distance of the end from the interface, as far as
-  the bare wires and `max_nodes_3d` allow. Above an estimated error of 2 % the
-  solve warns, above 7 % the world is refused. An end whose current goes on into
+  the bare wires and `max_nodes_3d` allow, until the part of the error that
+  comes from the slope is 2 %. From an estimated error of 1 % on the solve warns,
+  above 7 % the world is refused. Where only the node limit stands in the way,
+  `ResourceLimitError` names a `max_nodes_3d` that solves the world. An end whose current goes on into
   other wires in that layer, such as a cable given by its route points, is none.
   Tests:
   `tests/test_solver_comparison_2026_12.py::test_finding_5_fem_sloping_end_gets_a_small_source_or_none`,
   `::test_finding_5_fem_sloping_end_within_the_node_limit`,
+  `::test_finding_5_fem_names_the_node_limit_where_it_is_the_cause`,
   `::test_finding_5_fem_a_cable_by_route_points_has_no_short_end`.
 - ⚠ **Bare conductors without a piece length (C2)** between two nodes are
   refused with an explanation instead of being solved as insulated wires, by
@@ -250,6 +258,7 @@ and a way out in the message:
   `tests/test_solver_comparison_2026_12.py::test_finding_10_encased_wire_in_resistive_soil`,
   `::test_finding_10_star_of_encased_arms_takes_a_radius_that_fits`,
   `::test_finding_10_encased_wire_enlarges_the_source_no_more_than_needed`,
+  `::test_finding_10_source_radius_for_an_encased_wire_and_a_sloping_end`,
   `::test_finding_10_too_small_a_source_radius_is_explained`.
 - **3-D `fem` with thick bare wires (C10).** A bare wire of more than 27.2 mm
   radius was refused at the default source radius with a wrong reason; it takes

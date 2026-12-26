@@ -205,7 +205,7 @@ at 1 kHz, by 5 / 16 / 54 % in 30 / 1000 Ω·m with a top layer of 2 / 5 / 15 m,
 |---|---|---|---|
 | touch, step and mesh voltages within 5 m of grids, stars, strip ends, open polylines, bonded clusters | grid corner +6.4 % / −11 %, star tip +10 % / −23 % (touch / step) | `UniformCurrentFieldWarning` | `mom` |
 | potentials near passive rings and strips | surface potential −73 … +17 % (ring), −90 … +62 % (strip), touch voltage up to twice the true value | `UniformCurrentFieldWarning`, `diagnose()` `passive` | `mom` |
-| touch voltage at a ring or closed polyline near a bare PEN or another electrode | −5 … −48 % | `UniformCurrentFieldWarning` | `mom`, pieces of at most 1 m |
+| touch voltage at a ring or closed polyline near a bare PEN or another electrode, and at a long foundation over a resistive layer | −5 … −67 %, between two rings down to −98 % | `UniformCurrentFieldWarning` | `mom`, pieces of at most 1 m |
 | impedances of stars with many arms | +3.5 % (4 arms), +10.5 % (8 arms) | none | `mom` |
 | three or more distinct layers | not supported | `BackendCapabilityError` | `mom_sommerfeld` |
 | a layer contrast with $\lvert K\rvert$ > 0.94 (2000 / 30 Ω·m) | series truncated at 300 terms | `SeriesTruncationWarning` | raise `image_max_terms` |

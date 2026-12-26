@@ -49,7 +49,7 @@ from __future__ import annotations
 import math
 import sys
 import time
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
@@ -75,6 +75,7 @@ from groundfield.solver.fem._wires3d import (
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Callable
 
+    from groundfield.diagnostics import ResourceLimitError
     from groundfield.solver.engine import Engine
     from groundfield.world import World
 
@@ -191,6 +192,7 @@ def encased_source_radius(
     rhos: np.ndarray,
     radial: "Callable[[float], np.ndarray]",
     too_fine: "Callable[[float], bool]",
+    finest: float = 0.0,
 ) -> float:
     """Smallest source radius in m that the encased wires allow, 0 without any.
 
@@ -217,6 +219,8 @@ def encased_source_radius(
     too_fine
         Whether the mesh for a source radius in m is refused as too large. The
         search is left out where even the widest source is refused.
+    finest
+        Smallest radius in m to look at, the one of the node limit.
     """
     straight = widest = 0.0
     depths = np.asarray(interfaces, dtype=float)
@@ -232,7 +236,7 @@ def encased_source_radius(
         widest = max(widest, SMALLEST_RADIUS * p.radius)
     if widest == 0.0:
         return 0.0
-    low = max(DEFAULT_SOURCE_RADIUS, _smallest_radius(model), straight)
+    low = max(finest, _smallest_radius(model), straight)
     if low >= widest or too_fine(widest) or _couples(radial(low)):
         return low
     while widest > 1.01 * low:
@@ -553,9 +557,9 @@ def _disc_room(
     interface its disc lies in both layers: a sloping end in a more conductive
     layer limits the radius to the one that keeps the error below
     :data:`STRADDLE_LIMIT`, estimated for the source radius ``r_src``. Where that
-    is smaller than the bare wires or the node limit (``finest`` in m) allow, the
-    smallest radius they allow does up to :data:`STRADDLE_REFUSED`
-    (:func:`short_ends` warns). Pieces on
+    is smaller than the bare wires or ``finest`` in m (the node limit and the
+    encased wires) allow, the smallest radius they allow does up to
+    :data:`STRADDLE_REFUSED` (:func:`short_ends` warns). Pieces on
     one axis line that touch end to end are one straight wire: a bare conductor
     is cut at the interface, and the cut is no wire end. A vertical wire (a
     rod) has a horizontal disc, which reaches no interface: its ends near one
@@ -586,13 +590,15 @@ def _disc_room(
         if 0.8 * gap / f < room.limit:
             where = f"{_owner(model.names[p.port])} lies too close to {what}"
             room = _Room(0.8 * gap / f, f"{where} ({gap:.3g} m)")
-    possible = max(_smallest_radius(model), finest)
+    smallest = _smallest_radius(model)
     for end in _wire_ends(model, interfaces, rhos, r_src):
         if end.straddling <= 0.0:
             continue
         limit = r_src * STRADDLE_LIMIT / end.straddling
-        if limit < possible <= limit * STRADDLE_REFUSED / STRADDLE_LIMIT:
-            limit = possible
+        coarsest = limit * STRADDLE_REFUSED / STRADDLE_LIMIT
+        for possible in (max(smallest, finest), smallest):
+            if limit < possible <= coarsest:
+                limit = possible
         if limit < room.limit:
             room = _Room(
                 limit,
@@ -708,17 +714,18 @@ def source_radius(
     requested: float | None,
     prisms_side: float | None,
     notes: list[str] | None = None,
-    at_least: float = 0.0,
     finest: float = 0.0,
+    shells: float = 0.0,
 ) -> float:
     """Radius $R$ of the smoothed line sources, or a refusal.
 
     The default is :data:`DEFAULT_SOURCE_RADIUS`, at least
     :data:`SMALLEST_RADIUS` (2.205) bare wire radii (the energy radius
-    $0.544\\,R$ must exceed the wire radius) and ``at_least``
-    (:func:`encased_source_radius`). The disc of a wire must stay in the soil
-    and in its layer, and a sloping wire that ends a little beyond an interface
-    takes a smaller one, where possible not below ``finest``
+    $0.544\\,R$ must exceed the wire radius) and at least ``shells``, the
+    radius in m that the encased wires need (:func:`encased_source_radius`). The
+    disc of a wire must stay in the soil and in its layer, and a sloping wire that
+    ends a little beyond an interface takes a smaller one, where possible not
+    below ``shells`` and ``finest``, the radius in m of the node limit
     (:func:`_disc_room`). Wires that run beside each other
     (:func:`~groundfield.solver.fem._wires3d.beside_wires`: side by side
     within 30° of parallel, an arm of the same polyline folded back, a wire
@@ -743,18 +750,19 @@ def source_radius(
     a_bare = _smallest_radius(model) / SMALLEST_RADIUS
     smallest = SMALLEST_RADIUS * a_bare * (1.0 - 1e-9)
     if requested is not None and float(requested) < smallest:
+        works = _round_up(max(smallest, shells), 4)
         raise ValueError(
             f"FemOptions.source_radius = {float(requested):.4g} m is too small for "
             f"the bare wires of radius {a_bare:.4g} m: the smoothed source must "
-            f"reach beyond the wire, source_radius >= {_round_up(smallest, 4):.4g} m."
+            f"reach beyond the wire, source_radius >= {works:.4g} m."
         )
     r = (
         float(requested)
         if requested is not None
-        else max(DEFAULT_SOURCE_RADIUS, _smallest_radius(model), at_least)
+        else max(DEFAULT_SOURCE_RADIUS, _smallest_radius(model), shells)
     )
     rhos = np.asarray(as_layer_stack(world.soil).rhos, dtype=float)
-    room = _disc_room(model, interfaces, rhos, r, prisms_side, finest)
+    room = _disc_room(model, interfaces, rhos, r, prisms_side, max(finest, shells))
     if room.limit < r:
         r = room.limit
         if notes is not None:
@@ -811,6 +819,201 @@ def source_radius(
             "use an axisymmetric world (rods on one axis, rings around it).",
         )
     return r
+
+
+#: Gigabytes that a solve adds per node of the finer mesh.
+GB_PER_NODE = 2.9e-6
+#: Node limit under which a refusal looks for its reason besides the node limit
+#: (3 TB).
+_ANY_NODES = 10**9
+
+
+@dataclass(frozen=True)
+class _RadiusChoice:
+    """Source radius of a world, with every check that needs no mesh.
+
+    One object per set of options: a refusal tries others and names only the
+    ones that solve the world. ``rho_c`` in Ω·m where the concrete is resolved as
+    a volume, ``prisms_side`` in m the side of its thinnest prism, ``requested``
+    in m the source radius asked for, ``shells`` in m the one that the encased
+    wires need if it is known; the others as in :func:`solid_earth`.
+    """
+
+    world: "World"
+    engine: "Engine"
+    model: WireModel
+    interfaces: list[float]
+    rhos: np.ndarray
+    rho_c: float | None
+    prisms_side: float | None
+    requested: float | None
+    growth: float
+    refinement: int
+    extrapolate: bool
+    max_nodes: float
+    shells: float | None = None
+
+    @property
+    def halvings(self) -> int:
+        """Cells of the finer mesh along an edge of the background mesh."""
+        return 2 ** (self.refinement + int(self.extrapolate))
+
+    def radial(self, r: float) -> tuple[np.ndarray, np.ndarray]:
+        """:func:`radial_resistance` for the source radius ``r`` in m."""
+        spacing = 0.5 * r / self.halvings
+        return radial_resistance(
+            self.model, r, spacing, self.interfaces, self.rhos, self.rho_c
+        )
+
+    def nodes(self, r: float) -> int:
+        """Predicted nodes of the finer mesh for the source radius ``r`` in m.
+
+        A built mesh has up to 1.13 times as many.
+        """
+        from groundfield.solver.fem._mesh3d import predicted_nodes
+
+        length = self.model.total_length
+        return predicted_nodes(length, 0.5 * r, self.growth, r) * self.halvings**3
+
+    def _finest(self) -> float:
+        """Source radius in m that is predicted to take 0.8 of the node limit."""
+        low, high = 1e-4, DEFAULT_SOURCE_RADIUS
+        if self.nodes(high) > 0.8 * self.max_nodes:
+            return high
+        while high > 1.01 * low:
+            r = math.sqrt(low * high)
+            if self.nodes(r) > 0.8 * self.max_nodes:
+                low = r
+            else:
+                high = r
+        return high
+
+    def _checked(self) -> tuple[float, list[str], float]:
+        """Source radius in m, what limits it, and the one the encased wires need.
+
+        The coupling of the encased wires counts within the node limit only: a
+        mesh above it is refused before every axial point is looked at.
+        """
+        finest = self._finest()
+        shells = 0.0
+        if self.shells is not None:
+            shells = max(finest, self.shells) if self.shells else 0.0
+        elif self.rho_c is None:
+            shells = encased_source_radius(
+                self.model,
+                self.interfaces,
+                self.rhos,
+                lambda r: self.radial(r)[1],
+                lambda r: self.nodes(r) > self.max_nodes,
+                finest,
+            )
+
+        def radius(requested: float | None) -> tuple[float, list[str]]:
+            notes: list[str] = []
+            r = source_radius(
+                self.world,
+                self.engine,
+                self.model,
+                self.interfaces,
+                requested,
+                self.prisms_side,
+                notes=notes,
+                finest=finest,
+                shells=shells,
+            )
+            return r, notes
+
+        r, notes = radius(self.requested)
+        if self.rho_c is not None:
+            _check_resolved_metal(self.world, self.engine, self.model, self.rho_c, r)
+        if self.nodes(r) > self.max_nodes:
+            return r, notes, shells
+        relative = self.radial(r)[1]
+        if not _couples(relative):
+            worst = self.model.pieces[self.model.piece[int(np.argmin(relative))]]
+            default, limited = radius(None)
+            works = _couples(self.radial(default)[1])
+            _refuse_inside_shell(
+                self.world,
+                self.engine,
+                self.model.names[worst.port],
+                worst,
+                r,
+                self.requested,
+                default if works else shells,
+                None if works else limited[0],
+            )
+        return r, notes, shells
+
+    def solves(self) -> bool:
+        """Whether the world passes every check with these options."""
+        from groundfield.solver.registry import BackendCapabilityError
+
+        try:
+            r = self._checked()[0]
+        except (BackendCapabilityError, ValueError):
+            return False
+        return self.nodes(r) <= self.max_nodes
+
+    def choose(self) -> float:
+        """Source radius in m of the solve, or a refusal with its reason."""
+        from groundfield.solver.registry import BackendCapabilityError
+
+        coarser = replace(self, extrapolate=False, max_nodes=0.8 * self.max_nodes)
+        try:
+            r, notes, _ = self._checked()
+        except BackendCapabilityError:
+            pass
+        else:
+            nodes = self.nodes(r)
+            if nodes <= self.max_nodes:
+                return r
+            if not notes:
+                fits = self.extrapolate and coarser.nodes(r) <= coarser.max_nodes
+                raise self._too_large(nodes, notes, nodes / 0.8, fits)
+        # A smaller source needs more nodes. What refuses the world at any number
+        # of them is the reason ...
+        trial = replace(self, max_nodes=_ANY_NODES)
+        r, notes, shells = trial._checked()
+        # ... and else the node limit. The smallest one that solves the world:
+        limit = max(self.max_nodes, trial.nodes(r) / 64)
+        while limit < trial.nodes(r) / 0.8:
+            limit *= 2
+            other = replace(self, max_nodes=0.8 * limit, shells=shells)
+            if other.solves():
+                trial = other
+                r, notes, _ = trial._checked()
+                break
+        fits = self.extrapolate and replace(coarser, shells=shells).solves()
+        raise self._too_large(trial.nodes(r), notes, limit, fits)
+
+    def _too_large(
+        self, nodes: int, notes: list[str], limit: float, coarser: bool
+    ) -> "ResourceLimitError":
+        """Refusal of a mesh of ``nodes`` nodes that ``limit`` allows.
+
+        ``coarser``: ``extrapolate=False`` solves the world within the limit.
+        """
+        from groundfield.diagnostics import ResourceLimitError
+
+        return ResourceLimitError(
+            f"Backend 'fem': the three-dimensional mesh would have about {nodes} "
+            f"nodes at its finer level, above the limit max_nodes_3d = "
+            f"{self.max_nodes} (FemOptions). "
+            + (f"Here {notes[0]}. " if notes else "")
+            + "To solve it on purpose raise max_nodes_3d to "
+            f"{_round_up(limit, 2):.0f} (about {_round_up(GB_PER_NODE * nodes, 2):g} GB)"
+            + (
+                " or set extrapolate=False, which fits the present limit"
+                if coarser
+                else ""
+            )
+            + (
+                "; or move the wires, or use an integral backend."
+                if notes
+                else "; or coarsen it (FemOptions.source_radius, growth)."
+            )
+        )
 
 
 def _owner(name: str) -> str:
@@ -1158,65 +1361,24 @@ def solid_earth(
     if concrete_resistivity is None:
         prisms = ()  # concrete_mesh: refine at the prism faces only
     n_levels = 2 if extrapolate else 1
-    halvings = 2 ** (refinement + n_levels - 1)
     rho_c = float(concrete_resistivity) if prisms else None
-
-    def radial(r: float) -> tuple[np.ndarray, np.ndarray]:
-        return radial_resistance(model, r, 0.5 * r / halvings, depths, rhos, rho_c)
-
-    def predicted_nodes(r: float) -> int:
-        """Nodes of the finer mesh for the source radius ``r`` in m."""
-        coarse = mesh3.predicted_nodes(model.total_length, 0.5 * r, growth, r)
-        return coarse * halvings**3
-
-    def encased_radius() -> float:
-        return encased_source_radius(
-            model,
-            depths,
-            rhos,
-            lambda r: radial(r)[1],
-            lambda r: predicted_nodes(r) > max_nodes,
-        )
-
-    def finest_radius() -> float:
-        """Source radius in m that takes nine tenths of the node limit."""
-        low, high = 1e-4, DEFAULT_SOURCE_RADIUS
-        if predicted_nodes(high) > 0.9 * max_nodes:
-            return high
-        while high > 1.01 * low:
-            r = math.sqrt(low * high)
-            if predicted_nodes(r) > 0.9 * max_nodes:
-                low = r
-            else:
-                high = r
-        return high
-
-    notes: list[str] = []
-    at_least = 0.0 if source_radius_m is not None or prisms else encased_radius()
-    r_src = source_radius(
-        world,
-        engine,
-        model,
-        depths,
-        source_radius_m,
-        side,
-        notes=notes,
-        at_least=at_least,
-        finest=max(finest_radius(), at_least),
+    choice = _RadiusChoice(
+        world=world,
+        engine=engine,
+        model=model,
+        interfaces=depths,
+        rhos=rhos,
+        rho_c=rho_c,
+        prisms_side=side,
+        requested=source_radius_m,
+        growth=growth,
+        refinement=refinement,
+        extrapolate=extrapolate,
+        max_nodes=max_nodes,
     )
-    if prisms:
-        _check_resolved_metal(world, engine, model, rho_c, r_src)
+    r_src = choice.choose()
     hits = short_ends(model, depths, rhos, r_src)
     if hits:
-
-        def solves(r: float) -> bool:
-            """Whether this world solves with the smaller source radius ``r``."""
-            return (
-                _smallest_radius(model) <= r * (1.0 + 1e-9)
-                and predicted_nodes(r) <= max_nodes
-                and _couples(radial(r)[1])
-            )
-
         worst_error = max(hit.error for hit in hits)
         advised = _round_up(
             max(0.95 * r_src * SHORT_END_LIMIT / worst_error, _smallest_radius(model))
@@ -1225,15 +1387,15 @@ def solid_earth(
             all(hit.fitted for hit in hits)
             and not prisms
             and advised < 0.95 * r_src
-            and solves(advised)
+            and replace(choice, requested=advised).solves()
             and not short_ends(model, depths, rhos, advised)
         )
-        finer = not prisms and solves(0.5 * r_src)
+        finer = not prisms and replace(choice, requested=0.5 * r_src).solves()
         _warn_short_ends(
             hits, r_src, advised if advise else None, finer, len(depths) == 1
         )
     h_w = 0.5 * r_src
-    h_fine = h_w / halvings
+    h_fine = h_w / choice.halvings
 
     all_pts = np.concatenate([np.stack([p.start, p.end]) for p in model.pieces])
     lower, upper = all_pts.min(axis=0), all_pts.max(axis=0)
@@ -1244,7 +1406,7 @@ def solid_earth(
     center = np.array([0.5 * (lower[0] + upper[0]), 0.5 * (lower[1] + upper[1]), 0.0])
     inside = [d for d in depths if d < r_far]
 
-    predicted_fine = predicted_nodes(r_src)
+    predicted_fine = choice.nodes(r_src)
     if n_ports > max_ports:
         minutes = n_ports * PORT_SECONDS_PER_NODE * predicted_fine / 60.0
         raise ResourceLimitError(
@@ -1259,40 +1421,7 @@ def solid_earth(
             "(image, image_2layer, mom), or raise FemOptions.max_ports_3d to "
             "solve it on purpose."
         )
-    coarsen = (
-        "Coarsen it (FemOptions.source_radius, growth, extrapolate=False), or "
-        "raise max_nodes_3d to solve it on purpose."
-        if not notes
-        else f"Here {notes[0]}: raise max_nodes_3d to solve it on purpose, "
-        "coarsen growth or set extrapolate=False, move the wires, or use an "
-        "integral backend (image, image_2layer, mom)."
-    )
-    if predicted_fine > max_nodes:
-        raise ResourceLimitError(
-            f"Backend 'fem': the three-dimensional mesh would have about "
-            f"{predicted_fine} nodes at its finer level, above the limit "
-            f"max_nodes_3d = {max_nodes} (FemOptions). {coarsen}"
-        )
-
-    coefficient, relative = radial(r_src)
-    if not _couples(relative):
-        worst = model.pieces[model.piece[int(np.argmin(relative))]]
-        needed = encased_radius()
-        limited: list[str] = []
-        default = source_radius(
-            world, engine, model, depths, None, side, notes=limited, at_least=needed
-        )
-        works = _couples(radial(default)[1])
-        _refuse_inside_shell(
-            world,
-            engine,
-            model.names[worst.port],
-            worst,
-            r_src,
-            source_radius_m,
-            default if works else needed,
-            None if works else limited[0],
-        )
+    coefficient, relative = choice.radial(r_src)
 
     # Coarse mesh: isotropic background refined towards the wire axes (and
     # the interfaces and concrete prism faces near them).
@@ -1329,8 +1458,9 @@ def solid_earth(
     if n_fine > max_nodes:
         raise ResourceLimitError(
             f"Backend 'fem': the three-dimensional mesh has {n_fine} nodes at its "
-            f"finer level, above the limit max_nodes_3d = {max_nodes} (FemOptions). "
-            f"{coarsen}"
+            f"finer level, above the limit max_nodes_3d = {max_nodes} (FemOptions): "
+            "raise max_nodes_3d above that number to solve it on purpose"
+            + (" or set extrapolate=False." if extrapolate else ".")
         )
     t_mesh = time.perf_counter() - t0
 

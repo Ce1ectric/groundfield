@@ -895,7 +895,7 @@ def _point_field(
     sources
         Point-source positions in m, shape ``(N, 3)``.
     currents
-        Complex source currents in A, shape ``(N,)``.
+        Complex source currents in A, shape ``(N,)`` or ``(N, J)``.
     rho
         Resistivity in Ω·m.
     min_distance
@@ -906,7 +906,7 @@ def _point_field(
     """
     src = _xyz(sources)
     obs_all = _xyz(points)
-    out = np.empty(points.shape[0], dtype=complex)
+    out = np.empty((points.shape[0],) + currents.shape[1:], dtype=complex)
     for sl in _field_row_blocks(points.shape[0], sources.shape[0]):
         kernel, _ = _half_space_block(tuple(c[sl] for c in obs_all), src, min_distance)
         out[sl] = (rho / (4.0 * np.pi)) * (

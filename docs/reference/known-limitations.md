@@ -138,8 +138,8 @@ solve.
     (3 arms) … +10.5 % (8 arms of 10 m). Touch / step voltage next to a
     20 m × 20 m grid corner +6.4 % / −7.6 %, beyond a 4-arm star tip
     +8 % / −9 %, between two star arms touch −17 % and step +40 %. Single
-    rings, rods and closed loops are within 2 %, but a bonded cluster is
-    not: a bare ring bonded 1 m outside a house's foundation mesh reads the
+    rings, rods and closed squares are within 2 % in homogeneous soil (long closed
+    rectangles, resistive lower layers and loops near other wires: entry below). A bonded cluster is not: a bare ring bonded 1 m outside a house's foundation mesh reads the
     touch voltage +5 … +16 % above `mom` with the feet right above the
     ring (the foundation alone within 2 %). Two-layer soil can make the
     grid figures much larger, most of all over a resistive bottom: a
@@ -186,7 +186,7 @@ solve.
         (the step from the point above the corner 1 m outwards −11 %, the
         step at the middle of an edge +5.8 %); a 4-arm star with 5 m arms
         beyond a tip +8 % / −9 % (between two arms touch −17 %, step
-        +40 %); rings, rods and closed loops within 2 % (the point kernel
+        +40 %); rings, rods and closed squares within 2 % in 100 Ω·m (the point kernel
         isolates the ansatz: +5 % / −8 %, +7 % / −10 %, within 1 %;
         `groundfield.postprocess.safety`).
 
@@ -250,9 +250,10 @@ solve.
         one within 0.2 %.
 
 - **Point kernel closer than half a segment length.** One point per segment
-  is accurate from about one segment length on. A parallel wire or a field
-  point closer than half a segment length sees the midpoint, not the wire,
-  and so do two crossing wires whose segment midpoints nearly meet.
+  is accurate from about one segment length on. A parallel wire closer than half
+  a segment length sees the midpoint, not the wire, and so do a foot closer than
+  about one segment length and two crossing wires whose segment midpoints nearly
+  meet.
 
     **How large:** two bonded 10 m strips in 100 Ω·m with 0.5 m segments
     read the impedance +16.8 / +5.0 / +0.7 % and the touch voltage 1 m
@@ -267,9 +268,15 @@ solve.
     impedance −8 %, and −23 % when the conductor goes 2 m beyond both ends of the
     strip.
 
-    **Instead:** segments of at most twice the distance
-    (`Engine.segment_length`, `Conductor.discretize_segment_length`). Without
-    stars and passive wires `backend="image"` does as well. The solve warns
+    **Instead:** segments (`Engine.segment_length`,
+    `Conductor.discretize_segment_length`) of at most twice the distance between
+    wires, for a foot at most its distance to the wire, and a quarter of it above
+    the end of a wire: the step voltage from above the head of a rod 0.5 m deep
+    outwards reads 12 … 15 % too low with 0.5 m segments, 3 … 5 % with 0.125 m (the
+    touch voltage 1 … 6 % too high with 0.5 m). Without stars and passive wires
+    `backend="image"` does as well, but not at the end of a wire, where its step
+    voltage is 4 … 10 % too low, nor at a loop with an uneven current (entry
+    below). The solve warns
     with [`PointKernelDistanceWarning`](warnings.md#pointkerneldistancewarning)
     from an estimated 3 % of the largest potential on, the safety functions
     from 5 % of the largest voltage on; `diagnose()` lists the wires under
@@ -298,15 +305,19 @@ solve.
     **Instead:** `backend="mom"` for transferred potentials (within 1.2 % in
     the six cases compared). `diagnose()` lists such electrodes under `passive`; the
     safety functions warn with
-    [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning).
+    [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning) near a
+    strip, and near a ring from an estimated 5 % of the largest voltage on.
 
-- **Other wires near a ring or closed polyline (image family).** A galvanic
+- **Uneven current of a ring or closed polyline (image family).** A galvanic
   PEN that leaves the loop, crosses it or ends near it takes over part of the
-  current there, and so does another electrode beside it. The loop keeps its
-  uniform current.
+  current there, and so does another electrode beside it. The corners of a long
+  foundation carry more current than the middle of its sides. A ring keeps one uniform current,
+  a closed polyline one per straight side.
 
-    **How large:** the touch voltage next to the PEN is too low (the unsafe
-    side), here with a 60 m PEN in 1 m pieces, all wires 0.8 m deep:
+    **How large:** the touch voltage is too low (the unsafe side) next to the
+    PEN, on the side that faces another loop and along the middle of the sides of a
+    large or long foundation (near its corners it is too high). All wires are 0.8 m
+    deep, the PEN is 60 m long, in 1 m pieces:
 
     | Loop | Soil | Above the wire | 1 m outside |
     |---|---|---|---|
@@ -318,17 +329,31 @@ solve.
     | | 30 / 1000 Ω·m, $h_1$ = 2 m | −20 % | −12 % |
     | closed square, 10 m side, PEN at a corner | 100 Ω·m | −11 % | −4 % |
     | | 30 / 1000 Ω·m, $h_1$ = 2 m | −27 % | −13 % |
+    | two rings, 3 m radius, 1 m apart, side between them | 100 Ω·m | −32 % | −32 % |
+    | | 30 / 1000 Ω·m, $h_1$ = 2 m | −96 % | −98 % |
+    | two closed squares, 10 m side, 1 m apart, all around one | 100 Ω·m | −8 … +5 % | −7 … +3 % |
+    | | 30 / 1000 Ω·m, $h_1$ = 2 m | −23 … +17 % | −22 … +9 % |
+    | closed square, 10 m side, 1 m inside another one at 0.5 m | 100 Ω·m | −2 … +4 % | −5 … +10 % |
+    | | 30 / 1000 Ω·m, $h_1$ = 2 m | −26 … +24 % | −25 … +28 % |
+    | closed rectangle alone, 40 m × 6 m | 100 Ω·m | −6 … +6 % | −4 … +4 % |
+    | | 30 / 1000 Ω·m, $h_1$ = 2 m | −67 … +40 % | −38 … +23 % |
+    | closed square alone, 10 / 20 / 40 m side | 30 / 1000 Ω·m, $h_1$ = 2 m | ±6 / ±18 / −36 … +42 % | ±3 / ±9 / ±22 % |
 
     **Instead:** `backend="mom"` with conductor pieces of at most 1 m. The
     safety functions warn with
     [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning) where
-    the conductor comes within one width of the loop, or within up to ten above
-    a more resistive layer, and where another electrode comes within a quarter of
-    that distance. Two closed squares of 10 m side 1 m apart, joined by a cable,
-    read the touch voltage −4.5 … +4 % in 100 Ω·m and −8 … +11 % in
-    100 / 1000 Ω·m with $h_1$ = 2 m. Beyond the distances the largest touch
-    voltage is less than 5 % too low up to a contrast of 33; in 10 / 1000 Ω·m a
-    loop of 20 m width still reads 9 % too low 1 m outside at the limit.
+    the estimated uneven current changes a voltage of the call by 5 % or more of
+    the largest one, and give the change in V. Without a warning the touch voltage
+    1 m beside a loop was −5.5 … +6.0 % of its largest value off in 756 worlds
+    (rings and squares of 6 and 14 m, other loops and bare conductors 1 … 30 m
+    away, contrasts of 0.17 … 33); of the 289 warnings 9 stood for less than 3 %.
+
+    **What the estimate does not see:** it takes the currents of all other wires
+    as solved. Between loops close to each other it is up to five times too large.
+    Where the current of the other wire is uneven too, it is too small: beside a
+    foundation of 14 m (20 m) side with a 9 m rod 0.7 m away, joined by a cable,
+    the touch voltage in 100 Ω·m reads up to 6.5 % (7.6 %) of its largest value too
+    low without a warning. From 30 m side on (−9 %) it warns.
 
 - **Line kernel in two-layer soil.** The exact line kernel leaves three
   small remainders in two-layer soil: the ends of a finite wire next to the
@@ -877,7 +902,9 @@ those at layer interfaces under [soil layers](#soil-layers).
     a relative permeability of 100 and to 32 % with 300.
 
     **Instead:** a conductor with `coupling_to_soil="galvanic"`,
-    `inductance_model="neumann"` and `discretize_segment_length`. From 10 %
+    `inductance_model="neumann"`, `discretize_segment_length`,
+    `cross_section="from_radius"` and the `resistivity` of the metal, starting at
+    an electrode that holds the source. From 10 %
     on the solve warns for strips, open polylines and stars with
     [`LongElectrodeWarning`](warnings.md#longelectrodewarning); grids, closed
     loops and strips bonded into a grid are not checked.

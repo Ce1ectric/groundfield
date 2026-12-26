@@ -59,7 +59,7 @@ meaning.
 | [`DiagnosticsWarning`](#diagnosticswarning) | warning | the findings of `diagnose(...).warn()` |
 | [`MixedCoordinatesWarning`](#mixedcoordinateswarning) | warning | projected and local coordinates mixed |
 | [`ResourceLimitError`](#resourcelimiterror) | error | too many segments, nodes or ports |
-| [`UniformCurrentFieldWarning`](#uniformcurrentfieldwarning) | warning | image-family field values near grids, stars, passive rings, loops near a bare conductor or another electrode |
+| [`UniformCurrentFieldWarning`](#uniformcurrentfieldwarning) | warning | image-family field values near grids, stars, strips, bonded clusters and loops with an uneven current |
 | [`VectorFitQualityWarning`](#vectorfitqualitywarning) | warning | vector fit misses its rms tolerance |
 | [`VectorFitConvergenceWarning`](#vectorfitconvergencewarning) | warning | poles still moving |
 | [`VectorFitUnderdeterminedWarning`](#vectorfitunderdeterminedwarning) | warning | more poles than samples |
@@ -249,7 +249,7 @@ refusal names a segment length that works, if there is one.
   variants), once per call, when a foot lies within 1.25 segment lengths of a
   segment and line sources with the same currents change the largest voltage of
   the call by 5 % or more, and by more than 0.1 % of the largest electrode
-  potential. The message names both voltages and a segment length that works.
+  potential. The message names both voltages and a segment length to use.
 
 **What it means:** each segment acts as one point source at its midpoint,
 which is accurate from about one segment length on. Measured in 100 Ω·m
@@ -281,12 +281,14 @@ with 2 m segments read +19 %.
 
 **What to do:** a segment length (`Engine.segment_length`, for a conductor
 `Conductor.discretize_segment_length`) of at most twice the distance between
-wires, better the distance itself; for a foot at most its distance, and half the
-present length. Without stars and passive wires the line kernel, which integrates
+wires, better the distance itself; for a foot at most its distance, above the end
+of a wire (a rod head) a quarter of it, and at most half the present length.
+Without stars and passive wires the line kernel, which integrates
 close wires exactly, does as well: `backend="image"` instead of `mom`,
-`Engine.kernel="line"` in the image family. In three or more layers only shorter
-segments help. `diagnose()` lists
-the wires before the solve (`segment_spacing`). It knows the geometry only, not
+`Engine.kernel="line"` in the image family. It does not at the end of a wire
+(step voltage 4 … 10 % too low there) nor where
+[`UniformCurrentFieldWarning`](#uniformcurrentfieldwarning) applies. In three or
+more layers only shorter segments help. `diagnose()` lists the wires before the solve (`segment_spacing`). It knows the geometry only, not
 the currents. It leaves out segments that share an end at 10° or more; wires
 that meet at a smaller angle are listed at every segment length.
 
@@ -616,8 +618,10 @@ Real steel drops more: 300 m at 50 Hz 19 % by the estimate, 23 % with a
 relative permeability of 100 and 32 % with 300. Copper drops less at 50 Hz.
 
 **What to do:** model the strip as a conductor with
-`coupling_to_soil="galvanic"`, `inductance_model="neumann"` and
-`discretize_segment_length`. A strip fed at its middle or at both ends is
+`coupling_to_soil="galvanic"`, `inductance_model="neumann"`,
+`discretize_segment_length`, `cross_section="from_radius"` and the
+`resistivity` of the metal. It starts at an electrode that holds the source, a
+rod or a short piece of the strip. A strip fed at its middle or at both ends is
 affected less than the message says.
 
 ## Model and input
@@ -746,18 +750,15 @@ segments of the integral engines.
 `touch_voltage_spectrum` when a result of the image family (one uniform
 current per straight wire of an electrode) is evaluated within 5 m
 (`NEAR_FIELD_DISTANCE_M`) of a grid, mesh, star, strip, open polyline or
-bonded multi-electrode cluster, of a passive ring (no source reaches it) or
-of a ring or closed polyline near other wires. A bare conductor counts there
-within one width $b$ of the loop, and above a more resistive layer within
-
-$$
-b\,\min\Bigl[10,\; 1 + \tfrac{c - 1}{2}\,\min\bigl(1, \tfrac{b}{3 h}\bigr)\Bigr] ,
-$$
-
-with the ratio $c$ of the resistivities and the depth $h$ of the interface.
-Another electrode, bonded to the loop or not, counts within a quarter of that
-distance. Without the world the point sources of the result stand in for the
-wires, and other wires near a loop are not seen.
+bonded multi-electrode cluster, or near a ring or closed polyline whose true
+current is uneven. For such a loop the helpers estimate the current that the
+metal, which has one potential, allows, with the currents of all other wires as
+solved. They warn where it changes a voltage of the call by 5 % or more of the
+largest one, whatever the reason (a bare conductor, other electrodes, a long
+foundation, a passive ring that no source reaches), and give the change in V.
+Loops count for feet within 1.5 of their widths or 5 m. The estimate takes about
+0.2 s per loop and result in a network of 100 foundations. Without the world the
+point sources of the result stand in for the wires, and loops are not checked.
 
 **What it means:** the real current crowds to edges and tips, so the field
 values there are impedance-grade, not field-grade (against `mom`: a 20 m
@@ -765,10 +766,13 @@ grid corner +6 % in the touch voltage 1 m outside and −8 % in the step from
 1 m to 2 m outside; a passive ring of 5 m radius down to −73 % in the surface
 potential 1 m outside it and up to +98 % in the touch voltage there; a ring of
 3 m radius with a bare PEN down to −48 % in the touch voltage above the
-connection, 30 / 1000 Ω·m with $h_1$ = 2 m; a foundation inside another one 1 m
-from it −20 % 1 m outside the inner one, 50 / 500 Ω·m with $h_1$ = 2 m). Beyond
-the distances above the largest touch voltage is too low by less than 5 % (170
-worlds with contrasts of 0.2 … 33 and $h_1$ = 1 … 5 m). See
+connection, and a foundation of 40 m × 6 m down to −38 % in the one 1 m beside it,
+both in 30 / 1000 Ω·m with $h_1$ = 2 m). Without a warning the touch voltage 1 m
+beside a loop was off by at most 6 % of its largest value in 756 worlds
+(rings and squares of 6 and 14 m, contrasts of 0.17 … 33). The estimate is a
+first step: several times too large between loops close to each other, and blind
+to the uneven current of the other wires. Beside a foundation of 14 to 20 m side
+with a 9 m rod 0.7 m away, joined by a cable, up to 8 % go without a warning. See
 [Known limitations](known-limitations.md#current-ansatz-and-source-kernels).
 
 **What to do:** re-solve with `backend="mom"` for those quantities.

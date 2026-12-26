@@ -82,8 +82,8 @@ see the [quickstart](../../getting-started/quickstart.md)). Two families:
 assumes a uniform current per unit length on each straight wire of an
 electrode (user decision Q30): near grids,
 meshes, stars, strip ends, bonded multi-electrode clusters, passive rings, and
-rings and closed polylines near a bare conductor or another electrode its surface
-potentials are impedance-grade, not field-grade, and the safety helpers warn with
+rings and closed polylines with an uneven current (other wires near them, or a
+long foundation) its surface potentials are impedance-grade, not field-grade, and the safety helpers warn with
 `UniformCurrentFieldWarning` (re-solve with `backend="mom"` for field-grade
 values). `mom` takes one point per segment: with a foot within 1.25 segment
 lengths of a segment the helpers

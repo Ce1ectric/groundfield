@@ -690,6 +690,9 @@ class FieldResult(BaseModel):
     # :meth:`potential` (10.65), keyed by the identity and length of the
     # list (see ``_point_source_arrays``).
     _ps_cache: tuple | None = PrivateAttr(default=None)
+    #: ``(point_sources, {(loop, frequency_index): value})`` of the safety
+    #: helpers, see :func:`groundfield.postprocess._loops._uneven_current`.
+    _loop_cache: tuple | None = PrivateAttr(default=None)
 
     @field_validator("metadata", mode="before")
     @classmethod
@@ -1147,6 +1150,22 @@ class FieldResult(BaseModel):
         # have the stride the BLAS calls of v0.15.0 saw.
         currents = np.ascontiguousarray(all_currents[:, frequency_index])
         line = self._line_sources()
+        return self._field(pts, sources, currents, min_distance, line=line)
+
+    # -- private helpers per Green's-function kind --------------------
+
+    def _field(
+        self,
+        pts: np.ndarray,
+        sources: np.ndarray,
+        currents: np.ndarray,
+        min_distance: float = 1e-3,
+        line=None,
+    ) -> np.ndarray:
+        """Potential in V of any sources in the soil of the solve.
+
+        ``currents`` in A, shape ``(N,)`` or, for ``J`` columns, ``(N, J)``.
+        """
         # Sources at projected (UTM) coordinates: evaluate in a local frame
         # of the sources, exactly shifted (2026.11, see solver._frame); a
         # result within 10 km of the origin is evaluated as before.
@@ -1212,8 +1231,6 @@ class FieldResult(BaseModel):
         return self._potential_homogeneous(
             pts, sources, currents, min_distance, line=line
         )
-
-    # -- private helpers per Green's-function kind --------------------
 
     def _point_source_arrays(self) -> tuple[np.ndarray, np.ndarray]:
         """Positions ``(N, 3)`` in m and currents ``(N, n_freq)`` in A.

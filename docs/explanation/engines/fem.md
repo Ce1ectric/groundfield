@@ -964,7 +964,7 @@ errors are described in the [warnings reference](../../reference/warnings.md).
 | Axisymmetric electrodes | rods on one vertical axis, horizontal rings centred on it, not touching | the 3-D model; `BackendCapabilityError` with `model="axisymmetric"` | `model="auto"` |
 | Ring wire, axisymmetric | top deeper than 5 % of the wire radius; room for its mesh block | the 3-D model | — |
 | 3-D wires | the disc of radius `source_radius` in the soil and in one layer (a bare wire at least about 2.8 radii from an interface) | `BackendCapabilityError` | an integral engine |
-| 3-D sloping bare wires that end inside a more conductive layer | the end far enough beyond the interface for the disc | a smaller source radius; where the thickest bare wire of the world or `max_nodes_3d` does not allow it, `InterfaceContactWarning` up to an estimated 7 % and `BackendCapabilityError` beyond | end the wire at least 3 radii of the thickest bare wire above the interface or take it deeper; `image_2layer` with pieces of 0.5 m |
+| 3-D sloping bare wires that end inside a more conductive layer | the end far enough beyond the interface for the disc | a smaller source radius; where the thickest bare wire of the world or `max_nodes_3d` does not allow it, `InterfaceContactWarning` up to an estimated 7 %, beyond it `BackendCapabilityError` or `ResourceLimitError`; the message says where a larger `max_nodes_3d` solves the world | `image_2layer` with pieces of 0.5 m; end the wire at least 8 cm above the interface (5 cm in a world of up to about 25 m of wire) or take it deeper |
 | 3-D wires beside each other | at least $1.5\,R$ apart, so at least 3.3 radii of the thickest bare wire | `BackendCapabilityError` before meshing | an integral engine |
 | 3-D wires end to end | gap at least $5\,R$, so at least 11 radii of the thickest bare wire | `BackendCapabilityError` before meshing | an integral engine |
 | 3-D wires meeting at less than 10° | treated as running beside each other | `BackendCapabilityError` closer than 3.3 radii | an integral engine |
@@ -1064,8 +1064,9 @@ What the dispatch and the axisymmetric model check before they solve:
   conductor's `discretize_segment_length`, or raise the limit to solve the
   world on purpose) — and the predicted finer mesh above
   `FemOptions.max_nodes_3d`; after the coarser mesh, its exact refinement
-  above that limit. The message names what limited the source radius: the
-  depth, an interface, a sloping end or wires beside each other.
+  above that limit. The message names what limited the source radius (the
+  depth, an interface, a sloping end or wires beside each other), a
+  `max_nodes_3d` that solves the world, and `extrapolate=False` where that does.
 - `ValueError`: a `source_radius` that does not reach beyond the bare
   wire (it must be at least 2.205 wire radii), or one so small that an
   encased wire keeps less than 2 % of $\rho/(2\pi)$ of radial resistance
@@ -1089,7 +1090,7 @@ What the dispatch and the axisymmetric model check before they solve:
     that ends in the lower of two layers. The source radius of a sloping end is
     limited so that the second term stays at 2 %. Where that radius is smaller
     than 2.205 radii of the thickest bare wire, than the encased wires need or
-    than nine tenths of `max_nodes_3d` allow, the smallest possible radius is
+    than 0.8 of `max_nodes_3d` allow, the smallest possible radius is
     taken as long as the term stays below 7 %, and the solve warns; beyond that
     the world is refused. Six leads at such a radius (at a rod of 5 or 10 mm
     radius, 1000 / 30 Ω·m, down to 1 or 2 cm beyond $h_1$ = 1.5 m) read

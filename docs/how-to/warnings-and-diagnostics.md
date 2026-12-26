@@ -154,7 +154,7 @@ information.
 | `GalvanicFrequencyWarning` | high frequency over a conductive top layer: the impedance reads too high by the stated amount | frequencies up to the one it names |
 | `LongElectrodeWarning` | a strip or a star so long that its own voltage drop matters | galvanic conductors instead of the electrode |
 | `SeriesTruncationWarning` | the two-layer image series stopped at `image_max_terms` | raise `Engine(image_max_terms=...)` |
-| `UniformCurrentFieldWarning` | touch or step voltages of the image family near grids, stars, strips, bonded clusters, passive rings, rings and closed polylines near a bare PEN or another electrode | `backend="mom"` for field quantities |
+| `UniformCurrentFieldWarning` | touch or step voltages of the image family near grids, stars, strips, bonded clusters, passive rings, rings and closed polylines near other wires, long foundations | `backend="mom"` for field quantities |
 | `ExperimentalBackendWarning` | the first solve with the experimental `fem` backend | use `fem` as a reference next to a production engine |
 | `InterfaceContactWarning` | a rod end or a horizontal wire very close to a layer interface; in the 3-D `fem` a short wire end in a more conductive layer | keep wires a few radii from the interface; for a sloping end `image_2layer` |
 | `BackendCapabilityWarning` | the backend simplifies the world (for example lumped conductors) | choose a backend that supports the feature |
@@ -175,8 +175,8 @@ Details of some rows:
 - **`UniformCurrentFieldWarning`**: the image family carries one uniform
   current per straight wire, which is right for impedances but not for
   the local field next to grids, meshes, stars, strips or bonded clusters,
-  near a passive ring and at a ring or closed polyline near a bare PEN or
-  another electrode.
+  near a passive ring, at a ring or closed polyline near a bare PEN or
+  another electrode, and at a long foundation over a resistive layer.
   Tutorial [T08](../tutorials/T08_touch_and_step_assessment.ipynb) shows
   the assessment with `mom`.
 - **`ExperimentalBackendWarning`** is emitted once per process; filter the

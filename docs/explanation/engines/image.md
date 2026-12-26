@@ -265,9 +265,10 @@ The safety helpers therefore warn: `touch_voltage`, `step_voltage`,
 `touch_voltage_envelope` and `touch_voltage_at_part` emit
 `UniformCurrentFieldWarning` when a result of the image family is
 evaluated within 5 m (`NEAR_FIELD_DISTANCE_M`) of a grid, mesh, star,
-strip, open polyline, a bonded multi-electrode cluster, a passive ring, or a
-ring or closed polyline near a bare conductor (within one width of the loop, up
-to ten above a more resistive layer) or another electrode (a quarter of that). For a safety assessment of such geometries solve
+strip, open polyline or bonded multi-electrode cluster, or where the uneven
+current of a ring or closed polyline (other wires near it, a passive ring, a long
+foundation) changes a voltage of the call by an estimated 5 % or more of the
+largest one. For a safety assessment of such geometries solve
 with `mom` (or compare both); for impedances, rho-f samples and far-field
 potentials the image family is the right tool.
 
@@ -319,7 +320,7 @@ Kernel check — signed deviation from the exact uniform-current resistance:
 | Thin wire | $a \ll$ segment length; $L \le a$ rejected, $L < 5a$ reported by `diagnose()` | `ValueError` |
 | Burial | every segment in the soil, $2z > a$ | `ValueError` naming the electrode |
 | Shallow segments, point kernel | $L \le 4z$ | `ShallowSegmentWarning` with the bias |
-| Field quantities within 5 m of grids, stars, strip ends, bonded clusters | ansatz error up to tens of per cent | `UniformCurrentFieldWarning` |
+| Field quantities within 5 m of grids, stars, strip ends, bonded clusters; near rings and closed polylines with other wires beside them, passive rings and long foundations | ansatz error up to tens of per cent | `UniformCurrentFieldWarning` |
 | Size | `Engine.max_segments`, default 20 000 segments | `ResourceLimitError` before allocation |
 
 Notes on the rows:

@@ -45,8 +45,9 @@ LongElectrodeWarning
     solved as one equipotential body, without the voltage drop along it.
 PointKernelDistanceWarning
     Diagnostic warning category: the point kernel (``mom`` family,
-    ``kernel="point"``) meets parallel wires, or a field point, closer than
-    half a segment length.
+    ``kernel="point"``) meets parallel or crossing wires too close for their
+    segment length, or a foot within 1.25 segment lengths, and that changes the
+    result by some per cent.
 PointKernelInterfaceWarning
     Diagnostic warning category: the point form of the reaction matrix
     (``kernel="point"`` and the ``mom`` family) meets a wire that is not

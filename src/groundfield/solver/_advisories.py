@@ -133,9 +133,13 @@ class PointKernelDistanceWarning(UserWarning):
     Remedy: a segment length (for a conductor
     ``Conductor.discretize_segment_length``) of at most twice the distance
     between wires, better the distance itself, and of at most the distance of a
-    foot. Without star electrodes and passive wires the line kernel, which
-    integrates close wires exactly, does as well in up to two layers:
-    ``backend="image"``, or ``Engine.kernel="line"`` in the image family.
+    foot, a quarter of it above the end of a wire (a rod head). Without star
+    electrodes and passive wires the line kernel, which integrates close wires
+    exactly, does as well in up to two layers: ``backend="image"``, or
+    ``Engine.kernel="line"`` in the image family. It does not at the end of a
+    wire, where one uniform current reads the step voltage 4 % … 10 % too low,
+    nor where :class:`~groundfield.postprocess.safety.UniformCurrentFieldWarning`
+    applies.
     """
 
 
@@ -200,8 +204,10 @@ class LongElectrodeWarning(UserWarning):
     13 % / 40 % too low, in 100 Ω·m 7 % / 20 %.
 
     Remedy: model the wires as conductors with
-    ``coupling_to_soil="galvanic"``, ``inductance_model="neumann"`` and
-    ``discretize_segment_length``.
+    ``coupling_to_soil="galvanic"``, ``inductance_model="neumann"``,
+    ``discretize_segment_length``, ``cross_section="from_radius"`` and the
+    ``resistivity`` of the metal, starting at an electrode (a rod or a short
+    piece of the strip) that holds the source.
     """
 
 

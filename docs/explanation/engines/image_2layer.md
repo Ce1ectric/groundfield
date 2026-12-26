@@ -299,7 +299,7 @@ Kernel check — signed deviation from the exact uniform-current resistance:
 | Horizontal wires next to $h_1$ | axis outside the reach of the interface (3.9 wire radii at contrast 33) | `InterfaceContactWarning` |
 | Point kernel near $h_1$ | segment midpoints at least 0.1 segment lengths from $h_1$ once a wire reaches it, 0.6 with every wire above it; conductors that touch or cross $h_1$ from about 12° to the horizontal on (51° with every wire above) | `BackendCapabilityError`; with every wire above $h_1$ `PointKernelInterfaceWarning` between 0.387 and 0.6 |
 | Thin wire, burial, shallow segments | as for [`image`](image.md#validity-range) | `ValueError` / `ShallowSegmentWarning` |
-| Field quantities near grids, stars, strip ends | uniform-current ansatz, see [`image`](image.md#field-quantities-and-the-uniform-current-ansatz) | `UniformCurrentFieldWarning` |
+| Field quantities near grids, stars, strip ends, and rings or closed polylines with an uneven current | uniform-current ansatz, see [`image`](image.md#field-quantities-and-the-uniform-current-ansatz) | `UniformCurrentFieldWarning` |
 | Frequency | quasi-static, $f < 1$ kHz | — |
 
 The two thin-wire limits at the interface and the point-kernel limit are

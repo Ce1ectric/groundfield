@@ -351,7 +351,8 @@ _CAUSES: dict[str, tuple[str, tuple[str, str], str, str]] = {
         "segments, and two strips that cross 5 cm apart can read a negative "
         "one; the solve estimates the size with its currents and warns from "
         "3 % on; use a segment length of at most twice the distance, or, but "
-        "for stars and passive wires, the line kernel of backend 'image'",
+        "for stars and passive wires, in up to two layers the line kernel of "
+        "backend 'image'",
     ),
     "passive": (
         "passive",
