@@ -1535,6 +1535,8 @@
       
         
       
+        
+      
     
     
     
@@ -2136,6 +2138,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../performance/" class="md-nav__link">
         
   
@@ -2214,10 +2244,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="">
             
   
   
@@ -2235,8 +2265,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4558,12 +4588,17 @@ references than they were.</p>
 kernel of the solve. With the line kernel that is the exact line potential
 near a segment and the point form plus the quadrupole term
 <span class="arithmatex">\(L_j^2(3c_j^2 - 1)/(24R^3)\)</span> farther away, blended like the reaction matrix
-and for the Tagg/Sunde images as well (sources in the lower layer of a
-two-layer soil are evaluated in point form by the spectral kernel). Every
-<code>PointSource</code> of a line-kernel result carries its unit tangent
-(<code>direction</code>), so a stored result is re-evaluated with line sources;
-results written by 0.15.0 have no direction and are evaluated with the
-point kernel.</p>
+and for the Tagg/Sunde images as well. Pairs that involve the lower layer
+of a two-layer soil take the images of
+<a href="../../adr/0007-cross-layer-electrodes/">ADR-0007</a> (reflected and transmitted
+sources), each as a line, on top of the spectral point kernel; up to
+2026.11.0 they were points. Every <code>PointSource</code> of a line-kernel result
+carries its unit tangent (<code>direction</code>), so a stored result is re-evaluated
+with line sources; results written by 0.15.0 have no direction and are
+evaluated with the point kernel. The point sources of a <code>mom</code> result carry
+the tangent as well, for the checks of the safety functions; their field
+stays that of points (the kernel of the solve,
+<code>metadata["kernel"] == "point"</code>).</p>
 <p>Near a wire the difference is large: on the surface of a rod discretised
 at 0.5 m the point form spikes at every segment midpoint (16 … 177 V
 around an electrode potential of 32 V), while the line form is smooth and

@@ -1640,6 +1640,8 @@
       
         
       
+        
+      
     
     
     
@@ -2094,6 +2096,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../explanation/published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../explanation/performance/" class="md-nav__link">
         
   
@@ -2169,10 +2199,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="0">
             
   
   
@@ -2190,8 +2220,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4209,8 +4239,10 @@ with its import path, is described in the
 <p><code>gf.diagnose(world, engine)</code> collects the pre-solve checks in one report:
 resolution (features shorter than the segment length), segment budget,
 thin wires, wires of different electrodes that are too close or
-interpenetrate, inductive conductors drawn on top of each other, and
-settings that have no effect. Pass <code>result=</code> as well
+interpenetrate, wires that are close for their segment length with the
+point kernel, passive wires in the image family, inductive conductors drawn
+on top of each other, and settings that have no effect (a bare conductor
+without a piece length among them). Pass <code>result=</code> as well
 to add post-solve checks such as a truncated image series.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
@@ -4348,13 +4380,28 @@ information.</p>
 <td>the default line kernel, or shorter segments</td>
 </tr>
 <tr>
+<td><code>PointKernelDistanceWarning</code></td>
+<td>the point kernel (<code>mom</code>) sees a parallel or crossing wire too close for the segment length and changes the potential along a wire by 3 % or more, or a touch or step voltage by 5 % or more because a foot is within 1.25 segment lengths</td>
+<td>shorter segments; without stars and passive wires also <code>backend="image"</code></td>
+</tr>
+<tr>
+<td><code>GalvanicFrequencyWarning</code></td>
+<td>high frequency over a conductive top layer: the impedance reads too high by the stated amount</td>
+<td>frequencies up to the one it names</td>
+</tr>
+<tr>
+<td><code>LongElectrodeWarning</code></td>
+<td>a strip or a star so long that its own voltage drop matters</td>
+<td>galvanic conductors instead of the electrode</td>
+</tr>
+<tr>
 <td><code>SeriesTruncationWarning</code></td>
 <td>the two-layer image series stopped at <code>image_max_terms</code></td>
 <td>raise <code>Engine(image_max_terms=...)</code></td>
 </tr>
 <tr>
 <td><code>UniformCurrentFieldWarning</code></td>
-<td>touch or step voltages of the image family near grids, stars, strips, bonded clusters</td>
+<td>touch or step voltages of the image family near grids, stars, strips, bonded clusters, passive rings, rings and closed polylines near other wires, long foundations</td>
 <td><code>backend="mom"</code> for field quantities</td>
 </tr>
 <tr>
@@ -4364,8 +4411,8 @@ information.</p>
 </tr>
 <tr>
 <td><code>InterfaceContactWarning</code></td>
-<td>a rod end or a horizontal wire very close to a layer interface</td>
-<td>keep wires a few radii from the interface</td>
+<td>a rod end or a horizontal wire very close to a layer interface; in the 3-D <code>fem</code> a short wire end in a more conductive layer</td>
+<td>keep wires a few radii from the interface; for a sloping end <code>image_2layer</code></td>
 </tr>
 <tr>
 <td><code>BackendCapabilityWarning</code></td>
@@ -4409,7 +4456,9 @@ information.</p>
   <code>kernel="point"</code>.</li>
 <li><strong><code>UniformCurrentFieldWarning</code></strong>: the image family carries one uniform
   current per straight wire, which is right for impedances but not for
-  the local field next to grids, meshes, stars, strips or bonded clusters.
+  the local field next to grids, meshes, stars, strips or bonded clusters,
+  near a passive ring, at a ring or closed polyline near a bare PEN or
+  another electrode, and at a long foundation over a resistive layer.
   Tutorial <a href="../../tutorials/T08_touch_and_step_assessment/">T08</a> shows
   the assessment with <code>mom</code>.</li>
 <li><strong><code>ExperimentalBackendWarning</code></strong> is emitted once per process; filter the

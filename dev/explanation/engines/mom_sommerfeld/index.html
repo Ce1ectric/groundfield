@@ -1535,6 +1535,8 @@
       
         
       
+        
+      
     
     
     
@@ -2188,6 +2190,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../performance/" class="md-nav__link">
         
   
@@ -2266,10 +2296,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="">
             
   
   
@@ -2287,8 +2317,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4546,7 +4576,7 @@ segments it reproduces <code>mom</code> on two-layer soil to about <span class="
 B7, B11). Impedances carry the point-matching deficit of
 <a href="../mom/#numerics"><code>mom</code></a>, which these checks do not measure.</p>
 <!-- generated:begin mom_sommerfeld -->
-<p>Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
+<p>Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
 <thead>
 <tr>
@@ -4618,7 +4648,7 @@ B7, B11). Impedances carry the point-matching deficit of
 <td>B9 Limits of the layered kernels (<code>layer_limit_integral</code>)</td>
 <td>abs(Z/Z_ref - 1)</td>
 <td>0.1 %</td>
-<td>5.1e-4</td>
+<td>5.0e-4</td>
 <td>2</td>
 <td>pass</td>
 <td>physical limit</td>
@@ -4661,9 +4691,9 @@ B7, B11). Impedances carry the point-matching deficit of
 <td>—</td>
 </tr>
 <tr>
-<td>Electrodes, <span class="arithmatex">\(n \ge 3\)</span></td>
+<td>Electrodes and bare conductors, <span class="arithmatex">\(n \ge 3\)</span></td>
 <td>every segment in the top layer</td>
-<td><code>ValueError</code></td>
+<td><code>BackendCapabilityError</code> naming the wire and the 3-D <code>fem</code></td>
 </tr>
 <tr>
 <td>Electrodes, <span class="arithmatex">\(n = 2\)</span></td>
@@ -4679,6 +4709,11 @@ B7, B11). Impedances carry the point-matching deficit of
 <td>Interface distance</td>
 <td>segment midpoints more than about 1 mm from an interface</td>
 <td>interface term saturated by the 1 mm floor</td>
+</tr>
+<tr>
+<td>Wires beside each other, crossing wires; feet of touch and step voltages</td>
+<td>at least half a segment length away; 1.25 segment lengths</td>
+<td><code>PointKernelDistanceWarning</code>, as in <a href="../mom/#validity-range"><code>mom</code></a></td>
 </tr>
 <tr>
 <td>Line kernel</td>

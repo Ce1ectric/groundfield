@@ -1734,6 +1734,8 @@
       
         
       
+        
+      
     
     
     
@@ -2188,6 +2190,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../explanation/published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../explanation/performance/" class="md-nav__link">
         
   
@@ -2263,10 +2293,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="0">
             
   
   
@@ -2284,8 +2314,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5216,15 +5246,15 @@ for name, df in convergence.items():
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>soil A: deviation from the finest step (0.25 m)
   ds in m  segments  Z_E in Ohm    Z_E     U_T outside  U_T yard
-    2.00      644    0.78144    -0.42%     +0.28%     -1.31%
-    1.00     1076    0.78326    -0.19%     -0.12%     -0.52%
-    0.50     2148    0.78452    -0.03%     -0.00%     -0.07%
+    2.00      644    0.78217    -0.33%     +0.47%     -1.02%
+    1.00     1076    0.78341    -0.17%     -0.08%     -0.46%
+    0.50     2148    0.78454    -0.02%     +0.00%     -0.06%
     0.25     4292    0.78473    +0.00%     +0.00%     +0.00%
 soil B: deviation from the finest step (0.25 m)
   ds in m  segments  Z_E in Ohm    Z_E     U_T outside  U_T yard
-    2.00      644    1.74870    -0.02%     +1.13%     +3.86%
-    1.00     1076    1.74872    -0.02%     +0.12%     +0.13%
-    0.50     2148    1.74892    -0.01%     -0.03%     -0.15%
+    2.00      644    1.74844    -0.03%     +0.99%     +3.60%
+    1.00     1076    1.74866    -0.02%     +0.09%     +0.08%
+    0.50     2148    1.74891    -0.01%     -0.04%     -0.15%
     0.25     4292    1.74903    +0.00%     +0.00%     +0.00%
 </pre>
 </div>
@@ -5382,7 +5412,7 @@ for name, soil in SOILS.items():
 <pre>homogeneous soil: z_1 = 8.9525 mOhm per Ohm m (mom), Sverak 9.7509 (+8.9%)
 
 soil  Z_E (mom)    U_E at 2 kA  rho_2 limit  rho_1 limit  rho_a
-  A   0.7833 Ohm     1567 V    0.4476 Ohm   2.6858 Ohm    87.5 Ohm m
+  A   0.7834 Ohm     1567 V    0.4476 Ohm   2.6858 Ohm    87.5 Ohm m
   B   1.7487 Ohm     3497 V    2.6858 Ohm   0.4476 Ohm   195.3 Ohm m
 </pre>
 </div>
@@ -5747,7 +5777,7 @@ for name, u in u_map.items():
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>soil A: in the yard 217 ... 552 V, the largest at (2.5, 2.5) m; above U_Tp on 9786 of 9801 points; 1 m outside the grid up to 710 V
+<pre>soil A: in the yard 217 ... 553 V, the largest at (2.5, 2.5) m; above U_Tp on 9786 of 9801 points; 1 m outside the grid up to 711 V
 soil B: in the yard 14 ... 301 V, the largest at (0.0, 0.0) m; above U_Tp on 28 of 9801 points; 1 m outside the grid up to 486 V
 </pre>
 </div>
@@ -5865,7 +5895,7 @@ part stands there. The maps show the two faces of a two-layer soil:</p>
 <ul>
 <li>In <strong>soil A</strong> (resistive over conductive) the surface potential sags
   in every mesh. The touch voltage in the yard lies between 217 V and
-  552 V, highest in the corner meshes; it is above <span class="arithmatex">\(U_{Tp}\)</span> = 225 V
+  553 V, highest in the corner meshes; it is above <span class="arithmatex">\(U_{Tp}\)</span> = 225 V
   almost everywhere (9786 of 9801 points).</li>
 <li>In <strong>soil B</strong> (conductive over resistive) the conductive top layer
   spreads the current sideways and flattens the surface potential. In
@@ -5955,8 +5985,8 @@ miss it:</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>soil A: corner post 710.4 V; envelope (default) 710.4 V, with the 24 rays alone 627.6 V (-12%)
-soil B: corner post 486.4 V; envelope (default) 486.4 V, with the 24 rays alone 351.8 V (-28%)
+<pre>soil A: corner post 710.7 V; envelope (default) 710.7 V, with the 24 rays alone 627.9 V (-12%)
+soil B: corner post 486.2 V; envelope (default) 486.2 V, with the 24 rays alone 351.7 V (-28%)
 </pre>
 </div>
 </div>
@@ -6275,8 +6305,8 @@ for name in SOILS:
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>soil  where               U_T       bare U_Tp       shoes on topsoil   crushed rock
-  A   in the yard          552 V     225 V FAIL     515 V FAIL    1125 V ok  
-  A   outside the fence    710 V     225 V FAIL     515 V FAIL    1125 V ok  
+  A   in the yard          553 V     225 V FAIL     515 V FAIL    1125 V ok  
+  A   outside the fence    711 V     225 V FAIL     515 V FAIL    1125 V ok  
   B   in the yard          301 V     225 V FAIL     440 V ok      1125 V ok  
   B   outside the fence    486 V     225 V FAIL     440 V FAIL    1125 V ok  
 </pre>
@@ -6563,7 +6593,7 @@ for (name, label), v in variants.items():
   A   grading + perimeter rods    0.5691      1138     262      189   fails
   B   base design                 1.7489      3498     300      486   fails
   B   grading conductor           1.6946      3389     121      186   passes
-  B   grading + perimeter rods    1.6803      3361     115      179   passes
+  B   grading + perimeter rods    1.6802      3360     115      179   passes
 </pre>
 </div>
 </div>
@@ -6752,8 +6782,8 @@ for name in SOILS:
 <pre>6 warnings, the first: step_voltage: uniform-current backend 'image_2layer' within 5 m of a grid, mesh, star, strip, open polyline or bonded multi-electrode cluster: the surface potential is impedance-grade (against 'mom': 20 m grid corner touch 1 m out ...
 
 soil  backend        image_2layer / mom - 1:  Z_E     outside   mesh     yard     U_S corner
-  A   image_2layer                         +1.6%    +2.1%    +7.1%    +7.1%    +4.5%
-  B   image_2layer                         +0.6%   +12.5%   +45.4%   +25.7%    -4.7%
+  A   image_2layer                         +1.6%    +2.0%    +7.0%    +7.0%    +4.6%
+  B   image_2layer                         +0.6%   +12.6%   +45.5%   +25.8%    -4.7%
 </pre>
 </div>
 </div>
@@ -6863,7 +6893,7 @@ assert abs(z_som / z_e["A"] - 1.0) &lt; 1e-6</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>soil A: mom 0.783258102 Ohm, mom_sommerfeld 0.783258128 Ohm, difference 3.3e-08
+<pre>soil A: mom 0.783412590 Ohm, mom_sommerfeld 0.783412616 Ohm, difference 3.3e-08
 </pre>
 </div>
 </div>
@@ -7210,11 +7240,11 @@ for r2, k, (z, outside, yard) in zip(RHO_2, k_values, contrast, strict=False):
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>rho_2 =     10 Ohm m, K = -0.82: Z_E = 0.2018 Ohm, U_T / U_E = 0.510 outside (0.420 in the yard), U_T =  206 V outside; homogeneous fraction x Z_E: 0.51 x U_T
+<pre>rho_2 =     10 Ohm m, K = -0.82: Z_E = 0.2018 Ohm, U_T / U_E = 0.511 outside (0.420 in the yard), U_T =  206 V outside; homogeneous fraction x Z_E: 0.51 x U_T
 rho_2 =     30 Ohm m, K = -0.54: Z_E = 0.3722 Ohm, U_T / U_E = 0.385 outside (0.274 in the yard), U_T =  287 V outside; homogeneous fraction x Z_E: 0.68 x U_T
 rho_2 =    100 Ohm m, K = +0.00: Z_E = 0.8953 Ohm, U_T / U_E = 0.262 outside (0.173 in the yard), U_T =  469 V outside; homogeneous fraction x Z_E: 1.00 x U_T
 rho_2 =    300 Ohm m, K = +0.50: Z_E = 2.1059 Ohm, U_T / U_E = 0.179 outside (0.113 in the yard), U_T =  752 V outside; homogeneous fraction x Z_E: 1.47 x U_T
-rho_2 =   1000 Ohm m, K = +0.82: Z_E = 4.9246 Ohm, U_T / U_E = 0.115 outside (0.071 in the yard), U_T = 1137 V outside; homogeneous fraction x Z_E: 2.27 x U_T
+rho_2 =   1000 Ohm m, K = +0.82: Z_E = 4.9245 Ohm, U_T / U_E = 0.115 outside (0.071 in the yard), U_T = 1137 V outside; homogeneous fraction x Z_E: 2.27 x U_T
 </pre>
 </div>
 </div>
@@ -7294,8 +7324,8 @@ in both directions, and on the unsafe side where the bottom conducts.</p>
   its apparent resistivity is 88 Ω·m in soil A and 195 Ω·m in
   soil B. The sounding must reach depths of the order of the grid size.</li>
 <li><strong>The earth potential rise is not the hazard.</strong> Soil B has more than
-  twice the <span class="arithmatex">\(U_E\)</span> of soil A but lower touch voltages (486 V against 710 V
-  outside the fence, 301 V against 552 V in the yard). Calculate the
+  twice the <span class="arithmatex">\(U_E\)</span> of soil A but lower touch voltages (486 V against 711 V
+  outside the fence, 301 V against 553 V in the yard). Calculate the
   touch voltages (EN 50522 criterion C4) with a field-grade engine.</li>
 <li><strong>Use <code>mom</code> for touch and step voltages near a grid.</strong> <code>image_2layer</code>
   is fine for <span class="arithmatex">\(Z_E\)</span> (within 1.6 % here) but overestimates the mesh

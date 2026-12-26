@@ -1535,6 +1535,8 @@
       
         
       
+        
+      
     
     
     
@@ -2260,6 +2262,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../performance/" class="md-nav__link">
         
   
@@ -2338,10 +2368,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="">
             
   
   
@@ -2359,8 +2389,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4780,7 +4810,7 @@ those of <a href="../image/#field-quantities-and-the-uniform-current-ansatz"><co
 Next to the interface the thin-wire model itself has limits, measured
 against a solid-rod and a solid-torus model (<a href="#validity-range">Validity range</a>).</p>
 <!-- generated:begin image_2layer -->
-<p>Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
+<p>Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
 <thead>
 <tr>
@@ -4834,7 +4864,7 @@ against a solid-rod and a solid-torus model (<a href="#validity-range">Validity 
 <td>B9 Limits of the layered kernels (<code>layer_limit_integral</code>)</td>
 <td>abs(Z/Z_ref - 1)</td>
 <td>0.1 %</td>
-<td>5.1e-4</td>
+<td>5.0e-4</td>
 <td>2</td>
 <td>pass</td>
 <td>physical limit</td>
@@ -4972,8 +5002,8 @@ against a solid-rod and a solid-torus model (<a href="#validity-range">Validity 
 </tr>
 <tr>
 <td>Point kernel near <span class="arithmatex">\(h_1\)</span></td>
-<td>horizontal wires at least 0.6 segment lengths from <span class="arithmatex">\(h_1\)</span></td>
-<td><code>PointKernelInterfaceWarning</code>; within 0.387: <code>BackendCapabilityError</code></td>
+<td>segment midpoints at least 0.1 segment lengths from <span class="arithmatex">\(h_1\)</span> once a wire reaches it, 0.6 with every wire above it; conductors that touch or cross <span class="arithmatex">\(h_1\)</span> from about 12° to the horizontal on (51° with every wire above)</td>
+<td><code>BackendCapabilityError</code>; with every wire above <span class="arithmatex">\(h_1\)</span> <code>PointKernelInterfaceWarning</code> between 0.387 and 0.6</td>
 </tr>
 <tr>
 <td>Thin wire, burial, shallow segments</td>
@@ -4981,7 +5011,7 @@ against a solid-rod and a solid-torus model (<a href="#validity-range">Validity 
 <td><code>ValueError</code> / <code>ShallowSegmentWarning</code></td>
 </tr>
 <tr>
-<td>Field quantities near grids, stars, strip ends</td>
+<td>Field quantities near grids, stars, strip ends, and rings or closed polylines with an uneven current</td>
 <td>uniform-current ansatz, see <a href="../image/#field-quantities-and-the-uniform-current-ansatz"><code>image</code></a></td>
 <td><code>UniformCurrentFieldWarning</code></td>
 </tr>
@@ -5073,21 +5103,31 @@ reach of the interface — 3.9 radii at that contrast, tabulated under
 <code>InterfaceContactWarning</code> as well.</p>
 <h3 id="point-kernel-next-to-the-interface">Point kernel next to the interface<a class="headerlink" href="#point-kernel-next-to-the-interface" title="Permanent link">&para;</a></h3>
 <p>With <code>kernel="point"</code> (and in the <code>mom</code> family, which shares the point
-form) a horizontal wire just below or above <span class="arithmatex">\(h_1\)</span> needs segments much
-shorter than twice its distance to the interface:</p>
+form) the two paths of the reaction matrix differ next to <span class="arithmatex">\(h_1\)</span>:</p>
 <ul>
-<li>5 cm below <span class="arithmatex">\(h_1\)</span>, a ring of radius 3 m gives 29.7 Ω at ds = 0.5 m
-  against 54.7 Ω at ds = 0.025 m, while the line kernel gives
-  55.6–55.7 Ω at every segment length
-  (<code>tests/test_cross_layer_line_kernel.py</code>);</li>
-<li>above <span class="arithmatex">\(h_1\)</span> the point form takes the image of a segment in the
-  interface as a point source: a ring 1 µm / 1 cm above <span class="arithmatex">\(h_1 = 5\)</span> m read
-  −1931 / −57.9 Ω (line kernel 4.18 / 15.18 Ω).</li>
+<li><strong>Once a wire of the world reaches <span class="arithmatex">\(h_1\)</span></strong>, the diagonal takes the layered
+  correction at three Gauss points along the segment. With the midpoint depth
+  <span class="arithmatex">\(z\)</span>, the length <span class="arithmatex">\(L\)</span> and the direction cosine <span class="arithmatex">\(t_z\)</span> of the wire the points lie
+  at the depths <span class="arithmatex">\(z + \tfrac{x_i}{2} L\,t_z\)</span> and at the horizontal distances
+  <span class="arithmatex">\(\sqrt{a^2 + (x_i - x_j)^2 L^2 (1 - t_z^2)/4}\)</span> from each other (<span class="arithmatex">\(x_i\)</span> the
+  Gauss nodes on <span class="arithmatex">\([-1, 1]\)</span>, <span class="arithmatex">\(a\)</span> the wire radius). A ring of radius 3 m 5 cm
+  below <span class="arithmatex">\(h_1\)</span> in 100 / 1000 Ω·m gives 56.2 Ω at ds = 0.5 m and 54.7 Ω at
+  ds = 0.025 m, the line kernel 55.6–55.7 Ω at every segment length, an
+  independent thin-wire solution 55.7 Ω
+  (<code>tests/test_cross_layer_line_kernel.py</code>). The rule needs a segment midpoint
+  at least 0.1 segment lengths from <span class="arithmatex">\(h_1\)</span>; closer the solve raises
+  <code>BackendCapabilityError</code>. Up to 2026.11.0 the points lay on a vertical line
+  whatever the direction of the wire, and the same ring gave 29.7 Ω.</li>
+<li><strong>With every wire above <span class="arithmatex">\(h_1\)</span></strong> the point form takes the image of a segment
+  in the interface as a point source: a ring 1 µm / 1 cm above <span class="arithmatex">\(h_1 = 5\)</span> m read
+  −1931 / −57.9 Ω (line kernel 4.18 / 15.18 Ω). A segment closer than 0.387
+  segment lengths raises <code>BackendCapabilityError</code>, one within 0.6 warns with
+  <code>PointKernelInterfaceWarning</code>.</li>
 </ul>
-<p>On either side of the interface a wire closer than 0.387 segment lengths
-therefore raises <code>BackendCapabilityError</code>, and one within 0.6 segment
-lengths warns with <code>PointKernelInterfaceWarning</code>. The default line kernel
-needs no such care.</p>
+<p>A bare conductor that crosses <span class="arithmatex">\(h_1\)</span> is cut there, and its parts touch the
+interface whatever their length. The point form takes it from about 12° to the
+horizontal on (51° with every wire above <span class="arithmatex">\(h_1\)</span>) and refuses a flatter one. The
+default line kernel takes every distance and every angle.</p>
 <h2 id="literature">Literature<a class="headerlink" href="#literature" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Stefanescu, S. S., &amp; Schlumberger, C. (1930). Sur la distribution

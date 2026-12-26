@@ -1533,6 +1533,8 @@
       
         
       
+        
+      
     
     
     
@@ -1987,6 +1989,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../explanation/published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../explanation/performance/" class="md-nav__link">
         
   
@@ -2062,10 +2092,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="0">
             
   
   
@@ -2083,8 +2113,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3512,6 +3542,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pointkerneldistancewarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PointKernelDistanceWarning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#interfacecontactwarning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3599,6 +3640,28 @@
     <span class="md-ellipsis">
       
         SommerfeldTailTruncationWarning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#galvanicfrequencywarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GalvanicFrequencyWarning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#longelectrodewarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LongElectrodeWarning
       
     </span>
   </a>
@@ -4633,6 +4696,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pointkerneldistancewarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PointKernelDistanceWarning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#interfacecontactwarning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4720,6 +4794,28 @@
     <span class="md-ellipsis">
       
         SommerfeldTailTruncationWarning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#galvanicfrequencywarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GalvanicFrequencyWarning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#longelectrodewarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LongElectrodeWarning
       
     </span>
   </a>
@@ -5093,12 +5189,27 @@ meaning.</p>
 <tr>
 <td><a href="#pointkernelinterfacewarning"><code>PointKernelInterfaceWarning</code></a></td>
 <td>warning</td>
-<td>point kernel, wire next to the layer interface</td>
+<td>point kernel, wire next above the layer interface</td>
+</tr>
+<tr>
+<td><a href="#pointkerneldistancewarning"><code>PointKernelDistanceWarning</code></a></td>
+<td>warning</td>
+<td>point kernel closer to a wire or a foot than about a segment</td>
 </tr>
 <tr>
 <td><a href="#interfacecontactwarning"><code>InterfaceContactWarning</code></a></td>
 <td>warning</td>
 <td>rod end or wire at a layer interface</td>
+</tr>
+<tr>
+<td><a href="#galvanicfrequencywarning"><code>GalvanicFrequencyWarning</code></a></td>
+<td>warning</td>
+<td>high frequency over a conductive top layer</td>
+</tr>
+<tr>
+<td><a href="#longelectrodewarning"><code>LongElectrodeWarning</code></a></td>
+<td>warning</td>
+<td>long strip without its voltage drop</td>
 </tr>
 <tr>
 <td><a href="#seriestruncationwarning"><code>SeriesTruncationWarning</code></a></td>
@@ -5163,7 +5274,7 @@ meaning.</p>
 <tr>
 <td><a href="#uniformcurrentfieldwarning"><code>UniformCurrentFieldWarning</code></a></td>
 <td>warning</td>
-<td>image-family field values near grids and stars</td>
+<td>image-family field values near grids, stars, strips, bonded clusters and loops with an uneven current</td>
 </tr>
 <tr>
 <td><a href="#vectorfitqualitywarning"><code>VectorFitQualityWarning</code></a></td>
@@ -5223,9 +5334,9 @@ cannot represent the world: a number of soil layers it does not support
 (<code>kernel="line"</code> for the <code>mom</code> family), a world outside the axisymmetric
 model of <code>fem</code> with <code>FemOptions.model="axisymmetric"</code>, a world the 3-D
 model of <code>fem</code> refuses before meshing (see the
-<a href="../../explanation/engines/fem/#guards">fem engine page</a>), or a horizontal
-wire so close to the layer interface, on either side of it, that the point
-form cannot evaluate it (see <code>PointKernelInterfaceWarning</code>).
+<a href="../../explanation/engines/fem/#guards">fem engine page</a>), or a wire that runs
+so close to the layer interface that the point form cannot evaluate it (see
+<code>PointKernelInterfaceWarning</code>).
 <code>solve_mutual_matrix</code> and <code>solve_mutual_field</code> raise it for a backend
 outside the image family and for three or more layers. A backend
 registered by the user that declares no support for concrete shells,
@@ -5299,25 +5410,115 @@ family (the default), which has no such bias.</p>
 <h3 id="pointkernelinterfacewarning"><code>PointKernelInterfaceWarning</code><a class="headerlink" href="#pointkernelinterfacewarning" title="Permanent link">&para;</a></h3>
 <p><code>groundfield.solver.PointKernelInterfaceWarning</code>.</p>
 <p><strong>When:</strong> emitted for the point form (<code>kernel="point"</code> of the image family
-and of <code>solve_mutual_*</code>, the <code>mom</code> family) when a horizontal wire lies
-within 0.6 segment lengths of the layer interface <span class="arithmatex">\(h_1\)</span>, on either side of
-it. Closer than 0.387 segment lengths, or where the rule would reach above
-the surface, the solve raises <code>BackendCapabilityError</code> instead.</p>
-<p><strong>What it means:</strong> the impedance is biased low. With an electrode that
-reaches the interface (the cross-layer path) the three-point rule of the
-diagonal samples the layered correction where it varies quickly; with
-every wire above <span class="arithmatex">\(h_1\)</span> the diagonal takes the image of a segment in the
-interface as a point source <span class="arithmatex">\(2\lvert z - h_1\rvert\)</span> away, while its image
-line runs much closer to the wire. Measured: 3–17 % low on the
-cross-layer path, −2.5 % and −0.4 % for a ring 0.2 m above <span class="arithmatex">\(h_1\)</span>
-(1000/30 and 30/1000 Ω·m, ds = 0.5 m).</p>
-<p><strong>What to do:</strong> the exact line kernel of the image family (the default),
-or segments shorter than the distance of the wire to the interface.</p>
+and of <code>solve_mutual_*</code>, the <code>mom</code> family) when every wire of the world lies
+above the layer interface <span class="arithmatex">\(h_1\)</span> and a wire that is not vertical comes close to
+it: the midpoint of a segment within 0.6 segment lengths of <span class="arithmatex">\(h_1\)</span>. Closer than
+0.387 segment lengths the solve raises <code>BackendCapabilityError</code> instead.</p>
+<p>Once a wire of the world reaches <span class="arithmatex">\(h_1\)</span>, the solve evaluates the layered
+correction at three points along each wire. It does not warn then and refuses
+only segments whose midpoint lies within 0.1 segment lengths of <span class="arithmatex">\(h_1\)</span>.</p>
+<p>A wire that touches or crosses <span class="arithmatex">\(h_1\)</span> is refused at every piece length if it is
+flatter than about 12° to the horizontal, or than 51° with every wire above
+<span class="arithmatex">\(h_1\)</span>, because the conductor is cut at <span class="arithmatex">\(h_1\)</span> and its nearest segment keeps
+<span class="arithmatex">\(0.5\,L\sin\alpha\)</span> from the interface (<span class="arithmatex">\(\alpha\)</span> its angle to the
+horizontal).</p>
+<p><strong>What it means:</strong> the diagonal of the reaction matrix takes the image of a
+segment in the interface as a point source <span class="arithmatex">\(2\lvert z - h_1\rvert\)</span> away,
+while the image line runs much closer to the wire. A ring of 3 m radius 0.2 m
+above <span class="arithmatex">\(h_1\)</span> = 5 m reads −2.5 % and −0.4 % (1000 / 30 and 30 / 1000 Ω·m, 0.5 m
+segments).</p>
+<p>With a wire at <span class="arithmatex">\(h_1\)</span> a horizontal wire reads −1.0 … +5.3 % at 0.1 segment
+lengths from the interface, against an independent thin-wire solution
+(five segments of 0.5 … 10 m, contrasts from 2 to 100). At 0.02 segment
+lengths it would be −172 … +18 %.</p>
+<p><strong>What to do:</strong> the exact line kernel of the image family (the default), which
+takes every distance and every angle, or shorter segments. The message of the
+refusal names a segment length that works, if there is one.</p>
 <details class="note">
 <summary>Audit trail</summary>
 <p>The refusal below 0.387 segment lengths follows audit A3S-02: a ring
-1 µm above <span class="arithmatex">\(h_1\)</span> read −1931 Ω where the line kernel gives 4.18 Ω.</p>
+1 µm above <span class="arithmatex">\(h_1\)</span> read −1931 Ω where the line kernel gives 4.18 Ω. The
+three points along the wire and the limit of 0.1 follow the solver
+comparison of 2026-12 (finding C5). Up to 2026.11.0 the points lay on a
+vertical line, which put a ring 0.2 m below <span class="arithmatex">\(h_1\)</span> up to 22 % off.</p>
 </details>
+<h3 id="pointkerneldistancewarning"><code>PointKernelDistanceWarning</code><a class="headerlink" href="#pointkerneldistancewarning" title="Permanent link">&para;</a></h3>
+<p><code>groundfield.solver.PointKernelDistanceWarning</code>.</p>
+<p><strong>When:</strong> two places emit it, both only for the point kernel (<code>mom</code>,
+<code>mom_sommerfeld</code>, <code>kernel="point"</code> of the image family).</p>
+<ul>
+<li><strong>The solve</strong>, once, when parallel or crossing wires are so close for their
+  segment length that line sources with the solved currents change the
+  potential along an electrode or a conductor by 3 % or more of the largest
+  potential (mean of the absolute change over the length). The message names
+  the wires, their distance, the segment length and this change.</li>
+<li><strong>The safety functions</strong> (<code>touch_voltage</code>, <code>step_voltage</code> and their
+  variants), once per call, when a foot lies within 1.25 segment lengths of a
+  segment and line sources with the same currents change the largest voltage of
+  the call by 5 % or more, and by more than 0.1 % of the largest electrode
+  potential. The message names both voltages and a segment length to use.</li>
+</ul>
+<p><strong>What it means:</strong> each segment acts as one point source at its midpoint,
+which is accurate from about one segment length on. Measured in 100 Ω·m
+against an independent thin-wire solution:</p>
+<table>
+<thead>
+<tr>
+<th>Case (0.8 m deep, 10 m strips unless stated)</th>
+<th>Impedance</th>
+<th>Touch voltage 1 m beside</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>parallel, 5 / 10 / 20 cm apart, 0.5 m segments</td>
+<td>+16.8 / +5.0 / +0.7 %</td>
+<td>+33 / +9.8 / +1 %</td>
+</tr>
+<tr>
+<td>parallel, 5 / 10 / 20 cm apart, 5 m segments</td>
+<td>+301 / +150 / +74 %</td>
+<td></td>
+</tr>
+<tr>
+<td>crossing at 90°, 5 cm apart, midpoints above each other</td>
+<td>−2.4 instead of 13.8 Ω</td>
+<td></td>
+</tr>
+<tr>
+<td>30 m strip in 0.5 m segments, bonded bare conductor in 5 m pieces 10 cm beside it, of the same length / 2 m longer at both ends</td>
+<td>−8 / −23 %</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The touch voltage 0.8 m above a bare 60 m conductor with pieces of 10 / 5 /
+2 / 1 m is off by up to 141 (with the wrong sign) / 50 / 8 / 3 %. The size in
+the message of the solve is a first-order estimate: 17.5 % for the 16.8 %,
+274 % for the 301 %. For separate wires it stands for the error of their
+potentials, for bonded ones for that of the current split and of the potential
+next to them. The impedance of bonded wires is often less wrong and can be
+right: a 20 m strip with five 2.5 m rods and 2 m segments warns with 4 %, its
+impedance is right within 0.1 %, while two of the rods carry 2.7 % too little
+current and the potential in the soil 0.3 m beside the strip is up to 12 % of
+the electrode potential off. With the default segments of 0.5 m such worlds do
+not warn.</p>
+<p>Wires that leave a common point at 10° or more (a corner, a star) are close
+only next to it and stay below the limit unless the segments are coarse. At a
+smaller angle they are close along a longer stretch: two 20 m strips at 1.5°
+with 2 m segments read +19 %.</p>
+<p><strong>What to do:</strong> a segment length (<code>Engine.segment_length</code>, for a conductor
+<code>Conductor.discretize_segment_length</code>) of at most twice the distance between
+wires, better the distance itself; for a foot at most its distance, above the end
+of a wire (a rod head) a quarter of it, and at most half the present length.
+Without stars and passive wires the line kernel, which integrates
+close wires exactly, does as well: <code>backend="image"</code> instead of <code>mom</code>,
+<code>Engine.kernel="line"</code> in the image family. It does not at the end of a wire
+(step voltage 4 … 10 % too low there) nor where
+<a href="#uniformcurrentfieldwarning"><code>UniformCurrentFieldWarning</code></a> applies. In three or
+more layers only shorter segments help. <code>diagnose()</code> lists the wires before the solve (<code>segment_spacing</code>). It knows the geometry only, not
+the currents. It leaves out segments that share an end at 10° or more; wires
+that meet at a smaller angle are listed at every segment length.</p>
 <h3 id="interfacecontactwarning"><code>InterfaceContactWarning</code><a class="headerlink" href="#interfacecontactwarning" title="Permanent link">&para;</a></h3>
 <p><code>groundfield.solver.InterfaceContactWarning</code>.</p>
 <p><strong>When:</strong> emitted by every segment backend (the image family, <code>mom</code>,
@@ -5335,6 +5536,26 @@ a layer interface:</p>
   a contrasting interface (table below). A piece of a galvanic distributed
   conductor counts as horizontal while its slope <span class="arithmatex">\(\lvert e_z\rvert\)</span> is at
   most 0.1 (5.7°).</li>
+<li><strong>Short wire ends in the 3-D <code>fem</code>:</strong> a free end of a bare wire that
+  reaches so short a way into a more conductive layer that the resistance of
+  the wire comes out an estimated 1 % or more too high. The model spreads the
+  current over a disc of the source radius (6 cm at the default) and does not
+  resolve the crowding at the end: +6.7 / +3.1 / +1.8 / +1.0 % for
+  2 / 5 / 10 / 20 cm of an 8 mm rod in the 30 Ω·m of 1000 / 30 Ω·m, against the
+  axisymmetric model. The message quotes a size (within about a third of the
+  measured error) for a vertical rod of 4 to 20 mm radius that ends in the
+  lower of two layers; for every other end it says some per cent, or 10 % or
+  more. Leads that meet a little below the interface count as ends. An end on
+  a wire that goes on in the conductive layer, a head close below the surface
+  and an end next to a more resistive layer do not. A sloping lead takes a
+  smaller source radius that keeps the error at about 2 to 3 % (5 % at 45° and
+  1 cm beyond the interface). Where the bare wires of the world or
+  <code>FemOptions.max_nodes_3d</code> do not allow that radius, the smallest possible one
+  is taken and the solve warns up to an estimated 7 %; beyond that the world is
+  refused. Encased wires do not warn: rods (5 mm bar in 5 cm of 100 Ω·m
+  concrete, <span class="arithmatex">\(h_1\)</span> = 1 m) with 10 cm in the lower layer read −2.5 … +1.9 % in
+  1000 / 30, 1000 / 100, 300 / 10 and 2000 / 100 Ω·m, but +4.0 % in 3000 / 30
+  and +5.2 % in 3000 / 100 Ω·m.</li>
 </ul>
 <p><strong>What it means:</strong> the result carries the thin-wire error next to the
 interface. The thin-wire model has no end face: a rod that ends exactly at
@@ -5420,7 +5641,12 @@ resolves rod end faces and ring wires.</p>
 contrasting interface; bracket a rod end by moving it by ±2 wire radii;
 check a ring with <code>fem</code>'s axisymmetric model
 (<code>FemOptions.model="axisymmetric"</code>), which solves the wire as the solid
-torus and does not warn.</p>
+torus and does not warn. For a short wire end in the 3-D model take the
+<code>FemOptions.source_radius</code> that the message names; it brings the error to
+about 1 % or less on a finer mesh. Without a value a smaller <code>source_radius</code>
+reduces the error where the message says so. For a sloping end in two layers use
+<code>backend="image_2layer"</code> with conductor pieces of at most 0.5 m: such leads read
++0.9 … +4.0 % there (+6 % and more in one piece, +4.7 … +7 % with <code>mom</code>).</p>
 <details class="note">
 <summary>How the reach was measured, and audit trail</summary>
 <p>The three-dimensional <code>fem</code> is a thin wire without end faces too: a rod
@@ -5551,6 +5777,88 @@ the surface or the layer interface).</p>
 tolerance.</p>
 <p><strong>What to do:</strong> lower <code>lambda_max_factor</code> (fewer image terms are then
 needed) or reduce the horizontal distance range of the group.</p>
+<h3 id="galvanicfrequencywarning"><code>GalvanicFrequencyWarning</code><a class="headerlink" href="#galvanicfrequencywarning" title="Permanent link">&para;</a></h3>
+<p><code>groundfield.solver.GalvanicFrequencyWarning</code>.</p>
+<p><strong>When:</strong> emitted once per solve in layered soil with inductive conductors
+when the missing frequency dependence of the soil kernel changes the
+impedance by an estimated 5 % or more at one of the solved frequencies (of more
+than six, at six of them spread over the range, always the lowest above zero
+and the highest).
+<code>solve_mutual_matrix</code> and <code>solve_mutual_field</code> use the same direct-current
+soil kernel but emit neither this warning nor the others with which a solve
+reports the limits of its result.</p>
+<p><strong>What it means:</strong> the solve keeps the leakage part of the soil at direct
+current. Over a more conductive top layer the current stops spreading in the
+resistive soil below as the frequency rises, so the true impedance is lower:
+<span class="arithmatex">\(|Z|\)</span> of a station with four lines of five houses in 30 / 1000 Ω·m reads
+5 / 16 / 54 % too high at 1 kHz with <span class="arithmatex">\(h_1\)</span> = 2 / 5 / 15 m
+(<a href="../../explanation/earth-return/#line-ends-in-layered-soil">table</a>). The
+message gives the largest change of magnitude and angle for the solved world,
+the frequencies checked and the highest of them up to which the change stays
+below 5 %. The change is a first-order estimate from the solved leakage
+currents, within 0.2 percentage points of a full solve in the networks of the
+table. With several sources it is the change of voltage over current at the
+source where that is largest.</p>
+<p>The change does not always grow with the frequency: five 3 m rods 400 m apart
+in 10 / 1000 Ω·m with <span class="arithmatex">\(h_1\)</span> = 40 m read 7.2 % too high at 50 Hz and 4.9 % at
+1 kHz.</p>
+<p><strong>What to do:</strong> restrict <code>Engine.frequencies</code> to those up to the one the
+message names, or read the values with the stated error. The term and
+its check against <code>empymod</code> are under
+<a href="../../explanation/earth-return/#line-ends-in-layered-soil">earth return</a>.</p>
+<p>In a parameter sweep every message holds the numbers of its own world, so
+Python's default filter (once per text and place) does not merge them. Filter
+by category around the sweep, for example
+<code>warnings.simplefilter("ignore", gf.solver.GalvanicFrequencyWarning)</code>, not by
+module: with <code>n_jobs &gt; 1</code> the warnings carry the file of the worker process.</p>
+<h3 id="longelectrodewarning"><code>LongElectrodeWarning</code><a class="headerlink" href="#longelectrodewarning" title="Permanent link">&para;</a></h3>
+<p><code>groundfield.solver.LongElectrodeWarning</code>.</p>
+<p><strong>When:</strong> emitted once per solve when a strip or an open polyline, fed at
+one end, or a star, fed at its centre, is so long that its own voltage drop
+would raise the impedance by an estimated 10 % or more of the true value. At
+50 Hz in 100 Ω·m that is a strip of more than about 200 m. Grids, closed
+loops, rings and strips bonded into a grid are not checked, although the same
+limit holds for them.</p>
+<p><strong>What it means:</strong> every electrode is one equipotential body. Too low against
+the same wires as galvanic conductors with the resistivity of steel,
+non-magnetic (5 mm radius), in 100 Ω·m:</p>
+<table>
+<thead>
+<tr>
+<th>Electrode</th>
+<th>50 Hz</th>
+<th>1 kHz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>strip of 100 / 200 / 300 m</td>
+<td>2 / 9 / 18 %</td>
+<td>5 / 27 / 50 %</td>
+</tr>
+<tr>
+<td>star, 4 arms of 200 / 300 m</td>
+<td>7 / 15 %</td>
+<td>21 / 44 %</td>
+</tr>
+<tr>
+<td>grid 100 m × 100 m, 4 × 4 meshes, fed at a corner</td>
+<td>7 %</td>
+<td>20 %</td>
+</tr>
+</tbody>
+</table>
+<p>The estimate takes a round, non-magnetic wire of the electrode's radius with
+the resistivity of steel and earth return. It lies up to 1 percentage point
+above the values of the strips and stars at 50 Hz and up to 3 points at 1 kHz.
+Real steel drops more: 300 m at 50 Hz 19 % by the estimate, 23 % with a
+relative permeability of 100 and 32 % with 300. Copper drops less at 50 Hz.</p>
+<p><strong>What to do:</strong> model the strip as a conductor with
+<code>coupling_to_soil="galvanic"</code>, <code>inductance_model="neumann"</code>,
+<code>discretize_segment_length</code>, <code>cross_section="from_radius"</code> and the
+<code>resistivity</code> of the metal. It starts at an electrode that holds the source, a
+rod or a short piece of the strip. A strip fed at its middle or at both ends is
+affected less than the message says.</p>
 <h2 id="model-and-input">Model and input<a class="headerlink" href="#model-and-input" title="Permanent link">&para;</a></h2>
 <h3 id="deprecationwarning"><code>DeprecationWarning</code><a class="headerlink" href="#deprecationwarning" title="Permanent link">&para;</a></h3>
 <p><strong>When:</strong> emitted for every deprecated name, keyword, JSON key or backend
@@ -5577,9 +5885,10 @@ which would make the conductor a near-ideal short.</p>
 <p><code>gf.DiagnosticsWarning</code>.</p>
 <p><strong>When:</strong> emitted by <code>diagnose(...).warn()</code>: one aggregated warning with
 all findings, one line per cause (mixed coordinates, thin-wire ratio,
-resolution, problem size, close or interpenetrating wires, overlapping
-inductive conductors, rod ends and horizontal wires next to a layer
-interface, inert settings, series truncation).</p>
+resolution, problem size, close or interpenetrating wires, wires close for
+their segment length with the point kernel, passive wires of the image family,
+overlapping inductive conductors, rod ends and horizontal wires next to a
+layer interface, inert settings, series truncation).</p>
 <p><strong>What it means:</strong> the solve emits the discretisation findings as
 individual warnings; this class collects them before a solve.</p>
 <p><strong>What to do:</strong> follow the advice in each line; see
@@ -5642,14 +5951,34 @@ segments of the integral engines.</p>
 <code>touch_voltage_spectrum</code> when a result of the image family (one uniform
 current per straight wire of an electrode) is evaluated within 5 m
 (<code>NEAR_FIELD_DISTANCE_M</code>) of a grid, mesh, star, strip, open polyline or
-bonded multi-electrode cluster. Without the world the point sources of the
-result stand in for the wires.</p>
+bonded multi-electrode cluster, or near a ring or closed polyline whose true
+current is uneven. For such a loop the helpers solve the currents again, those of
+the loop and of the wires within three of its widths in short pieces, so that each
+wire gets the one potential that the metal has. They warn where that changes a
+voltage of the call by 5 % or more of the largest one (and by more than 0.1 % of
+the largest electrode potential), whatever the reason: a bare conductor, above all
+one in long pieces, other electrodes, a long foundation, a passive ring that no
+source reaches. The message gives the change in V. The loop nearest to a foot
+counts, up to 1.5 of its widths or 5 m away. The first call at a loop solves them, in
+a network of 100 foundations in about 0.1 s in uniform soil and 1 … 2 s in two
+layers; the result keeps them for the next calls.
+Without the world the point sources of the result stand in for the wires, and loops
+are not checked; nor are they for results written before 2026.11, which record no
+directions of the wires.</p>
 <p><strong>What it means:</strong> the real current crowds to edges and tips, so the field
 values there are impedance-grade, not field-grade (against <code>mom</code>: a 20 m
 grid corner +6 % in the touch voltage 1 m outside and −8 % in the step from
-1 m to 2 m outside; see
-<a href="../known-limitations/#current-ansatz-and-source-kernels">Known limitations</a>).</p>
-<p><strong>What to do:</strong> re-solve with <code>backend="mom"</code> for those quantities.</p>
+1 m to 2 m outside; a passive ring of 5 m radius down to −73 % in the surface
+potential 1 m outside it and up to +98 % in the touch voltage there; a ring of
+3 m radius with a bare PEN down to −48 % in the touch voltage above the
+connection, and a foundation of 40 m × 6 m down to −38 % in the one 1 m beside it,
+both in 30 / 1000 Ω·m with <span class="arithmatex">\(h_1\)</span> = 2 m). Without a warning the touch voltage 1 m
+beside a loop was −6.5 … +5.1 % of its largest value off in 756 worlds (rings and
+squares of 6 and 14 m, contrasts of 0.17 … 33), and each of the 270 warnings stood
+for 5 % or more. See
+<a href="../known-limitations/#current-ansatz-and-source-kernels">Known limitations</a>.</p>
+<p><strong>What to do:</strong> re-solve with <code>backend="mom"</code> for those quantities, with
+conductor pieces (<code>Conductor.discretize_segment_length</code>) of at most 1 m.</p>
 <h3 id="vectorfitqualitywarning"><code>VectorFitQualityWarning</code><a class="headerlink" href="#vectorfitqualitywarning" title="Permanent link">&para;</a></h3>
 <p><code>gf.VectorFitQualityWarning</code>.</p>
 <p><strong>When:</strong> emitted when the relative rms error of a vector fit exceeds

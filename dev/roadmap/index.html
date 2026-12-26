@@ -1533,6 +1533,8 @@
       
         
       
+        
+      
     
     
     
@@ -1987,6 +1989,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../explanation/published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../explanation/performance/" class="md-nav__link">
         
   
@@ -2062,10 +2092,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="0">
             
   
   
@@ -2083,8 +2113,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3601,6 +3631,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#planned-after-that" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Planned after that
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#left-open-by-2026110" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4184,6 +4225,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#planned-after-that" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Planned after that
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#left-open-by-2026110" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4299,16 +4351,41 @@
 
 <h1 id="roadmap">Roadmap<a class="headerlink" href="#roadmap" title="Permanent link">&para;</a></h1>
 <p>This page collects work that is planned or possible. The first section lists
-what is scheduled for the release after 2026.11.0; everything below it is not
-scheduled. Up to 0.15.0 the roadmap was the last section of the changelog; it
-moved here in 2026.11.0, when the release notes were condensed (see the
-<a href="../changelog/">changelog</a>). Ideas that a review pass recorded as <em>roadmap
-candidates</em> stay on the page of that pass in the <a href="../audit/">audit history</a>.</p>
+what is scheduled for the release after 2026.11.0, the second what is planned
+after that; everything below is not scheduled. Up to 0.15.0 the roadmap was
+the last section of the changelog; it moved here in 2026.11.0, when the
+release notes were condensed (see the <a href="../changelog/">changelog</a>). Ideas that a
+review pass recorded as <em>roadmap candidates</em> stay on the page of that pass in
+the <a href="../audit/">audit history</a>.</p>
 <h2 id="scheduled-for-the-next-release">Scheduled for the next release<a class="headerlink" href="#scheduled-for-the-next-release" title="Permanent link">&para;</a></h2>
-<p>Nothing is scheduled yet. The items decided on 2026-11-08 for the release
-after 2026.11.0 (the questions and answers are listed on the
-<a href="../audit/pass-10/#decisions-on-the-questions-left-open-2026-11-08">pass-10 page</a>)
-were moved into 2026.11.0 itself on 2026-11-14 and are done.</p>
+<p>A comparison of the solvers with other open-source engines and with
+independent calculations (December 2026) set the order of the next work:
+first the corrections and benchmarks, then the two extensions below. The
+corrections are in the <em>Unreleased</em> section of the <a href="../changelog/">changelog</a>.</p>
+<ul>
+<li><strong>The line kernel in <code>mom</code>.</strong> <code>mom</code> and <code>mom_sommerfeld</code> take every segment
+  as one point. That limits them for wires closer than half a segment length
+  (<a href="../reference/warnings/#pointkerneldistancewarning"><code>PointKernelDistanceWarning</code></a>)
+  and leaves their impedances 1 … 2 % low. The matrix and the field
+  evaluation would both take the exact line integrals of the image family.
+  The line kernel is to become the default, the point kernel stays
+  selectable; impedances then move by up to 0.8 % and touch voltages by about
+  2 %.</li>
+<li><strong>The frequency term of the soil kernel.</strong> In layered soil the leakage part
+  stays at direct current
+  (<a href="../reference/warnings/#galvanicfrequencywarning"><code>GalvanicFrequencyWarning</code></a>).
+  The missing term is known and checked against <code>empymod</code>; so far it only
+  serves the estimate of the warning.</li>
+</ul>
+<h2 id="planned-after-that">Planned after that<a class="headerlink" href="#planned-after-that" title="Permanent link">&para;</a></h2>
+<p>Not tied to a release, in this order:</p>
+<ol>
+<li><strong>A soil model from measurements.</strong> Fit a layered soil to Wenner and
+   Schlumberger sounding curves, with a link to <code>groundmeas</code>. The uncertainty
+   of the soil model usually exceeds the error of the solvers.</li>
+<li><strong>Conductors in any layer of an <code>n</code>-layer soil.</strong> Potentials and touch
+   voltages for three layers and more, with conductors in every layer.</li>
+</ol>
 <h2 id="left-open-by-2026110">Left open by 2026.11.0<a class="headerlink" href="#left-open-by-2026110" title="Permanent link">&para;</a></h2>
 <p>The work of release 2026.11.0 left these items open on purpose. Where an item
 limits a result, the reference documentation states the limit.</p>
@@ -4335,10 +4412,6 @@ limits a result, the reference documentation states the limit.</p>
   of the house spacing, X at 1 kHz about −20 %). A rule that moves the cabinet continuously
   with the group's geometry would remove the step; the plan's <code>cabinet_rule</code> /
   <code>centroid_ray_gap_m</code> show meanwhile where a study crosses it.</li>
-<li><strong>Line form of the field of lower-layer sources.</strong> <code>FieldResult.potential</code>
-  and <code>solve_mutual_field</code> evaluate sources in the lower layer with the
-  spectral point kernel; the reaction matrix uses the line form since
-  2026.11 (wave 3).</li>
 <li><strong>A faster far-image kernel.</strong> The compiled far-image term is not
   vectorised by numba on arm64 (nor is the series kernel); a hand-vectorised
   or fused point + quadrupole kernel would cut the +60 … +90 % of two-layer

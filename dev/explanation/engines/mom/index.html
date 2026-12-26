@@ -1535,6 +1535,8 @@
       
         
       
+        
+      
     
     
     
@@ -2199,6 +2201,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../performance/" class="md-nav__link">
         
   
@@ -2277,10 +2307,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="">
             
   
   
@@ -2298,8 +2328,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4580,7 +4610,7 @@ Its absolute impedances carry the point-kernel deficit: the B2 rod
 1.4 % below the thin-wire limit at the finest segment length, the B3 ring
 1.2 % below its closed form. Reciprocity holds to <span class="arithmatex">\(10^{-8}\)</span>.</p>
 <!-- generated:begin mom -->
-<p>Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
+<p>Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
 <thead>
 <tr>
@@ -4634,7 +4664,7 @@ Its absolute impedances carry the point-kernel deficit: the B2 rod
 <td>B9 Limits of the layered kernels (<code>layer_limit_integral</code>)</td>
 <td>abs(Z/Z_ref - 1)</td>
 <td>0.1 %</td>
-<td>5.1e-4</td>
+<td>5.0e-4</td>
 <td>2</td>
 <td>pass</td>
 <td>physical limit</td>
@@ -4687,9 +4717,24 @@ Its absolute impedances carry the point-kernel deficit: the B2 rod
 <td>—</td>
 </tr>
 <tr>
-<td>Horizontal wires near <span class="arithmatex">\(h_1\)</span>, point form</td>
-<td>at least 0.6 segment lengths from <span class="arithmatex">\(h_1\)</span>, on either side</td>
-<td><code>PointKernelInterfaceWarning</code>; within 0.387: <code>BackendCapabilityError</code></td>
+<td>Wires near <span class="arithmatex">\(h_1\)</span>, point form</td>
+<td>segment midpoints at least 0.1 segment lengths from <span class="arithmatex">\(h_1\)</span> once a wire reaches it, 0.6 with every wire above it</td>
+<td><code>BackendCapabilityError</code> naming <code>image_2layer</code>; with every wire above <span class="arithmatex">\(h_1\)</span> <code>PointKernelInterfaceWarning</code> between 0.387 and 0.6</td>
+</tr>
+<tr>
+<td>Bare conductors that touch or cross <span class="arithmatex">\(h_1\)</span>, point form</td>
+<td>from about 12° to the horizontal on (51° with every wire above <span class="arithmatex">\(h_1\)</span>)</td>
+<td><code>BackendCapabilityError</code> naming <code>image_2layer</code>, which takes every angle</td>
+</tr>
+<tr>
+<td>Bare leads in one long piece at a small electrode</td>
+<td>pieces of 0.5 m (0.8 m to 4 m through <span class="arithmatex">\(h_1\)</span> = 3 m at a 0.4 m rod, 1000 / 30 Ω·m: +5 / +2 / +1 % with one piece / 1 m / 0.5 m)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Wires beside each other, crossing wires; feet of touch and step voltages</td>
+<td>at least half a segment length away; 1.25 segment lengths</td>
+<td><code>PointKernelDistanceWarning</code> with the estimated change (<a href="../../../reference/known-limitations/#current-ansatz-and-source-kernels">size</a>)</td>
 </tr>
 <tr>
 <td>Rod ends at an interface</td>
@@ -4714,8 +4759,9 @@ Its absolute impedances carry the point-kernel deficit: the B2 rod
 </tbody>
 </table>
 <p>The interface limits are those of every thin-wire engine: the point form
-of the interface image needs short segments next to <span class="arithmatex">\(h_1\)</span>, and the thin
-wire has no end face and no current crowding to its near side; they are
+of the interface image needs short segments next to <span class="arithmatex">\(h_1\)</span> with every wire
+above it, and the thin wire has no end face and no current crowding to its
+near side; they are
 explained on the <a href="../image_2layer/#electrodes-that-reach-the-interface"><code>image_2layer</code></a>
 page. What to do instead, and the other limits:
 known limitations of the <a href="../../../reference/known-limitations/#current-ansatz-and-source-kernels">current ansatz and kernels</a>

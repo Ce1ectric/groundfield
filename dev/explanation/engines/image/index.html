@@ -1535,6 +1535,8 @@
       
         
       
+        
+      
     
     
     
@@ -2210,6 +2212,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../performance/" class="md-nav__link">
         
   
@@ -2288,10 +2318,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="">
             
   
   
@@ -2309,8 +2339,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4683,12 +4713,14 @@ the point kernel).</p>
 <code>touch_voltage_envelope</code> and <code>touch_voltage_at_part</code> emit
 <code>UniformCurrentFieldWarning</code> when a result of the image family is
 evaluated within 5 m (<code>NEAR_FIELD_DISTANCE_M</code>) of a grid, mesh, star,
-strip, open polyline or a bonded multi-electrode cluster. For a safety
-assessment of such geometries solve with <code>mom</code> (or compare both); for
-impedances, rho-f samples and far-field potentials the image family is the
-right tool.</p>
+strip, open polyline or bonded multi-electrode cluster, or where the uneven
+current of a ring or closed polyline (other wires near it, a passive ring, a long
+foundation) changes a voltage of the call by an estimated 5 % or more of the
+largest one. For a safety assessment of such geometries solve
+with <code>mom</code> (or compare both); for impedances, rho-f samples and far-field
+potentials the image family is the right tool.</p>
 <!-- generated:begin image -->
-<p>Generated from the benchmark run measured on 2026-11-16 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
+<p>Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
 <thead>
 <tr>
@@ -4962,7 +4994,7 @@ right tool.</p>
 <td><code>ShallowSegmentWarning</code> with the bias</td>
 </tr>
 <tr>
-<td>Field quantities within 5 m of grids, stars, strip ends, bonded clusters</td>
+<td>Field quantities within 5 m of grids, stars, strip ends, bonded clusters; near rings and closed polylines with other wires beside them, passive rings and long foundations</td>
 <td>ansatz error up to tens of per cent</td>
 <td><code>UniformCurrentFieldWarning</code></td>
 </tr>

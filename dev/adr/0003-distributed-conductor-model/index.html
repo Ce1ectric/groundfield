@@ -1535,6 +1535,8 @@
       
         
       
+        
+      
     
     
     
@@ -1995,6 +1997,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../explanation/published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../explanation/performance/" class="md-nav__link">
         
   
@@ -2075,10 +2105,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" checked>
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="">
             
   
   
@@ -2096,8 +2126,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2348,6 +2378,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#amendment-2026-12-a-bare-conductor-needs-pieces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment 2026-12 — a bare conductor needs pieces
+      
+    </span>
+  </a>
   
 </li>
       
@@ -4328,6 +4369,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#amendment-2026-12-a-bare-conductor-needs-pieces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment 2026-12 — a bare conductor needs pieces
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#references" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4630,6 +4682,22 @@ ends are always anchored to electrodes.</p>
   — readers familiar with the previous formulation will recognise
   the same pattern.</li>
 </ul>
+<h2 id="amendment-2026-12-a-bare-conductor-needs-pieces">Amendment 2026-12 — a bare conductor needs pieces<a class="headerlink" href="#amendment-2026-12-a-bare-conductor-needs-pieces" title="Permanent link">&para;</a></h2>
+<p>Finding 2 of the solver comparison of December 2026.</p>
+<p><code>coupling_to_soil="galvanic"</code> with <code>discretize_segment_length=None</code> was a
+valid world in which the conductor leaked nothing: the leakage acts through
+the midpoints of the sub-pieces, and there are none. A 50 m bare wire between
+two 2 m rods in 100 Ω·m read 22.1 instead of 3.6 Ω without a warning. A world
+with such a conductor between two nodes now raises <code>ValueError</code> at the solve
+(one with a free end carries no current and is solved as before), naming the
+conductor and both ways
+out (a piece length, or <code>coupling_to_soil="isolated"</code>, which gives the old
+numbers); <code>diagnose()</code> lists it under <code>inert</code>. No default piece length is
+assumed, because it would decide the accuracy and the cost without a word.
+Pieces that cross a layer interface are cut there
+(<a href="../0007-cross-layer-electrodes/">ADR-0007</a>).</p>
+<p>The last sentence of the decision above, "midpoint-only leakage" for
+<code>None</code>, no longer applies.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission

@@ -1533,6 +1533,8 @@
       
         
       
+        
+      
     
     
     
@@ -1987,6 +1989,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../explanation/published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../explanation/performance/" class="md-nav__link">
         
   
@@ -2062,10 +2092,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="0">
             
   
   
@@ -2083,8 +2113,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4514,8 +4544,8 @@ per-segment <code>mom</code> solution, grids +0.36 … +0.70 %, stars +1.8 %
 (3 arms) … +10.5 % (8 arms of 10 m). Touch / step voltage next to a
 20 m × 20 m grid corner +6.4 % / −7.6 %, beyond a 4-arm star tip
 +8 % / −9 %, between two star arms touch −17 % and step +40 %. Single
-rings, rods and closed loops are within 2 %, but a bonded cluster is
-not: a bare ring bonded 1 m outside a house's foundation mesh reads the
+rings, rods and closed squares are within 2 % in homogeneous soil (long closed
+rectangles, resistive lower layers and loops near other wires: entry below). A bonded cluster is not: a bare ring bonded 1 m outside a house's foundation mesh reads the
 touch voltage +5 … +16 % above <code>mom</code> with the feet right above the
 ring (the foundation alone within 2 %). Two-layer soil can make the
 grid figures much larger, most of all over a resistive bottom: a
@@ -4558,7 +4588,7 @@ a 20 m × 20 m grid with 4 × 4 meshes at a corner +6.4 % / −7.6 %
 (the step from the point above the corner 1 m outwards −11 %, the
 step at the middle of an edge +5.8 %); a 4-arm star with 5 m arms
 beyond a tip +8 % / −9 % (between two arms touch −17 %, step
-+40 %); rings, rods and closed loops within 2 % (the point kernel
++40 %); rings, rods and closed squares within 2 % in 100 Ω·m (the point kernel
 isolates the ansatz: +5 % / −8 %, +7 % / −10 %, within 1 %;
 <code>groundfield.postprocess.safety</code>).</p>
 <p>The 2 % hold for single electrodes. Example E02 (stream docex2, the
@@ -4580,27 +4610,275 @@ bonded cluster.</p>
   <code>mom_sommerfeld</code>). It places each segment's current at its midpoint; its
   row sums carry an error of about <span class="arithmatex">\(-0.23/L\)</span>, which no refinement removes.</p>
 <p><strong>How large:</strong> grounding resistances converge 0.9–1.9 % below the exact
-uniform-current value (<code>Engine.kernel</code>). Horizontal wires close to the
-layer interface need segments much shorter than
-<span class="arithmatex">\(2\lvert z - h_1\rvert\)</span>: a ring 5 cm below the interface of 100 over
-1000 Ω·m reads −46 % at 0.5 m segments.</p>
+uniform-current value (<code>Engine.kernel</code>). A bare conductor in one long
+piece at a small electrode reads high: a vertical lead from 0.8 m to 4 m
+at a 0.4 m rod in 1000 / 30 Ω·m with <span class="arithmatex">\(h_1\)</span> = 3 m +5 / +2 / +1 % with one
+piece / pieces of 1 m / 0.5 m, one that ends at <span class="arithmatex">\(h_1\)</span> with nothing below it
++13 / +7 / +5 %. No warning names this.</p>
 <p><strong>Instead:</strong> use the line kernel (the default of the image family) or
-shorter segments. A horizontal point-kernel segment within 0.6 segment
-lengths of the interface warns with
-<a href="../warnings/#pointkernelinterfacewarning"><code>PointKernelInterfaceWarning</code></a>;
-one closer than 0.387 segment lengths raises <code>BackendCapabilityError</code>.</p>
+shorter segments and pieces. Next to the layer interface the solve refuses
+the segments that the point form cannot evaluate, with
+<code>BackendCapabilityError</code> (limits below). Wires beside each other are the
+next entry.</p>
 <details class="note">
 <summary>Details and audit trail</summary>
-<p>The ring 5 cm below the interface is documented in changelog
-2026.11.0, finding 10.28. A horizontal point-kernel segment within
-0.6 segment lengths of the interface, on either side of it, warns
-with <code>PointKernelInterfaceWarning</code> (3–17 % low in the measured cases
-with an electrode through the interface, −2.5 % for a ring 0.2 m
-above it); one closer than 0.387 segment lengths, or one whose
-three-point rule would reach above the surface, raises
-<code>BackendCapabilityError</code> (a ring 1 µm above the interface read
-−1931 Ω instead of 4.18 Ω before).</p>
+<p><strong>Limits at the interface.</strong> What counts is the distance of the
+segment midpoint from <span class="arithmatex">\(h_1\)</span>. Once a wire of the world reaches <span class="arithmatex">\(h_1\)</span>,
+a segment closer than 0.1 segment lengths is refused. With every wire
+above <span class="arithmatex">\(h_1\)</span> one closer than 0.387 segment lengths is refused, and one
+closer than 0.6 warns with
+<a href="../warnings/#pointkernelinterfacewarning"><code>PointKernelInterfaceWarning</code></a>
+(−2.5 % for a ring 0.2 m above <span class="arithmatex">\(h_1\)</span> in 1000 / 30 Ω·m). A ring 1 µm
+above the interface read −1931 Ω instead of 4.18 Ω before these
+limits.</p>
+<p>A ring of 3 m radius 5 cm below the interface of 100 over
+1000 Ω·m (<span class="arithmatex">\(h_1\)</span> = 0.75 m) reads +0.8 / −1.4 / −1.7 % with segments of
+0.5 / 0.1 / 0.05 m. Up to 2026.11.0 it read −46 % at 0.5 m, because the
+three points of the diagonal lay on a vertical line and not on the wire
+(changelog 2026.11.0, finding 10.28, and finding C5 of the solver
+comparison of 2026-12).</p>
+<p><strong>Conductors through the interface.</strong> A bare conductor that crosses
+the interface is cut there, so its two parts touch the interface
+whatever their length. The point kernel solves it from about 12° to
+the horizontal on: a lead from 0.8 m to 4 m at a ring of 2 m radius in
+1000 / 30 Ω·m with <span class="arithmatex">\(h_1\)</span> = 3 m reads +3.6 % at 90° and 52°, +3.8 % at
+30° and +5.3 % at 15° in one piece, +1.1 … +1.6 % in six. A flatter one
+is refused at every piece length, for example a 20 m PEN that slopes
+from 0.7 m to 2.2 m through <span class="arithmatex">\(h_1\)</span> = 1.5 m; <code>image_2layer</code> solves that
+one within 0.2 %.</p>
 </details>
+</li>
+<li>
+<p><strong>Point kernel closer than half a segment length.</strong> One point per segment
+  is accurate from about one segment length on. A parallel wire closer than half
+  a segment length sees the midpoint, not the wire, and so do a foot closer than
+  about one segment length and two crossing wires whose segment midpoints nearly
+  meet.</p>
+<p><strong>How large:</strong> two bonded 10 m strips in 100 Ω·m with 0.5 m segments
+read the impedance +16.8 / +5.0 / +0.7 % and the touch voltage 1 m
+beside them +33 / +9.8 / +1 % at 5 / 10 / 20 cm distance, a passive
+strip beside a live one +40 / +14 / +3 % potential. With 5 m segments the
+impedance is +301 % at 5 cm. Two strips that cross 5 cm apart with their
+midpoints above each other read −2.4 Ω instead of 13.8 Ω. The touch
+voltage 0.8 m above a bare conductor with pieces of 10 / 5 / 2 / 1 m is
+off by up to 141 (with the wrong sign) / 50 / 8 / 3 %. Different segment
+lengths beside each other are the worst case: a 30 m strip with 0.5 m
+segments and a bonded bare conductor in 5 m pieces 10 cm beside it read the
+impedance −8 %, and −23 % when the conductor goes 2 m beyond both ends of the
+strip.</p>
+<p><strong>Instead:</strong> segments (<code>Engine.segment_length</code>,
+<code>Conductor.discretize_segment_length</code>) of at most twice the distance between
+wires, for a foot at most its distance to the wire, and a quarter of it above
+the end of a wire: the step voltage from above the head of a rod 0.5 m deep
+outwards reads 12 … 15 % too low with 0.5 m segments, 3 … 5 % with 0.125 m (the
+touch voltage 1 … 6 % too high with 0.5 m). Without stars and passive wires
+<code>backend="image"</code> does as well, but not at the end of a wire, where its step
+voltage is 4 … 10 % too low, nor at a loop with an uneven current (entry
+below). The solve warns
+with <a href="../warnings/#pointkerneldistancewarning"><code>PointKernelDistanceWarning</code></a>
+from an estimated 3 % of the largest potential on, the safety functions
+from 5 % of the largest voltage on; <code>diagnose()</code> lists the wires under
+<code>segment_spacing</code>.</p>
+</li>
+<li>
+<p><strong>Passive wires in the image family.</strong> An electrode without a source has
+  no net current. With one uniform current per wire that means no current at
+  all, while the real wire takes current up at its near end and gives it back
+  at its far end. The potential it carries to the far end is missing.</p>
+<p><strong>How large</strong> (0.5 … 5 m beside a station ring of 3 m radius, 100,
+1000 / 30, 30 / 1000 and 300 / 50 Ω·m with <span class="arithmatex">\(h_1\)</span> = 2 and 5 m): its own
+potential is right within 3 % (ring of 5 m radius) and 11 % (strip of
+50 m). The potentials at the surface are not:</p>
+<table>
+<thead>
+<tr>
+<th>Passive wire</th>
+<th>Surface potential (rings: 1 m outside)</th>
+<th>Touch voltage at its far side</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ring, 100 Ω·m</td>
+<td>down to −26 %</td>
+<td>+49 … +51 %</td>
+</tr>
+<tr>
+<td>ring, all soils</td>
+<td>−73 … +17 %</td>
+<td>+24 … +98 %</td>
+</tr>
+<tr>
+<td>strip, 100 Ω·m</td>
+<td>−52 … +48 %</td>
+<td>+25 … +29 %</td>
+</tr>
+<tr>
+<td>strip, all soils</td>
+<td>−90 … +62 %</td>
+<td>+1 … +102 %</td>
+</tr>
+</tbody>
+</table>
+<p>The surface potential is too low on the far side, so the touch voltage
+there is too high (the safe side). Rods stay within 0.8 %.</p>
+<p><strong>Instead:</strong> <code>backend="mom"</code> for transferred potentials (within 1.2 % in
+the six cases compared). <code>diagnose()</code> lists such electrodes under <code>passive</code>; the
+safety functions warn with
+<a href="../warnings/#uniformcurrentfieldwarning"><code>UniformCurrentFieldWarning</code></a> near a
+strip, and near a ring from an estimated 5 % of the largest voltage on.</p>
+</li>
+<li>
+<p><strong>Uneven current of a ring or closed polyline (image family).</strong> A galvanic
+  PEN that leaves the loop, crosses it or ends near it takes over part of the
+  current there, and so does another electrode beside it. The corners of a long
+  foundation carry more current than the middle of its sides. A ring keeps one uniform current,
+  a closed polyline one per straight side.</p>
+<p><strong>How large:</strong> the touch voltage is too low (the unsafe side) next to the
+PEN, on the side that faces another loop and along the middle of the sides of a
+large or long foundation (near its corners it is too high). All wires are 0.8 m
+deep, the PEN is 60 m long, in 1 m pieces:</p>
+<table>
+<thead>
+<tr>
+<th>Loop</th>
+<th>Soil</th>
+<th>Above the wire</th>
+<th>1 m outside</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ring, 3 m radius, PEN at it</td>
+<td>100 Ω·m</td>
+<td>−13 %</td>
+<td>−6 %</td>
+</tr>
+<tr>
+<td></td>
+<td>1000 / 30 Ω·m, <span class="arithmatex">\(h_1\)</span> = 5 m</td>
+<td>−10 %</td>
+<td>−4 %</td>
+</tr>
+<tr>
+<td></td>
+<td>300 / 50 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
+<td>−7 %</td>
+<td>−2 %</td>
+</tr>
+<tr>
+<td></td>
+<td>30 / 1000 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
+<td>−48 %</td>
+<td>−25 %</td>
+</tr>
+<tr>
+<td>ring, 3 m radius, PEN 10 m away</td>
+<td>100 Ω·m</td>
+<td>−2 %</td>
+<td>−1 %</td>
+</tr>
+<tr>
+<td></td>
+<td>30 / 1000 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
+<td>−20 %</td>
+<td>−12 %</td>
+</tr>
+<tr>
+<td>closed square, 10 m side, PEN at a corner</td>
+<td>100 Ω·m</td>
+<td>−11 %</td>
+<td>−4 %</td>
+</tr>
+<tr>
+<td></td>
+<td>30 / 1000 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
+<td>−27 %</td>
+<td>−13 %</td>
+</tr>
+<tr>
+<td>two rings, 3 m radius, 1 m apart, side between them</td>
+<td>100 Ω·m</td>
+<td>−32 %</td>
+<td>−32 %</td>
+</tr>
+<tr>
+<td></td>
+<td>50 / 500 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
+<td>−98 %</td>
+<td>−98 %</td>
+</tr>
+<tr>
+<td></td>
+<td>30 / 1000 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
+<td>−124 % (wrong sign)</td>
+<td>−124 %</td>
+</tr>
+<tr>
+<td>two closed squares, 10 m side, 1 m apart, all around one</td>
+<td>100 Ω·m</td>
+<td>−8 … +5 %</td>
+<td>−7 … +3 %</td>
+</tr>
+<tr>
+<td></td>
+<td>30 / 1000 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
+<td>−23 … +17 %</td>
+<td>−22 … +9 %</td>
+</tr>
+<tr>
+<td>closed square, 10 m side, 1 m inside another one at 0.5 m</td>
+<td>100 Ω·m</td>
+<td>−2 … +4 %</td>
+<td>−5 … +10 %</td>
+</tr>
+<tr>
+<td></td>
+<td>30 / 1000 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
+<td>−26 … +24 %</td>
+<td>−25 … +28 %</td>
+</tr>
+<tr>
+<td>closed rectangle alone, 40 m × 6 m</td>
+<td>100 Ω·m</td>
+<td>−6 … +6 %</td>
+<td>−4 … +4 %</td>
+</tr>
+<tr>
+<td></td>
+<td>30 / 1000 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
+<td>−67 … +40 %</td>
+<td>−38 … +23 %</td>
+</tr>
+<tr>
+<td>closed square alone, 10 / 20 / 40 m side</td>
+<td>30 / 1000 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
+<td>±6 / ±18 / −36 … +42 %</td>
+<td>±3 / ±9 / ±22 %</td>
+</tr>
+</tbody>
+</table>
+<p>Longer pieces of the PEN add to it, because each carries one uniform current:
+1 m outside a closed rectangle of 12 m × 10 m with the PEN at it the touch
+voltage is up to 1 / 6 / 11 % too low with pieces of 1 / 10 / 30 m in 100 Ω·m,
+and 8 / 15 % with 10 / 30 m in 50 / 500 Ω·m. A rod of 20 m, 0.7 m beside a
+foundation of 10 m × 8 m and joined to it by a cable, takes 8 % off in 100 Ω·m.</p>
+<p><strong>Instead:</strong> <code>backend="mom"</code> with conductor pieces of at most 1 m. The
+safety functions solve the currents of the loop and of the wires around it
+again, in short pieces, and warn with
+<a href="../warnings/#uniformcurrentfieldwarning"><code>UniformCurrentFieldWarning</code></a> where
+that changes a voltage of the call by 5 % or more of the largest one. The message
+gives the change in V. Without a warning the touch voltage
+1 m beside a loop was −6.5 … +5.1 % of its largest value off in 756 worlds
+(rings and squares of 6 and 14 m, other loops and bare conductors 1 … 30 m
+away, contrasts of 0.17 … 33); each of the 270 warnings stood for 5 % or more.</p>
+<p><strong>What the estimate does not see:</strong> wires farther from the loop than three of
+its widths, or beyond the 400 nearest ones, count with their solved currents
+(−6.5 % at a ring of 3 m radius with one of 20 m radius 25 m away; 14 % too
+high at a ring of 1 m radius that no source reaches, whose PEN runs 8 m from it
+and 2 m beside the PEN of the source, both in pieces of 10 m). A change
+below 0.1 % of the largest electrode potential is not reported: voltages of
+about 1 % of it were up to 13 % off without a warning.</p>
 </li>
 <li>
 <p><strong>Line kernel in two-layer soil.</strong> The exact line kernel leaves three
@@ -4613,9 +4891,7 @@ strips 1 cm above that interface, 5 cm apart, −3.5e-4 in their mutual
 resistance. With <code>Engine.image_far_field = "point"</code> a wire on the
 interface is up to 3.0e-4 apart between the two paths (the default:
 1.3e-6).</p>
-<p><strong>Instead:</strong> keep the default <code>Engine.image_far_field</code>. With an
-electrode through the interface, give a galvanic distributed conductor
-sub-pieces of the order of <span class="arithmatex">\(h_1\)</span>.</p>
+<p><strong>Instead:</strong> keep the default <code>Engine.image_far_field</code>.</p>
 <details class="note">
 <summary>Details and audit trail</summary>
 <p>Image pairs take the image's potential at the transverse distance of
@@ -4644,10 +4920,14 @@ series and the cross-layer path (the default: 1.3e-6), and a rod
 through the interface depends on the segment length by up to 6e-5
 (ds 1 … 0.25 m; the default 4e-7).</p>
 <p>The field of sources in the lower layer (<code>FieldResult.potential</code>,
-<code>solve_mutual_field</code>) is evaluated in point form by the spectral
-kernel. With an electrode through the interface, a galvanic
-distributed conductor needs sub-pieces of the order of <span class="arithmatex">\(h_1\)</span>
-(changelog 2026.11.0, finding 10.24).</p>
+<code>solve_mutual_field</code>) is evaluated with line sources as well since
+the release after 2026.11.0; up to then it took one point per
+segment. The number of pieces of a galvanic distributed conductor
+beside an electrode through the interface matters by at most 0.8 %
+(a 30 m bare wire between two 3 m rods, one piece against 64, in
+300 / 50, 1000 / 30 and 30 / 1000 Ω·m), because the reaction matrix
+has the line form since 2026.11.0; the advice of finding 10.24
+(pieces of the order of <span class="arithmatex">\(h_1\)</span>) is out of date.</p>
 </details>
 </li>
 <li>
@@ -4709,6 +4989,19 @@ missing.</p>
 model of the solid rod (4.5 m, <span class="arithmatex">\(a\)</span> = 8 mm, 1000 / 30 Ω·m) the thin wire
 reads +22 % with its tip at the interface, +7.2 % 1 mm above it and
 −4.4 % 1 mm below it (+3.3 % / +2.1 % 16 mm above / below).</p>
+<p>The 3-D <code>fem</code> smears the current over a disc and does not resolve a
+short end either: it reads +6.7 / +3.1 / +1.8 / +1.0 % when 2 / 5 / 10 /
+20 cm of a rod reach into the 30 Ω·m of 1000 / 30 Ω·m. From an estimated
+1 % on it warns; for a vertical bare rod in two layers it names the size
+and, where one works, a source radius that resolves the end. A sloping
+bare conductor that ends a little inside a more conductive layer takes a
+smaller source radius, which refines the whole mesh: one of 2.5 m length
+that ends 5 cm beyond <span class="arithmatex">\(h_1\)</span> = 1.5 m in 1000 / 30 Ω·m takes 3.3 cm and reads
++2.0 % instead of +3.6 %. Where the other wires or the node limit do not
+allow the radius, the solve warns up to an estimated 7 % and refuses the
+world beyond that. The end of an encased wire does not warn; with 10 cm in
+the lower layer it reads −2.5 … +1.9 % in 1000 / 30, 1000 / 100, 300 / 10 and
+2000 / 100 Ω·m, but +4.0 % in 3000 / 30 and +5.2 % in 3000 / 100 Ω·m.</p>
 <p><strong>Instead:</strong> keep rod ends a few wire radii from an interface, or
 bracket the result by moving the end by ±2 wire radii; the axisymmetric
 <code>fem</code> solves the solid rod. A rod head or tip within one wire radius of
@@ -5007,6 +5300,26 @@ W4R3B-01, W4R3B-05.</p>
 </details>
 </li>
 <li>
+<p><strong>3-D model: encased wires in resistive soil.</strong> The disc of radius
+  <code>source_radius</code> lies partly inside the concrete shell, which the model
+  corrects by a negative resistance per length. In resistive soil that
+  correction would outweigh the shell, so the model enlarges the disc by
+  itself, no more than needed.</p>
+<p><strong>How large:</strong> a 5 mm bar in 5 cm of 100 Ω·m concrete takes the default
+6 cm up to about 440 Ω·m, 8.1 cm in 1000 Ω·m and 9.5 cm in 3000 Ω·m; at
+the centre of a star with six arms the disc grows from about 160 Ω·m on. A
+3 m strip stays within 0.3 % of an independent thin-wire solution from 200
+to 3000 Ω·m. One radius serves the whole world: a bare rod with a short end
+below an interface beside such a wire reads up to about 1 % higher, and the
+transfer resistance between the two is up to about 5 % off (8 mm rod with
+30 cm in the lower layer of 1000 / 100 Ω·m inside a ring of 0.6 m radius
+with a 15 cm shell). A very thick
+shell on a small ring (15 cm on 0.6 m radius) reads +2 to +3 % in 1000 to
+3000 Ω·m whatever the radius, the limit of the thin wire.</p>
+<p><strong>Instead:</strong> leave <code>FemOptions.source_radius</code> at <code>None</code>; a requested
+value that is too small is refused with one that works.</p>
+</li>
+<li>
 <p><strong>3-D model: layer contrast.</strong> Its conjugate gradients are tested up to a
   layer contrast of about 300.</p>
 <p><strong>How large:</strong> at 1000 they do not converge and the solve raises
@@ -5023,7 +5336,10 @@ world, otherwise an integral engine.</p>
   within <span class="arithmatex">\(R/0.8\)</span> of the soil surface or a layer interface (<span class="arithmatex">\(R\)</span> =
   <code>source_radius</code>, 6 cm) gets a smaller disc and a finer mesh.</p>
 <p><strong>How large:</strong> a bare one within about 2.8 wire radii is refused
-(<code>BackendCapabilityError</code>); an encased one is solved.</p>
+(<code>BackendCapabilityError</code>); an encased one is solved. A bare conductor that
+slopes through an interface keeps the default disc unless it ends a little
+inside a much more conductive layer (from about ten times on); then its
+disc is smaller, or it is refused.</p>
 <p><strong>Instead:</strong> an integral engine (the refusal names them).</p>
 </li>
 <li>
@@ -5095,6 +5411,63 @@ sign (audit W4B-05) — so no correction is applied.</p>
 </ul>
 <h2 id="earth-return-and-conductors">Earth return and conductors<a class="headerlink" href="#earth-return-and-conductors" title="Permanent link">&para;</a></h2>
 <ul>
+<li>
+<p><strong>Galvanic kernel of layered soil at frequency.</strong> The impedance of an
+  earthed line has a part per length, evaluated at every frequency, and a
+  part of its ends, which the solve keeps at direct current. The difference
+  is small in homogeneous soil and over a more conductive lower layer. Below
+  a conductive top layer the current stops spreading in the resistive soil
+  underneath as the frequency rises, and the more so the thicker the top
+  layer is.</p>
+<p><strong>How large:</strong> a station with four lines of five houses reads <span class="arithmatex">\(|Z|\)</span> too
+high by 5 / 16 / 54 % at 1 kHz in 30 / 1000 Ω·m with <span class="arithmatex">\(h_1\)</span> = 2 / 5 / 15 m
+and by 0.2 / 0.8 / 3.5 % at 50 Hz; in 30 / 200 and 100 / 1000 Ω·m it is
+roughly half of that or less
+(<a href="../../explanation/earth-return/#line-ends-in-layered-soil">table</a>). Over
+a more conductive lower layer it reads too low by less than 1 % at 1 kHz,
+in homogeneous soil too high by less than 0.5 %.</p>
+<p><strong>Instead:</strong> read results at power frequency, or subtract the estimate.
+From 5 % on the solve warns with
+<a href="../warnings/#galvanicfrequencywarning"><code>GalvanicFrequencyWarning</code></a>, which
+names the largest change, its frequency and the highest checked frequency
+up to which it stays below 5 %. Over a thick conductive layer the change can
+be largest at a low frequency: five 3 m rods 400 m apart in 10 / 1000 Ω·m
+with <span class="arithmatex">\(h_1\)</span> = 40 m read 7.2 % too high at 50 Hz and 4.9 % at 1 kHz.
+<code>solve_mutual_matrix</code> and <code>solve_mutual_field</code> take the same kernel
+and do not warn.</p>
+</li>
+<li>
+<p><strong>Long electrodes are equipotential.</strong> Every electrode is one
+  equipotential body. The voltage drop along a strip, an open polyline, the
+  arms of a star or the wires of a grid of some 100 m is missing.</p>
+<p><strong>How large</strong> (resistivity of steel, non-magnetic): a 300 m strip in
+100 Ω·m, fed at one end, reads the impedance 18 % too low at 50 Hz and
+50 % at 1 kHz, a 100 m strip 2 and 5 %, a star with four arms of 300 m 15
+and 44 %. A grid of 100 m × 100 m with 4 × 4 meshes, fed at a corner, reads
+7 and 20 % too low in 100 Ω·m, 13 and 40 % in 50 Ω·m. Real steel drops
+more: the estimate for the 300 m strip at 50 Hz grows from 19 to 23 % with
+a relative permeability of 100 and to 32 % with 300.</p>
+<p><strong>Instead:</strong> a conductor with <code>coupling_to_soil="galvanic"</code>,
+<code>inductance_model="neumann"</code>, <code>discretize_segment_length</code>,
+<code>cross_section="from_radius"</code> and the <code>resistivity</code> of the metal, starting at
+an electrode that holds the source. From 10 %
+on the solve warns for strips, open polylines and stars with
+<a href="../warnings/#longelectrodewarning"><code>LongElectrodeWarning</code></a>; grids, closed
+loops and strips bonded into a grid are not checked.</p>
+</li>
+<li>
+<p><strong>Bare conductors need a piece length.</strong> A conductor with
+  <code>coupling_to_soil="galvanic"</code> leaks through its sub-pieces. Without
+  <code>discretize_segment_length</code> it has none, and the solve of such a conductor
+  between two nodes raises <code>ValueError</code>
+  (up to 2026.11.0 it was solved as an insulated wire: 22.1 instead of 3.6 Ω
+  for a 50 m wire between two 2 m rods in 100 Ω·m).</p>
+<p><strong>Instead:</strong> pieces of 1 … 2 m. Pieces that cross a layer interface are
+cut there. In soil of three or more layers only the 3-D <code>fem</code> takes a
+bare conductor that reaches below the first interface; <code>mom_sommerfeld</code>
+refuses it (up to 2026.11.0 it solved one whose piece had its midpoint in
+the top layer, with the whole piece there).</p>
+</li>
 <li>
 <p><strong><code>carson_series</code></strong> is a per-metre approximation for long parallel
   conductors over homogeneous soil; in layered soil it uses <span class="arithmatex">\(\rho_1\)</span>

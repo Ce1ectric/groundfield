@@ -1535,6 +1535,8 @@
       
         
       
+        
+      
     
     
     
@@ -1951,6 +1953,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Mathematical and physical context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#line-ends-in-layered-soil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Line ends in layered soil
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2181,6 +2200,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../performance/" class="md-nav__link">
         
   
@@ -2259,10 +2306,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="">
             
   
   
@@ -2280,8 +2327,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4218,6 +4265,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Mathematical and physical context">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#line-ends-in-layered-soil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Line ends in layered soil
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4423,7 +4487,151 @@ perfectly conducting earth describes it.
 frequency of a solve with inductive conductors.</p>
 <p>The soil-side galvanic coupling (leakage, potentials) is unaffected: the
 field kernel stays real and quasi-static, the earth return acts on the
-longitudinal impedance of conductors only.</p>
+longitudinal impedance of conductors only. That is an approximation; how good
+it is depends on the layers (next section).</p>
+<h3 id="line-ends-in-layered-soil">Line ends in layered soil<a class="headerlink" href="#line-ends-in-layered-soil" title="Permanent link">&para;</a></h3>
+<p>Sunde (1968) splits the mutual impedance of two earthed lines <span class="arithmatex">\(a\)</span>–<span class="arithmatex">\(b\)</span>
+and <span class="arithmatex">\(c\)</span>–<span class="arithmatex">\(d\)</span> into a part per length and a part of the four ends,</p>
+<div class="arithmatex">\[
+Z(\omega) = \int_a^b\!\!\int_c^d P(r;\omega)\,\mathrm d\mathbf l\cdot
+\mathrm d\mathbf l' + K_{ac} - K_{ad} - K_{bc} + K_{bd} ,
+\]</div>
+<p>with <span class="arithmatex">\(K_{ij} = K(r_{ij};\omega)\)</span> the potential of a unit current at the
+distance <span class="arithmatex">\(r_{ij}\)</span> of the ends. <span class="arithmatex">\(P\)</span> is the integrand of <span class="arithmatex">\(j\omega L + \Delta Z\)</span>
+above, evaluated at every frequency. <span class="arithmatex">\(K\)</span> is the leakage part, and the solve
+takes <span class="arithmatex">\(K(r; 0)\)</span>, the direct-current kernel. The missing difference is</p>
+<div class="arithmatex">\[
+K(r;\omega) - K(r;0) = \frac{1}{2\pi}\int_0^\infty
+\frac{V^{TM}(\lambda,\omega) - V^{TE}(\lambda,\omega) - V^{TM}(\lambda,0)}
+{\lambda}\,J_0(\lambda r)\,\mathrm d\lambda ,
+\]</div>
+<p><span class="arithmatex">\(V^{TM}\)</span> and <span class="arithmatex">\(V^{TE}\)</span> the voltages of the transmission lines in depth for a
+unit shunt current (propagation constants <span class="arithmatex">\(u_k = \sqrt{\lambda^2 +
+j\omega\mu_0/\rho_k}\)</span>, characteristic impedances <span class="arithmatex">\(\rho_k u_k\)</span> and
+<span class="arithmatex">\(j\omega\mu_0/u_k\)</span>).</p>
+<p>Physically, the return current of a line stays within a skin depth. Over a
+<strong>resistive lower layer</strong> the direct current of an electrode leaves the thin
+conductive top layer slowly and raises the potential far around; at 1 kHz it
+stays in the top layer and that part of the potential is missing. Over a
+<strong>conductive lower layer</strong> the current enters it at every frequency: <span class="arithmatex">\(K\)</span>
+changes little next to the self impedances, and the impedance of a network
+moves by about 1 % or less.</p>
+<p>The size grows with the thickness <span class="arithmatex">\(h_1\)</span> of the top layer and with the
+frequency. A station (ring of 3 m radius) with four lines of five houses
+(rings of 4 m radius, 30 m apart), 0.8 m deep, reads <span class="arithmatex">\(\lvert Z\rvert\)</span> too
+high by this much against a full solve with the term:</p>
+<table>
+<thead>
+<tr>
+<th>Soil in Ω·m</th>
+<th><span class="arithmatex">\(h_1\)</span></th>
+<th>50 Hz</th>
+<th>250 Hz</th>
+<th>1 kHz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>30 / 1000</td>
+<td>2 m</td>
+<td>+0.2 %</td>
+<td>+1.1 %</td>
+<td>+5.0 %</td>
+</tr>
+<tr>
+<td></td>
+<td>5 m</td>
+<td>+0.8 %</td>
+<td>+3.9 %</td>
+<td>+16 %</td>
+</tr>
+<tr>
+<td></td>
+<td>15 m</td>
+<td>+3.5 %</td>
+<td>+16 %</td>
+<td>+54 %</td>
+</tr>
+<tr>
+<td>30 / 200</td>
+<td>2 m</td>
+<td>+0.1 %</td>
+<td>+0.7 %</td>
+<td>+2.9 %</td>
+</tr>
+<tr>
+<td></td>
+<td>5 m</td>
+<td>+0.4 %</td>
+<td>+1.9 %</td>
+<td>+7.7 %</td>
+</tr>
+<tr>
+<td></td>
+<td>15 m</td>
+<td>+1.3 %</td>
+<td>+6.9 %</td>
+<td>+22 %</td>
+</tr>
+<tr>
+<td>100 / 1000</td>
+<td>2 m</td>
+<td>below 0.1 %</td>
+<td>+0.2 %</td>
+<td>+0.9 %</td>
+</tr>
+<tr>
+<td></td>
+<td>5 m</td>
+<td>+0.1 %</td>
+<td>+0.7 %</td>
+<td>+2.9 %</td>
+</tr>
+<tr>
+<td></td>
+<td>15 m</td>
+<td>+0.5 %</td>
+<td>+2.6 %</td>
+<td>+11 %</td>
+</tr>
+<tr>
+<td>1000 / 30</td>
+<td>2 … 15 m</td>
+<td>below 0.1 %</td>
+<td>below 0.1 %</td>
+<td>−0.04 … −0.3 %</td>
+</tr>
+<tr>
+<td>100 / 10</td>
+<td>5 m</td>
+<td>−0.1 %</td>
+<td>−0.3 %</td>
+<td>−0.8 %</td>
+</tr>
+<tr>
+<td>30 … 100, homogeneous</td>
+<td></td>
+<td>below 0.1 %</td>
+<td></td>
+<td>+0.4 … +0.2 %</td>
+</tr>
+</tbody>
+</table>
+<p>From an estimated 5 % on the solve warns with
+<a href="../../reference/warnings/#galvanicfrequencywarning"><code>GalvanicFrequencyWarning</code></a>.
+The estimate is <span class="arithmatex">\(\Delta Z = \sum_{ij} I_i I_j\,[K(r_{ij};\omega) -
+K(r_{ij};0)]/I^2\)</span> with the solved leakage currents <span class="arithmatex">\(I_i\)</span>, within 0.2
+percentage points of the full solve in the networks of the table.</p>
+<details class="note">
+<summary>Check against empymod</summary>
+<p>Two parallel earthed lines of 100 m, 50 m apart, 0.7 m deep, in 100 / 1000,
+30 / 1000, 30 / 200 and 1000 / 30 Ω·m against <code>empymod</code> 2.7.0 (exact
+layered half-space): the change of the mutual impedance from 0 to 50 Hz
+and 1 kHz agrees within 2 % with the term. Without it its reactance is
+1.7 to 2.7 times too high over a conductive top layer and 15 … 18 % too
+low in 1000 / 30 Ω·m
+(<code>tests/benchmarks/test_published_networks.py::test_lines_over_layered_soil_against_empymod</code>).</p>
+</details>
 <details class="note">
 <summary>Corrected statement</summary>
 <p>Earlier versions of this page gave the range of <span class="arithmatex">\(\delta\)</span> as "about 350 m
@@ -4903,6 +5111,9 @@ finding 10.71.</p>
   Journal</em> 13(4), 532–579 (internal impedance of round conductors).</li>
 <li>Grover, F. W. (1946). <em>Inductance Calculations: Working Formulas and
   Tables</em>. Van Nostrand; Dover reprint.</li>
+<li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission Systems</em>.
+  Dover, New York (mutual impedance of earthed lines: part per length and
+  part of the ends).</li>
 <li>Wait, J. R. (1972). <em>Electromagnetic Waves in Stratified Media</em>.
   Pergamon, Oxford (reflection coefficients of layered media).</li>
 <li>Dommel, H. W. (1986). <em>EMTP Theory Book</em>. Bonneville Power

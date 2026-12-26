@@ -16,7 +16,7 @@
         <link rel="prev" href="../sources-and-measurement/">
       
       
-        <link rel="next" href="../performance/">
+        <link rel="next" href="../published-networks/">
       
       
         
@@ -1535,6 +1535,8 @@
       
         
       
+        
+      
     
     
     
@@ -2191,6 +2193,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../performance/" class="md-nav__link">
         
   
@@ -2269,10 +2299,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="">
             
   
   
@@ -2290,8 +2320,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4393,9 +4423,9 @@
 
 <div class="admonition info">
 <p class="admonition-title">Generated page</p>
-<p>Every number on this page comes from one run of the engine benchmark suite, measured on 2026-11-16 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64), and from the bounds in <code>tests/benchmarks/tolerances.py</code>. The page is written by <code>python scripts/generate_validation_page.py</code>; <code>tests/test_validation_page.py</code> checks that it matches the stored measurements and, with <code>--run-benchmark</code>, that a fresh run reproduces them.</p>
+<p>Every number on this page comes from one run of the engine benchmark suite, measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64), and from the bounds in <code>tests/benchmarks/tolerances.py</code>. The page is written by <code>python scripts/generate_validation_page.py</code>; <code>tests/test_validation_page.py</code> checks that it matches the stored measurements and, with <code>--run-benchmark</code>, that a fresh run reproduces them.</p>
 </div>
-<p>Suite result of that run: <strong>71 passed, 7 skipped</strong> (<code>pytest tests/benchmarks --run-benchmark</code>; the skipped tests are combinations a benchmark does not apply to).</p>
+<p>Suite result of that run: <strong>87 passed, 7 skipped</strong> (<code>pytest tests/benchmarks --run-benchmark</code>; the skipped tests are combinations a benchmark does not apply to).</p>
 <h2 id="what-is-compared-with-what">What is compared with what<a class="headerlink" href="#what-is-compared-with-what" title="Permanent link">&para;</a></h2>
 <p>Each benchmark puts a world with a known answer in front of the backends. The references do not use a groundfield solver: closed forms (Weber's disc, uniformly loaded ring with elliptic integrals, uniform line currents), an independent analytic Galerkin solver for the thin-wire rod, the Tagg/Sunde series summed to <span class="arithmatex">\(|K|^m &lt; 10^{-17}\)</span>, <code>mpmath</code> quadrature of the three-layer kernel, and Pollaczek's line impedance. Where a benchmark compares two backends on the same discretisation (B6, B7, B10, B13), it checks the current model of one against the other, not the accuracy of either; the bound states which.</p>
 <table>
@@ -4625,7 +4655,7 @@
 <td>B9 Limits of the layered kernels (<code>layer_limit_integral</code>)</td>
 <td>abs(Z/Z_ref - 1)</td>
 <td>0.1 %</td>
-<td>5.1e-4</td>
+<td>5.0e-4</td>
 <td>2</td>
 <td>pass</td>
 <td>physical limit</td>
@@ -4695,7 +4725,7 @@
 <td>B9 Limits of the layered kernels (<code>layer_limit_integral</code>)</td>
 <td>abs(Z/Z_ref - 1)</td>
 <td>0.1 %</td>
-<td>5.1e-4</td>
+<td>5.0e-4</td>
 <td>2</td>
 <td>pass</td>
 <td>physical limit</td>
@@ -4792,7 +4822,7 @@
 <td>B9 Limits of the layered kernels (<code>layer_limit_integral</code>)</td>
 <td>abs(Z/Z_ref - 1)</td>
 <td>0.1 %</td>
-<td>5.1e-4</td>
+<td>5.0e-4</td>
 <td>2</td>
 <td>pass</td>
 <td>physical limit</td>
@@ -5668,7 +5698,7 @@
 <td>B8</td>
 <td><code>mom_sommerfeld</code></td>
 <td>cross_layer</td>
-<td>3.3e-16</td>
+<td>4.4e-16</td>
 <td>1e-7</td>
 </tr>
 <tr>
@@ -5794,21 +5824,21 @@
 <td>B9</td>
 <td><code>layer_limit_integral</code></td>
 <td>image_2layer h1=0.004</td>
-<td>5.1e-4</td>
+<td>5.0e-4</td>
 <td>0.1 %</td>
 </tr>
 <tr>
 <td>B9</td>
 <td><code>layer_limit_integral</code></td>
 <td>mom h1=0.004</td>
-<td>5.1e-4</td>
+<td>5.0e-4</td>
 <td>0.1 %</td>
 </tr>
 <tr>
 <td>B9</td>
 <td><code>layer_limit_integral</code></td>
 <td>mom_sommerfeld h1=0.004</td>
-<td>5.1e-4</td>
+<td>5.0e-4</td>
 <td>0.1 %</td>
 </tr>
 <tr>

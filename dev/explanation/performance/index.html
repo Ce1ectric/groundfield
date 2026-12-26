@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://ce1ectric.github.io/groundfield/dev/explanation/performance/">
       
       
-        <link rel="prev" href="../validation/">
+        <link rel="prev" href="../published-networks/">
       
       
         <link rel="next" href="../../adr/0001-two-layer-method/">
@@ -1535,6 +1535,8 @@
       
         
       
+        
+      
     
     
     
@@ -1992,6 +1994,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -2253,10 +2283,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="">
             
   
   
@@ -2274,8 +2304,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4457,7 +4487,15 @@ budget the kernels work in row blocks of 4 MiB with
 <span class="arithmatex">\(O(N\cdot\text{block})\)</span> memory; results then differ at round-off (about
 <span class="arithmatex">\(10^{-15}\)</span>). Field evaluation (<code>FieldResult.potential</code>) runs in pieces of
 at most 16 MiB, so a 200 × 200 grid of field points costs memory
-proportional to the grid, not to grid times sources.</p>
+proportional to the grid, not to grid times sources. With sources or field
+points in the lower layer of a two-layer soil the spectral kernel works on
+<span class="arithmatex">\(2^{18}\)</span> (about 260 000) pairs of field point and source at a time, whatever the
+number of depths: 14 400 points over 2120 segments add little to the memory of
+the solve (up to 2026.11.0 1.5 GB, and 2.7 GB in <code>solve_mutual_field</code>). A map at
+one depth takes about three to five times the run time of 2026.11.0, because
+every image is a line and no longer a point (at the surface 6 instead of 2 s for
+14 400 points over 2200 segments, 0.2 m above <span class="arithmatex">\(h_1\)</span> = 0.5 m 10 instead of 2 s;
+1000 / 30 Ω·m, one thread, without numba).</p>
 <p>The resource limit of the engine, <code>Engine.max_segments</code> (default
 <code>diagnostics.HARD_LIMIT</code>, 20 000 segments or nodal unknowns), stops a
 world before anything of size <span class="arithmatex">\(N\)</span> is allocated (<code>ResourceLimitError</code>);

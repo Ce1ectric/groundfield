@@ -1533,6 +1533,8 @@
       
         
       
+        
+      
     
     
     
@@ -1987,6 +1989,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../explanation/published-networks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Published networks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../explanation/performance/" class="md-nav__link">
         
   
@@ -2062,10 +2092,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_11" id="__nav_6_11_label" tabindex="0">
             
   
   
@@ -2083,8 +2113,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4792,7 +4822,7 @@ sets <code>inductance_model="neumann"</code>. The settings that decide the model
 <tr>
 <td><code>coupling_to_soil</code></td>
 <td><code>"isolated"</code> (default), <code>"galvanic"</code></td>
-<td>insulated cable, or bare wire that leaks along its length like an electrode</td>
+<td>insulated cable, or bare wire that leaks along its length like an electrode (needs <code>discretize_segment_length</code>)</td>
 </tr>
 <tr>
 <td><code>inductance_model</code></td>
@@ -4811,6 +4841,12 @@ sets <code>inductance_model="neumann"</code>. The settings that decide the model
 default). A cross section above <code>MAX_PLAUSIBLE_CROSS_SECTION</code>
 (10⁻² m²) warns with <code>CrossSectionUnitWarning</code>, because a value given in
 mm² would otherwise be a silent near-ideal short.</p>
+<p><strong>Bare conductors.</strong> A conductor with <code>coupling_to_soil="galvanic"</code> leaks
+through its sub-pieces, one leakage current per piece. Without
+<code>discretize_segment_length</code> there is none, and the solve of such a conductor
+between two nodes raises <code>ValueError</code>.
+Pieces of 1 … 2 m resolve the current along the wire; a piece that crosses a
+layer interface is cut there, so that each part leaks into its own layer.</p>
 <p><strong>Skin effect.</strong> With <code>resistance_model="skin"</code> the internal impedance
 per unit length is</p>
 <div class="arithmatex">\[
@@ -5490,48 +5526,7 @@ R'(f) + j\omega L'_\text{int}(f)\)</span>, excluding the external
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundfield/conductors/conductor.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-486">486</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-487">487</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-488">488</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-489">489</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-490">490</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-491">491</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-492">492</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-493">493</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-494">494</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-495">495</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-496">496</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-497">497</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-498">498</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-499">499</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-500">500</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-501">501</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-502">502</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-503">503</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-504">504</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-505">505</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-506">506</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-507">507</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-508">508</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-509">509</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-510">510</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-511">511</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-512">512</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-513">513</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-514">514</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-515">515</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-516">516</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-517">517</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-518">518</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-519">519</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-520">520</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-521">521</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-522">522</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-523">523</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-524">524</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-525">525</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-526">526</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-527">527</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-527">527</a></span>
 <span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-528">528</a></span>
 <span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-529">529</a></span>
 <span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-530">530</a></span>
@@ -5539,56 +5534,97 @@ R'(f) + j\omega L'_\text{int}(f)\)</span>, excluding the external
 <span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-532">532</a></span>
 <span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-533">533</a></span>
 <span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-534">534</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-535">535</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-486" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-486"></a><span class="k">def</span><span class="w"> </span><span class="nf">internal_impedance_per_length</span><span class="p">(</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-487" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-487"></a>    <span class="bp">self</span><span class="p">,</span> <span class="n">frequency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-488" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-488"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-489" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-489"></a><span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;Internal series impedance per unit length in Ω/m.</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-490" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-490"></a>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-491" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-491"></a><span class="sd">    The conductor&#39;s own longitudinal impedance $Z&#39;_\text{int} =</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-492" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-492"></a><span class="sd">    R&#39;(f) + j\omega L&#39;_\text{int}(f)$, excluding the external</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-493" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-493"></a><span class="sd">    (thin-wire / earth-return) inductance of</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-494" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-494"></a><span class="sd">    :mod:`groundfield.coupling`.</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-495" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-495"></a>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-496" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-496"></a><span class="sd">    - ``resistance_model=&quot;dc&quot;``: $R&#39; = R_\text{ser}/L$ and the</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-497" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-497"></a><span class="sd">      uniform-current internal inductance $\mu_0/(8\pi)$ — the</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-498" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-498"></a><span class="sd">      convention of</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-499" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-499"></a><span class="sd">      :func:`groundfield.coupling.inductance.thin_wire_self_inductance`</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-500" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-500"></a><span class="sd">      with ``include_internal=True``; a ``&quot;cable_shield&quot;`` (a</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-501" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-501"></a><span class="sd">      thin-walled tube) has none (user decision Q33). An ideal</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-502" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-502"></a><span class="sd">      conductor has $R&#39; = 0$.</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-503" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-503"></a><span class="sd">    - ``resistance_model=&quot;skin&quot;``: the exact solid-round Bessel</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-504" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-504"></a><span class="sd">      solution for the radius $\sqrt{A/\pi}$ of the conducting</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-505" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-505"></a><span class="sd">      cross section</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-506" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-506"></a><span class="sd">      (:func:`~groundfield.conductors.skin.solid_round_internal_impedance`).</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-507" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-507"></a>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-508" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-508"></a><span class="sd">    Parameters</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-509" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-509"></a><span class="sd">    ----------</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-510" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-510"></a><span class="sd">    frequency</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-511" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-511"></a><span class="sd">        Frequency in Hz (scalar or array, ``&gt;= 0``).</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-512" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-512"></a>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-513" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-513"></a><span class="sd">    Returns</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-514" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-514"></a><span class="sd">    -------</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-515" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-515"></a><span class="sd">    complex or np.ndarray</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-516" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-516"></a><span class="sd">        Internal impedance per unit length in Ω/m.</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-517" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-517"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-518" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-518"></a>    <span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">frequency</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-519" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-519"></a>    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">f</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">f</span><span class="p">)):</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-520" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-520"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;frequency must be finite and &gt;= 0&quot;</span><span class="p">)</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-521" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-521"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_model</span> <span class="o">==</span> <span class="s2">&quot;skin&quot;</span><span class="p">:</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-522" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-522"></a>        <span class="n">area</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">effective_cross_section</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-523" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-523"></a>        <span class="k">assert</span> <span class="n">area</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># guaranteed by the validator</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-524" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-524"></a>        <span class="k">return</span> <span class="n">solid_round_internal_impedance</span><span class="p">(</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-525" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-525"></a>            <span class="n">frequency</span><span class="p">,</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-526" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-526"></a>            <span class="n">radius</span><span class="o">=</span><span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">area</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span><span class="p">),</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-527" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-527"></a>            <span class="n">resistivity</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">resistivity</span><span class="p">,</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-528" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-528"></a>        <span class="p">)</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-529" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-529"></a>    <span class="n">length</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-530" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-530"></a>    <span class="n">r_per_m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">series_resistance</span> <span class="o">/</span> <span class="n">length</span> <span class="k">if</span> <span class="n">length</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="k">else</span> <span class="mf">0.0</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-531" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-531"></a>    <span class="n">l_int</span> <span class="o">=</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_shield</span> <span class="k">else</span> <span class="n">_MU_0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">8.0</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-532" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-532"></a>    <span class="n">z</span> <span class="o">=</span> <span class="n">r_per_m</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">f</span> <span class="o">*</span> <span class="n">l_int</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-533" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-533"></a>    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-534" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-534"></a>        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
-<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-535" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-535"></a>    <span class="k">return</span> <span class="n">z</span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-535">535</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-536">536</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-537">537</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-538">538</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-539">539</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-540">540</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-541">541</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-542">542</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-543">543</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-544">544</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-545">545</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-546">546</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-547">547</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-548">548</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-549">549</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-550">550</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-551">551</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-552">552</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-553">553</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-554">554</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-555">555</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-556">556</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-557">557</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-558">558</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-559">559</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-560">560</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-561">561</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-562">562</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-563">563</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-564">564</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-565">565</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-566">566</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-567">567</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-568">568</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-569">569</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-570">570</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-571">571</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-572">572</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-573">573</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-574">574</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-575">575</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-576">576</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-527" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-527"></a><span class="k">def</span><span class="w"> </span><span class="nf">internal_impedance_per_length</span><span class="p">(</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-528" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-528"></a>    <span class="bp">self</span><span class="p">,</span> <span class="n">frequency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-529" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-529"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-530" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-530"></a><span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;Internal series impedance per unit length in Ω/m.</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-531" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-531"></a>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-532" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-532"></a><span class="sd">    The conductor&#39;s own longitudinal impedance $Z&#39;_\text{int} =</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-533" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-533"></a><span class="sd">    R&#39;(f) + j\omega L&#39;_\text{int}(f)$, excluding the external</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-534" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-534"></a><span class="sd">    (thin-wire / earth-return) inductance of</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-535" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-535"></a><span class="sd">    :mod:`groundfield.coupling`.</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-536" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-536"></a>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-537" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-537"></a><span class="sd">    - ``resistance_model=&quot;dc&quot;``: $R&#39; = R_\text{ser}/L$ and the</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-538" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-538"></a><span class="sd">      uniform-current internal inductance $\mu_0/(8\pi)$ — the</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-539" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-539"></a><span class="sd">      convention of</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-540" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-540"></a><span class="sd">      :func:`groundfield.coupling.inductance.thin_wire_self_inductance`</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-541" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-541"></a><span class="sd">      with ``include_internal=True``; a ``&quot;cable_shield&quot;`` (a</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-542" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-542"></a><span class="sd">      thin-walled tube) has none (user decision Q33). An ideal</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-543" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-543"></a><span class="sd">      conductor has $R&#39; = 0$.</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-544" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-544"></a><span class="sd">    - ``resistance_model=&quot;skin&quot;``: the exact solid-round Bessel</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-545" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-545"></a><span class="sd">      solution for the radius $\sqrt{A/\pi}$ of the conducting</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-546" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-546"></a><span class="sd">      cross section</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-547" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-547"></a><span class="sd">      (:func:`~groundfield.conductors.skin.solid_round_internal_impedance`).</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-548" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-548"></a>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-549" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-549"></a><span class="sd">    Parameters</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-550" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-550"></a><span class="sd">    ----------</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-551" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-551"></a><span class="sd">    frequency</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-552" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-552"></a><span class="sd">        Frequency in Hz (scalar or array, ``&gt;= 0``).</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-553" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-553"></a>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-554" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-554"></a><span class="sd">    Returns</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-555" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-555"></a><span class="sd">    -------</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-556" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-556"></a><span class="sd">    complex or np.ndarray</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-557" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-557"></a><span class="sd">        Internal impedance per unit length in Ω/m.</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-558" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-558"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-559" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-559"></a>    <span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">frequency</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-560" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-560"></a>    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">f</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">f</span><span class="p">)):</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-561" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-561"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;frequency must be finite and &gt;= 0&quot;</span><span class="p">)</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-562" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-562"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_model</span> <span class="o">==</span> <span class="s2">&quot;skin&quot;</span><span class="p">:</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-563" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-563"></a>        <span class="n">area</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">effective_cross_section</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-564" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-564"></a>        <span class="k">assert</span> <span class="n">area</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># guaranteed by the validator</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-565" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-565"></a>        <span class="k">return</span> <span class="n">solid_round_internal_impedance</span><span class="p">(</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-566" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-566"></a>            <span class="n">frequency</span><span class="p">,</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-567" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-567"></a>            <span class="n">radius</span><span class="o">=</span><span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">area</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span><span class="p">),</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-568" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-568"></a>            <span class="n">resistivity</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">resistivity</span><span class="p">,</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-569" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-569"></a>        <span class="p">)</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-570" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-570"></a>    <span class="n">length</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">length</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-571" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-571"></a>    <span class="n">r_per_m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">series_resistance</span> <span class="o">/</span> <span class="n">length</span> <span class="k">if</span> <span class="n">length</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="k">else</span> <span class="mf">0.0</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-572" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-572"></a>    <span class="n">l_int</span> <span class="o">=</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_shield</span> <span class="k">else</span> <span class="n">_MU_0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">8.0</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-573" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-573"></a>    <span class="n">z</span> <span class="o">=</span> <span class="n">r_per_m</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">f</span> <span class="o">*</span> <span class="n">l_int</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-574" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-574"></a>    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-575" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-575"></a>        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+<a id="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-576" name="groundfield.conductors.Conductor.internal_impedance_per_length--source--__codelineno-0-576"></a>    <span class="k">return</span> <span class="n">z</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -5646,31 +5682,31 @@ value are treated as ideal by the solver. Default
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundfield/conductors/conductor.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-472">472</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-473">473</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-474">474</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-475">475</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-476">476</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-477">477</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-478">478</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-479">479</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-480">480</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-481">481</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-482">482</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-483">483</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-484">484</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-472" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-472"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_ideal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_IDEAL_RESISTANCE_THRESHOLD</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-473" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-473"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Return ``True`` when the conductor acts as a galvanic short.</span>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-474" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-474"></a>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-475" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-475"></a><span class="sd">    Parameters</span>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-476" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-476"></a><span class="sd">    ----------</span>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-477" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-477"></a><span class="sd">    threshold</span>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-478" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-478"></a><span class="sd">        Resistance threshold in Ω. Conductors at or below this</span>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-479" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-479"></a><span class="sd">        value are treated as ideal by the solver. Default</span>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-480" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-480"></a><span class="sd">        ``1e-6 Ω``.</span>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-481" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-481"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-482" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-482"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cross_section</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-483" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-483"></a>        <span class="k">return</span> <span class="kc">True</span>
-<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-484" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-484"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">series_resistance</span> <span class="o">&lt;=</span> <span class="n">threshold</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-513">513</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-514">514</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-515">515</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-516">516</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-517">517</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-518">518</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-519">519</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-520">520</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-521">521</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-522">522</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-523">523</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-524">524</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-525">525</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-513" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-513"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_ideal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_IDEAL_RESISTANCE_THRESHOLD</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-514" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-514"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Return ``True`` when the conductor acts as a galvanic short.</span>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-515" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-515"></a>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-516" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-516"></a><span class="sd">    Parameters</span>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-517" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-517"></a><span class="sd">    ----------</span>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-518" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-518"></a><span class="sd">    threshold</span>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-519" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-519"></a><span class="sd">        Resistance threshold in Ω. Conductors at or below this</span>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-520" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-520"></a><span class="sd">        value are treated as ideal by the solver. Default</span>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-521" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-521"></a><span class="sd">        ``1e-6 Ω``.</span>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-522" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-522"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-523" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-523"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cross_section</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-524" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-524"></a>        <span class="k">return</span> <span class="kc">True</span>
+<a id="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-525" name="groundfield.conductors.Conductor.is_ideal--source--__codelineno-0-525"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">series_resistance</span> <span class="o">&lt;=</span> <span class="n">threshold</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -5753,73 +5789,73 @@ branch length. Zero for <code>resistance_model="dc"</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundfield/conductors/conductor.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-537">537</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-538">538</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-539">539</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-540">540</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-541">541</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-542">542</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-543">543</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-544">544</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-545">545</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-546">546</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-547">547</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-548">548</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-549">549</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-550">550</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-551">551</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-552">552</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-553">553</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-554">554</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-555">555</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-556">556</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-557">557</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-558">558</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-559">559</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-560">560</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-561">561</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-562">562</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-563">563</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-564">564</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-565">565</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-566">566</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-567">567</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-568">568</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-569">569</a></span>
-<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-570">570</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-537" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-537"></a><span class="k">def</span><span class="w"> </span><span class="nf">skin_correction_per_length</span><span class="p">(</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-538" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-538"></a>    <span class="bp">self</span><span class="p">,</span> <span class="n">frequency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-539" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-539"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-540" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-540"></a><span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;Skin-effect correction to the DC convention, in Ω/m.</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-541" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-541"></a>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-542" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-542"></a><span class="sd">    $\Delta Z&#39; = Z&#39;_\text{int}(f) - [R&#39;_\text{dc} + j\omega\mu_0/(8\pi)]$:</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-543" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-543"></a><span class="sd">    what a solver that assembles $R_\text{dc}$ and the DC internal</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-544" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-544"></a><span class="sd">    inductance (``include_internal=True``) has to add per metre of</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-545" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-545"></a><span class="sd">    branch length. Zero for ``resistance_model=&quot;dc&quot;``.</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-546" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-546"></a>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-547" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-547"></a><span class="sd">    Parameters</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-548" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-548"></a><span class="sd">    ----------</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-549" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-549"></a><span class="sd">    frequency</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-550" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-550"></a><span class="sd">        Frequency in Hz (scalar or array, ``&gt;= 0``).</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-551" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-551"></a>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-552" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-552"></a><span class="sd">    Returns</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-553" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-553"></a><span class="sd">    -------</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-554" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-554"></a><span class="sd">    complex or np.ndarray</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-555" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-555"></a><span class="sd">        Correction per unit length in Ω/m.</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-556" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-556"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-557" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-557"></a>    <span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">frequency</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-558" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-558"></a>    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">f</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">f</span><span class="p">)):</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-559" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-559"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;frequency must be finite and &gt;= 0&quot;</span><span class="p">)</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-560" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-560"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_model</span> <span class="o">==</span> <span class="s2">&quot;dc&quot;</span><span class="p">:</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-561" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-561"></a>        <span class="k">return</span> <span class="mi">0</span><span class="n">j</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-562" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-562"></a>    <span class="n">area</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">effective_cross_section</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-563" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-563"></a>    <span class="k">assert</span> <span class="n">area</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-564" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-564"></a>    <span class="n">z</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">internal_impedance_per_length</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-565" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-565"></a>    <span class="n">z_dc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistivity</span> <span class="o">/</span> <span class="n">area</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">f</span> <span class="o">*</span> <span class="n">_MU_0</span> <span class="o">/</span> <span class="p">(</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-566" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-566"></a>        <span class="mf">8.0</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-567" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-567"></a>    <span class="p">)</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-568" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-568"></a>    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-569" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-569"></a>        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="n">z</span> <span class="o">-</span> <span class="n">z_dc</span><span class="p">)</span>
-<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-570" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-570"></a>    <span class="k">return</span> <span class="n">z</span> <span class="o">-</span> <span class="n">z_dc</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-578">578</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-579">579</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-580">580</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-581">581</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-582">582</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-583">583</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-584">584</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-585">585</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-586">586</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-587">587</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-588">588</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-589">589</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-590">590</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-591">591</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-592">592</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-593">593</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-594">594</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-595">595</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-596">596</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-597">597</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-598">598</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-599">599</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-600">600</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-601">601</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-602">602</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-603">603</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-604">604</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-605">605</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-606">606</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-607">607</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-608">608</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-609">609</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-610">610</a></span>
+<span class="normal"><a href="#groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-611">611</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-578" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-578"></a><span class="k">def</span><span class="w"> </span><span class="nf">skin_correction_per_length</span><span class="p">(</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-579" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-579"></a>    <span class="bp">self</span><span class="p">,</span> <span class="n">frequency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-580" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-580"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-581" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-581"></a><span class="w">    </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot;Skin-effect correction to the DC convention, in Ω/m.</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-582" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-582"></a>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-583" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-583"></a><span class="sd">    $\Delta Z&#39; = Z&#39;_\text{int}(f) - [R&#39;_\text{dc} + j\omega\mu_0/(8\pi)]$:</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-584" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-584"></a><span class="sd">    what a solver that assembles $R_\text{dc}$ and the DC internal</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-585" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-585"></a><span class="sd">    inductance (``include_internal=True``) has to add per metre of</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-586" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-586"></a><span class="sd">    branch length. Zero for ``resistance_model=&quot;dc&quot;``.</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-587" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-587"></a>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-588" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-588"></a><span class="sd">    Parameters</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-589" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-589"></a><span class="sd">    ----------</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-590" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-590"></a><span class="sd">    frequency</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-591" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-591"></a><span class="sd">        Frequency in Hz (scalar or array, ``&gt;= 0``).</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-592" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-592"></a>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-593" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-593"></a><span class="sd">    Returns</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-594" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-594"></a><span class="sd">    -------</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-595" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-595"></a><span class="sd">    complex or np.ndarray</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-596" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-596"></a><span class="sd">        Correction per unit length in Ω/m.</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-597" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-597"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-598" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-598"></a>    <span class="n">f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">frequency</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-599" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-599"></a>    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">f</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">f</span><span class="p">)):</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-600" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-600"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;frequency must be finite and &gt;= 0&quot;</span><span class="p">)</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-601" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-601"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistance_model</span> <span class="o">==</span> <span class="s2">&quot;dc&quot;</span><span class="p">:</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-602" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-602"></a>        <span class="k">return</span> <span class="mi">0</span><span class="n">j</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-603" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-603"></a>    <span class="n">area</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">effective_cross_section</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-604" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-604"></a>    <span class="k">assert</span> <span class="n">area</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-605" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-605"></a>    <span class="n">z</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">internal_impedance_per_length</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-606" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-606"></a>    <span class="n">z_dc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resistivity</span> <span class="o">/</span> <span class="n">area</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">f</span> <span class="o">*</span> <span class="n">_MU_0</span> <span class="o">/</span> <span class="p">(</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-607" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-607"></a>        <span class="mf">8.0</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-608" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-608"></a>    <span class="p">)</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-609" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-609"></a>    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-610" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-610"></a>        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="n">z</span> <span class="o">-</span> <span class="n">z_dc</span><span class="p">)</span>
+<a id="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-611" name="groundfield.conductors.Conductor.skin_correction_per_length--source--__codelineno-0-611"></a>    <span class="k">return</span> <span class="n">z</span> <span class="o">-</span> <span class="n">z_dc</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
