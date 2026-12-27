@@ -56,7 +56,7 @@ give the details.
 
 | Release | What moved | Size of the change, or of the error it removed | Who is affected |
 |---|---|---|---|
-| unreleased | every result of `mom` and `mom_sommerfeld` (line instead of point kernel), impedances and potentials above 0 Hz of worlds with inductive conductors, potentials of sources in the lower soil layer, bare conductors through a layer interface, horizontal and sloping wires with the point kernel once a wire reaches $h_1$, bare conductors without a piece length (now an error), the 3-D `fem` for encased wires, rods and sloping conductors at an interface, `references.pollaczek` for close wires | potentials beside bare conductors up to 131 % off with 10 m pieces, 9 % with 2 m, 1.5 % with 1 m; `mom`: impedance up to 2 %, networks with bare conductors in pieces of 20 / 10 m up to 19 / 7 %, a rod that ends 5 … 50 cm below $h_1$ up to 6 %, touch voltage up to 3 %, wires closer than a segment length or shallower than a quarter of one much more; networks with inductive conductors over a more resistive lower layer: a network of 21 rings over 1000 Ω·m 0.1 … 46 % too high at 50 Hz and 1 … 111 % at 1 kHz, the more the more conductive and the thicker the top layer; impedances of worlds with a sloping or vertical bare conductor in one piece −17 … +556 % off, in 2 … 6 pieces up to 12 %; point kernel up to 22 %; 3-D `fem` below 0.1 %, short rod ends up to 3 %, short ends of sloping conductors up to 23 %, surface potentials beside bare down-leads up to 7 % | every study with `mom`, `mom_sommerfeld` or `bem`, studies of $Z(f)$ in layered soil with the rho-f and vector fits, BusTypes and reduced networks made from them, touch voltages above 50 Hz, two-layer studies with conductors or electrodes below $h_1$, sloping or steep bare conductors, 3-D `fem` in layered or resistive soil |
+| 2026.12.0 | every result of `mom` and `mom_sommerfeld` (line instead of point kernel), impedances and potentials above 0 Hz of worlds with inductive conductors, potentials of sources in the lower soil layer, bare conductors through a layer interface, horizontal and sloping wires with the point kernel once a wire reaches $h_1$, bare conductors without a piece length (now an error), the 3-D `fem` for encased wires, rods and sloping conductors at an interface, `references.pollaczek` for close wires | potentials beside bare conductors up to 131 % off with 10 m pieces, 9 % with 2 m, 1.5 % with 1 m; `mom`: impedance up to 2 %, networks with bare conductors in pieces of 20 / 10 m up to 19 / 7 %, a rod that ends 5 … 50 cm below $h_1$ up to 6 %, touch voltage up to 3 %, wires closer than a segment length or shallower than a quarter of one much more; networks with inductive conductors over a more resistive lower layer: a network of 21 rings over 1000 Ω·m 0.1 … 46 % too high at 50 Hz and 1 … 111 % at 1 kHz, the more the more conductive and the thicker the top layer; impedances of worlds with a sloping or vertical bare conductor in one piece −17 … +556 % off, in 2 … 6 pieces up to 12 %; point kernel up to 22 %; 3-D `fem` below 0.1 %, short rod ends up to 3 %, short ends of sloping conductors up to 23 %, surface potentials beside bare down-leads up to 7 % | every study with `mom`, `mom_sommerfeld` or `bem`, studies of $Z(f)$ in layered soil with the rho-f and vector fits, BusTypes and reduced networks made from them, touch voltages above 50 Hz, two-layer studies with conductors or electrodes below $h_1$, sloping or steep bare conductors, 3-D `fem` in layered or resistive soil |
 | 2026.11.0 | default line-source kernel, return currents and measurement loop, electrodes through and at a layer interface, concrete shells, floating passive clusters, `solve_mutual_matrix` (galerkin off-diagonal), touch voltages and the permissible touch voltage beyond 10 s, rho-f fits and exports, `carson_series` and other inductive kernels, the tabulated Sommerfeld assembly, `fem`, generator geometry and PEN routing | from round-off to a complete change of simulated measurement readings (see *Numbers that change* below) | nearly every study: AP1 catalogue, touch-voltage assessments, rho-f exports, inductive and measurement studies |
 | 0.15.0 | `fem`, layered `mom_sommerfeld`, `coupling.layered_green`, the `image` family for unequal segment lengths, `references.pollaczek`, two `references.dwight1936` formulas, `rho_f_standard` with dead frequencies | `fem` errors up to −79 % removed; image family up to +12 %; `mom_sommerfeld` kernels of the wrong sign removed | layered and `fem` studies, mixed-length geometries, reference comparisons |
 | 0.14.1 | exported groundinsight formulas of vector fits | 28 % at 16.7 Hz in the test case | BusTypes exported from fits with a negative imaginary residue |
@@ -65,6 +65,10 @@ give the details.
 | 0.5.0 | order of `FieldResult.frequencies` for a non-increasing frequency list | order only | sweeps over unsorted frequency lists |
 
 ## [Unreleased]
+
+---
+
+## [2026.12.0] - 2026-12-27
 
 Corrections and benchmarks from a comparison of the solvers with independent
 calculations and other open-source engines (December 2026), the line kernel
@@ -2873,7 +2877,8 @@ The first release with a solver.
 - Project skeleton: package layout, Poetry configuration, MkDocs scaffold,
   release script, GitHub workflows, citation file and licence (MIT).
 
-[Unreleased]: https://github.com/Ce1ectric/groundfield/compare/v2026.11.0...HEAD
+[Unreleased]: https://github.com/Ce1ectric/groundfield/compare/v2026.12.0...HEAD
+[2026.12.0]: https://github.com/Ce1ectric/groundfield/releases/tag/v2026.12.0
 [2026.11.0]: https://github.com/Ce1ectric/groundfield/releases/tag/v2026.11.0
 [0.15.0]: https://github.com/Ce1ectric/groundfield/releases/tag/v0.15.0
 [0.14.1]: https://github.com/Ce1ectric/groundfield/releases/tag/v0.14.1
