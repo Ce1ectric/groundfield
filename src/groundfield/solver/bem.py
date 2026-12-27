@@ -40,7 +40,7 @@ engines.
 Up to 0.15.0 this module described its matrix as a *collocation* of
 $G$ that differed from a *Galerkin* average in ``mom``. Neither half
 was true: both backends matched points at the segment midpoints
-(``kernel="point"``, 10.31). Since 2026.11.0 was released, ``mom``
+(``kernel="point"``, 10.31). Since 2026.12.0 ``mom``
 integrates source and potential along the segments (the line kernel, its
 default), as the boundary-element method of Colominas, Navarrina &
 Casteleiro (2007, 2012) does, and ``bem`` with it.

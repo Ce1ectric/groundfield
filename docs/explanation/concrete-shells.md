@@ -75,8 +75,8 @@ resistance $C$ per length between the metal and its smoothed line source
 
 ??? note "Measurements and audit trail"
 
-    `mom` and `mom_sommerfeld` rejected encased electrodes up to 2026.11;
-    they consume the shell per segment since then (next section).
+    `mom` and `mom_sommerfeld` rejected encased electrodes up to 0.15.0;
+    they consume the shell per segment since 2026.11.0 (next section).
 
 ### In the moment method
 
@@ -378,7 +378,7 @@ concrete resistivity and of the resolved model.
 
 ### Against 0.15.0
 
-The release changes encased mesh foundations against 0.15.0 by the brace
+Release 2026.11.0 changed encased mesh foundations against 0.15.0 by the brace
 rule above, by the shell that now reaches the solver for `"lumped"`, by
 the owners (one per wire) and by the default line kernel. Combined change
 of the input impedance of the house mesh built with

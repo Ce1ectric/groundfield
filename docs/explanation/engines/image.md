@@ -273,7 +273,7 @@ with `mom` (or compare both); for impedances, rho-f samples and far-field
 potentials the image family is the right tool.
 
 <!-- generated:begin image -->
-Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
+Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.12.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
 
 | Benchmark | Measure | Bound | Worst measured | Cases | Status | Note |
 |---|---|---|---|---|---|---|
@@ -359,7 +359,8 @@ the warnings: [warnings reference](../../reference/warnings.md).
   (mesh and step voltage of grids; `groundfield.references.ieee80`).
 
 Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
-[ADR-0015](../../adr/0015-line-source-kernel-default.md). API:
+[ADR-0015](../../adr/0015-line-source-kernel-default.md) (line kernel),
+[ADR-0017](../../adr/0017-soil-kernel-at-frequency.md) (soil at frequency). API:
 `groundfield.solver.image.solve_image` (called through `Engine.solve`).
 
 ## Audit trail
@@ -378,4 +379,6 @@ Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 
     The exact line kernel is the default of the image family since 2026.11;
     `mom` had the point kernel only up to 2026.11.0. The point kernel was the
-    only kernel up to 0.15.0 and reproduces its numbers (`kernel="point"`).
+    only kernel up to 0.15.0. `kernel="point"` reproduces its numbers for rods,
+    rings and straight strips, not for grids and polylines, which have one
+    current per straight wire now (note above).

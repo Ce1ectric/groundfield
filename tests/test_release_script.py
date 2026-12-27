@@ -317,6 +317,21 @@ def test_roll_changelog_structure(release) -> None:
     assert old_sections.split("[Unreleased]: ", 1)[0] in new
 
 
+def test_roll_changelog_names_the_release_in_the_table(release) -> None:
+    """The row ``unreleased`` of *Releases that changed numbers* only."""
+    table = "| Release | What moved |\n|---|---|\n| unreleased | a |\n| 0.15.0 | b |\n"
+    body = UNRELEASED_BODY + "\n| unreleased | a row of the notes |\n"
+    text = CHANGELOG.format(unreleased=body)
+    text = text.replace("## [Unreleased]\n", f"{table}\n## [Unreleased]\n", 1)
+
+    new = release.roll_changelog(text, "2026.12.0", dt.date(2026, 12, 27))
+
+    head, rest = new.split("## [Unreleased]\n", 1)
+    assert "| 2026.12.0 | a |\n| 0.15.0 | b |\n" in head
+    assert "unreleased |" not in head
+    assert "| unreleased | a row of the notes |" in rest
+
+
 @pytest.mark.parametrize(
     "body", ["", "\n\n", "_No changes yet._\n", "---\n", "_Nothing yet._\n\n---\n"]
 )

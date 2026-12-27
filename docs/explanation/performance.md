@@ -22,7 +22,7 @@ Monte Carlo, speeding up large networks) are in the
     | `fem`, axisymmetric model (ring, rod, ring with rod) | 7 341 … 223 112 nodes | 0.20 … 2.0 s |
     | `fem`, 3-D model (AP1 station) | 1.2 … 1.4 million nodes | 75 … 140 s, 4.3 GB |
 
-    Measured as described [below](#measured-in-this-release); the `fem`
+    Measured as described [below](#measured-run-times); the `fem`
     numbers are those of the [fem page](engines/fem.md).
 
 ## Where the cost is
@@ -141,23 +141,25 @@ In order of effect on a typical study:
 6. **`fem`** only where it is needed as a reference: the axisymmetric model
    takes seconds, the 3-D model minutes and gigabytes per solve.
 
-## Measured in this release
+## Measured run times
 
 How the numbers were measured: synthetic AP1-like networks of the
 review's performance study (R8 workloads) — a substation with a 4 × 4 m
 ring and three rods, 10 to 80 houses with their foundations on both sides
 of four streets, PEN cables with service drops, 100 Ω·m or
 500/100 Ω·m with $h_1$ = 5 m, ds = 0.5 m — built with the layout builder.
-The release work-streams ran v0.15.0 and the release candidate back to
-back in separate processes, one BLAS thread, on a shared machine with two
-cores; times are wall-clock (best of two for the short ones), memory is
+The work-streams of release 2026.11.0 ran v0.15.0 and its release candidate
+back to back in separate processes, one BLAS thread, on a shared machine with
+two cores; times are wall-clock (best of two for the short ones), memory is
 the `tracemalloc` peak, which is deterministic. Wall-clock ratios vary
-with the machine load; memory ratios do not. The scripts belong to the
-release evidence; the memory gates are part of the test suite
+with the machine load; memory ratios do not. For 2026.12.0 the times of
+the line kernel in [`mom`](#the-line-kernel-in-mom) and `mom_sommerfeld`, of the
+frequency term and of field maps below $h_1$ were measured; the other times are
+those of 2026.11.0. The scripts belong to the release evidence; the memory gates are part of the test suite
 (`tests/test_kernel_performance.py`), the timing gates run with
 `--run-benchmark`.
 
-### Galvanic solves (point kernel, bit-identical to v0.15.0)
+### Galvanic solves (point kernel)
 
 | Workload | $N$ | v0.15.0 time / memory | 2026.11 time / memory |
 |---|---:|---|---|
@@ -187,7 +189,7 @@ release evidence; the memory gates are part of the test suite
 
 The exact line kernel ([kernels](kernels.md), ADR-0015) adds the exact
 near-pair integrals and the quadrupole far field over all pairs. Its cost
-relative to the point kernel, measured on the release state:
+relative to the point kernel, measured on the state of 2026.11.0:
 
 | Workload | $N$ | point: time / memory | line: time / memory | ratio (time) | $Z_\text{in}$, line vs point |
 |---|---:|---|---|---:|---:|
@@ -198,12 +200,13 @@ relative to the point kernel, measured on the release state:
 
 The rows are `image`; `mom` has [its own table](#the-line-kernel-in-mom).
 Install the extra `fast` (numba) for the compiled far field;
-`kernel="point"` reproduces the old numbers and cost.
+`kernel="point"` has the old cost; which old numbers it gives is described
+under [the point kernel](kernels.md#the-point-kernel).
 
 ??? note "Measurements and audit trail"
 
-    The 16-house rows are the release state (best of three rounds of fresh
-    processes, interleaved, with other agents on the machine, load
+    The 16-house rows are the state of 2026.11.0 (best of three rounds of
+    fresh processes, interleaved, with other agents on the machine, load
     6 … 13); the homogeneous one is the case documented with
     `Engine.kernel`. The W1 rows were measured under a machine load of
     about 5.6 on two cores (numba installed), so their absolute times are

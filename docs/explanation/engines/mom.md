@@ -89,7 +89,9 @@ selects how the equation is tested:
 
     with $L_i$ the length and $a_i$ the wire radius of segment $i$. It
     reproduces the results up to 2026.11.0, except for horizontal and sloping
-    wires once a wire of the world reaches $h_1$
+    wires once a wire of the world reaches $h_1$, bare conductors with a piece
+    across $h_1$, and worlds with inductive conductors, which also need
+    `earth_galvanic_model="dc"`
     ([point kernel](../../reference/known-limitations.md#current-ansatz-and-source-kernels)).
 
 `metadata["solver"]` says which ran (`"galerkin"` or `"point_matching"`),
@@ -207,7 +209,7 @@ tips, where the uniform current of the image family fails, are compared on the
 Reciprocity holds to $10^{-8}$ (B8).
 
 <!-- generated:begin mom -->
-Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
+Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.12.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
 
 | Benchmark | Measure | Bound | Worst measured | Cases | Status | Note |
 |---|---|---|---|---|---|---|
@@ -265,12 +267,14 @@ the warnings: [warnings reference](../../reference/warnings.md).
 
 Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 [ADR-0002](../../adr/0002-engine-family.md),
-[ADR-0014](../../adr/0014-backend-registry-and-pipeline.md). API:
+[ADR-0014](../../adr/0014-backend-registry-and-pipeline.md),
+[ADR-0015](../../adr/0015-line-source-kernel-default.md) (line kernel),
+[ADR-0017](../../adr/0017-soil-kernel-at-frequency.md) (soil at frequency). API:
 `groundfield.solver.mom.solve_mom`.
 
 ## Audit trail
 
-??? note "Line kernel (after 2026.11.0)"
+??? note "Line kernel (since 2026.12)"
 
     Up to 2026.11.0 `mom` had the point kernel only. The comparison of the
     solvers with independent calculations in December 2026 (findings C3, C7 and
@@ -291,5 +295,5 @@ Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 
 ??? note "Concrete shells (since 2026.11)"
 
-    Up to 2026.11 `mom` rejected concrete-encased electrodes. Since then it
+    Up to 0.15.0 `mom` rejected concrete-encased electrodes. Since then it
     carries the per-segment shell term of ADR-0012.

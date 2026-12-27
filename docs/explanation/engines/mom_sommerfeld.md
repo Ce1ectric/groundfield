@@ -181,7 +181,7 @@ B7, B11); the accuracy of the impedances is that of
 [`mom`](mom.md#numerics).
 
 <!-- generated:begin mom_sommerfeld -->
-Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
+Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.12.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
 
 | Benchmark | Measure | Bound | Worst measured | Cases | Status | Note |
 |---|---|---|---|---|---|---|
@@ -238,7 +238,9 @@ the warnings: [warnings reference](../../reference/warnings.md).
 Architecture decisions: [ADR-0002](../../adr/0002-engine-family.md),
 [ADR-0006](../../adr/0006-sommerfeld-earth-return.md) (the inductive
 Sommerfeld kernel shares the quadrature ideas),
-[ADR-0007](../../adr/0007-cross-layer-electrodes.md). API:
+[ADR-0007](../../adr/0007-cross-layer-electrodes.md),
+[ADR-0015](../../adr/0015-line-source-kernel-default.md) (line kernel),
+[ADR-0017](../../adr/0017-soil-kernel-at-frequency.md) (soil at frequency). API:
 `groundfield.solver.mom_sommerfeld.solve_mom_sommerfeld`,
 `sommerfeld_kernel_value`.
 

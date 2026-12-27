@@ -164,7 +164,7 @@ jobs:
         with:
           name: coverage-data-${{ matrix.part }}
           path: coverage-data.${{ matrix.part }}
-          retention-days: 1
+          retention-days: 14
 
   coverage:
     name: Coverage report

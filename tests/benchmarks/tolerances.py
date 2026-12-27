@@ -65,7 +65,7 @@ BENCHMARKS: dict[str, Benchmark] = {
                 _REL,
                 "-3.1e-4 at levels 0/1 extrapolated; observed order 1.87",
                 "discretisation of the conforming tensor mesh alone (user decision "
-                "Q37; up to 2026.11 the hemisphere of the equivalent-hemisphere mesh)",
+                "Q37; up to 0.15.0 the hemisphere of the equivalent-hemisphere mesh)",
             ),
         },
     ),
@@ -204,8 +204,7 @@ BENCHMARKS: dict[str, Benchmark] = {
                 3e-3,
                 _REL,
                 "0.16 / 0.009 %",
-                "conforming model (user decision Q37; up to 2026.11 it raised, "
-                "v0.15.0: +1092 %, silent)",
+                "conforming model (user decision Q37; v0.15.0: +1092 %, silent)",
             ),
         },
     ),
@@ -301,7 +300,7 @@ BENCHMARKS: dict[str, Benchmark] = {
                 "excluded from the benchmark run for its cost: rods off the ring's "
                 "axis are not axisymmetric, so fem solves the world with its 3-D "
                 "model (the fem3d extra; user decision Q37), 2 … 3.5 minutes and up "
-                "to 3.8 GB per soil (up to 2026.11 -35 % / -45 %, radii summed)",
+                "to 3.8 GB per soil (up to 0.15.0 -35 % / -45 %, radii summed)",
             ),
         },
     ),

@@ -50,7 +50,7 @@ back, the opposite side of a narrow loop or a small ring, either arm of a
 narrow V) or alongside it after a full turn (the next arm of a meander, the
 next winding of a spiral): from a turn of 150° on it counts like a wire of
 the same electrode, and between 90° and 150° by a weight linear in the turn
-(audits W4R2B-02, W4R3B-03: up to 2026.11 a direction within 120° of the
+(audits W4R2B-02, W4R3B-03: before them a direction within 120° of the
 observer's counted whole, so the meander's third arm added +6.8e-3 and a V
 jumped at 120°). Of every other piece of the same electrode, and of every
 surface image that does not continue the observer's axis, only the part
@@ -79,7 +79,7 @@ correction, and their separate port entries are not resolved.
 For two parallel lines the exact correction is below $10^{-3}$ of the self
 term from $D = 1.5\\,R$ on (evidence ``f01`` of stream fw4fem3d); the
 surface image of a horizontal wire lies $2z \\ge 2.5\\,R$ away and never
-counts (audit W4B-01: up to 2026.11 the surface images and every wire within
+counts (audit W4B-01: before it the surface images and every wire within
 $20\\,R$ counted, +1.9e-3 for a ring 6 cm deep, +4.6e-3 for two rings 10 cm
 apart). Interface images are left out for the same reason; the axial cells
 end at every interface (:func:`axial_quadrature`), so each stretch of a wire

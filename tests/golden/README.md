@@ -19,14 +19,12 @@ cycle. They answer one question for every change of the code base:
 
 The stored values are not regenerated during a development cycle, so
 the comparison always reports every change relative to the last
-release. The current baseline is **v2026.11.0**, generated on macOS
-arm64 from commit `082141d`, the code of 2026.11.0 before its version
-bump (so its manifest still reads `0.15.0`). The `defaults_mom_*` cases
-were added after the release and generated on Linux x86-64 from the tag
-`v2026.11.0`. The declarations of the
-2026.11.0 cycle, which explain every change against the v0.15.0
-baseline, are kept in `expected_changes/released/2026.11.0/`; the
-harness does not read them.
+release. The current baseline is **v2026.12.0**, generated on macOS
+arm64 from commit `6ab4eaf`, the code of 2026.12.0 before its version
+bump (so its manifest still reads `2026.11.0`). The declarations of the
+finished cycles, which explain every change against the baseline before,
+are kept in `expected_changes/released/<version>/`; the harness does not
+read them.
 
 ## Comparison
 

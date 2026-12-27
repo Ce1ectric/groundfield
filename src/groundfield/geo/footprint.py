@@ -389,7 +389,7 @@ class BuildingFootprint(BaseModel):
             (identical or collinear vertices) gives its covering segment:
             ``dy = 0`` (and ``dx = 0`` with angle 0 for a single point),
             so a caller can widen it (audit A2G-06; this raised
-            ``IndexError`` up to 2026.11).
+            ``IndexError`` or ``ValueError`` up to 0.15.0).
 
         Notes
         -----

@@ -42,7 +42,7 @@ solid rod — and warns with `InterfaceContactWarning`; see the
 [`image_2layer` page](../../explanation/engines/image_2layer.md#electrodes-that-reach-the-interface).)
 How the current is
 distributed over the segments — uniform per unit length on each
-electrode (image family) or one unknown per segment (`mom` family) — is
+straight wire (image family) or one unknown per segment (`mom` family) — is
 a property of the backend, see [Solver](solver.md) and
 [source kernels](../../explanation/kernels.md).
 
@@ -58,9 +58,10 @@ for concrete resistivity $\rho_c$, bare wire radius $a$ and shell
 thickness $t$; the electrode's `wire_radius` is then the outer radius
 $a + t$ (the soil sees the shell surface), and every segment of length
 $\Delta s$ adds the series resistance $C/\Delta s$ of its shell to its
-self term. Only the image family (`image`, `image_2layer`) and
-`solve_mutual_*` represent a non-zero coefficient; the other backends
-reject such a world before they run. The helpers
+self term. Every built-in backend and `solve_mutual_*` take a non-zero
+coefficient (`mom`, `mom_sommerfeld` and `fem` since 2026.11); a backend
+registered without `concrete_shells` rejects such a world before it runs.
+The helpers
 `concrete_shell_coefficient`, `shell_resistance_from_coefficient` and
 `shell_coefficient_from_resistance` convert between the coefficient and
 a lumped resistance; the physics is explained in

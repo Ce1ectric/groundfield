@@ -59,7 +59,8 @@ Procedure
 2. Write the new version into the three files (and ``date-released``),
    and turn ``## [Unreleased]`` into ``## [X] - YYYY-MM-DD`` below a
    fresh empty ``## [Unreleased]``; the link references at the end of the
-   changelog are updated.
+   changelog and the row ``unreleased`` of the table *Releases that
+   changed numbers* are updated.
 3. Commit the four files as ``chore(release): vX`` and create the
    annotated tag ``vX``. Git always runs in the repository root. If the
    commit fails (for example a rejecting pre-commit hook), the files are
@@ -126,6 +127,9 @@ _PLACEHOLDERS = frozenset(
 _UNRELEASED_HEADING_RE = re.compile(r"^## \[Unreleased\][^\n]*\n", re.MULTILINE)
 _LEVEL2_HEADING_RE = re.compile(r"^## ", re.MULTILINE)
 _LINK_REFERENCE_RE = re.compile(r"^\[[^\]\n]+\]:[ \t]", re.MULTILINE)
+# Row of the changes since the last release in the table *Releases that
+# changed numbers*, which stands above the ``## [Unreleased]`` heading.
+_UNRELEASED_ROW_RE = re.compile(r"^\| unreleased \|", re.MULTILINE)
 _UNRELEASED_LINK_RE = re.compile(
     r"^\[Unreleased\]:[ \t]+(?P<base>\S+/compare/)\S+?\.\.\.HEAD[ \t]*$",
     re.MULTILINE,
@@ -470,7 +474,8 @@ def roll_changelog(text: str, version: str, date: dt.date) -> str:
     a fresh, empty ``## [Unreleased]``; sections are separated by ``---``.
     The ``[Unreleased]: .../compare/vOLD...HEAD`` link reference is moved
     to the new tag and a ``[version]: .../releases/tag/vX`` reference is
-    added below it.
+    added below it. A row ``| unreleased |`` of the table *Releases that
+    changed numbers* above the heading gets the new version.
 
     Parameters
     ----------
@@ -516,7 +521,8 @@ def roll_changelog(text: str, version: str, date: dt.date) -> str:
         f"## [{version}]{HEADING_SEPARATOR}{date.isoformat()}\n\n"
         f"{body}\n\n---\n\n"
     )
-    updated = text[: heading.start()] + section + text[end:]
+    preamble = _UNRELEASED_ROW_RE.sub(f"| {version} |", text[: heading.start()])
+    updated = preamble + section + text[end:]
 
     link = _UNRELEASED_LINK_RE.search(updated)
     if link is None:

@@ -266,7 +266,7 @@ def measured_impedance(
         result's single current source, or, when it has no current
         source, its single voltage source (audit W2R2-05: a result with
         one current source and voltage sources besides reads the current
-        source, as up to 2026.11); several current sources, or several
+        source, as up to 0.15.0); several current sources, or several
         voltage sources and no current source, need the name.
 
     Returns

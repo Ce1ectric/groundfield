@@ -68,9 +68,12 @@ evaluate it.
 
 The point kernel (`kernel="point"`) replaces both integrals by values at the
 midpoints. It was the only kernel of 0.15.0, and of `mom` and
-`mom_sommerfeld` up to 2026.11.0; use it to reproduce such results
-(horizontal and sloping wires in a two-layer world with a wire at the interface
-have moved since, changelog C5).
+`mom_sommerfeld` up to 2026.11.0; use it to reproduce such results. Other
+changes stay: in the image family one current per straight wire and soil layer
+since 2026.11 (against 0.15.0 a 20 m × 20 m grid with 4 × 4 meshes in 100 Ω·m
+−2.7 %, a 3 m rod through $h_1$ = 1.2 m in 300 / 50 Ω·m −31 %), and since
+2026.12 horizontal and sloping wires once a wire reaches $h_1$ and bare
+conductors with a piece across it (changelog, C5).
 
 - **off the diagonal** the current of segment $j$ sits at its midpoint and
   is observed at the midpoint of segment $i$: $K_{ij} \approx 1/r_{ij}$,
@@ -345,8 +348,8 @@ path (its transformer rods reach below $h_1$): 0.91 times the solve
 before wave 3 and 0.49 times the default with numba. Below thin top layers
 the near image pairs remain, 1.5 … 2.4 times the solve before wave 3
 (0.51 … 0.74 times the default). The [performance page](performance.md)
-has the table. `kernel="point"` remains available and reproduces the
-numbers of 0.15.0.
+has the table. `kernel="point"` remains available for old results, with the
+exceptions named under [the point kernel](#the-point-kernel).
 
 ??? note "Measurements and audit trail"
 

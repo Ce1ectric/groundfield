@@ -198,7 +198,7 @@ def _probe_potential_two_layer(
     # upper-layer evaluations keep the historic fast path bit-exact;
     # any pair involving layer 2 goes through the rigorous spectral
     # kernel of coupling.layered_green, with line sources like the uu
-    # block since the release after 2026.11.0.
+    # block since 2026.12.0.
     # ------------------------------------------------------------------
     probe_l1 = probe_points[:, 2] < h_1
     src_l1 = source_points[:, 2] < h_1
@@ -291,7 +291,7 @@ _IMAGE_FAMILY = frozenset({"image", "image_2layer", "image_nlayer"})
 def _check_backend(world: "World", engine: "Engine", where: str) -> str:
     """Check the engine's backend and return the kernel it runs (10.34).
 
-    ``solve_mutual_*`` assemble the image-family multi-port. Up to 2026.11
+    ``solve_mutual_*`` assemble the image-family multi-port. Up to 0.15.0
     they ignored ``Engine.backend``: an engine for ``mom`` returned image
     numbers (an 8-arm star 7.854 Ω instead of mom's 7.128 Ω). The backend
     is resolved and checked like :meth:`Engine.solve` does (aliases, soil
@@ -770,7 +770,7 @@ def solve_mutual_matrix(
         ``(nG, 3)``, or if ``offdiag`` is unknown.
     BackendCapabilityError
         If the engine's backend is not the image family (a subclass of
-        ``ValueError``; up to 2026.11 the backend was ignored, 10.34).
+        ``ValueError``; up to 0.15.0 the backend was ignored, 10.34).
     ResourceLimitError
         If the problem exceeds ``engine.max_segments`` (default
         :data:`groundfield.diagnostics.HARD_LIMIT`).

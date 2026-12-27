@@ -1411,9 +1411,9 @@ def _reject_voltage_sources(world, backend: str) -> None:
 
 
 def _warn_ignored_sources(world, backend: str, *, stacklevel: int = 3) -> None:
-    """Name of :func:`_reject_voltage_sources` up to 2026.11.
+    """Name of :func:`_reject_voltage_sources` up to 0.15.0.
 
-    Up to 0.15.0 it warned and dropped the voltage sources (hence
+    There it warned and dropped the voltage sources (hence
     ``stacklevel``, accepted and ignored since; audit W2A-03); kept with
     the old signature for the re-export of ``solver.image`` (``fem`` used
     it up to its conforming model of 2026.11, which solves voltage

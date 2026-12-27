@@ -62,9 +62,9 @@ assert all(f.severity != "warning" for f in report_line)
 -->
 
 **What you get:** with the point kernel a `resolution` finding for the
-short rod and a `proximity` warning for the two rods 2 mm apart; with the
-default line kernel and 0.2 m segments no warning is left (the hidden
-checks assert both). `report.warn()` emits the findings as one
+short rod, and a `proximity` and a `segment_spacing` warning for the two
+rods 2 mm apart; with the default line kernel and 0.2 m segments no warning
+is left (the hidden checks assert both). `report.warn()` emits the findings as one
 `DiagnosticsWarning`, for pipelines that collect warnings.
 
 ## 2. Check insulated cables for overlaps
@@ -119,11 +119,13 @@ What is reported, and what is not:
 With a bare PEN (`coupling_to_soil="galvanic"`) the drops of a row are
 close wires (`proximity` "close", 1 … 4 cm apart), and a drop of a row
 starts up to (n − 1)/2 touching distances off its tap (2 cm in a row of
-five), next to the wire it leaves there. With `kernel="point"` `diagnose()`
-warns about those starts as "interpenetrating" against the substation ring
-(the 10-house radial network: 9 pairs at axis distances of 0.5 … 5.0 mm)
-and about the neighbours of a row as "close"; with the default line kernel,
-which integrates near pairs, all of them are information.
+five), next to the wire it leaves there. `diagnose()` lists those starts
+against the substation ring (the 10-house radial network without an engine:
+9 "interpenetrating" pairs at axis distances of 0.5 … 5.0 mm; with an engine
+the ring is the polygon of its segments, and most of them cross or touch it)
+and the neighbours of a row as "close". With the default line kernel, which
+integrates near pairs, and without an engine all of them are information;
+with `kernel="point"` the "interpenetrating" and "close" pairs are warnings.
 
 ??? note "Background and audit trail"
 
@@ -156,7 +158,7 @@ which integrates near pairs, all of them are information.
 | `UniformCurrentFieldWarning` | touch or step voltages of the image family near grids, stars, strips, bonded clusters, passive rings, rings and closed polylines near other wires, long foundations | `backend="mom"` for field quantities |
 | `ExperimentalBackendWarning` | the first solve with the experimental `fem` backend | use `fem` as a reference next to a production engine |
 | `InterfaceContactWarning` | a rod end or a horizontal wire very close to a layer interface; in the 3-D `fem` a short wire end in a more conductive layer | keep wires a few radii from the interface; for a sloping end `image_2layer` or `mom` |
-| `BackendCapabilityWarning` | the backend simplifies the world (for example lumped conductors) | choose a backend that supports the feature |
+| `BackendCapabilityWarning` | a backend registered by the user simplifies the world (for example lumped conductors); no built-in backend does since 2026.11 | choose a backend that supports the feature |
 | `InertConfigurationWarning` | a setting that no backend reads was changed | remove it |
 | `RhoFStandardQualityWarning`, `VectorFitQualityWarning` | a rho-f fit misses its samples by more than the tolerance | narrow the range, add poles, or fit per resistivity |
 | `NonPassiveFitWarning` | an exported formula has a negative resistance in the band | refit; `require_passive=True` refuses such formulas |
