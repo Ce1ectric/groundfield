@@ -44,7 +44,9 @@ pass 9, `10.01`–`10.95` of review pass 10) refer to the audit history.
 
 **Contributing.** Add your entry under the matching category of the
 `[Unreleased]` block; `python scripts/release.py calver` turns that block into
-the section `## [YYYY.M.MICRO] - YYYY-MM-DD` of the new release.
+the section `## [YYYY.M.MICRO] - YYYY-MM-DD` of the new release. If the entry
+moves numbers, the table below needs a row `unreleased`; the tool puts the
+version there.
 
 ## Releases that changed numbers
 
@@ -66,17 +68,17 @@ give the details.
 
 Corrections and benchmarks from a comparison of the solvers with independent
 calculations and other open-source engines (December 2026), the line kernel
-in `mom` and `mom_sommerfeld`, and a soil kernel that depends on frequency. Finding numbers
-*C1*–*C12* refer to that comparison; `tests/test_solver_comparison_2026_12.py`
-lists them.
+in `mom` and `mom_sommerfeld`, and a soil kernel that depends on frequency.
+Finding numbers *C1*–*C12* refer to that comparison;
+`tests/test_solver_comparison_2026_12.py` lists them.
 
 ### Numbers that change
 
 ⚠ Sizes are relative to 2026.11.0. Nine golden cases move, declared in
-`tests/golden/expected_changes/`: the potentials of a rod through the interface,
-up to 8.2e-4 (`step1.toml`), the three that solve with the defaults of `mom`
-(`step2.toml`) and five worlds with inductive conductors, up to 5.5e-3
-(`frequency_term.toml`). `mom` and `mom_sommerfeld` move in every world (C3, C7,
+`tests/golden/expected_changes/released/2026.12.0/`: the potentials of a rod
+through the interface, up to 8.2e-4 (`step1.toml`), the three that solve with
+the defaults of `mom` (`step2.toml`) and five worlds with inductive conductors,
+up to 5.5e-3 (`frequency_term.toml`). `mom` and `mom_sommerfeld` move in every world (C3, C7,
 C8), worlds with inductive conductors above 0 Hz (C1). Apart from that, with
 the image family and its default line kernel the impedances of electrodes alone,
 of insulated conductors and of worlds in homogeneous soil are unchanged, except
@@ -320,6 +322,9 @@ and a way out in the message:
   3.12 it installs every extra: 109 tests that need scikit-fem, and those that
   need numba, never ran there before. Coverage is measured on 3.12 only. New
   development dependency: pytest-split. Tests: `tests/test_ci_split.py`.
+- `scripts/release.py` puts the new version into the row `unreleased` of the
+  table *Releases that changed numbers*. Test:
+  `tests/test_release_script.py::test_roll_changelog_names_the_release_in_the_table`.
 
 ### Fixed
 

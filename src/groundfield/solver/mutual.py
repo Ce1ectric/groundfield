@@ -198,7 +198,7 @@ def _probe_potential_two_layer(
     # upper-layer evaluations keep the historic fast path bit-exact;
     # any pair involving layer 2 goes through the rigorous spectral
     # kernel of coupling.layered_green, with line sources like the uu
-    # block since the release after 2026.11.0.
+    # block since 2026.12.0.
     # ------------------------------------------------------------------
     probe_l1 = probe_points[:, 2] < h_1
     src_l1 = source_points[:, 2] < h_1

@@ -150,7 +150,7 @@ def _below_the_top_layer(world: "World", h_1: float) -> tuple[str, float] | None
     R2A-04): a rod reaching below ``h_1`` (it is cut there, so a tip on the
     interface keeps every midpoint above it), any other electrode at or
     below ``h_1``, a galvanic distributed conductor with a piece at or below
-    it (cut there like a rod, since the release after 2026.11.0). Returns
+    it (cut there like a rod, since 2026.12.0). Returns
     the owner and its deepest point in m, or ``None``.
     """
     from groundfield.solver._discretize import _discretize_conductor

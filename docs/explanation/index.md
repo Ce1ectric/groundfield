@@ -36,4 +36,4 @@ and shared solve pipeline),
 kernel as default) and
 [ADR-0016](../adr/0016-conforming-fem.md) (conforming finite elements in
 `fem`). [ADR-0017](../adr/0017-soil-kernel-at-frequency.md) (the leakage part of
-the soil kernel at frequency) came after 2026.11.0.
+the soil kernel at frequency) came with release 2026.12.

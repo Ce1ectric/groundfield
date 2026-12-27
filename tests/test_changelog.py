@@ -55,14 +55,18 @@ def _section(version: str) -> str:
     return body.split("\n## [", 1)[0]
 
 
-def _notes_2026_11() -> str:
-    """Release notes of the first calendar release, the oldest such section."""
-    calver = [
+def _calendar_releases() -> list[str]:
+    """Versions of the calendar releases, newest first."""
+    return [
         v
         for v, _ in _HEADING_RE.findall(_text(CHANGELOG))
         if re.fullmatch(r"20\d\d\.\d+\.\d+", v)
     ]
-    return _section(calver[-1])
+
+
+def _notes_2026_11() -> str:
+    """Release notes of the first calendar release, the oldest such section."""
+    return _section(_calendar_releases()[-1])
 
 
 @pytest.mark.finding("10.93")
@@ -122,11 +126,11 @@ def test_first_calendar_release_has_the_mandatory_blocks() -> None:
 
 @pytest.mark.finding("10.93")
 def test_every_fixed_entry_names_its_test() -> None:
-    """In 2026.11.0 and, as long as it has a *Fixed* block, in ``[Unreleased]``."""
-    notes = [_notes_2026_11()]
-    if "\n### Fixed\n" in _unreleased():
-        notes.append(_unreleased())
-    for body in notes:
+    """In every calendar release and in ``[Unreleased]`` that has the block."""
+    notes = [_unreleased(), *map(_section, _calendar_releases())]
+    with_fixes = [body for body in notes if "\n### Fixed\n" in body]
+    assert with_fixes
+    for body in with_fixes:
         fixed = body.split("\n### Fixed\n", 1)[1].split("\n### ", 1)[0]
         entries = re.split(r"\n- ", "\n" + fixed)[1:]
         assert entries
@@ -134,11 +138,22 @@ def test_every_fixed_entry_names_its_test() -> None:
             assert "`tests/" in entry, entry.split("\n", 1)[0]
 
 
-def test_unreleased_changes_of_numbers_open_with_their_block() -> None:
-    """An entry marked ⚠ needs *Numbers that change* at the top of the block."""
-    body = _unreleased()
-    if "\n- ⚠" in body:
-        assert re.findall(r"\n### (.+)", body)[0] == "Numbers that change"
+def test_changes_of_numbers_open_with_their_block() -> None:
+    """An entry marked ⚠ needs *Numbers that change* at the top of the notes."""
+    for body in (_unreleased(), *map(_section, _calendar_releases())):
+        if "\n- ⚠" in body:
+            assert re.findall(r"\n### (.+)", body)[0] == "Numbers that change"
+
+
+def test_the_table_lists_every_release_that_moved_numbers() -> None:
+    """*Releases that changed numbers* has a row for each such section."""
+    table = _text(CHANGELOG).split("\n## Releases that changed numbers\n", 1)[1]
+    rows = re.findall(r"^\| (\S+) \|", table.split("\n## ", 1)[0], re.MULTILINE)
+    notes = {"unreleased": _unreleased()}
+    notes |= {version: _section(version) for version in _calendar_releases()}
+    moved = [v for v, body in notes.items() if "\n### Numbers that change\n" in body]
+    calendar = [row for row in rows if row == "unreleased" or row.startswith("20")]
+    assert calendar == moved
 
 
 @pytest.mark.finding("10.93")

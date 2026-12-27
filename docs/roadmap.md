@@ -1,12 +1,12 @@
 ---
 title: Roadmap
-description: Planned and possible work on groundfield and the items left open after 2026.11.0.
+description: Planned and possible work on groundfield and the items left open by 2026.11.0.
 ---
 
 # Roadmap
 
 This page collects work that is planned or possible. The first section lists
-what is scheduled for the release after 2026.11.0, the second what is planned
+what is scheduled for the release after 2026.12.0, the second what is planned
 after that; everything below is not scheduled. Up to 0.15.0 the roadmap was
 the last section of the changelog; it moved here in 2026.11.0, when the
 release notes were condensed (see the [changelog](changelog.md)). Ideas that a
@@ -16,21 +16,12 @@ the [audit history](audit/index.md).
 ## Scheduled for the next release
 
 A comparison of the solvers with other open-source engines and with
-independent calculations (December 2026) set the order of the next work:
-first the corrections and benchmarks, then the two extensions below. The
-corrections are in the *Unreleased* section of the [changelog](changelog.md).
-
-- **The line kernel in `mom`.** `mom` and `mom_sommerfeld` take every segment
-  as one point. That limits them for wires closer than half a segment length
-  ([`PointKernelDistanceWarning`](reference/warnings.md#pointkerneldistancewarning))
-  and leaves their impedances 1 … 2 % low. The matrix and the field
-  evaluation would both take the exact line integrals of the image family.
-  The line kernel is to become the default, the point kernel stays
-  selectable; impedances then move by up to 0.8 % and touch voltages by about
-  2 %.
-- **The frequency term of the soil kernel.** Done: worlds with inductive
-  conductors take the leakage part of the soil kernel at frequency
-  ([the leakage part at frequency](explanation/earth-return.md#the-leakage-part-at-frequency)).
+independent calculations (December 2026) set the order of the work. Its first
+three steps came with 2026.12.0: the corrections and benchmarks, the line
+kernel in `mom` and `mom_sommerfeld`, and the
+[leakage part of the soil kernel at frequency](explanation/earth-return.md#the-leakage-part-at-frequency)
+(see the [changelog](changelog.md)). Nothing is scheduled for the next release
+yet.
 
 ## Planned after that
 

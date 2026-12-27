@@ -270,7 +270,7 @@ Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 
 ## Audit trail
 
-??? note "Line kernel (after 2026.11.0)"
+??? note "Line kernel (since 2026.12)"
 
     Up to 2026.11.0 `mom` had the point kernel only. The comparison of the
     solvers with independent calculations in December 2026 (findings C3, C7 and

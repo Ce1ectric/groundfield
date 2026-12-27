@@ -478,13 +478,13 @@ solve.
 
         The field of sources in the lower layer (`FieldResult.potential`,
         `solve_mutual_field`) is evaluated with line sources as well since
-        the release after 2026.11.0; up to then it took one point per
-        segment. The number of pieces of a galvanic distributed conductor
-        beside an electrode through the interface matters by at most 0.8 %
-        (a 30 m bare wire between two 3 m rods, one piece against 64, in
-        300 / 50, 1000 / 30 and 30 / 1000 Ω·m), because the reaction matrix
-        has the line form since 2026.11.0; the advice of finding 10.24
-        (pieces of the order of $h_1$) is out of date.
+        2026.12; up to 2026.11.0 it took one point per segment. The number
+        of pieces of a galvanic distributed conductor beside an electrode
+        through the interface matters by at most 0.8 % (a 30 m bare wire
+        between two 3 m rods, one piece against 64, in 300 / 50, 1000 / 30
+        and 30 / 1000 Ω·m), because the reaction matrix has the line form
+        since 2026.11.0; the advice of finding 10.24 (pieces of the order
+        of $h_1$) is out of date.
 
 - **Cost of the line kernel.** The near pairs and the quadrupole far field
   over all pairs make the line kernel more expensive than the point kernel;
