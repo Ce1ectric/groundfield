@@ -4486,9 +4486,9 @@ assert abs(z[0.5] / z[1.0] - 1.0) < 1e-3
 input impedance; the hidden check of this page asserts that it is below
 1e-3 for this network.</p>
 <h2 id="3-kernel-and-compiled-extension">3. Kernel and compiled extension<a class="headerlink" href="#3-kernel-and-compiled-extension" title="Permanent link">&para;</a></h2>
-<p>The exact line-source kernel (default of the image family) costs a few
-times the point kernel per solve, but it is converged at much coarser
-segments, so it is usually the faster way to a given accuracy. Install the
+<p>The exact line-source kernel (the default) costs a few times the point
+kernel per solve, but it is converged at much coarser segments, so it is
+usually the faster way to a given accuracy. Install the
 <code>fast</code> extra (<code>numba</code>) for compiled kernels with identical results.
 Measure both kernels on your machine:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">for</span> <span class="n">kernel</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;point&quot;</span><span class="p">):</span>
@@ -4595,9 +4595,11 @@ limit, reduce <span class="arithmatex">\(N\)</span> (segment length, fewer elect
 <li><code>solve_mutual_matrix</code> takes the Galerkin reaction as its
   off-diagonal since 2026.11; <code>offdiag="probe"</code>, which samples the
   potential at probe points, was the definition up to 0.15.0.</li>
-<li>The default kernel of the image family is the exact line source
-  since 2026.11 (ADR-0015); <code>kernel="point"</code> reproduces the numbers
-  of 0.15.0.</li>
+<li>The default kernel is the exact line source (ADR-0015), in the image
+  family since 2026.11 and in the <code>mom</code> family after 2026.11.0;
+  <code>kernel="point"</code> reproduces the older numbers, except for horizontal
+  and sloping wires in a two-layer world with a wire at the interface
+  (changelog, C5).</li>
 </ul>
 </details>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>

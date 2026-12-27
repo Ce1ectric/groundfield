@@ -1939,6 +1939,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#line-kernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Line kernel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#cost-distinct-pairs-and-depth-group-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4331,6 +4342,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#line-kernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Line kernel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#cost-distinct-pairs-and-depth-group-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4436,11 +4458,11 @@ want the kernel reference for two-layer soil.</p>
 </tr>
 <tr>
 <td>Current model</td>
-<td>one pulse current per segment, point matching (the scheme of <a href="../mom/"><code>mom</code></a>)</td>
+<td>one pulse current per segment (the scheme of <a href="../mom/"><code>mom</code></a>)</td>
 </tr>
 <tr>
-<td>Kernel</td>
-<td>point only</td>
+<td>Source kernel</td>
+<td>line (default) or point, as in <a href="../mom/#method-of-moments-line-kernel-and-point-kernel"><code>mom</code></a></td>
 </tr>
 <tr>
 <td>Options</td>
@@ -4448,7 +4470,7 @@ want the kernel reference for two-layer soil.</p>
 </tr>
 <tr>
 <td>Accuracy</td>
-<td>the kernel to <span class="arithmatex">\(10^{-9}\)</span> or better; the point-matching deficit of <code>mom</code> on impedances</td>
+<td>the kernel to <span class="arithmatex">\(10^{-9}\)</span> or better; impedances as <code>mom</code></td>
 </tr>
 <tr>
 <td>Status</td>
@@ -4469,8 +4491,7 @@ integral is computed by quadrature for every pair of segments.</p>
 reproduce the Tagg / Sunde series of <a href="../mom/"><code>mom</code></a> on the same
 discretisation, and for three and more layers it is the only kernel there
 is. The discretisation and the current model are those of <code>mom</code> (one
-current per segment, point matching), so it is not an independent check
-of the point-matching scheme.</p>
+current per segment), so it is not an independent check of that scheme.</p>
 <p>Concrete-encased wires carry the per-segment shell term of <code>mom</code>
 (ADR-0012). On two-layer soil the two engines agree to about <span class="arithmatex">\(10^{-8}\)</span>
 with and without shells where neither engine warns; under
@@ -4552,8 +4573,27 @@ names the achieved and the requested tolerance; a capped oscillation
 budget (<code>max_osc_panels</code>) counts as non-convergence;
 <code>metadata["converged"]</code>, <code>["converged_per_frequency"]</code> and
 <code>["n_unconverged_entries"]</code> record it. Distances are floored at 1 mm like
-in the image family; keep segment midpoints a few millimetres clear of an
-interface, where the floor would saturate the interface term.</p>
+in the image family. A segment closer to the interface than that has a wrong
+point term, which cancels with the line kernel below: a ring −10 … +2 mm from
+<span class="arithmatex">\(h_1\)</span> agrees with <code>mom</code> within <span class="arithmatex">\(4\cdot10^{-9}\)</span>.</p>
+<h3 id="line-kernel">Line kernel<a class="headerlink" href="#line-kernel" title="Permanent link">&para;</a></h3>
+<p>The quadrature gives the potential of a point source at a point. A segment
+differs from its midpoint only close to it, so the integration along the
+segments is added from the closed-form kernels of <code>mom</code> in the first two
+layers,</p>
+<div class="arithmatex">\[
+Z = Z_\text{quadrature}
+ + \bigl(Z_\text{line} - Z_\text{point}\bigr)_{\rho_1,\,\rho_2,\,h_1} .
+\]</div>
+<p>For <span class="arithmatex">\(n = 2\)</span> this is complete. For <span class="arithmatex">\(n \ge 3\)</span> the images in the deeper
+interfaces stay points. That is accurate for segments up to about 1.6 times
+the distance to the second interface; longer ones warn
+(<code>PointKernelInterfaceWarning</code>, midpoints closer than 0.6 segment lengths) or
+are refused (<code>BackendCapabilityError</code>, below 0.387). Both limits look at the
+distance alone and are cautious where the two layers hardly differ. A 6 m strip and a pair of strips 10 cm
+apart, 0.8 m deep in five three-layer soils with second layers of 0.1 … 1 m,
+read at most 0.3 % more with 0.5 m segments than with 0.1 m ones (point
+kernel: the pair +5 … +8 %).</p>
 <h3 id="cost-distinct-pairs-and-depth-group-tables">Cost: distinct pairs and depth-group tables<a class="headerlink" href="#cost-distinct-pairs-and-depth-group-tables" title="Permanent link">&para;</a></h3>
 <p>Every distinct argument <span class="arithmatex">\((s, \lvert z-z_s\rvert, z+z_s)\)</span> is integrated
 once. For <span class="arithmatex">\(n \ge 3\)</span> the pairs of a depth class in the top layer share one
@@ -4573,8 +4613,8 @@ LU of <code>mom</code>, <span class="arithmatex">\(O(N^3)\)</span> for <span cla
 Sunde series for two layers (B4, within 2.0e-10 over 1050 points) and
 <code>mpmath</code> quadrature for three layers (B5, within 2.3e-13). On the same
 segments it reproduces <code>mom</code> on two-layer soil to about <span class="arithmatex">\(10^{-8}\)</span> (B6,
-B7, B11). Impedances carry the point-matching deficit of
-<a href="../mom/#numerics"><code>mom</code></a>, which these checks do not measure.</p>
+B7, B11); the accuracy of the impedances is that of
+<a href="../mom/#numerics"><code>mom</code></a>.</p>
 <!-- generated:begin mom_sommerfeld -->
 <p>Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
@@ -4610,7 +4650,7 @@ B7, B11). Impedances carry the point-matching deficit of
 </tr>
 <tr>
 <td>B6 Top-layer electrodes, two-layer soil</td>
-<td>abs(Z/Z_ref - 1)</td>
+<td>abs(Z/Z_mom - 1)</td>
 <td>1e-7</td>
 <td>1.2e-8</td>
 <td>10</td>
@@ -4619,7 +4659,7 @@ B7, B11). Impedances carry the point-matching deficit of
 </tr>
 <tr>
 <td>B7 Rod through the layer interface</td>
-<td>abs(Z/Z_ref - 1)</td>
+<td>abs(Z/Z_mom - 1)</td>
 <td>1e-7</td>
 <td>1.4e-10</td>
 <td>2</td>
@@ -4630,7 +4670,7 @@ B7, B11). Impedances carry the point-matching deficit of
 <td>B8 Two-port reciprocity</td>
 <td>abs(Z_AB/Z_BA - 1)</td>
 <td>1e-7</td>
-<td>4.4e-16</td>
+<td>2.2e-16</td>
 <td>2</td>
 <td>pass</td>
 <td></td>
@@ -4657,7 +4697,7 @@ B7, B11). Impedances carry the point-matching deficit of
 <td>B11 Grid refinement</td>
 <td>abs(Z/Z_mom - 1) at ds = 5 m</td>
 <td>1e-7</td>
-<td>7.5e-10</td>
+<td>7.4e-10</td>
 <td>1</td>
 <td>pass</td>
 <td>kernel check</td>
@@ -4706,19 +4746,14 @@ B7, B11). Impedances carry the point-matching deficit of
 <td><code>SommerfeldConvergenceWarning</code>, <code>metadata["converged"] = False</code></td>
 </tr>
 <tr>
-<td>Interface distance</td>
-<td>segment midpoints more than about 1 mm from an interface</td>
-<td>interface term saturated by the 1 mm floor</td>
+<td>Segments next to the second interface, <span class="arithmatex">\(n \ge 3\)</span></td>
+<td>midpoint at least 0.6 segment lengths away</td>
+<td><code>PointKernelInterfaceWarning</code> down to 0.387, then <code>BackendCapabilityError</code></td>
 </tr>
 <tr>
-<td>Wires beside each other, crossing wires; feet of touch and step voltages</td>
-<td>at least half a segment length away; 1.25 segment lengths</td>
-<td><code>PointKernelDistanceWarning</code>, as in <a href="../mom/#validity-range"><code>mom</code></a></td>
-</tr>
-<tr>
-<td>Line kernel</td>
-<td>not supported</td>
-<td><code>BackendCapabilityError</code></td>
+<td><code>kernel="point"</code></td>
+<td>the limits of <a href="../mom/#validity-range"><code>mom</code></a> with it</td>
+<td><code>PointKernelDistanceWarning</code>, <code>PointKernelInterfaceWarning</code></td>
 </tr>
 <tr>
 <td>Concrete shells</td>
@@ -4737,8 +4772,8 @@ B7, B11). Impedances carry the point-matching deficit of
 </tr>
 </tbody>
 </table>
-<p>The thin-wire limits next to an interface (rod ends, horizontal wires,
-the point form near <span class="arithmatex">\(h_1\)</span>) are those of <a href="../mom/#validity-range"><code>mom</code></a>.
+<p>The thin-wire limits next to an interface (wire ends, horizontal wires) are
+those of <a href="../mom/#validity-range"><code>mom</code></a>.
 What to do instead, and the other limits:
 known limitations of the <a href="../../../reference/known-limitations/#current-ansatz-and-source-kernels">current ansatz and kernels</a>
 and of the <a href="../../../reference/known-limitations/#soil-layers">soil layers</a>;

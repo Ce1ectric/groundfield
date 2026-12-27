@@ -4678,10 +4678,10 @@ second engine on the same world: <code>compare_engines</code> with <code>mom</co
 <h2 id="validation">Validation<a class="headerlink" href="#validation" title="Permanent link">&para;</a></h2>
 <p>Two effects make up the accuracy of <code>image</code>, and they differ in size:</p>
 <ul>
-<li><strong>Impedances</strong> are accurate to about a per cent on grids and a few per
-  cent on stars against <code>mom</code> on the same discretisation (one current per
-  segment, same point kernel). Rings and single rods are exact by symmetry
-  or nearly so.</li>
+<li><strong>Impedances.</strong> Against <code>mom</code> on the same segments (one current per
+  segment, same line kernel) grids read 0.4 … 0.7 % high and stars 2 % (three
+  arms) to 11 % (eight arms). A ring is exact by symmetry; a 3 m rod lies
+  0.9 % above the thin-wire solution.</li>
 <li><strong>Field quantities next to the electrode</strong> (touch, step and mesh
   voltages within a few metres of a grid corner or a star tip) can be off
   by about ten per cent next to a grid corner and by tens of per cent next
@@ -4706,9 +4706,9 @@ current is still uniform.</p>
 the corner or tip, and the step starts at the surface point <strong>above</strong> the
 corner or tip and reaches 1 m outwards. The warning text and
 <code>groundfield.postprocess.safety</code> quote the step from 1 m to 2 m outside
-instead, next to the touch voltage at 1 m: at the grid corner the image
-family reads +6 % / −8 % with the default line kernel (+5 % / −8 % with
-the point kernel).</p>
+instead, next to the touch voltage at 1 m: at the corner of the 20 m grid of
+the table the image family reads +5 % / −8 % against <code>mom</code>, beyond the tip of
+the star +9 % / −17 %.</p>
 <p>The safety helpers therefore warn: <code>touch_voltage</code>, <code>step_voltage</code>,
 <code>touch_voltage_envelope</code> and <code>touch_voltage_at_part</code> emit
 <code>UniformCurrentFieldWarning</code> when a result of the image family is
@@ -4737,20 +4737,20 @@ potentials the image family is the right tool.</p>
 <tr>
 <td>B2 Rod, homogeneous soil</td>
 <td>abs(Z/Z_ref - 1)</td>
-<td>1.5 %</td>
-<td>0.79 %</td>
+<td>1.2 %</td>
+<td>0.92 %</td>
 <td>3</td>
 <td>pass</td>
-<td>point kernel</td>
+<td>uniform-current ansatz</td>
 </tr>
 <tr>
 <td>B3 Ring, homogeneous soil</td>
 <td>abs(Z/Z_ref - 1)</td>
-<td>1.5 %</td>
-<td>1.2 %</td>
+<td>0.3 %</td>
+<td>0.24 %</td>
 <td>3</td>
 <td>pass</td>
-<td>point kernel (10.28)</td>
+<td>polygon against circle</td>
 </tr>
 <tr>
 <td>B8 Two-port reciprocity</td>
@@ -4764,8 +4764,8 @@ potentials the image family is the right tool.</p>
 <tr>
 <td>B10 Ring with three bonded rods</td>
 <td>abs(Z/Z_ref - 1)</td>
-<td>3 %</td>
-<td>2.8 %</td>
+<td>3.5 %</td>
+<td>3.0 %</td>
 <td>2</td>
 <td>pass</td>
 <td>uniform current per straight wire (10.22); target 2 %</td>
@@ -4774,7 +4774,7 @@ potentials the image family is the right tool.</p>
 <td>B13 Ring with an inductive 400 m line (<code>image_vs_mom</code>)</td>
 <td>compare_engines row deviation (Re and Im)</td>
 <td>5 %</td>
-<td>1.0 %</td>
+<td>0.23 %</td>
 <td>1</td>
 <td>pass</td>
 <td>inductive branch shared; galvanic part differs by the ansatz</td>
@@ -4804,7 +4804,7 @@ potentials the image family is the right tool.</p>
 <thead>
 <tr>
 <th>Case</th>
-<th>Backend (kernel)</th>
+<th>Backend</th>
 <th>Impedance</th>
 <th>Touch voltage, 1 m outside</th>
 <th>Step voltage, 1 m</th>
@@ -4815,73 +4815,49 @@ potentials the image family is the right tool.</p>
 <tr>
 <td>grid 20 m × 20 m, 4 × 4 meshes, at 0.5 m; corner</td>
 <td><code>mom</code> (reference)</td>
-<td>2.3473 Ω</td>
-<td>0.9377 V/A</td>
-<td>0.3664 V/A</td>
-<td>0.5305 V/A</td>
+<td>2.3590 Ω</td>
+<td>0.9482 V/A</td>
+<td>0.3656 V/A</td>
+<td>0.5424 V/A</td>
 </tr>
 <tr>
 <td></td>
-<td><code>image</code> (<code>point</code>)</td>
-<td>+0.57 %</td>
-<td>+5.1 %</td>
+<td><code>image</code></td>
+<td>+0.61 %</td>
+<td>+5.2 %</td>
 <td>−11 %</td>
-<td>+6.1 %</td>
-</tr>
-<tr>
-<td></td>
-<td><code>image</code> (<code>line</code>)</td>
-<td>+1.1 %</td>
-<td>+6.4 %</td>
-<td>−11 %</td>
-<td>+8.6 %</td>
+<td>+6.2 %</td>
 </tr>
 <tr>
 <td>star, 4 arms of 10 m, at 0.5 m; arm tip</td>
 <td><code>mom</code> (reference)</td>
-<td>5.3784 Ω</td>
-<td>3.4271 V/A</td>
-<td>0.7858 V/A</td>
+<td>5.4165 Ω</td>
+<td>3.4559 V/A</td>
+<td>0.7916 V/A</td>
 <td>—</td>
 </tr>
 <tr>
 <td></td>
-<td><code>image</code> (<code>point</code>)</td>
-<td>+3.4 %</td>
-<td>+8.8 %</td>
-<td>−22 %</td>
-<td>—</td>
-</tr>
-<tr>
-<td></td>
-<td><code>image</code> (<code>line</code>)</td>
-<td>+4.3 %</td>
-<td>+10 %</td>
+<td><code>image</code></td>
+<td>+3.6 %</td>
+<td>+9.2 %</td>
 <td>−23 %</td>
 <td>—</td>
 </tr>
 <tr>
 <td>ring r = 5 m at 0.5 m</td>
 <td><code>mom</code> (reference)</td>
-<td>6.3596 Ω</td>
-<td>2.9730 V/A</td>
+<td>6.4156 Ω</td>
+<td>3.0278 V/A</td>
 <td>1.0493 V/A</td>
 <td>—</td>
 </tr>
 <tr>
 <td></td>
-<td><code>image</code> (<code>point</code>)</td>
+<td><code>image</code></td>
 <td>+4.4e-16</td>
-<td>+6.7e-16</td>
-<td>−1.2e-15</td>
-<td>—</td>
-</tr>
-<tr>
-<td></td>
-<td><code>image</code> (<code>line</code>)</td>
-<td>+0.88 %</td>
-<td>+1.8 %</td>
-<td>+5.3e-5</td>
+<td>+1.1e-15</td>
+<td>+4.4e-16</td>
 <td>—</td>
 </tr>
 </tbody>
@@ -5050,15 +5026,15 @@ the warnings: <a href="../../../reference/warnings/">warnings reference</a>.</p>
 user decisions Q30 and Q44 it belongs to every straight wire of an
 electrode. With one current for the whole grid, the 20 m grid with
 4 × 4 meshes read +3.9 % against <code>mom</code>, and the touch and step voltages
-1 m and 1 m … 2 m outside its corner read +20 % / −21 % (now +6 % / −8 %
-with the line kernel, +5 % / −8 % with the point kernel). The generated
-tables are measured with one current per straight wire.</p>
+1 m and 1 m … 2 m outside its corner read +20 % / −21 % (now +5 % /
+−8 %). The generated tables are measured with one current per straight
+wire.</p>
 </details>
 <details class="note">
 <summary>Kernel default (ADR-0015)</summary>
-<p>The exact line kernel is the default of the image family since 2026.11.
-The point kernel was the only kernel up to 0.15.0 and reproduces its
-numbers (<code>kernel="point"</code>).</p>
+<p>The exact line kernel is the default of the image family since 2026.11;
+<code>mom</code> had the point kernel only up to 2026.11.0. The point kernel was the
+only kernel up to 0.15.0 and reproduces its numbers (<code>kernel="point"</code>).</p>
 </details>
 
 

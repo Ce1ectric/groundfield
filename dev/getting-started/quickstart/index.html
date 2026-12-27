@@ -4417,19 +4417,19 @@ wire and warns near grids):</p>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">u_tp</span> <span class="o">=</span> <span class="n">gf</span><span class="o">.</span><span class="n">permissible_touch_voltage_en50522</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>   <span class="c1"># fault cleared after 0.5 s</span>
 <a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;EPR </span><span class="si">{</span><span class="n">epr</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> V, touch voltage up to </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">u_touch</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> V, step voltage </span><span class="si">{</span><span class="n">u_step</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> V&quot;</span><span class="p">)</span>
 <a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;permissible touch voltage </span><span class="si">{</span><span class="n">u_tp</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> V&quot;</span><span class="p">)</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1"># EPR 476 V, touch voltage up to 129 V, step voltage 54 V</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1"># EPR 477 V, touch voltage up to 130 V, step voltage 54 V</span>
 <a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="c1"># permissible touch voltage 225 V</span>
 </code></pre></div>
 <!-- doctest-check
-assert abs(epr - 475.70) < 0.05
-assert abs(abs(u_touch).max() - 128.94) < 0.05 and abs(u_step - 54.02) < 0.05
+assert abs(epr - 476.94) < 0.05
+assert abs(abs(u_touch).max() - 130.08) < 0.05 and abs(u_step - 53.87) < 0.05
 assert u_tp == 225.0
 -->
 
 <ul>
 <li>The <strong>earth potential rise</strong> (EPR) is the potential of the grid against
-  remote earth: here <span class="arithmatex">\(4.76\,\Omega \times 100\,\mathrm{A}\)</span> (<code>mom</code> reads the
-  impedance 0.9 % below <code>image</code>).</li>
+  remote earth: here <span class="arithmatex">\(4.77\,\Omega \times 100\,\mathrm{A}\)</span> (<code>mom</code> reads the
+  impedance 0.6 % below <code>image</code>).</li>
 <li>The <strong>touch voltage</strong> <span class="arithmatex">\(U_T = U_E - \varphi(\text{feet})\)</span> is the EPR
   <span class="arithmatex">\(U_E\)</span> of the touched metal minus the surface potential where a person
   stands, 1 m away. <code>touch_voltage_envelope</code> puts the feet 1 m outside the
@@ -4442,7 +4442,7 @@ assert u_tp == 225.0
   resistances, which is conservative;
   <code>permissible_prospective_touch_voltage_en50522</code> adds them.</li>
 </ul>
-<p>With the default <code>image</code> engine the same envelope reads 9 % higher and the
+<p>With the default <code>image</code> engine the same envelope reads 8 % higher and the
 call warns with <code>UniformCurrentFieldWarning</code>. For impedances the two engines
 agree within 1 %; for field quantities near extended electrodes <code>mom</code> is
 the reference (<a href="../../explanation/engines/">choosing an engine</a>).
@@ -4457,14 +4457,14 @@ meshes:</p>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">points</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">x</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">x</span><span class="p">)])</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">for</span> <span class="n">xi</span><span class="p">,</span> <span class="n">phi</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">fault</span><span class="o">.</span><span class="n">potential</span><span class="p">(</span><span class="n">points</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">):</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;x = </span><span class="si">{</span><span class="n">xi</span><span class="si">:</span><span class="s2">4.0f</span><span class="si">}</span><span class="s2"> m: </span><span class="si">{</span><span class="n">phi</span><span class="si">:</span><span class="s2">4.0f</span><span class="si">}</span><span class="s2"> V (</span><span class="si">{</span><span class="n">phi</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">epr</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> of the EPR)&quot;</span><span class="p">)</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># x =    0 m:  460 V (97% of the EPR)</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># x =    0 m:  461 V (97% of the EPR)</span>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="c1"># x =   11 m:  400 V (84% of the EPR)</span>
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="c1"># x =   20 m:  233 V (49% of the EPR)</span>
 <a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="c1"># x =   50 m:   95 V (20% of the EPR)</span>
 </code></pre></div>
 <!-- doctest-check
 phi_check = fault.potential(points).real
-assert abs(phi_check[0] - 460.20) < 0.05 and abs(phi_check[-1] - 95.16) < 0.05
+assert abs(phi_check[0] - 460.80) < 0.05 and abs(phi_check[-1] - 95.16) < 0.05
 -->
 
 <p>Inside the grid the surface stays close to the EPR, which keeps touch
@@ -4559,17 +4559,16 @@ second backend, and refine the discretisation.</p>
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="n">engines</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;image&quot;</span><span class="p">:</span> <span class="n">gf</span><span class="o">.</span><span class="n">create_engine</span><span class="p">(),</span> <span class="s2">&quot;mom&quot;</span><span class="p">:</span> <span class="n">gf</span><span class="o">.</span><span class="n">create_engine</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">&quot;mom&quot;</span><span class="p">)},</span>
 <a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="n">rel_tolerance</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>
 <a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="p">)</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>     <span class="c1"># largest deviation 1.1 % (house cluster): consistent</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>     <span class="c1"># largest deviation 0.06 % (house cluster): consistent</span>
 <a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
 <a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="n">fine</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">gf</span><span class="o">.</span><span class="n">create_engine</span><span class="p">(</span><span class="n">segment_length</span><span class="o">=</span><span class="mf">0.25</span><span class="p">))</span>
 <a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">fine</span><span class="o">.</span><span class="n">input_impedance</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>   <span class="c1"># (11.2758+0j) Ω, +0.06 % at half the segment length</span>
 </code></pre></div>
 <p>The two methods differ in the current model: <code>mom</code> solves for one current
-per segment by point matching with midpoint point sources, <code>image_2layer</code>
-assumes a uniform current per unit length on each straight wire and
-integrates it with the exact line-source kernel. Agreement within about
-1 % is expected (the point kernel reads 1–2 % low, see
-<a href="../../explanation/kernels/">source kernels</a>).</p>
+per segment, <code>image_2layer</code> assumes a uniform current per unit length on
+each straight wire. Both integrate the current along the wire with the same
+<a href="../../explanation/kernels/">line kernel</a>. For impedances of rods, rings and
+grids they agree within about 1 %.</p>
 <details class="info">
 <summary>Values asserted by the test suite</summary>
 <p>The code blocks on this page are executed by the documentation tests;
@@ -4578,7 +4577,7 @@ with the code.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Z_in</span> <span class="o">-</span> <span class="mf">11.2695</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">5e-4</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">Z_substation</span> <span class="o">-</span> <span class="mf">14.1034</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">5e-4</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">share</span><span class="o">.</span><span class="n">real</span> <span class="o">-</span> <span class="mf">0.799</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-3</span>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">Z_substation</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">Z_house</span><span class="p">)</span> <span class="o">-</span> <span class="n">Z_in</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-3</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="k">assert</span> <span class="n">report</span><span class="o">.</span><span class="n">is_consistent</span> <span class="ow">and</span> <span class="nb">max</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">deviations</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">&lt;</span> <span class="mf">0.012</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="k">assert</span> <span class="n">report</span><span class="o">.</span><span class="n">is_consistent</span> <span class="ow">and</span> <span class="nb">max</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">deviations</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">&lt;</span> <span class="mf">0.001</span>
 <a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">fine</span><span class="o">.</span><span class="n">input_impedance</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mf">11.2758</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">5e-4</span>
 </code></pre></div>
 </details>

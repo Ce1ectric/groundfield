@@ -4311,10 +4311,10 @@
 <h1 id="kernels-point-source-and-exact-line-source">Kernels: point source and exact line source<a class="headerlink" href="#kernels-point-source-and-exact-line-source" title="Permanent link">&para;</a></h1>
 <p>This page explains how the integral engines turn the current of one wire
 segment into the potential at another — the <em>kernel</em> — and why the two
-kernels of <code>groundfield</code> differ by a systematic 1–2 % on grounding
-resistances. Read it when <code>kernel="point"</code> and <code>kernel="line"</code> disagree,
-when you compare <code>groundfield</code> with another program, or before you choose
-a segment length.</p>
+kernels of <code>groundfield</code> differ by about 1–2 % on grounding resistances and
+by far more for wires close to each other. Read it when <code>kernel="point"</code>
+and <code>kernel="line"</code> disagree, when you compare <code>groundfield</code> with another
+program, or before you choose a segment length.</p>
 <div class="admonition abstract">
 <p class="admonition-title">At a glance</p>
 <table>
@@ -4338,18 +4338,23 @@ a segment length.</p>
 </tr>
 <tr>
 <td>Used by</td>
-<td><code>mom</code>, <code>mom_sommerfeld</code>; <code>kernel="point"</code> of the image family</td>
-<td>the image family by default since 2026.11 (ADR-0015)</td>
+<td><code>kernel="point"</code> of every integral engine, for old results</td>
+<td>every integral engine by default (ADR-0015)</td>
 </tr>
 <tr>
 <td>Resistance of a straight wire</td>
-<td>converges to a value about 1–2 % low</td>
-<td>exact at any segment length</td>
+<td>about 1–2 % low, whatever the segment length</td>
+<td>exact for a uniform current at any segment length; converges with <code>mom</code></td>
+</tr>
+<tr>
+<td>Wires closer than a segment length</td>
+<td>wrong, up to tens of per cent</td>
+<td>integrated: closed form for parallel wires, quadrature otherwise</td>
 </tr>
 <tr>
 <td>Cost</td>
 <td>lowest</td>
-<td>about 1.1 … 5.8 times the point kernel (<a href="#cost">Cost</a>)</td>
+<td>about 1.1 … 6 times the point kernel (<a href="#cost">Cost</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -4357,9 +4362,11 @@ a segment length.</p>
 <h2 id="mathematical-and-physical-context">Mathematical and physical context<a class="headerlink" href="#mathematical-and-physical-context" title="Permanent link">&para;</a></h2>
 <p>An electrode is cut into straight segments. Segment <span class="arithmatex">\(j\)</span> has the length
 <span class="arithmatex">\(L_j\)</span>, the wire radius <span class="arithmatex">\(a_j\)</span>, the unit tangent <span class="arithmatex">\(\mathbf t_j\)</span>, the midpoint
-<span class="arithmatex">\(\mathbf P_j\)</span> and the axis <span class="arithmatex">\(\mathbf x_j(l')\)</span>, <span class="arithmatex">\(0 \le l' \le L_j\)</span>. The image
-family assumes that it leaks its current <span class="arithmatex">\(I_j\)</span> uniformly along its axis,
-with the line density <span class="arithmatex">\(I_j/L_j\)</span> in A/m.</p>
+<span class="arithmatex">\(\mathbf P_j\)</span> and the axis <span class="arithmatex">\(\mathbf x_j(l')\)</span>, <span class="arithmatex">\(0 \le l' \le L_j\)</span>. It leaks
+its current <span class="arithmatex">\(I_j\)</span> uniformly along its axis, with the line density <span class="arithmatex">\(I_j/L_j\)</span>
+in A/m. The integral engines share this picture and the kernel; they differ
+in the currents: the image family gives all segments of a straight wire the
+same density, <code>mom</code> and <code>mom_sommerfeld</code> solve every <span class="arithmatex">\(I_j\)</span>.</p>
 <p>In homogeneous soil of resistivity <span class="arithmatex">\(\rho\)</span> with an insulating surface, a
 point current <span class="arithmatex">\(I\)</span> at <span class="arithmatex">\(\mathbf y\)</span> produces at <span class="arithmatex">\(\mathbf x\)</span> the potential
 <span class="arithmatex">\(\rho I/(4\pi)\)</span> times <span class="arithmatex">\(1/\lvert\mathbf x - \mathbf y\rvert\)</span> plus the same
@@ -4391,8 +4398,11 @@ wire — the result does not depend on how finely the wire is cut. A kernel
 is an approximation of <span class="arithmatex">\(K_{ij}\)</span>; the two kernels below differ in how they
 evaluate it.</p>
 <h2 id="the-point-kernel">The point kernel<a class="headerlink" href="#the-point-kernel" title="Permanent link">&para;</a></h2>
-<p>The point kernel (<code>kernel="point"</code>, the only kernel of 0.15.0 and of the
-<code>mom</code> family) replaces both integrals by values at the midpoints:</p>
+<p>The point kernel (<code>kernel="point"</code>) replaces both integrals by values at the
+midpoints. It was the only kernel of 0.15.0, and of <code>mom</code> and
+<code>mom_sommerfeld</code> up to 2026.11.0; use it to reproduce such results
+(horizontal and sloping wires in a two-layer world with a wire at the interface
+have moved since, changelog C5).</p>
 <ul>
 <li><strong>off the diagonal</strong> the current of segment <span class="arithmatex">\(j\)</span> sits at its midpoint and
   is observed at the midpoint of segment <span class="arithmatex">\(i\)</span>: <span class="arithmatex">\(K_{ij} \approx 1/r_{ij}\)</span>,
@@ -4426,8 +4436,16 @@ the segment length. <strong>The point kernel converges, but to a value about
 see it. The generated kernel check on the
 <a href="../validation/#kernel-of-the-image-family">validation page</a> shows it for a
 rod, a ring and a strip at every segment length.</p>
-<p>Two further consequences of the point form:</p>
+<p>With one current per segment (<code>mom</code>) the point kernel does not settle: a 3 m
+rod reads +0.16 / −0.63 / −1.10 / −1.39 / −1.58 % against the thin-wire
+solution with segments of 1 / 0.5 / 0.25 / 0.125 / 0.0625 m, where the line
+kernel reads +0.55 / +0.39 / +0.27 / +0.19 / +0.12 %.</p>
+<p>Three further consequences of the point form:</p>
 <ul>
+<li><strong>Wires beside each other.</strong> A wire closer than half a segment length sees
+  the midpoints of its neighbour, not the wire: two bonded 10 m strips 5 cm
+  apart read 17 % high with 0.5 m segments in <code>mom</code>
+  (<code>PointKernelDistanceWarning</code>).</li>
 <li><strong>Short segments.</strong> The collocation self term vanishes at <span class="arithmatex">\(L = a\)</span> and is
   too small for short segments, so a short piece acts like a short
   circuit. The point kernel therefore takes the Galerkin self term below
@@ -4448,8 +4466,8 @@ gave a rod whose tip is 9 mm below <span class="arithmatex">\(h_1\)</span> 27 % 
 same rod 1 mm above it.</p>
 </details>
 <h2 id="the-exact-line-kernel">The exact line kernel<a class="headerlink" href="#the-exact-line-kernel" title="Permanent link">&para;</a></h2>
-<p>The line kernel (<code>kernel="line"</code>, default of the image family) evaluates
-the double integral of <span class="arithmatex">\(K_{ij}\)</span>. Its inner integral, the potential of a
+<p>The line kernel (<code>kernel="line"</code>, the default) evaluates the double
+integral of <span class="arithmatex">\(K_{ij}\)</span>. Its inner integral, the potential of a
 uniformly loaded segment from <span class="arithmatex">\(A\)</span> to <span class="arithmatex">\(B\)</span> at a point <span class="arithmatex">\(X\)</span> with the end-point
 distances <span class="arithmatex">\(R_1 = \lvert X - A\rvert\)</span> and <span class="arithmatex">\(R_2 = \lvert X - B\rvert\)</span>, has the
 classical closed form</p>
@@ -4572,13 +4590,13 @@ soil: within 2.1e-6), and a rod through the layer interface is within
 1.4e-6 of its exact two-owner value at every segment length. A ring
 converges like the square of the segment length, because its chords
 approximate the circle.</p>
-<p>What remains against the true thin-wire solution is the uniform-current
-ansatz itself: for the 3 m rod of benchmark B2 the line kernel sits about
-+0.9 % above the thin-wire value at every segment length (generated
-numbers on the <a href="../validation/#kernel-of-the-image-family">validation page</a>).
-The point kernel's −1 … −2 % kernel error partly cancels that ansatz error
-on impedances, which is why the old numbers looked closer to some
-references than they were.</p>
+<p>What remains against the true thin-wire solution is the model of the
+current. With one uniform current per wire (<code>image</code>) the 3 m rod of benchmark
+B2 lies 0.9 % above it at every segment length; with one current per segment
+(<code>mom</code>) it converges from above, +0.39 / +0.27 / +0.19 % at 0.5 / 0.25 /
+0.125 m. In the image family the point kernel's −1 … −2 % partly cancels the
+error of the uniform current on impedances, which is why old numbers can look
+closer to a reference than they are.</p>
 <details class="note">
 <summary>Measurements and audit trail</summary>
 <p>The strip and rod numbers are those of audit W3A (4 soils, 3 rods).</p>
@@ -4595,10 +4613,9 @@ sources), each as a line, on top of the spectral point kernel; up to
 2026.11.0 they were points. Every <code>PointSource</code> of a line-kernel result
 carries its unit tangent (<code>direction</code>), so a stored result is re-evaluated
 with line sources; results written by 0.15.0 have no direction and are
-evaluated with the point kernel. The point sources of a <code>mom</code> result carry
-the tangent as well, for the checks of the safety functions; their field
-stays that of points (the kernel of the solve,
-<code>metadata["kernel"] == "point"</code>).</p>
+evaluated with the point kernel. The field of a <code>kernel="point"</code> result
+stays that of points, whatever its sources carry (<code>metadata["kernel"]</code>
+decides).</p>
 <p>Near a wire the difference is large: on the surface of a rod discretised
 at 0.5 m the point form spikes at every segment midpoint (16 … 177 V
 around an electrode potential of 32 V), while the line form is smooth and
@@ -4613,9 +4630,9 @@ review pass 10.</p>
 </details>
 <h3 id="cost">Cost<a class="headerlink" href="#cost" title="Permanent link">&para;</a></h3>
 <p>The exact near pairs and the quadrupole far field over all <span class="arithmatex">\(N^2\)</span> pairs
-make the line kernel more expensive than the point kernel. A solve of 16
-house grids (<span class="arithmatex">\(N\)</span> = 1920 segments) takes 3.8 times as long as with the
-point kernel in homogeneous soil and 1.6 times in two-layer soil
+make the line kernel more expensive than the point kernel. With <code>image</code> a
+solve of 16 house grids (<span class="arithmatex">\(N\)</span> = 1920 segments) takes 3.8 times as long as with
+the point kernel in homogeneous soil and 1.6 times in two-layer soil
 (<span class="arithmatex">\(h_1\)</span> = 5 m) with numba installed (it is used automatically, extra
 <code>fast</code>), 5.8 and 1.4 times without; the extra time grows with <span class="arithmatex">\(N^2\)</span>. The
 blended switch adds the integrals of the pairs between six and 7.5 segment
@@ -4625,6 +4642,11 @@ it and, in the reaction matrix, on its upper half, with one division per
 evaluation. A 40-house network in 1000 / 30 Ω·m with <span class="arithmatex">\(h_1\)</span> = 1.5 m
 (82 images within reach) takes 1.8 times the solve before wave 3 of the
 2026.11 work with numba and 3.6 times without.</p>
+<p><code>mom</code> assembles the same matrix, so the extra time is the same, but the dense
+solve for one current per segment does not depend on the kernel. A grid of
+1440 segments takes 2.2 times as long as with the point kernel in homogeneous
+and 1.4 times in two-layer soil, one of 4200 segments 1.4 and 1.2 times
+(<a href="../performance/#the-line-kernel-in-mom">table</a>).</p>
 <p><code>Engine.image_far_field = "point"</code> keeps far images as point sources and
 leaves out their far-field term; the near image pairs stay Galerkin
 integrals. It takes 1.1 … 1.3 times the solve before wave 3 on house grids
@@ -4655,14 +4677,14 @@ W3R2A-01.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>image</code>, <code>image_2layer</code> (and the deprecated names <code>cim</code>, <code>image_nlayer</code>)</td>
+<td><code>image</code>, <code>image_2layer</code>, <code>mom</code> (and the deprecated names <code>cim</code>, <code>image_nlayer</code>, <code>bem</code>)</td>
 <td>line, point</td>
 <td>line</td>
 </tr>
 <tr>
-<td><code>mom</code>, <code>mom_sommerfeld</code> (and <code>bem</code>)</td>
-<td>point</td>
-<td>point</td>
+<td><code>mom_sommerfeld</code></td>
+<td>line, point; with three or more layers the images in the deeper interfaces stay points</td>
+<td>line</td>
 </tr>
 <tr>
 <td><code>solve_mutual_matrix</code>, <code>solve_mutual_field</code></td>

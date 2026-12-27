@@ -5909,9 +5909,9 @@ give the details.</p>
 <tbody>
 <tr>
 <td>unreleased</td>
-<td>potentials of sources in the lower soil layer, bare conductors through a layer interface, horizontal and sloping wires with the point kernel once a wire reaches <span class="arithmatex">\(h_1\)</span>, bare conductors without a piece length (now an error), the 3-D <code>fem</code> for encased wires, rods and sloping conductors at an interface, <code>references.pollaczek</code> for close wires</td>
-<td>potentials beside bare conductors up to 131 % off with 10 m pieces, 9 % with 2 m, 1.5 % with 1 m; impedances of worlds with a sloping or vertical bare conductor in one piece −17 … +556 %, in 2 … 6 pieces up to 12 %; point kernel up to 22 %; 3-D <code>fem</code> below 0.1 %, short rod ends up to 3 %, short ends of sloping conductors up to 23 %, surface potentials beside bare down-leads up to 7 %</td>
-<td>two-layer studies with conductors or electrodes below <span class="arithmatex">\(h_1\)</span>, sloping or steep bare conductors, 3-D <code>fem</code> in layered or resistive soil</td>
+<td>every result of <code>mom</code> and <code>mom_sommerfeld</code> (line instead of point kernel), potentials of sources in the lower soil layer, bare conductors through a layer interface, horizontal and sloping wires with the point kernel once a wire reaches <span class="arithmatex">\(h_1\)</span>, bare conductors without a piece length (now an error), the 3-D <code>fem</code> for encased wires, rods and sloping conductors at an interface, <code>references.pollaczek</code> for close wires</td>
+<td>potentials beside bare conductors up to 131 % off with 10 m pieces, 9 % with 2 m, 1.5 % with 1 m; <code>mom</code>: impedance up to 2 %, networks with bare conductors in pieces of 20 / 10 m up to 19 / 7 %, a rod that ends 5 … 50 cm below <span class="arithmatex">\(h_1\)</span> up to 6 %, touch voltage up to 3 %, wires closer than a segment length or shallower than a quarter of one much more; impedances of worlds with a sloping or vertical bare conductor in one piece −17 … +556 %, in 2 … 6 pieces up to 12 %; point kernel up to 22 %; 3-D <code>fem</code> below 0.1 %, short rod ends up to 3 %, short ends of sloping conductors up to 23 %, surface potentials beside bare down-leads up to 7 %</td>
+<td>every study with <code>mom</code>, <code>mom_sommerfeld</code> or <code>bem</code>, two-layer studies with conductors or electrodes below <span class="arithmatex">\(h_1\)</span>, sloping or steep bare conductors, 3-D <code>fem</code> in layered or resistive soil</td>
 </tr>
 <tr>
 <td>2026.11.0</td>
@@ -5953,17 +5953,20 @@ give the details.</p>
 </table>
 <h2 id="unreleased"><a href="https://github.com/Ce1ectric/groundfield/compare/v2026.11.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <p>Corrections and benchmarks from a comparison of the solvers with independent
-calculations and other open-source engines (December 2026). Finding numbers
+calculations and other open-source engines (December 2026), and the line kernel
+in <code>mom</code> and <code>mom_sommerfeld</code>. Finding numbers
 <em>C1</em>–<em>C12</em> refer to that comparison; <code>tests/test_solver_comparison_2026_12.py</code>
 lists them.</p>
 <h3 id="numbers-that-change">Numbers that change<a class="headerlink" href="#numbers-that-change" title="Permanent link">&para;</a></h3>
-<p>⚠ Sizes are relative to 2026.11.0. One golden case moves (the potentials of a
-rod through the interface, up to 8.2e-4), declared in
-<code>tests/golden/expected_changes/step1.toml</code>. With the default line kernel the
-impedances of electrodes alone, of insulated conductors and of worlds in
-homogeneous soil are unchanged, except for the refusals under C2 and shifts
-below 1e-6 under C9. The same holds for <code>mom</code>, <code>mom_sommerfeld</code> and
-<code>kernel="point"</code>, except for the wires named under C5.</p>
+<p>⚠ Sizes are relative to 2026.11.0. Four golden cases move, declared in
+<code>tests/golden/expected_changes/</code>: the potentials of a rod through the interface,
+up to 8.2e-4 (<code>step1.toml</code>), and the three that solve with the defaults of <code>mom</code>
+(<code>step2.toml</code>). <code>mom</code> and <code>mom_sommerfeld</code> move in every world (C3, C7, C8). With
+the image family and its default line kernel the impedances of electrodes alone,
+of insulated conductors and of worlds in homogeneous soil are unchanged, except
+for the refusals under C2, shifts below 1e-6 under C9 and close wires at a very
+small angle (last row). The same holds for <code>kernel="point"</code>, except for the wires
+named under C5.</p>
 <table>
 <thead>
 <tr>
@@ -5975,6 +5978,13 @@ below 1e-6 under C9. The same holds for <code>mom</code>, <code>mom_sommerfeld</
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>C3, C7, C8</td>
+<td>every result of <code>mom</code> and <code>mom_sommerfeld</code> (and of the alias <code>bem</code>): the line kernel is their default, as in the image family</td>
+<td>wires farther apart than a segment length, with 1 m and 0.5 m segments: rod of 3 m, ring, strip of 20 m and grid of 20 m × 20 m in 100 Ω·m impedance +0.4 … +1.0 %, touch voltage +0.5 … +2.2 %; in 30 / 1000 Ω·m +0.1 … +0.9 % and 0.0 … +1.7 %; in 1000 / 30 Ω·m (<span class="arithmatex">\(h_1\)</span> = 2 m) +1.1 … +2.1 % and +0.9 … +2.8 %, a rod of 8 mm radius that ends 5 … 50 cm below <span class="arithmatex">\(h_1\)</span> −3 … −5 % and −2 … −5 % (0.5 m segments; in 3000 / 30 Ω·m up to −6 %), one that ends 0.75 m or more below it −1.3 and −1.1 %. Wires shallower than a quarter of a segment length (<code>ShallowSegmentWarning</code> before): strip of 20 m and ring of 3 m radius, 0.05 … 0.1 m deep, with 1 m segments impedance −5 … −21 %, touch voltage 1 m beside them −7 … −26 % and right above them −53 … −79 %; with 0.5 m segments impedance up to −9 %, right above them −30 … −64 %. Closer wires: two bonded strips 5 cm apart −14 % with 0.5 m segments, −31 % with 1 m; the potential of a passive one −28 and −51 %. A bare PEN of 60 … 1000 m at a rod or a ring, in pieces of 20 / 10 / 5 / 2 m: impedance −12 … −19 / −4 … −7 / −0.8 / +0.5 … +0.8 %, touch voltage 1 m outside the ring −17 … −21 / −5 … −7 / −0.1 … +0.1 / +1.6 … +1.8 %. Touch voltage above a bare 60 m PEN: the points were −140 … +83 % off with 10 m pieces, ± 50 % with 5 m, 8 % with 2 m, 3 % with 1 m; the lines stay within 0.2 %, at the end of the PEN 0.4 %</td>
+<td>every study with <code>mom</code>, <code>mom_sommerfeld</code> or <code>bem</code></td>
+<td><code>kernel="point"</code></td>
+</tr>
 <tr>
 <td>C4</td>
 <td><code>FieldResult.potential</code>, <code>solve_mutual_field</code> and everything built on them (touch, step, plots, exports) with sources or field points in the lower layer, line kernel</td>
@@ -5991,7 +6001,7 @@ below 1e-6 under C9. The same holds for <code>mom</code>, <code>mom_sommerfeld</
 </tr>
 <tr>
 <td>C5</td>
-<td><code>mom</code>, <code>mom_sommerfeld</code> and <code>kernel="point"</code> in two-layer soil: horizontal and sloping wires once a wire of the world reaches <span class="arithmatex">\(h_1\)</span></td>
+<td><code>kernel="point"</code> in two-layer soil (every backend; up to 2026.11.0 also <code>mom</code> and <code>mom_sommerfeld</code> without it): horizontal and sloping wires once a wire of the world reaches <span class="arithmatex">\(h_1\)</span></td>
 <td>in 1000 / 30, 300 / 50, 100 / 300 and 30 / 1000 Ω·m against a thin-wire solution: a rod through <span class="arithmatex">\(h_1\)</span> = 1.2 m with a 20 m PEN at 0.8 m in 1 m pieces −9.2 / −12.9 / +3.8 / +3.1 %, now within 0.6 %; a ring of 3 m radius 0.2 m below <span class="arithmatex">\(h_1\)</span> with 0.5 m segments +8.0 / +6.0 / −8.0 / −22 %, now −1.0 … −1.3 %. Worlds that 2026.11.0 solved without <code>PointKernelInterfaceWarning</code> move by up to 1 %, over a much more resistive layer by up to 2 % (strip of 6 m 0.3 m below <span class="arithmatex">\(h_1\)</span> = 0.2 m, 0.5 m segments, 30 / 1000 Ω·m: +1.7 %)</td>
 <td>point-kernel studies with metal on both sides of <span class="arithmatex">\(h_1\)</span>; rods keep their numbers</td>
 <td>no switch</td>
@@ -6001,7 +6011,7 @@ below 1e-6 under C9. The same holds for <code>mom</code>, <code>mom_sommerfeld</
 <td>3-D <code>fem</code>: a sloping bare conductor that ends a little inside a much more conductive layer takes a smaller source radius, which makes the solve up to about seven times as long in a small world, or is refused</td>
 <td>0.8 m to 1.55 m deep over 2.5 m, <span class="arithmatex">\(h_1\)</span> = 1.5 m, 1000 / 30 Ω·m: +3.6 → +2.0 % against the thin-wire solution; 1.43 m to 1.505 m over 3 m read +23 % and is refused</td>
 <td>sloping bare conductors in the 3-D model</td>
-<td>no switch; <code>image_2layer</code> with pieces of 0.5 m solves both (+0.9 … +4.0 %); or end the conductor at least 8 cm above the interface (5 cm in a world of up to about 25 m of wire), or take it deeper</td>
+<td>no switch; <code>mom</code>, or <code>image_2layer</code> with pieces of 0.5 m, solves both (+0.9 … +4.0 %); or end the conductor at least 8 cm above the interface (5 cm in a world of up to about 25 m of wire), or take it deeper</td>
 </tr>
 <tr>
 <td>C2</td>
@@ -6038,6 +6048,13 @@ below 1e-6 under C9. The same holds for <code>mom</code>, <code>mom_sommerfeld</
 <td>reference comparisons of wires up to about 3 m apart, in soils of 5000 Ω·m up to 5 m</td>
 <td>no switch</td>
 </tr>
+<tr>
+<td>–</td>
+<td>line kernel (every backend): wires within about 2° and a few centimetres of each other, but not parallel</td>
+<td>impedance up to about 1e-4 (two bonded strips of 50 m, 2 cm apart at 1e-4 rad: −5.4e-5)</td>
+<td>surveyed coordinates of wires in one trench</td>
+<td>no switch</td>
+</tr>
 </tbody>
 </table>
 <p>Worlds that 2026.11.0 solved and that are refused now, each with the reason
@@ -6050,6 +6067,10 @@ and a way out in the message:</p>
 <li>the 3-D <code>fem</code> with an explicit <code>source_radius</code> that is a little too small for
   an encased wire: 0.06 m for a 5 mm bar in 5 cm of 100 Ω·m concrete between
   about 440 and 460 Ω·m (C10). Without a value the radius fits;</li>
+<li><code>mom</code> and <code>mom_sommerfeld</code> with about 10 km or more of bare conductors: their
+  pieces are cut at <code>Engine.segment_length</code> now, and more than 20 000 parts
+  exceed the resource limit. A larger <code>Engine.segment_length</code> or
+  <code>Engine.max_segments</code> solves them;</li>
 <li><code>mom_sommerfeld</code> in soil of three or more layers: a bare conductor that
   reaches below <span class="arithmatex">\(h_1\)</span> while the midpoints of its pieces lay above it (each
   piece was solved as if it lay in the top layer). The message names the wire
@@ -6065,7 +6086,7 @@ and a way out in the message:</p>
   solved world. The checks change no number and take at most about 0.05 s per
   solve (21 rods and 50 frequencies in two layers, or 5040 segments). Tests:
   <code>tests/test_solver_comparison_2026_12.py</code>, findings 1, 3, 7 and 12.<ul>
-<li><code>solver.PointKernelDistanceWarning</code> (point kernel, C3): parallel or
+<li><code>solver.PointKernelDistanceWarning</code> (<code>kernel="point"</code>, C3): parallel or
   crossing wires too close for their segment length, from a mean change of
   the potential along a wire by 3 % of the largest potential on (two bonded
   strips at 0.1 segment lengths: +16.8 % impedance; a bare conductor in 5 m
@@ -6092,7 +6113,7 @@ and a way out in the message:</p>
   image family has no current: surface potentials near them −90 … +62 % off).
   A bare conductor without a piece length is listed under <code>inert</code>.</li>
 <li><strong>Benchmarks against published values.</strong> IEEE Std 80 Annex B-1 … B-4
-  (<code>image</code> within 0.51 %, <code>mom</code> within 1.4 % of the EPRI program), four rods
+  (<code>image</code> within 0.51 %, <code>mom</code> within 1.2 % of the EPRI program), four rods
   through three layers (<code>fem</code> within 0.1 %) and earthed lines over layered
   soil against <code>empymod</code>: <code>tests/benchmarks/test_published_networks.py</code> and
   the page <em>Published networks</em> of the documentation.</li>
@@ -6112,19 +6133,73 @@ and a way out in the message:</p>
   30 / 1000 Ω·m with <span class="arithmatex">\(h_1\)</span> = 2 m the touch voltage above a ring of 3 m radius is
   48 % too low with a 60 m PEN at it, between two such rings 1 m apart up to
   124 %, and 1 m beside a foundation of 40 m × 6 m up to 38 %. Without a warning
-  it was −6.5 … +5.1 % of the largest value off in 756 worlds. Tests:
+  it was −6.5 … +5.1 % of the largest value off in 756 worlds. For grids the
+  message names the unsafe side too: above a bare conductor that leaves a grid of
+  10 m the touch voltage reads 5 … 23 % too low with pieces of 1 … 10 m in
+  100 Ω·m, 17 … 62 % in 30 / 1000 Ω·m. Tests:
   <code>tests/test_solver_comparison_2026_12.py</code>, finding 6.</li>
 <li><code>InterfaceContactWarning</code> also covers free ends of bare wires, and leads that
   meet, a short way inside a more conductive layer in the 3-D <code>fem</code>, from an
   estimated error of 1 % on (+6.7 / +3.1 / +1.8 % for 2 / 5 / 10 cm in
   1000 / 30 Ω·m). For a vertical rod in two layers it quotes the size and, where
   one works, a source radius that brings it to about 1 % or less; for a sloping
-  end it names <code>image_2layer</code> (C10).</li>
-<li><code>mom</code>, <code>mom_sommerfeld</code> and <code>kernel="point"</code> solve bare conductors through a
-  layer interface from about 12° to the horizontal on, most of which they
-  refused (0.8 m to 4 m in one piece at a ring of 2 m radius, 1000 / 30 Ω·m,
-  <span class="arithmatex">\(h_1\)</span> = 3 m: +3.6 % at 52 … 90°, +5.3 % at 15°, less with shorter pieces). A
-  flatter one is still refused, with <code>image_2layer</code> as the way out (C5).</li>
+  end it names <code>mom</code> and <code>image_2layer</code> (C10).</li>
+<li>⚠ <strong><code>mom</code> and <code>mom_sommerfeld</code> have the line kernel, as their default (C3, C7,
+  C8).</strong> Source and potential are integrated along the segments (the Galerkin
+  scheme with one current per segment) instead of taken at their midpoints.
+  Impedances and touch voltages now converge with the segment length, close and
+  crossing wires and bare conductors in long pieces are right, and the potential
+  of a result comes from the same lines. <code>kernel="point"</code> gives the numbers of
+  2026.11.0, except for the wires under C5. <code>metadata["kernel"]</code> and
+  <code>metadata["solver"]</code> (<code>"galerkin"</code> or <code>"point_matching"</code>) name what ran;
+  <code>Engine.image_far_field</code> acts on both backends. In soil of three or more
+  layers <code>mom_sommerfeld</code> keeps the images in the deeper interfaces as points:
+  a horizontal or sloping wire within 0.387 segment lengths of the second
+  interface is refused, within 0.6 it warns. <code>mom</code> is the more accurate engine
+  now wherever the current along a wire is uneven: a ring with three rods within
+  0.03 % of the independent solver, <code>image</code> 1.5 % (two layers: 3 %) above it.<ul>
+<li><em>Bare conductors.</em> The leaking pieces of a conductor
+  (<code>discretize_segment_length</code>) are cut at <code>Engine.segment_length</code> too, each
+  part with its own current. Touch voltages beside and above a bare PEN no
+  longer depend on its pieces up to about 10 m: 1 m outside a ring of 3 m radius
+  within 1 %, one current per piece read up to 65 % too low with a PEN in one 60 m piece.
+  A network with long bare conductors has more segments than before
+  (<code>expected_segments</code> counts them); a larger <code>Engine.segment_length</code> takes
+  them back. <code>kernel="point"</code> keeps one segment per piece.</li>
+<li><em>Horizontal wires at an interface</em> are solved at any distance from <span class="arithmatex">\(h_1\)</span>
+  instead of refused (a strip 1 cm above <span class="arithmatex">\(h_1\)</span> in 1000 / 30 Ω·m −1.6 % with
+  0.5 m segments), and neither <code>PointKernelInterfaceWarning</code> nor
+  <code>ShallowSegmentWarning</code> appears with the default kernel in up to two layers.</li>
+<li><em>Run time:</em> <code>mom</code> with numba takes 1.2 … 2.2 times the point kernel for
+  grids of 1440 … 4200 segments, 5 … 6 times for a few hundred segments in
+  homogeneous soil (some hundredths of a second) and 3 … 4 times for a network
+  with a bare PEN in pieces of 10 m, without numba up to 4 times for grids.
+  <code>mom_sommerfeld</code> takes 1.2 … 1.6 times in two layers and 2.5 … 5 times in
+  three (3120 segments without numba: 8.5 → 11.5 s and 2.4 → 6 … 11 s).</li>
+<li><code>Engine(backend="mom", kernel="line")</code> is accepted; it raised an error.</li>
+</ul>
+</li>
+<li><code>InterfaceContactWarning</code> and the <code>interface_contact</code> finding of <code>diagnose()</code>
+  also cover the free ends of bare conductors that are steeper than 1 in 10 and
+  end within one wire radius of a layer interface, like rod ends. An end that
+  goes on in another wire is not reported. For both, only a layer beyond the end
+  that is at least 1.3 times more conductive counts: moving an end at a more
+  resistive one by two radii changes the resistance by up to 0.2 %. Test:
+  <code>tests/test_wire_interface_contact.py::test_a_rod_end_warns_at_a_more_conductive_layer_only</code>.</li>
+<li>A solve with the line kernel warns once (<code>UserWarning</code>) when wires of different
+  radius lie inside one another over a quarter of the shorter one, such as a
+  strip on the axis of a thicker rod, and <code>diagnose()</code> lists them (<code>nested</code>). The
+  resistance comes out up to about 10 % too low; draw them as one wire. Tests:
+  <code>tests/test_mom_line_kernel.py::test_wires_inside_one_another_warn_once</code>,
+  <code>::test_wires_inside_one_another_read_too_little</code>.</li>
+<li><code>diagnose()</code> without an engine assumes the default (line) kernel: close wires
+  are information, not a warning.</li>
+<li><code>mom</code> and <code>mom_sommerfeld</code> solve bare conductors through a layer interface at
+  any inclination; most were refused (0.8 m to 4 m in one piece at a ring of 2 m
+  radius, <span class="arithmatex">\(h_1\)</span> = 3 m, 4 … 90° to the horizontal: −0.1 … +1.3 % in 1000 / 30,
+  300 / 50 and 30 / 1000 Ω·m). <code>kernel="point"</code> solves them from about 12° on
+  (+3.6 % at 52 … 90°, +5.3 % at 15° in 1000 / 30 Ω·m) and refuses a flatter
+  one, with the line kernel as the way out (C5).</li>
 <li>Once a wire of a two-layer world reaches <span class="arithmatex">\(h_1\)</span>, the point kernel refuses only
   segments whose midpoint lies within 0.1 segment lengths of the interface
   (0.387 before) and no longer warns. <code>PointKernelInterfaceWarning</code> is left for
@@ -6133,12 +6208,11 @@ and a way out in the message:</p>
 <li><code>mom_sommerfeld</code> names the electrode or conductor that reaches below the
   first of three or more layers and the 3-D <code>fem</code> as the way out. The error is a
   <code>BackendCapabilityError</code>, still a <code>ValueError</code> (C5).</li>
-<li><code>diagnose()</code> treats close wires of <code>mom</code> and <code>mom_sommerfeld</code> as a warning,
-  as for <code>kernel="point"</code>; it reported them as information unless the engine
-  named the kernel.</li>
-<li>The point sources of <code>mom</code> and <code>mom_sommerfeld</code> results carry the direction
-  of their segment (<code>PointSource.direction</code>), as those of the image family.
-  Their field stays that of points.</li>
+<li>The sources of <code>mom</code> and <code>mom_sommerfeld</code> results carry the direction of their
+  segment (<code>PointSource.direction</code>), as those of the image family; their field
+  is that of lines (of points with <code>kernel="point"</code>).</li>
+<li>The benchmarks compare <code>image</code>, <code>mom</code> and <code>fem</code> with the independent
+  thin-wire solver instead of with each other.</li>
 <li>Maps with metal in the lower layer work in small blocks: 14 400 points over
   2120 segments add little to the memory of the solve (1.5 GB before, 2.7 GB in
   <code>solve_mutual_field</code>), whatever the number of depths. A map at one depth takes
@@ -6146,9 +6220,12 @@ and a way out in the message:</p>
   (C4).</li>
 <li><code>FieldResult.potential</code> and <code>solve_mutual_field</code> name the field point that has
   a nan or inf coordinate (C4).</li>
-<li>The stored outputs of the examples E02 and E03 and of tutorial T08 follow the
-  changes. In E03 (grid with rods through <span class="arithmatex">\(h_1\)</span>, <code>mom</code>) impedances move by up to
-  0.1 % with 2 m segments and 0.02 % with 1 m, touch voltages by up to 0.3 %.</li>
+<li>The examples E01 to E03 and the tutorials T02, T06, T08 and T09 follow the line
+  kernel in <code>mom</code>. Earth potential rise +0.4 % (E01, station alone), +0.1 … +1.7 %
+  (E02) and +0.1 … +1.0 % (E03, grid with rods through <span class="arithmatex">\(h_1\)</span>), largest touch
+  voltages +0.1 … +3 %; no verdict changes. In E01 the station with its network
+  keeps 0.7 % to the permissible touch voltage (2 % before). <code>image</code> and <code>mom</code>
+  now agree on single rings and within 0.6 % in the impedance of the examples.</li>
 <li><code>references.pollaczek</code> takes 120 values of the integrand for wires far apart
   (millions before) (C11).</li>
 <li><code>mypy</code> reports no errors any more (430 before); it now also checks the bodies
@@ -6167,6 +6244,29 @@ and a way out in the message:</p>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>⚠ <strong><code>mom</code> with close or crossing wires (C3).</strong> A segment met its neighbour as a
+  point at its midpoint. Two bonded strips 5 cm apart are within 0.35 % of the
+  independent solver now (+17 / +45 % before with 0.5 / 1 m segments), strips
+  that cross 5 cm apart within 0.7 % (−2.4 instead of 13.8 Ω before). Tests:
+  <code>tests/test_mom_line_kernel.py::test_strips_5_cm_apart</code>,
+  <code>::test_strips_that_cross_5_cm_apart</code>.</li>
+<li>⚠ <strong>Touch voltage of <code>mom</code> above a bare PEN in long pieces (C7).</strong> It
+  oscillated with the pieces and fell below zero above their middle, on the
+  unsafe side. Tests:
+  <code>tests/test_mom_line_kernel.py::test_touch_voltage_above_a_bare_pen_in_5_m_pieces</code>,
+  <code>::test_bare_pen_at_a_ring_does_not_depend_on_its_pieces</code>.</li>
+<li>⚠ <strong>Line kernel for almost parallel wires.</strong> The quadrature of two long, close
+  wires at less than about 2° to each other missed the ends of the other wire, and
+  the closed form for parallel ones took their distance at the far end of a long
+  wire: up to 3 % in the matrix entry of a pair (<code>image</code> and <code>image_2layer</code> as
+  well), at most 0.25 % now, up to about 1e-4 in impedances. Such angles come from surveyed
+  coordinates of cables in one trench. Test:
+  <code>tests/test_mom_line_kernel.py::test_almost_parallel_pairs</code>.</li>
+<li>⚠ <strong><code>mom</code> did not converge with the segment length (C8).</strong> The impedance of a
+  3 m rod drifted from +0.2 % (1 m) to −1.6 % (6 cm) and its touch voltage to
+  −2.2 %; now +0.6 to +0.1 %. Tests:
+  <code>tests/test_mom_line_kernel.py::test_impedance_and_touch_voltage_of_a_rod_converge</code>,
+  <code>::test_three_layers_do_not_depend_on_the_segment_length</code>.</li>
 <li>⚠ <strong>Potential of sources in the lower layer (C4).</strong> The reflected and
   transmitted parts came from points at the segment midpoints, although the
   solve used line sources. They are line sources now, at 1 kHz as well as at

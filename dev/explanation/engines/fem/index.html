@@ -4792,9 +4792,9 @@ reference for the integral engines (<code>image</code>, <code>image_2layer</code
   measured worlds (a 12.6 m ring 26 s and 1.8 GB, the AP1 station
   75 … 140 s and 4.3 GB).</li>
 <li><strong>Use it</strong> as the independent reference where the integral engines
-  approximate: the uniform current of the image family, the point kernel
-  of <code>mom</code>, the thin wire next to an interface, each wire's own concrete
-  shell at the junctions of a foundation.</li>
+  approximate: the uniform current of the image family, the thin wire of
+  all of them next to an interface, each wire's own concrete shell at the
+  junctions of a foundation.</li>
 <li><strong>Do not use it</strong> for networks (by default the 3-D model takes at most
   100 ports and 2 million nodes), for layer contrasts above about 300 in the
   3-D model, or for wires beside each other closer than 3.3 radii of the
@@ -4809,8 +4809,8 @@ as the integral engines do. Its two models share nothing with the integral
 engines but the network solve. That makes <code>fem</code> the <strong>independent
 reference</strong> for the image family, <code>mom</code> and <code>mom_sommerfeld</code> where they
 make their approximations: the uniform current of the image family, the
-point kernel of <code>mom</code>, the thin wire of both next to an interface, each
-wire's own concrete shell at the junctions of a foundation
+thin wire of all of them next to an interface, each wire's own concrete
+shell at the junctions of a foundation
 (<a href="../../../adr/0016-conforming-fem/">ADR-0016</a>).</p>
 <p>The physical model and its assumptions:</p>
 <ul>
@@ -5235,7 +5235,7 @@ another agent running):</p>
 <td>S-meander, third arm tilted by 1e-4 rad, <span class="arithmatex">\(Z\)</span></td>
 <td>+4.65e-4</td>
 <td>−1.24e-4</td>
-<td>−1.26e-4</td>
+<td>−1.24e-4</td>
 <td>−1.19e-4</td>
 </tr>
 <tr>
@@ -5249,7 +5249,7 @@ another agent running):</p>
 <td>V of 0.5 m arms, turn 119.9° → 120.1°, <span class="arithmatex">\(Z\)</span></td>
 <td>−1.26e-3</td>
 <td>+3.30e-4</td>
-<td>+3.44e-4</td>
+<td>+3.27e-4</td>
 <td>+3.48e-4</td>
 </tr>
 </tbody>
@@ -5415,7 +5415,7 @@ bonded strips (two ports) and as one polyline, against <code>mom</code> and
 <th>fem [Ω]</th>
 <th>estimate</th>
 <th>polyline / two strips − 1</th>
-<th>fem / <code>mom</code> (ds 0.0125 m) − 1</th>
+<th>fem / <code>mom</code> (ds 0.05 m) − 1</th>
 <th>fem / <code>mom</code> (0.025 m) − 1</th>
 <th>fem / <code>image</code> − 1</th>
 </tr>
@@ -5426,8 +5426,8 @@ bonded strips (two ports) and as one polyline, against <code>mom</code> and
 <td>21.199700</td>
 <td>4.2e-3</td>
 <td>−7.0e-6</td>
-<td>+3.35e-3</td>
-<td>+7.36e-3</td>
+<td>−1.6e-3</td>
+<td>−1.2e-3</td>
 <td>−1.47e-2</td>
 </tr>
 <tr>
@@ -5435,8 +5435,8 @@ bonded strips (two ports) and as one polyline, against <code>mom</code> and
 <td>19.942955</td>
 <td>4.4e-3</td>
 <td>−1.7e-5</td>
-<td>+4.43e-3</td>
-<td>+9.15e-3</td>
+<td>−1.7e-3</td>
+<td>−1.4e-3</td>
 <td>−1.38e-2</td>
 </tr>
 <tr>
@@ -5444,8 +5444,8 @@ bonded strips (two ports) and as one polyline, against <code>mom</code> and
 <td>19.538485</td>
 <td>4.4e-3</td>
 <td>+8.9e-6</td>
-<td>+4.63e-3</td>
-<td>+9.54e-3</td>
+<td>−1.8e-3</td>
+<td>−1.5e-3</td>
 <td>−1.35e-2</td>
 </tr>
 <tr>
@@ -5453,8 +5453,8 @@ bonded strips (two ports) and as one polyline, against <code>mom</code> and
 <td>19.271152</td>
 <td>4.5e-3</td>
 <td>−1.4e-5</td>
-<td>+4.80e-3</td>
-<td>+9.82e-3</td>
+<td>−1.8e-3</td>
+<td>−1.5e-3</td>
 <td>−1.33e-2</td>
 </tr>
 <tr>
@@ -5462,8 +5462,8 @@ bonded strips (two ports) and as one polyline, against <code>mom</code> and
 <td>19.151321</td>
 <td>4.5e-3</td>
 <td>−1.4e-5</td>
-<td>+4.86e-3</td>
-<td>+9.93e-3</td>
+<td>−1.8e-3</td>
+<td>−1.5e-3</td>
 <td>−1.32e-2</td>
 </tr>
 <tr>
@@ -5471,15 +5471,15 @@ bonded strips (two ports) and as one polyline, against <code>mom</code> and
 <td>18.935410</td>
 <td>4.5e-3</td>
 <td>+2.2e-6</td>
-<td>+5.02e-3</td>
-<td>+1.02e-2</td>
+<td>−1.8e-3</td>
+<td>−1.5e-3</td>
 <td>−1.29e-2</td>
 </tr>
 </tbody>
 </table>
 <p>The ratios continue the trend of 25 … 35° down to 10°, the two
-representations agree to 2e-5. (<code>mom</code> is not converged at these segment
-lengths: from ds = 0.025 to 0.0125 m it moves by +0.40 … +0.51 %.)</p>
+representations agree to 2e-5. <code>mom</code> lies within the error estimate and
+comes closer with shorter segments.</p>
 </details>
 <p>One <span class="arithmatex">\(R\)</span> serves the whole world (the disc quadrature, the energy radius and
 the mesh size around the wires use it), so the closest pair refines the
@@ -5499,8 +5499,10 @@ refused (<code>ResourceLimitError</code>). Rings diagonal to each other 1.6 … 
 wire radii apart in <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(z\)</span> (axes 11 … 14.5 mm apart), which
 <code>model="auto"</code> sends to the 3-D model when the axisymmetric mesh block has
 no room, and a small ring 0.75 radii above a rod head are refused before
-meshing, naming the integral engines; <code>mom</code> lies within 0.07 … 0.18 % of
-boundary elements of the solid bodies there.</p>
+meshing, naming the integral engines. Those take the wires as thin: a ring of
+1 m radius (<span class="arithmatex">\(a\)</span> = 5 mm) with a passive ring 1.8 wire radii beside and below it
+reads +2.2 % in <code>image</code> and <code>mom</code> against boundary elements of the solid
+rings.</p>
 <details class="note">
 <summary>Measurements: two coaxial rings</summary>
 <p>Two coaxial rings (<span class="arithmatex">\(r\)</span> = 1 m and 1 m + <span class="arithmatex">\(D\)</span>, 5 mm wire, 0.8 m deep, two
@@ -5793,8 +5795,8 @@ bounds the error while <span class="arithmatex">\(r \ge 2.5\)</span>: rods run a
 resistances, the largest relative difference of an off-diagonal entry
 (<code>NaN</code> for one port or one level). Where the model holds it bounds the
 error of the transfer entries with a margin of 1.06 … 6.3: two 3 m rods
-10 m apart 1.06 against <code>image</code> and 1.8 … 1.9 against <code>mom</code>, 30 m apart
-1.7 / 1.8, two coaxial rings 4.5 … 10 cm apart 2.3 … 2.6, and 6.3 on the
+10 m apart 1.06 against <code>image</code> (which lies 0.2 % above <code>mom</code> there), 30 m
+apart 1.7, two coaxial rings 4.5 … 10 cm apart 2.3 … 2.6, and 6.3 on the
 coaxial analogue of benchmark B8 (rod 0 … 3 m on the axis, ring
 <span class="arithmatex">\(r\)</span> = 2.5 m at 0.8 m, 1000 / 30 Ω·m with <span class="arithmatex">\(h_1\)</span> = 5 m: 3.1e-3 against an
 error of <span class="arithmatex">\(R_{12}\)</span> of −4.9e-4). In B8 itself it is 2.9e-3, with <code>mom</code>
@@ -5829,9 +5831,9 @@ Hankel-transform thin ring for any number of layers, the exact 2-D
 proximity correction of a wire next to an interface, a cell-centred
 finite-volume model of the solid rod on its own grid, and axisymmetric
 boundary elements of the solid rods and tori. The integral engines follow
-within their documented biases: the uniform current of the image family
-lies about 1 % above a rod's equipotential solution, the point kernel of
-<code>mom</code> 0.2 … 2 % below.</p>
+within their documented errors: the uniform current of the image family lies
+about 1 % above a rod's equipotential solution, <code>mom</code> at most 0.6 % above it
+with 0.25 m segments and closer with shorter ones.</p>
 <h3 id="the-axisymmetric-model">The axisymmetric model<a class="headerlink" href="#the-axisymmetric-model" title="Permanent link">&para;</a></h3>
 <p>Against those references the default solve lies within about 1e-4 in the
 worlds of the table: −1.07e-5 … −7.3e-5 for rods and rings in homogeneous soil,
@@ -5865,43 +5867,43 @@ interface and +22 % for a rod with its tip on the interface.</p>
 <td>rod 0 … 3 m, <span class="arithmatex">\(a\)</span> = 8 mm, 100 Ω·m (B2)</td>
 <td>33.1933 Ω</td>
 <td>solid-rod boundary elements: −1.07e-5; thin-wire Galerkin limit 33.1957 Ω: −7.3e-5</td>
-<td><code>image</code> (line) +0.92 %, <code>mom</code> (0.25 m) −1.1 %</td>
+<td><code>image</code> +0.92 %, <code>mom</code> (0.25 m) +0.28 %</td>
 </tr>
 <tr>
 <td>rod 0.5 … 3.5 m / 0.5 … 5 m</td>
 <td>31.7170 / 22.7906 Ω</td>
 <td>solid-rod FV: −1.4e-5 / −1.4e-5</td>
-<td><code>image</code> +1.1 / +0.90 %, <code>mom</code> −0.59 / −0.91 %</td>
+<td><code>image</code> +1.1 / +0.90 %, <code>mom</code> (0.25 m) +0.49 / +0.33 %</td>
 </tr>
 <tr>
 <td>rings <span class="arithmatex">\(r\)</span> = 2 m at 0.8 m (<span class="arithmatex">\(a\)</span> = 8 mm, B3), 5 m at 0.5 m and 10 m at 0.8 m (<span class="arithmatex">\(a\)</span> = 5 mm)</td>
 <td>12.4809 / 6.4182 / 3.4417 Ω</td>
 <td>solid-torus boundary elements: −3.00e-5 / −2.63e-5 / −2.56e-5; thin ring in closed form: −5.7e-5 / −3.1e-5 / −2.7e-5</td>
-<td><code>image</code> +2.5e-5 … +3.3e-5, <code>mom</code> −0.85 … −1.2 %</td>
+<td><code>image</code> and <code>mom</code> +2.5e-5 … +3.3e-5</td>
 </tr>
 <tr>
 <td>ring with a central rod, bonded, 100 Ω·m</td>
 <td>11.5338 Ω</td>
 <td>boundary elements: −2.26e-5 (<span class="arithmatex">\(R_{12}\)</span> −1.26e-5); the port matrix symmetric</td>
-<td><code>image</code> +0.40 %, <code>mom</code> −0.87 %</td>
+<td><code>image</code> +0.40 %, <code>mom</code> (0.25 m) +0.007 %</td>
 </tr>
 <tr>
 <td>rings in two layers (8 soils, 30 / 10 000 … 10 000 / 30 Ω·m)</td>
 <td></td>
 <td>Hankel ring: −2.6e-5 … −7.3e-5</td>
-<td><code>image_2layer</code> +2.3e-5 … +3.8e-5 (+3.1e-4 for 10 000 / 30, −0.99 % for 30 / 10 000 Ω·m, whose series it truncates), <code>mom</code> −0.43 … −1.8 %</td>
+<td><code>image_2layer</code> +2.3e-5 … +3.8e-5 (+3.1e-4 for 10 000 / 30, −0.99 % for 30 / 10 000 Ω·m, whose series it truncates), <code>mom</code> the same on the same segments</td>
 </tr>
 <tr>
 <td>rings in three layers (5 stacks, also below <span class="arithmatex">\(h_1\)</span>)</td>
 <td></td>
 <td>Hankel ring: −3.4e-5 … −9.1e-5</td>
-<td><code>mom_sommerfeld</code> −0.45 … −2.1 % (top layer only)</td>
+<td><code>mom_sommerfeld</code> −0.03 … −0.07 % at 0.25 m segments, within 5e-5 at 0.05 m (top layer only)</td>
 </tr>
 <tr>
 <td>rods in two layers (6 cases, through and within a layer)</td>
 <td></td>
 <td>solid-rod FV: −1.4e-5 … +2.0e-4</td>
-<td><code>image_2layer</code> +0.08 … +1.4 %, <code>mom</code> −1.2 … +0.5 %</td>
+<td><code>image_2layer</code> +0.08 … +1.4 %, <code>mom</code> (0.25 m) +0.04 … +0.55 %</td>
 </tr>
 <tr>
 <td>ring 1 cm above an interface, <span class="arithmatex">\(r\)</span> = 2 / 5 m at <span class="arithmatex">\(t = r \ldots D\)</span>, <span class="arithmatex">\(a\)</span> = 5 mm (12 cases)</td>
@@ -5943,7 +5945,7 @@ interface and +22 % for a rod with its tip on the interface.</p>
 <td>encased 3 m rod, head at 0 / 0.5 m</td>
 <td>rise 1.0086 / 1.0005 <span class="arithmatex">\(C/L\)</span></td>
 <td>Sunde's decomposition with Dwight's rod (uniform current): −0.96 % / −5.2 %</td>
-<td><code>image</code> +1.1 / +1.6 %, <code>mom</code> −0.84 / −0.21 %</td>
+<td><code>image</code> +1.1 / +1.6 %, <code>mom</code> (0.25 m) +0.65 / +1.2 %</td>
 </tr>
 </tbody>
 </table>
@@ -5951,12 +5953,14 @@ interface and +22 % for a rod with its tip on the interface.</p>
 <code>e07</code> of stream fw4axi and <code>e03</code>, <code>e05</code> of stream fw4int; the rows next
 to and on an interface and the <code>image_2layer</code> columns re-measured after
 the wave-3 changes of the image family and the refined ring block of
-audit W4A-01, evidence <code>e02</code>, <code>e04</code>, <code>e05</code>, <code>e07</code> of stream fw4int.)</p>
+audit W4A-01, evidence <code>e02</code>, <code>e04</code>, <code>e05</code>, <code>e07</code> of stream fw4int; the
+<code>mom</code> columns re-measured with its line kernel, up to 2026.11.0 its point
+kernel read −1.8 … +0.5 % here.)</p>
 </details>
 <h3 id="benchmark-suite">Benchmark suite<a class="headerlink" href="#benchmark-suite" title="Permanent link">&para;</a></h3>
 <p>The generated table below compares <code>fem</code> with the benchmark references of
-the suite; in B6 and B7 the reference is <code>mom</code> on the same segments, so
-the deviation is the deficit of <code>mom</code>'s point kernel.</p>
+the suite: closed forms for B1 and B3, an independent thin-wire solution for
+B2, B6 and B7.</p>
 <!-- generated:begin fem -->
 <p>Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
@@ -6002,20 +6006,20 @@ the deviation is the deficit of <code>mom</code>'s point kernel.</p>
 <tr>
 <td>B6 Top-layer electrodes, two-layer soil</td>
 <td>abs(Z/Z_ref - 1)</td>
-<td>3 %</td>
-<td>1.3 %</td>
+<td>0.2 %</td>
+<td>7.4e-4</td>
 <td>10</td>
 <td>pass</td>
-<td>conforming model (user decision Q37): the deficit of mom's point kernel (10.28)</td>
+<td>conforming model (user decision Q37)</td>
 </tr>
 <tr>
 <td>B7 Rod through the layer interface</td>
 <td>abs(Z/Z_ref - 1)</td>
-<td>3 %</td>
-<td>1.1 %</td>
+<td>0.3 %</td>
+<td>0.16 %</td>
 <td>2</td>
 <td>pass</td>
-<td>conforming model (user decision Q37; up to 2026.11 it raised, v0.15.0: +1092 %, silent): the deficit of mom's point kernel</td>
+<td>conforming model (user decision Q37; up to 2026.11 it raised, v0.15.0: +1092 %, silent)</td>
 </tr>
 <tr>
 <td>B8 Two-port reciprocity</td>
@@ -6024,7 +6028,7 @@ the deviation is the deficit of <code>mom</code>'s point kernel.</p>
 <td>—</td>
 <td>—</td>
 <td>excluded</td>
-<td>3-D model, run once outside the suite (stream fw4int): 0 in all three soils, its port matrix symmetric to 2.2e-16; Z_BA within 0.15 … 0.21 % of mom refined to ds = 1/32 m; mom at the benchmark's 0.5 m reads 0.40 / 0.67 / 0.96 % higher, not converged (on a coaxial rod and ring the axisymmetric model confirms the 3-D transfer resistance to 1.3e-3 and shows mom at 0.5 m 0.3 … 1.3 % high; audit W4R2B-05); excluded from the benchmark run for its cost: rod and ring on different axes are not axisymmetric, so fem solves them with its 3-D model (the fem3d extra; user decision Q37), 0.5 … 1.2 minutes and up to 2 GB per solve, two solves per soil</td>
+<td>3-D model, run once outside the suite (stream fw4int): 0 in all three soils, its port matrix symmetric to 2.2e-16; Z_BA within 0.15 … 0.21 % of mom (point kernel) refined to ds = 1/32 m; on a coaxial rod and ring the axisymmetric model confirms the 3-D transfer resistance to 1.3e-3 (audit W4R2B-05); excluded from the benchmark run for its cost: rod and ring on different axes are not axisymmetric, so fem solves them with its 3-D model (the fem3d extra; user decision Q37), 0.5 … 1.2 minutes and up to 2 GB per solve, two solves per soil</td>
 </tr>
 <tr>
 <td>B9 Limits of the layered kernels (<code>equal_rho_fem</code>)</td>
@@ -6051,7 +6055,7 @@ the deviation is the deficit of <code>mom</code>'s point kernel.</p>
 <td>—</td>
 <td>—</td>
 <td>excluded</td>
-<td>3-D model, run once outside the suite (stream fw4int): +0.62 % / +0.84 % against mom (error estimate 3.9e-3 / 4.3e-3; image / image_2layer +0.81 / +1.97 % above fem); excluded from the benchmark run for its cost: rods off the ring's axis are not axisymmetric, so fem solves the world with its 3-D model (the fem3d extra; user decision Q37), 2 … 3.5 minutes and up to 3.8 GB per soil (up to 2026.11 -35 % / -45 %, radii summed)</td>
+<td>3-D model, run once outside the suite (stream fw4int): -0.17 % / -0.19 % (error estimate 3.9e-3 / 4.3e-3); excluded from the benchmark run for its cost: rods off the ring's axis are not axisymmetric, so fem solves the world with its 3-D model (the fem3d extra; user decision Q37), 2 … 3.5 minutes and up to 3.8 GB per soil (up to 2026.11 -35 % / -45 %, radii summed)</td>
 </tr>
 </tbody>
 </table>
@@ -6059,19 +6063,23 @@ the deviation is the deficit of <code>mom</code>'s point kernel.</p>
 
 <p>B8 and B10 exclude <code>fem</code> from the benchmark run for its cost: neither world
 is axisymmetric, so <code>fem</code> solves it with its 3-D model, 0.5 … 3.5 minutes
-and 2 … 4 GB per solve. Run once outside the suite, in B8 the transfer
-impedances agree to round-off (<span class="arithmatex">\(Z_{AB} = Z_{BA}\)</span> in all three soils, the
-port matrix symmetric to <span class="arithmatex">\(2.2\cdot10^{-16}\)</span>), and <span class="arithmatex">\(Z_{BA}\)</span> lies within
-0.15 … 0.21 % of <code>mom</code> refined to ds = 1/32 m (at <span class="arithmatex">\(h_1\)</span> = 5 m 17.16667 Ω
-against 17.19187 Ω). <code>mom</code> at the benchmark's 0.5 m reads 0.40 / 0.67 /
-0.96 % higher (homogeneous, <span class="arithmatex">\(h_1\)</span> = 5 / 2 m): it is not converged and
-falls at an observed order of about 0.6. On a coaxial rod and ring (rod
-0 … 3 m on the axis, ring <span class="arithmatex">\(r\)</span> = 2.5 m at 0.8 m) the axisymmetric model
-confirms the 3-D transfer resistance to −4.9e-4 at <span class="arithmatex">\(h_1\)</span> = 5 m (−1.3e-3 …
-−4.9e-4 in the three soils) and shows <code>mom</code> at 0.5 m +0.63 % high
-(+0.038 % at 1/32 m). In B10 (the shape of the AP1 station below) <code>fem</code>
-lies +0.62 / +0.84 % above <code>mom</code> on the same segments, within the pattern
-of the station, <code>image</code> / <code>image_2layer</code> +0.81 / +1.97 % above <code>fem</code>.</p>
+and 2 … 4 GB per solve. Run once outside the suite:</p>
+<ul>
+<li><strong>B8.</strong> The transfer impedances agree to round-off (<span class="arithmatex">\(Z_{AB} = Z_{BA}\)</span> in all
+  three soils, the port matrix symmetric to <span class="arithmatex">\(2.2\cdot10^{-16}\)</span>), and <span class="arithmatex">\(Z_{BA}\)</span>
+  lies within 0.15 … 0.21 % of <code>mom</code> refined to ds = 1/32 m (at <span class="arithmatex">\(h_1\)</span> = 5 m
+  17.16667 Ω against 17.19191 Ω). At the benchmark's 0.5 m <code>mom</code> reads
+  0.28 / 0.37 / 0.43 % above <code>fem</code> (homogeneous, <span class="arithmatex">\(h_1\)</span> = 5 / 2 m); with
+  <code>kernel="point"</code> it is not converged there and reads 0.40 / 0.67 / 0.96 %
+  above. On a coaxial rod and ring (rod 0 … 3 m on the axis, ring
+  <span class="arithmatex">\(r\)</span> = 2.5 m at 0.8 m) the axisymmetric model confirms the 3-D transfer
+  resistance to −1.3e-3 … −4.9e-4 in the three soils, and <code>mom</code> lies at most
+  0.20 % above it at 0.5 m and 0.07 % at 1/32 m.</li>
+<li><strong>B10</strong> (the shape of the AP1 station below). <code>fem</code> lies 0.17 / 0.19 % below
+  the independent thin-wire solution, homogeneous / two-layer, inside its error
+  estimate of 0.39 / 0.43 %; <code>mom</code> agrees with that solution to 0.02 %,
+  <code>image</code> / <code>image_2layer</code> read +1.5 / +3.0 %.</li>
+</ul>
 <h3 id="validation-of-the-3-d-model">Validation of the 3-D model<a class="headerlink" href="#validation-of-the-3-d-model" title="Permanent link">&para;</a></h3>
 <p>Two methods each: the axisymmetric model where the world allows it, closed
 forms and the integral engines otherwise.</p>
@@ -6102,7 +6110,7 @@ rows moved by at most 3e-5):</p>
 <th>error estimate</th>
 <th>finer-level nodes</th>
 <th>thin-wire engine / axisymmetric − 1</th>
-<th><code>mom</code> / axisymmetric − 1</th>
+<th><code>mom</code> (0.1 m) / axisymmetric − 1</th>
 </tr>
 </thead>
 <tbody>
@@ -6113,7 +6121,7 @@ rows moved by at most 3e-5):</p>
 <td>4.6e-3</td>
 <td>186 903</td>
 <td><code>image</code> +0.92 %</td>
-<td>−1.45 %</td>
+<td>+0.17 %</td>
 </tr>
 <tr>
 <td>rod 0.5 … 3.5 m, 100 Ω·m</td>
@@ -6122,7 +6130,7 @@ rows moved by at most 3e-5):</p>
 <td>4.8e-3</td>
 <td>203 383</td>
 <td><code>image</code> +1.11 %</td>
-<td>−1.22 %</td>
+<td>+0.30 %</td>
 </tr>
 <tr>
 <td>ring <span class="arithmatex">\(r\)</span> = 2 m at 0.8 m, <span class="arithmatex">\(a\)</span> = 8 mm, 100 Ω·m</td>
@@ -6131,7 +6139,7 @@ rows moved by at most 3e-5):</p>
 <td>4.7e-3</td>
 <td>600 179</td>
 <td><code>image</code> +0.003 %</td>
-<td>−1.17 %</td>
+<td>−0.004 %</td>
 </tr>
 <tr>
 <td>ring <span class="arithmatex">\(r\)</span> = 5 m at 0.5 m, <span class="arithmatex">\(a\)</span> = 5 mm, 100 Ω·m</td>
@@ -6140,7 +6148,7 @@ rows moved by at most 3e-5):</p>
 <td>4.1e-3</td>
 <td>1 500 815</td>
 <td><code>image</code> +0.003 %</td>
-<td>−0.91 %</td>
+<td>+0.001 %</td>
 </tr>
 <tr>
 <td>rod 0 … 3 m through <span class="arithmatex">\(h_1\)</span> = 2 m, 100 / 1000 Ω·m</td>
@@ -6149,7 +6157,7 @@ rows moved by at most 3e-5):</p>
 <td>4.3e-3</td>
 <td>194 897</td>
 <td><code>image_2layer</code> +0.08 %</td>
-<td>−1.32 %</td>
+<td>+0.02 %</td>
 </tr>
 <tr>
 <td>rod 0 … 3 m above <span class="arithmatex">\(h_1\)</span> = 4 m, 1000 / 30 Ω·m</td>
@@ -6158,7 +6166,7 @@ rows moved by at most 3e-5):</p>
 <td>5.2e-3</td>
 <td>187 027</td>
 <td><code>image_2layer</code> +1.20 %</td>
-<td>−1.59 %</td>
+<td>+0.20 %</td>
 </tr>
 <tr>
 <td>rod 0 … 3 m above <span class="arithmatex">\(h_1\)</span> = 5 m, 100 / 1000 Ω·m</td>
@@ -6167,7 +6175,7 @@ rows moved by at most 3e-5):</p>
 <td>4.5e-3</td>
 <td>195 663</td>
 <td><code>image_2layer</code> +0.74 %</td>
-<td>−1.25 %</td>
+<td>+0.15 %</td>
 </tr>
 <tr>
 <td>ring <span class="arithmatex">\(r\)</span> = 2 m at 0.8 m above <span class="arithmatex">\(h_1\)</span> = 2 m, 1000 / 30 Ω·m</td>
@@ -6176,7 +6184,7 @@ rows moved by at most 3e-5):</p>
 <td>4.3e-3</td>
 <td>595 993</td>
 <td><code>image_2layer</code> +0.004 %</td>
-<td>−1.81 %</td>
+<td>−0.005 %</td>
 </tr>
 <tr>
 <td>ring <span class="arithmatex">\(r\)</span> = 2 m at 0.8 m, three layers 100 / 1000 / 30 Ω·m (1 m, 2 m)</td>
@@ -6184,7 +6192,7 @@ rows moved by at most 3e-5):</p>
 <td>−9.1e-4</td>
 <td>4.0e-3</td>
 <td>641 613</td>
-<td><code>mom_sommerfeld</code> −0.68 %</td>
+<td><code>mom_sommerfeld</code> (0.1 m) −0.002 %</td>
 <td>refused</td>
 </tr>
 </tbody>
@@ -6246,10 +6254,10 @@ within its estimate of 2.3e-3; rods through a 10 / 1000 or 1000 / 10 Ω·m
 interface read −7.1e-4 / +5.3e-4.</p>
 <p><strong>AP1 station</strong> in the seven corner soils of the AP1 grid: square ring
 4 m × 4 m at 0.6 m (5 mm wire), three 4 m rods (8 mm) from three corners,
-bonded; input impedance at DC. The 3-D model lies between the two
-thin-wire engines, as the axisymmetric model does for rods and rings: the
-uniform current per wire of <code>image_2layer</code> reads high, the point kernel of
-<code>mom</code> low.</p>
+bonded; input impedance at DC. <code>mom</code> agrees with the 3-D model within its
+error estimate, 0.15 … 0.26 % above it and closer with shorter segments
+(0.13 … 0.17 % at 0.1 m); the uniform current per wire of <code>image_2layer</code> reads
+high.</p>
 <table>
 <thead>
 <tr>
@@ -6266,49 +6274,49 @@ uniform current per wire of <code>image_2layer</code> reads high, the point kern
 <td>72.322 Ω</td>
 <td>4.3e-3</td>
 <td>+1.53 %</td>
-<td>−0.62 %</td>
+<td>+0.21 %</td>
 </tr>
 <tr>
 <td>1000 / 200 / 5</td>
 <td>57.956 Ω</td>
 <td>4.6e-3</td>
 <td>+2.45 %</td>
-<td>−0.79 %</td>
+<td>+0.23 %</td>
 </tr>
 <tr>
 <td>1000 / 30 / 30</td>
 <td>71.519 Ω</td>
 <td>4.8e-3</td>
 <td>+1.53 %</td>
-<td>−0.64 %</td>
+<td>+0.20 %</td>
 </tr>
 <tr>
 <td>1000 / 30 / 5</td>
 <td>52.741 Ω</td>
 <td>4.8e-3</td>
 <td>+2.99 %</td>
-<td>−0.85 %</td>
+<td>+0.26 %</td>
 </tr>
 <tr>
 <td>30 / 200 / 30</td>
 <td>2.4650 Ω</td>
 <td>4.5e-3</td>
 <td>+1.34 %</td>
-<td>−0.55 %</td>
+<td>+0.19 %</td>
 </tr>
 <tr>
 <td>30 / 200 / 5</td>
 <td>3.5623 Ω</td>
 <td>4.8e-3</td>
 <td>+0.67 %</td>
-<td>−0.37 %</td>
+<td>+0.15 %</td>
 </tr>
 <tr>
 <td>30 (homogeneous)</td>
 <td>2.2508 Ω</td>
 <td>4.3e-3</td>
 <td>+1.48 % (<code>image</code>)</td>
-<td>−0.59 %</td>
+<td>+0.21 %</td>
 </tr>
 </tbody>
 </table>
@@ -6316,20 +6324,21 @@ uniform current per wire of <code>image_2layer</code> reads high, the point kern
 symmetric to round-off (<span class="arithmatex">\(\lvert R_{12}/R_{21} - 1\rvert \le 1.1\cdot10^{-16}\)</span>),
 and the transfer resistance tends to the point-source value,
 <span class="arithmatex">\(R_{12} = 0.949\)</span> / <span class="arithmatex">\(0.994\,\rho/(2\pi d)\)</span> at <span class="arithmatex">\(d\)</span> = 5 / 20 m. The loop
-impedance <span class="arithmatex">\(R_{11} + R_{22} - 2R_{12}\)</span> of <code>image</code> lies +1.12 / +1.11 % above,
-that of <code>mom</code> (0.1 m) −1.51 / −1.42 % below. <strong>A conductor between two
+impedance <span class="arithmatex">\(R_{11} + R_{22} - 2R_{12}\)</span> of <code>image</code> lies +1.12 / +1.11 % above
+it, that of <code>mom</code> (0.1 m) +0.24 / +0.25 %. <strong>A conductor between two
 clusters</strong> (two 2 m rods 8 m apart, heads at 0.6 m, 50 mm² copper at 0.6 m
-in 0.5 m pieces): isolated, <code>image</code> +1.18 % and <code>mom</code> −1.11 %; galvanic
-(every piece a port of the 3-D model), <code>image</code> +0.57 % and <code>mom</code> −1.73 % in
-the input impedance of the first rod.</p>
+in 0.5 m pieces), cluster impedance of the first rod: isolated, <code>image</code>
++1.18 % and <code>mom</code> (0.1 m) +0.30 %; galvanic (every piece a port of the 3-D
+model), <code>image</code> +0.57 % and <code>mom</code> +0.16 %.</p>
 <p><strong>Encased braces and concrete shells.</strong> The house mesh of the generators
 (10 m, 2 × 2 cells, 5 mm bar, 5 cm cover, 100 Ω·m; <code>source_radius</code> 0.1 m,
 <code>growth</code> 0.6, 1.5 million nodes): encasing its braces raises <span class="arithmatex">\(Z\)</span> by
-+49.1 / +318.2 % at <span class="arithmatex">\(\rho_c\)</span> = 1 000 / 5 000 Ω·m (<code>mom</code> +49.6 / +321.3 %),
++49.1 / +318.2 % at <span class="arithmatex">\(\rho_c\)</span> = 1 000 / 5 000 Ω·m (<code>mom</code> +49.2 / +318.5 %),
 and the owner model of the image family lies +1.6 / +2.8 % above the 3-D
 model with bare braces, +0.14 / +0.03 % with encased ones. On straight
 bars, an L, a T-joint and a crossing the per-wire shell of the 3-D model
-agrees with <code>image</code> to 0.01 … 0.21 % and with <code>mom</code> to 0.06 … 0.28 %.</p>
+agrees with <code>image</code> to 0.01 … 0.21 %; <code>mom</code> lies at most 0.18 % below <code>image</code>
+there.</p>
 <p><strong>Resolved concrete</strong> (<code>concrete_resistivity</code>) reads the conductance per
 metre 2.8 … 4.6 % high at the default levels: in the shell-dominated limit
 the square prism's concrete is 3.8 % less resistive than the circular
@@ -6499,7 +6508,8 @@ about 11.5 million), or one of the integral engines as the second method.</p>
   1e-12 of the world's size). The resistance is even in the offset
   <span class="arithmatex">\(\delta\)</span>, so the axisymmetric reading is off by <span class="arithmatex">\(\kappa(\delta/L)^2\)</span>:
   <span class="arithmatex">\(|\kappa| \le\)</span> 6e-4 for <span class="arithmatex">\(L\)</span> the wire radius and <span class="arithmatex">\(\le\)</span> 1.1e-2 for <span class="arithmatex">\(L\)</span> the
-  gap (<code>image</code> and <code>mom</code> on the same discretisations, three worlds), below
+  gap (<code>image</code> and point-kernel <code>mom</code> on the same discretisations, three
+  worlds), below
   1e-6 at the tolerance; for coaxial rods end to end with a gap <span class="arithmatex">\(g \le a\)</span>
   the overlap of the end faces changes linearly in <span class="arithmatex">\(|\delta|\)</span> in the
   parallel-plate picture, which with <span class="arithmatex">\(d\ln Z/d\ln g\)</span> = 0.02 … 0.10
@@ -6727,7 +6737,7 @@ provenance.</p>
   the axes had to come within the smaller wire radius. Two crossing
   strips whose surfaces still overlapped stopped meeting, so a 2 m
   cross jumped by −7.5e-4 in <span class="arithmatex">\(Z\)</span> between axis gaps of 4.9 and 5.1 mm
-  (<code>mom</code> −1.6e-5); it now moves by −2.4e-5. And two stacked rods with
+  (<code>mom</code> −1.7e-5); it now moves by −2.4e-5. And two stacked rods with
   an end gap below the radius met, so the other rod counted whole with
   the observer's current. Auditor W4A's small ring 0.75 radii above a
   rod's head stays 0.49 mm from the rod's end face although the axes
@@ -6777,7 +6787,9 @@ provenance.</p>
   diagonal to each other read +11.4 … +14.3 % against the solid tori
   before, and auditor W4A's small ring 0.75 radii above a rod head
   +0.80 % (estimate 0.66 %); both are refused since audits W4R2A-01 and
-  W4R2B-03; the <code>mom</code> comparison there is auditor W4R2A's.</li>
+  W4R2B-03. The boundary elements there are auditor W4R2A's; <code>mom</code> with
+  the point kernel came within 0.18 % of them by chance (at 0.05 m
+  segments; +45 % at 0.1 m).</li>
 <li><strong>Square prism</strong> (audit W4B-04): the inner conformal radius and the
   3.8 % of the shell-dominated limit.</li>
 <li><strong>Iterations and contrast</strong> (audits W4B-03, W4R2B-06; evidence <code>f13</code>

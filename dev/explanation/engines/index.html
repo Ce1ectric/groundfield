@@ -4370,15 +4370,15 @@ a single earthing system, not a tool for networks.</p>
 <tr>
 <td>Source kernel</td>
 <td>exact line source (default) or point</td>
-<td>point</td>
-<td>point</td>
+<td>as <code>image</code></td>
+<td>as <code>image</code></td>
 <td>—</td>
 <td>—</td>
 </tr>
 <tr>
 <td>Impedance error</td>
 <td>about 1 % (the ansatz); stars more</td>
-<td>0.6 … 1.9 % low</td>
+<td>below 1 % at 0.5 m segments (1 … 4 % for a rod into a more conductive layer), converging</td>
 <td>as <code>mom</code></td>
 <td>about 1e-4</td>
 <td>about 2e-3</td>
@@ -4423,26 +4423,26 @@ the sign is known:</p>
 <tr>
 <td>Rod 3 m, 100 Ω·m; thin-wire solution 33.1957 Ω (B2)</td>
 <td>+0.92 %</td>
-<td>−0.63 … −1.4 % (ds 0.5 … 0.125 m)</td>
+<td>+0.39 … +0.19 % (ds 0.5 … 0.125 m)</td>
 <td>7.3e-5 (solid rod)</td>
 </tr>
 <tr>
 <td>Ring r = 2 m at 0.8 m; closed form 12.4816 Ω (B3)</td>
 <td>−0.24 % (ds 0.5 m), −1.5e-4 (ds 0.125 m)</td>
-<td>−1.2 %</td>
+<td>as <code>image</code> (uniform current by symmetry)</td>
 <td>5.7e-5 (solid torus)</td>
 </tr>
 <tr>
-<td>Ring with three bonded 4 m rods; 3-D <code>fem</code> (B10), homogeneous / two-layer</td>
-<td>+0.81 % / +1.97 % (point kernel)</td>
-<td>−0.6 % / −0.8 %</td>
-<td>reference (estimate 3.9e-3 / 4.3e-3)</td>
+<td>Ring with three bonded 4 m rods; thin-wire solution (B10), homogeneous / two-layer</td>
+<td>+1.5 % / +3.0 %</td>
+<td>below 0.01 % / +0.02 %</td>
+<td>−0.17 % / −0.19 % (error estimate 0.39 / 0.43 %)</td>
 </tr>
 <tr>
-<td>Rods and rings in the top layer of two-layer soil; <code>mom</code> (B6)</td>
-<td>within 0.37 % (point kernel)</td>
-<td>reference</td>
-<td>+0.57 … +1.3 %</td>
+<td>Rods and rings in the top layer of two-layer soil; thin-wire solution (B6)</td>
+<td>rings −0.08 %, rods +0.74 … +0.98 %</td>
+<td>rings −0.08 %, rods +0.31 … +0.38 %</td>
+<td>rings 0.01 %, rods 0.06 … 0.07 %</td>
 </tr>
 <tr>
 <td>Grids 10 m 2 × 2 … 40 m 8 × 8; one current per segment</td>
@@ -4458,13 +4458,13 @@ the sign is known:</p>
 </tr>
 <tr>
 <td>Touch / step voltage at a grid corner, 20 m 4 × 4; <code>mom</code></td>
-<td>+6.4 % / −11 %</td>
+<td>+5.2 % / −11 %</td>
 <td>reference</td>
 <td>—</td>
 </tr>
 <tr>
 <td>Touch / step voltage at a star tip, 4 arms of 10 m; <code>mom</code></td>
-<td>+10 % / −23 %</td>
+<td>+9.2 % / −23 %</td>
 <td>reference</td>
 <td>—</td>
 </tr>
@@ -4481,11 +4481,15 @@ the sign is known:</p>
   surface potentials next to grid corners and star tips — with the step
   voltage <em>under</em>-estimated, the non-conservative direction
   (<a href="../validation/#field-quantities-near-the-electrode">field quantities</a>).</li>
-<li><strong><code>mom</code> resolves the current distribution but not the absolute value.</strong>
-  Its point-source near field leaves impedances 0.6 … 1.9 % low and drifts
-  as the segments get shorter. Its strength is the <em>shape</em> of the current
-  and of the surface potential, which is why it is the reference for field
-  quantities and for the current model of the image family.</li>
+<li><strong><code>mom</code> converges to the thin-wire solution.</strong> It resolves the current
+  along the wires with the same line kernel, so what is left is the
+  discretisation: at 0.5 m segments +0.2 % for a 10 m strip, +0.4 … +0.7 %
+  for a 3 m rod and +1.0 % for a rod through a layer interface
+  (1000 / 30 Ω·m), less with shorter ones. That makes it the reference for
+  field quantities and for the current model of the image family. Up to
+  2026.11.0 it had the point kernel only (<code>kernel="point"</code>), which does not
+  converge: impedances read 0.6 … 1.1 % low at 0.25 m segments and lower with
+  shorter ones.</li>
 <li><strong><code>mom_sommerfeld</code> checks the kernel.</strong> It reproduces the Tagg/Sunde
   series of <code>mom</code> to 1.2e-8 on the two-layer worlds of B6 and the
   three-layer kernel to 2.3e-13 of a 30-digit quadrature (B5); its tables
@@ -4498,12 +4502,11 @@ the sign is known:</p>
   error estimate of 3 … 5e-3.</li>
 </ul>
 <h3 id="cost">Cost<a class="headerlink" href="#cost" title="Permanent link">&para;</a></h3>
-<p>Wall-clock time of one <code>world.solve</code> at 50 Hz with 0.5 m segments and the
-default options, after a warm-up solve; peak memory of the process where
-it matters. Measured for this page with the code of this release on a
-shared Apple-silicon machine (macOS arm64, numba installed, one BLAS thread,
-load 8 … 15); the times vary with the machine's load, the ratios between
-the engines less so. The networks are those of the how-to
+<p>CPU time of one <code>world.solve</code> at 50 Hz with 0.5 m segments and the default
+options, after a warm-up solve; peak memory of the process where it matters.
+Measured for this page on a shared Linux machine (Intel Xeon, 2.1 GHz, one
+thread, numba installed); a faster machine shortens every time, the ratios
+between the engines change less. The networks are those of the how-to
 <a href="../../how-to/speed-up-large-studies/">speed up large studies</a>: a
 station ring and <em>n</em> houses with 10 m × 10 m mesh foundations on a PEN
 chain.</p>
@@ -4522,33 +4525,33 @@ chain.</p>
 <tr>
 <td>rod 3 m, 100 Ω·m</td>
 <td style="text-align: right;">6</td>
-<td>1 ms</td>
-<td>&lt; 1 ms</td>
-<td>&lt; 1 ms</td>
-<td>0.64 s (axisymmetric)</td>
+<td>3 ms</td>
+<td>2 ms</td>
+<td>2 ms</td>
+<td>1.2 s (axisymmetric)</td>
 </tr>
 <tr>
 <td>ring r = 2 m, 100 Ω·m</td>
 <td style="text-align: right;">26</td>
-<td>3 ms</td>
-<td>&lt; 1 ms</td>
-<td>&lt; 1 ms</td>
-<td>0.23 s (axisymmetric)</td>
+<td>8 ms</td>
+<td>5 ms</td>
+<td>6 ms</td>
+<td>0.39 s (axisymmetric)</td>
 </tr>
 <tr>
 <td>grid 20 m 4 × 4, 100 Ω·m</td>
 <td style="text-align: right;">400</td>
-<td>0.03 s</td>
-<td>5 ms</td>
-<td>4 ms</td>
+<td>0.08 s</td>
+<td>0.11 s</td>
+<td>0.09 s</td>
 <td>—</td>
 </tr>
 <tr>
 <td>the same grid, 300 / 100 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
 <td style="text-align: right;">400</td>
-<td>0.08 s</td>
-<td>0.03 s</td>
-<td>0.25 s</td>
+<td>0.18 s</td>
+<td>0.17 s</td>
+<td>0.67 s</td>
 <td>—</td>
 </tr>
 <tr>
@@ -4556,46 +4559,46 @@ chain.</p>
 <td style="text-align: right;">400</td>
 <td>—</td>
 <td>—</td>
-<td>0.05 s</td>
+<td>0.30 s</td>
 <td>—</td>
 </tr>
 <tr>
 <td>30 houses, 100 Ω·m</td>
 <td style="text-align: right;">2426</td>
-<td>0.19 s</td>
-<td>0.17 s</td>
+<td>0.40 s</td>
+<td>0.71 s</td>
 <td>—</td>
 <td>—</td>
 </tr>
 <tr>
 <td>30 houses, 300 / 100 Ω·m, <span class="arithmatex">\(h_1\)</span> = 2 m</td>
 <td style="text-align: right;">2426</td>
-<td>0.71 s</td>
-<td>0.47 s</td>
+<td>1.7 s</td>
+<td>2.1 s</td>
 <td>—</td>
 <td>—</td>
 </tr>
 <tr>
 <td>80 houses, 100 Ω·m</td>
 <td style="text-align: right;">6426</td>
-<td>1.5 s, 0.6 GiB</td>
-<td>2.0 s, 1.7 GiB</td>
+<td>2.4 s, 0.6 GiB</td>
+<td>6.2 s, 1.6 GiB</td>
 <td>—</td>
 <td>—</td>
 </tr>
 <tr>
 <td>120 houses, 100 Ω·m</td>
 <td style="text-align: right;">9626</td>
-<td>2.6 s, 1.0 GiB</td>
-<td>5.8 s, 3.6 GiB</td>
+<td>6.3 s, 1.1 GiB</td>
+<td>20 s, 3.1 GiB</td>
 <td>—</td>
 <td>—</td>
 </tr>
 <tr>
 <td>30 houses, inductive PEN, 11 frequencies</td>
 <td style="text-align: right;">2426</td>
-<td>4.9 s</td>
-<td>9.5 s</td>
+<td>12 s</td>
+<td>27 s</td>
 <td>—</td>
 <td>—</td>
 </tr>
@@ -4603,25 +4606,28 @@ chain.</p>
 </table>
 <p>What the table and the <a href="../performance/">performance page</a> show:</p>
 <ul>
-<li><strong>Up to a few thousand segments <code>image</code> and <code>mom</code> take a second or
-  less.</strong> The line kernel of the image family integrates near pairs
-  exactly, which costs about what the dense LU of <code>mom</code> costs.</li>
+<li><strong>Up to a few thousand segments <code>image</code> and <code>mom</code> take a few seconds at
+  most</strong> in homogeneous soil and at moderate contrast. Both assemble the same
+  reaction matrix with the same line kernel; up to about 400 segments they cost
+  about the same.</li>
 <li><strong><code>mom</code> grows faster.</strong> Its LU is <span class="arithmatex">\(O(N^3)\)</span> and it holds more of the
-  dense system in memory (3.6 GiB against 1.0 GiB at 9 626 segments); with
-  inductive conductors it factorises once per frequency (twice the time of
-  <code>image</code> for 11 frequencies above).</li>
+  dense system in memory: three times the time and the memory of <code>image</code> at
+  9 626 segments. With inductive conductors it factorises once per frequency
+  (twice the time of <code>image</code> for 11 frequencies above).</li>
 <li><strong><code>image_2layer</code> pays for contrast and thin top layers.</strong> The image
   series needs 20 terms at <span class="arithmatex">\(\lvert K\rvert\)</span> = 0.5 and 277 at 0.94; a
-  40-house network takes 3.2 s in 500 / 100 Ω·m with <span class="arithmatex">\(h_1\)</span> = 5 m and
-  4.0 s in 1000 / 30 Ω·m with <span class="arithmatex">\(h_1\)</span> = 1.5 m, where
-  <code>Engine.image_far_field = "point"</code> brings it to 2.0 s for catalogue
-  sweeps.</li>
+  40-house network of the <a href="../performance/">performance page</a> takes 3.2 s
+  in 500 / 100 Ω·m with <span class="arithmatex">\(h_1\)</span> = 5 m and 4.0 s in 1000 / 30 Ω·m with
+  <span class="arithmatex">\(h_1\)</span> = 1.5 m, where <code>Engine.image_far_field = "point"</code> brings it to 2.0 s
+  for catalogue sweeps. A network whose wires all stay in the top layer pays more:
+  the 30 houses above take 15 s in 1000 / 30 Ω·m with <span class="arithmatex">\(h_1\)</span> = 2 m, in <code>mom</code> as in
+  <code>image</code>, and minutes without numba.</li>
 <li><strong><code>mom_sommerfeld</code> integrates every distinct pair.</strong> In two-layer soil
-  it costs several times <code>mom</code> (0.25 s against 0.03 s above); for three
+  it costs several times <code>mom</code> (0.67 s against 0.17 s above); for three
   layers its depth-group tables make it fast (a 40 m grid at 1.25 m
-  segments in 0.30 s instead of 66.6 s).</li>
+  segments in 0.3 s, more than a minute without them).</li>
 <li><strong><code>fem</code> is a reference, not a production engine.</strong> The axisymmetric
-  model takes a fraction of a second for a rod or a ring and about 17 s for
+  model takes about a second or less for a rod or a ring and about 17 s for
   eight rings with a central rod (a million nodes). The 3-D model takes
   26 s and 1.8 GB for a ring of 12.6 m, 75 … 140 s and 4.3 GB for the AP1
   station (28 m of wire), and 2 … 3.5 minutes and up to 3.8 GB for the ring
@@ -4662,7 +4668,7 @@ at 1 kHz, by 5 / 16 / 54 % in 30 / 1000 Ω·m with a top layer of 2 / 5 / 15 m,
 <tbody>
 <tr>
 <td>touch, step and mesh voltages within 5 m of grids, stars, strip ends, open polylines, bonded clusters</td>
-<td>grid corner +6.4 % / −11 %, star tip +10 % / −23 % (touch / step)</td>
+<td>grid corner +5.2 % / −11 %, star tip +9.2 % / −23 % (touch / step)</td>
 <td><code>UniformCurrentFieldWarning</code></td>
 <td><code>mom</code></td>
 </tr>
@@ -4676,7 +4682,7 @@ at 1 kHz, by 5 / 16 / 54 % in 30 / 1000 Ω·m with a top layer of 2 / 5 / 15 m,
 <td>touch voltage at a ring or closed polyline near a bare PEN or another electrode, and at a long foundation over a resistive layer</td>
 <td>−5 … −67 %, between two rings down to −124 %</td>
 <td><code>UniformCurrentFieldWarning</code></td>
-<td><code>mom</code>, pieces of at most 1 m</td>
+<td><code>mom</code></td>
 </tr>
 <tr>
 <td>impedances of stars with many arms</td>
@@ -4697,7 +4703,7 @@ at 1 kHz, by 5 / 16 / 54 % in 30 / 1000 Ω·m with a top layer of 2 / 5 / 15 m,
 <td>raise <code>image_max_terms</code></td>
 </tr>
 <tr>
-<td>rod ends within one wire radius of a layer interface</td>
+<td>ends of rods and bare conductors within one wire radius of a layer interface</td>
 <td>+22 % with the tip at the interface</td>
 <td><code>InterfaceContactWarning</code></td>
 <td>axisymmetric <code>fem</code> (solid rod)</td>
@@ -4711,7 +4717,7 @@ at 1 kHz, by 5 / 16 / 54 % in 30 / 1000 Ω·m with a top layer of 2 / 5 / 15 m,
 </tbody>
 </table>
 <p><strong><code>mom</code></strong>
-(<a href="../../reference/known-limitations/#current-ansatz-and-source-kernels">point kernel</a>):</p>
+(<a href="../../reference/known-limitations/#current-ansatz-and-source-kernels">current ansatz and kernels</a>):</p>
 <table>
 <thead>
 <tr>
@@ -4723,46 +4729,16 @@ at 1 kHz, by 5 / 16 / 54 % in 30 / 1000 Ω·m with a top layer of 2 / 5 / 15 m,
 </thead>
 <tbody>
 <tr>
-<td>absolute impedances at the 1 % level</td>
-<td>0.6 … 1.9 % low, drifting with the segment length</td>
+<td>bare leads and rods that end a few centimetres inside a more conductive layer</td>
+<td>impedance up to +3.7 % 5 cm beyond <span class="arithmatex">\(h_1\)</span>, +2.0 % 50 cm (1000 / 30 Ω·m, 0.5 m segments), up to +6.5 % in 10000 / 100 Ω·m</td>
 <td>none</td>
-<td><code>image</code> where the ansatz holds, <code>fem</code>, or a convergence study</td>
+<td>an end above the interface or at least 0.5 m beyond it; segments shorter than half of the part beyond it; axisymmetric <code>fem</code> for a rod</td>
 </tr>
 <tr>
-<td>wires within 0.1 segment lengths of a layer interface (0.387 with every wire above it)</td>
-<td>not supported</td>
-<td><code>BackendCapabilityError</code></td>
-<td>shorter segments or <code>image_2layer</code></td>
-</tr>
-<tr>
-<td>parallel wires closer than half a segment length, crossing wires</td>
-<td>impedance +16.8 % at 0.1, +5 % at 0.2 segment lengths; crossing 5 cm apart −2.4 instead of 13.8 Ω</td>
-<td><code>PointKernelDistanceWarning</code></td>
-<td>shorter segments, <code>image</code></td>
-</tr>
-<tr>
-<td>touch voltage above bare conductors with long pieces</td>
-<td>0.8 m above 5 / 2 / 1 m pieces up to 50 / 8 / 3 % off</td>
-<td><code>PointKernelDistanceWarning</code></td>
-<td>pieces of at most 1 m</td>
-</tr>
-<tr>
-<td>bare conductors through a layer interface at less than about 12° to the horizontal</td>
-<td>not supported</td>
-<td><code>BackendCapabilityError</code></td>
-<td><code>image_2layer</code></td>
-</tr>
-<tr>
-<td>bare leads in one long piece</td>
-<td>+4 % at a ring of 2 m radius, +5 % at a 0.4 m rod (0.8 m to 4 m, 1000 / 30 Ω·m)</td>
-<td>none</td>
-<td>pieces of 0.5 m, <code>image_2layer</code></td>
-</tr>
-<tr>
-<td>segments longer than four times their depth</td>
-<td>point self image biased high</td>
-<td><code>ShallowSegmentWarning</code></td>
-<td>shorter segments</td>
+<td><code>kernel="point"</code> for anything but old results</td>
+<td>impedances 0.6 … 1.1 % low at 0.25 m segments, lower with shorter ones; parallel wires at 0.1 segment lengths +17 %; touch voltage 0.8 m above 5 / 2 / 1 m pieces up to 50 / 8 / 3 % off; wires close along a layer interface refused</td>
+<td><code>PointKernelDistanceWarning</code>, <code>PointKernelInterfaceWarning</code>, <code>ShallowSegmentWarning</code>, <code>BackendCapabilityError</code></td>
+<td>the default line kernel</td>
 </tr>
 <tr>
 <td>three or more distinct layers</td>
@@ -4772,13 +4748,13 @@ at 1 kHz, by 5 / 16 / 54 % in 30 / 1000 Ω·m with a top layer of 2 / 5 / 15 m,
 </tr>
 <tr>
 <td>very large networks</td>
-<td>3.6 GiB at 9 626 segments, growing like <span class="arithmatex">\(N^2\)</span></td>
+<td>3.1 GiB at 9 626 segments, growing like <span class="arithmatex">\(N^2\)</span></td>
 <td><code>ResourceLimitError</code> above <code>max_segments</code></td>
 <td><code>image</code></td>
 </tr>
 </tbody>
 </table>
-<p>Rod ends and horizontal wires at a layer interface have the thin-wire
+<p>Wire ends and horizontal wires at a layer interface have the thin-wire
 limits of the image family (<code>InterfaceContactWarning</code>).</p>
 <p><strong><code>mom_sommerfeld</code></strong>
 (<a href="../../reference/known-limitations/#soil-layers">soil layers</a>):</p>
@@ -4810,15 +4786,9 @@ limits of the image family (<code>InterfaceContactWarning</code>).</p>
 <td><code>SommerfeldConvergenceWarning</code>, <code>metadata["converged"]</code></td>
 <td><code>image_2layer</code></td>
 </tr>
-<tr>
-<td>segment midpoints within about 1 mm of an interface</td>
-<td>interface term saturated</td>
-<td>none</td>
-<td>—</td>
-</tr>
 </tbody>
 </table>
-<p>The point-kernel limits of <code>mom</code> apply as well.</p>
+<p>The limits of <code>mom</code> apply as well.</p>
 <p><strong><code>fem</code></strong>
 (<a href="../../reference/known-limitations/#backends">backends</a>):</p>
 <table>
@@ -4878,8 +4848,8 @@ limits of the image family (<code>InterfaceContactWarning</code>).</p>
 <h3 id="check-your-choice">Check your choice<a class="headerlink" href="#check-your-choice" title="Permanent link">&para;</a></h3>
 <p>Before a long run, <code>gf.diagnose(world, engine)</code> collects the checks that
 need no solve: resolution, segment budget, thin wires, close and
-interpenetrating wires, passive wires, rod ends and wires at a layer interface, mixed
-coordinates and overlapping cables
+interpenetrating wires, passive wires, wire ends and wires at a layer
+interface, mixed coordinates and overlapping cables
 (<a href="../../how-to/warnings-and-diagnostics/">read and act on warnings</a>).
 After it, <code>gf.compare_engines</code> runs the world through a second engine and
 <code>gf.convergence_study</code> refines the segment length:</p>
@@ -4891,7 +4861,7 @@ After it, <code>gf.compare_engines</code> runs the world through a second engine
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">gf</span><span class="o">.</span><span class="n">diagnose</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">gf</span><span class="o">.</span><span class="n">create_engine</span><span class="p">())</span> <span class="ow">or</span> <span class="s2">&quot;no findings&quot;</span><span class="p">)</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">report</span> <span class="o">=</span> <span class="n">gf</span><span class="o">.</span><span class="n">compare_engines</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">engines</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;image&quot;</span><span class="p">:</span> <span class="n">gf</span><span class="o">.</span><span class="n">create_engine</span><span class="p">(),</span> <span class="s2">&quot;mom&quot;</span><span class="p">:</span> <span class="n">gf</span><span class="o">.</span><span class="n">create_engine</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">&quot;mom&quot;</span><span class="p">)})</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;image against mom: </span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">deviations</span><span class="p">[</span><span class="s1">&#39;grid&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>   <span class="c1"># 0.92%</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;image against mom: </span><span class="si">{</span><span class="n">report</span><span class="o">.</span><span class="n">deviations</span><span class="p">[</span><span class="s1">&#39;grid&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>   <span class="c1"># 0.65%</span>
 <a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">study</span> <span class="o">=</span> <span class="n">gf</span><span class="o">.</span><span class="n">convergence_study</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">gf</span><span class="o">.</span><span class="n">create_engine</span><span class="p">(),</span> <span class="n">segment_lengths</span><span class="o">=</span><span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">])</span>
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">study</span><span class="p">[[</span><span class="s2">&quot;segment_length_m&quot;</span><span class="p">,</span> <span class="s2">&quot;abs_Z&quot;</span><span class="p">]])</span>                     <span class="c1"># 4.8005 Ω at every length</span>
 </code></pre></div>
@@ -4902,8 +4872,8 @@ assert abs(study["abs_Z"].max() / study["abs_Z"].min() - 1.0) < 1e-5
 -->
 
 <p>The grid's wires are straight, so the line kernel of <code>image</code> gives the same
-impedance at every segment length; <code>mom</code> reads 0.9 % lower, the size of its
-point-kernel bias. Which pair checks what:</p>
+impedance at every segment length; <code>mom</code> lets the current vary along them and
+reads 0.7 % lower. Which pair checks what:</p>
 <ul>
 <li><code>image</code> against <code>mom</code> checks the current model (the same kernels).</li>
 <li><code>mom</code> against <code>mom_sommerfeld</code> checks the Green's function (the same
@@ -4974,16 +4944,15 @@ interfaces). They then differ in the unknowns:</p>
   handful per electrode, the reaction matrix is reduced with length
   weights to a wire-by-wire multiport matrix, and the solve is cheap. The
   ansatz is exact for a ring by symmetry and good for impedances of
-  compact electrodes (grids about 1 % above one current per segment); it
+  compact electrodes (grids 0.4 … 0.7 % above one current per segment); it
   misplaces current along each wire — towards the tips of a star and the
   ends of a strip — which matters for surface potentials near the
   electrode (touch and step voltages) more than for impedances.</li>
-<li><strong>One current per segment</strong> (<code>mom</code>, <code>mom_sommerfeld</code>). Point matching
-  (collocation): one pulse current per segment, the potential matched at
-  every segment midpoint. This resolves how the current distributes along
-  and between electrodes; it uses a point-source near field, which leaves
-  it 1–2 % below the exact thin-wire solution and drifting under
-  refinement (see <a href="mom/"><code>mom</code></a>).</li>
+<li><strong>One current per segment</strong> (<code>mom</code>, <code>mom_sommerfeld</code>). One pulse current
+  per segment, the potential averaged over every segment (Galerkin, line
+  kernel). This resolves how the current distributes along and between
+  electrodes and converges from above to the thin-wire solution (a 3 m rod:
+  +0.4 % with 0.5 m, +0.2 % with 0.125 m segments; see <a href="mom/"><code>mom</code></a>).</li>
 </ul>
 <p><code>fem</code> is not a third current model of the same problem: it solves the
 field in the soil by finite elements, the electrodes as the solid bodies
@@ -5105,9 +5074,9 @@ provenance) into every result. The table is generated from the registry:</p>
 <tr>
 <td><code>mom</code></td>
 <td>current</td>
-<td>Method of moments, point-matching collocation</td>
+<td>Method of moments, one current per segment</td>
 <td>1, 2</td>
-<td><code>point</code></td>
+<td><code>line</code>, <code>point</code></td>
 <td>yes, yes, yes</td>
 <td>yes</td>
 <td>distributed, inductive, lumped, skin</td>
@@ -5118,7 +5087,7 @@ provenance) into every result. The table is generated from the registry:</p>
 <td>current</td>
 <td>Method of moments with Sommerfeld quadrature, any n</td>
 <td>1, 2, ≥ 3</td>
-<td><code>point</code></td>
+<td><code>line</code>, <code>point</code></td>
 <td>yes, yes, yes</td>
 <td>yes</td>
 <td>distributed, inductive, lumped, skin</td>
@@ -5129,7 +5098,7 @@ provenance) into every result. The table is generated from the registry:</p>
 <td>deprecated name of <code>mom</code></td>
 <td>Deprecated name of 'mom' (10.76)</td>
 <td>1, 2</td>
-<td><code>point</code></td>
+<td><code>line</code>, <code>point</code></td>
 <td>yes, yes, yes</td>
 <td>yes</td>
 <td>distributed, inductive, lumped, skin</td>

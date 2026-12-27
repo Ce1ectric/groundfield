@@ -2598,6 +2598,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#amendment-2026-12-26-the-point-form-next-to-the-interface-is-kernelpoint-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment 2026-12-26 — the point form next to the interface is kernel="point" only
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4556,6 +4567,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#amendment-2026-12-26-the-point-form-next-to-the-interface-is-kernelpoint-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment 2026-12-26 — the point form next to the interface is kernel="point" only
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4587,7 +4609,7 @@
 <tbody>
 <tr>
 <td><strong>Status</strong></td>
-<td>Accepted — step 1 (interface split), layer-aware post-processing and the mom lift implemented 2026-07-09 (audit WP-D; see the amendment at the end); amended 2026.11 (review pass 10: one owner per layer, slivers, reciprocity)</td>
+<td>Accepted — step 1 (interface split), layer-aware post-processing and the mom lift implemented 2026-07-09 (audit WP-D; see the amendment at the end); amended 2026.11 (review pass 10: one owner per layer, slivers, reciprocity; wave 3), 2026-12 (line form of the field, cut conductors) and 2026-12-26 (the limits of the point form next to <span class="arithmatex">\(h_1\)</span> concern <code>kernel="point"</code> only)</td>
 </tr>
 <tr>
 <td><strong>Date</strong></td>
@@ -5032,6 +5054,24 @@ every wire above <span class="arithmatex">\(h_1\)</span>, keeps its rule and the
 <code>::test_finding_5_the_limit_is_continuous_at_the_interface</code>.</p>
 </li>
 </ol>
+<h2 id="amendment-2026-12-26-the-point-form-next-to-the-interface-is-kernelpoint-only">Amendment 2026-12-26 — the point form next to the interface is <code>kernel="point"</code> only<a class="headerlink" href="#amendment-2026-12-26-the-point-form-next-to-the-interface-is-kernelpoint-only" title="Permanent link">&para;</a></h2>
+<p>Since the <a href="../0015-line-source-kernel-default/#amendment-2026-12-26-the-line-kernel-is-the-default-of-the-mom-family-too">amendment of the same day to ADR-0015</a>
+<code>mom</code> and <code>mom_sommerfeld</code> use the line kernel by default, on the series path
+and on the cross-layer path. The limits of point 4 of the amendment 2026.11
+(0.387 and 0.6 segment lengths, "the point kernel and the <code>mom</code> family") and of
+point 3 of the amendment 2026-12 (0.1 segment lengths, leads from about 12° to
+the horizontal on) therefore concern <code>kernel="point"</code> only, in every backend.
+The numbers given there for <code>mom</code> are those of the point kernel.</p>
+<p>With the line kernel <code>mom</code> solves these wires like the image family. A ring of
+3 m radius 1, 5 and 20 cm above and below <span class="arithmatex">\(h_1\)</span> in 1000 / 30 Ω·m
+(<span class="arithmatex">\(h_1\)</span> = 1.2 m) and 100 / 1000 Ω·m (<span class="arithmatex">\(h_1\)</span> = 0.75 m) has the impedance of
+<code>image_2layer</code> to round-off, that of <code>mom_sommerfeld</code> within 5e-8. A bare 20 m
+conductor that slopes from 0.7 m to 2.2 m through <span class="arithmatex">\(h_1\)</span> = 1.5 m, which the point
+form refuses at every piece length, reads −0.02 … +0.19 % with pieces of 1 m and
++0.4 … +1.2 % in one piece against an independent thin-wire solution.</p>
+<p>In three or more layers the images of <code>mom_sommerfeld</code> in the deeper interfaces
+stay points. There the limits 0.387 (<code>BackendCapabilityError</code>) and 0.6
+(<code>PointKernelInterfaceWarning</code>) hold at the second interface.</p>
 
 
 

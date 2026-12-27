@@ -4938,7 +4938,7 @@ solve function and fills the common metadata of the result.</p>
 <tr>
 <td><code>mom</code></td>
 <td>homogeneous, two-layer</td>
-<td>point</td>
+<td>line, point</td>
 <td>yes (since 2026.11)</td>
 <td>yes</td>
 <td>yes</td>
@@ -4948,7 +4948,7 @@ solve function and fills the common metadata of the result.</p>
 <tr>
 <td><code>mom_sommerfeld</code></td>
 <td>any number of layers</td>
-<td>point</td>
+<td>line, point</td>
 <td>yes (since 2026.11)</td>
 <td>yes</td>
 <td>yes</td>
@@ -4997,6 +4997,9 @@ solve function and fills the common metadata of the result.</p>
 </tr>
 </tbody>
 </table>
+<p>With both kernels listed the line kernel is the default
+(<a href="../solver/#engine-settings"><code>Engine.kernel</code></a>); up to 2026.11.0 the <code>mom</code>
+family had the point kernel only.</p>
 <p>Every built-in backend honours every conductor model (lumped,
 distributed, inductive, skin effect). Since its conforming model of
 2026.11 (user decision Q37) <code>fem</code> runs the network of the shared pipeline
@@ -5016,7 +5019,7 @@ sources. The table is checked against the registry:</p>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">}</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">caps</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">get_backend</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">capabilities</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">gf</span><span class="o">.</span><span class="n">available_backends</span><span class="p">()}</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="k">assert</span> <span class="n">caps</span><span class="p">[</span><span class="s2">&quot;image&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">kernels</span> <span class="o">==</span> <span class="p">{</span><span class="s2">&quot;line&quot;</span><span class="p">,</span> <span class="s2">&quot;point&quot;</span><span class="p">}</span> <span class="ow">and</span> <span class="n">caps</span><span class="p">[</span><span class="s2">&quot;mom&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">kernels</span> <span class="o">==</span> <span class="p">{</span><span class="s2">&quot;point&quot;</span><span class="p">}</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="k">assert</span> <span class="nb">all</span><span class="p">(</span><span class="n">caps</span><span class="p">[</span><span class="n">n</span><span class="p">]</span><span class="o">.</span><span class="n">kernels</span> <span class="o">==</span> <span class="p">{</span><span class="s2">&quot;line&quot;</span><span class="p">,</span> <span class="s2">&quot;point&quot;</span><span class="p">}</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;image&quot;</span><span class="p">,</span> <span class="s2">&quot;mom&quot;</span><span class="p">,</span> <span class="s2">&quot;mom_sommerfeld&quot;</span><span class="p">))</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="k">assert</span> <span class="n">caps</span><span class="p">[</span><span class="s2">&quot;mom_sommerfeld&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">soils</span> <span class="o">==</span> <span class="p">{</span><span class="s2">&quot;homogeneous&quot;</span><span class="p">,</span> <span class="s2">&quot;two_layer&quot;</span><span class="p">,</span> <span class="s2">&quot;multi_layer&quot;</span><span class="p">}</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="k">assert</span> <span class="n">caps</span><span class="p">[</span><span class="s2">&quot;image&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">concrete_shells</span> <span class="ow">and</span> <span class="n">caps</span><span class="p">[</span><span class="s2">&quot;mom&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">concrete_shells</span>
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="k">assert</span> <span class="n">caps</span><span class="p">[</span><span class="s2">&quot;mom_sommerfeld&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">concrete_shells</span> <span class="ow">and</span> <span class="n">caps</span><span class="p">[</span><span class="s2">&quot;fem&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">concrete_shells</span>
@@ -5130,7 +5133,7 @@ share are common <a class="autorefs autorefs-internal" title="Engine (groundfiel
 backend options: <code>segment_length</code>, <code>earth_inductive_model</code> and the
 Tagg / Sunde image-series controls <code>image_max_terms</code> /
 <code>image_series_tol</code> (consumed by <code>image_2layer</code>, <code>image_nlayer</code>,
-<code>mom</code>, <code>mom_sommerfeld</code> on its delegated two-layer path and
+<code>mom</code>, <code>mom_sommerfeld</code> in two layers and for the line kernel in more,
 <code>solve_mutual_*</code>, and recorded in <code>FieldResult.metadata["series"]</code>,
 from which <a class="autorefs autorefs-internal" title="potential (groundfield.solver.result.FieldResult.potential)" href="../solver/#groundfield.solver.result.FieldResult.potential"><code>FieldResult.potential()</code></a> takes them for the post-solve
 field evaluation; the deprecated names <code>cim</code> and <code>bem</code> run
@@ -5148,8 +5151,8 @@ documented defaults are <a class="autorefs autorefs-internal" title="DEFAULT_IMA
       module-attribute
    (groundfield.solver.registry.DEFAULT_IMAGE_SERIES_TOL)" href="#groundfield.solver.registry.DEFAULT_IMAGE_SERIES_TOL"><code>DEFAULT_IMAGE_SERIES_TOL</code></a>. <code>image_far_field</code> (the form of the far
 images of the line kernel, <code>"quadrupole"</code> or <code>"point"</code>) is read by the
-image family in two-layer soil and <code>solve_mutual_*</code> and recorded in the
-same place.</p>
+image and the <code>mom</code> family in layered soil and by <code>solve_mutual_*</code> and
+recorded in the same place.</p>
 </details>
 
 <details class="deprecated-aliases-and-experimental-backends" open>

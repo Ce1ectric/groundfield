@@ -4819,7 +4819,7 @@ presets <code>"station"</code> and <code>"lv_group_&lt;g&gt;_p&lt;pp&gt;"</code>
 </tr>
 <tr>
 <td><code>mom</code> family</td>
-<td>the engines <code>mom</code> and <code>mom_sommerfeld</code>: one current per segment, point matching</td>
+<td>the engines <code>mom</code> and <code>mom_sommerfeld</code>: one current per segment</td>
 </tr>
 <tr>
 <td>image series, Tagg/Sunde series</td>
@@ -4842,12 +4842,16 @@ presets <code>"station"</code> and <code>"lv_group_&lt;g&gt;_p&lt;pp&gt;"</code>
 <td>the current model of the image family: one leakage current per unit length per straight wire; impedance-grade, not field-grade next to grids and stars</td>
 </tr>
 <tr>
+<td>Galerkin</td>
+<td>the testing of the line kernel: the potential is averaged along every segment, with the same weights that distribute its current; with one pulse current per segment the scheme of the <code>mom</code> family</td>
+</tr>
+<tr>
 <td>point matching</td>
-<td>the testing of the <code>mom</code> family: one pulse current per segment, the potential matched at every segment midpoint (collocation)</td>
+<td>the testing of the point kernel: the potential is matched at every segment midpoint (collocation)</td>
 </tr>
 <tr>
 <td>source kernel</td>
-<td>how a segment's current enters the Green's function: <code>"line"</code> (exact uniform line source, the default of the image family) or <code>"point"</code> (midpoint point source, always in the <code>mom</code> family)</td>
+<td>how a segment's current enters the Green's function: <code>"line"</code> (exact uniform line source, the default of the image and the <code>mom</code> family) or <code>"point"</code> (midpoint point source, the kernel of 0.15.0 and of the <code>mom</code> family up to 2026.11.0)</td>
 </tr>
 <tr>
 <td>reaction matrix, multiport matrix</td>

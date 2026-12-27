@@ -4386,9 +4386,9 @@ impedance the source sees at its terminals,
 source's own <span class="arithmatex">\(Z_q\)</span>. The problem is linear: for a world with this one
 source the solution equals the 1 A solve of a current source at the same
 terminals scaled by <span class="arithmatex">\(I = U / (Z_q + Z_\text{in})\)</span>, to round-off, in every
-engine that solves voltage sources (<code>image</code>, <code>image_2layer</code> including
-electrodes through the layer interface, <code>mom</code>, <code>mom_sommerfeld</code>;
-inductive conductors and several frequencies included). With several
+built-in engine (<code>image</code>, <code>image_2layer</code> including electrodes through the
+layer interface, <code>mom</code>, <code>mom_sommerfeld</code>, <code>fem</code>; inductive conductors and
+several frequencies included). With several
 sources the solve is the superposition of all of them — for one voltage
 source alone the other voltage sources are shorted (0 V behind their
 <span class="arithmatex">\(Z_q\)</span>) and the current sources open — and each <code>input_impedance()</code> is an
@@ -4418,8 +4418,8 @@ sources without internal resistance that form a loop through ideal bonds
 cluster to remote earth, or a ring of two-terminal ones: the loop fixes
 one potential difference twice. One source of the loop with
 <code>internal_resistance_ohm &gt; 0</code> opens it; an inductance alone does not,
-because its impedance vanishes at <span class="arithmatex">\(f = 0\)</span>. <code>fem</code>, which lacks the registry
-capability <code>voltage_sources</code>, raises <code>BackendCapabilityError</code>. Up to
+because its impedance vanishes at <span class="arithmatex">\(f = 0\)</span>. A registered backend without the
+capability <code>voltage_sources</code> raises <code>BackendCapabilityError</code>. Up to
 0.15.0 every backend dropped voltage sources with a warning and the world
 solved to zero potentials (finding 10.51).</p>
 <p>A backend whose capabilities do not include two-terminal sources
@@ -4577,8 +4577,7 @@ inductive coupling and layered soil (to round-off,
   impedance of each is an apparent one: two 230 V sources on two 3 m
   rods 5 m apart (100 Ω·m) each drive 7.5 % less current than one of
   them alone (<span class="arithmatex">\(U / Z_\text{in}\)</span> of the 1 A solve), and
-  <code>input_impedance()</code> reports 8.1 % more (<code>image</code>; <code>mom</code>: 7.5 %
-  and 8.2 %).</li>
+  <code>input_impedance()</code> reports 8.1 % more (<code>image</code> and <code>mom</code>).</li>
 <li>A voltage source of 0 V is a short through <span class="arithmatex">\(Z_q\)</span> between its
   terminals (or to remote earth); the solve returns the current through
   it. With <span class="arithmatex">\(Z_q \ne 0\)</span> it is a passive impedance.</li>
@@ -5006,7 +5005,8 @@ its JSON loads (audit W2R2-01).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundfield/sources.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-282">282</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-281">281</a></span>
+<span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-282">282</a></span>
 <span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-283">283</a></span>
 <span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-284">284</a></span>
 <span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-285">285</a></span>
@@ -5023,26 +5023,25 @@ its JSON loads (audit W2R2-01).</p>
 <span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-296">296</a></span>
 <span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-297">297</a></span>
 <span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-298">298</a></span>
-<span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-299">299</a></span>
-<span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-300">300</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-282" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-282"></a><span class="k">def</span><span class="w"> </span><span class="nf">internal_impedance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frequency</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-283" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-283"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Internal impedance $Z_q = R + j\\omega L$ at ``frequency``.</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-284" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-284"></a>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-285" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-285"></a><span class="sd">    Parameters</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-286" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-286"></a><span class="sd">    ----------</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-287" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-287"></a><span class="sd">    frequency</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-288" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-288"></a><span class="sd">        Frequency in Hz.</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-289" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-289"></a>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-290" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-290"></a><span class="sd">    Returns</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-291" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-291"></a><span class="sd">    -------</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-292" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-292"></a><span class="sd">    complex</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-293" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-293"></a><span class="sd">        $Z_q$ in Ω, with $\\omega = 2\\pi f$; $R$ at $f = 0$ and</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-294" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-294"></a><span class="sd">        ``0j`` for an ideal source.</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-295" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-295"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-296" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-296"></a>    <span class="k">return</span> <span class="n">_internal_impedance</span><span class="p">(</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-297" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-297"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">internal_resistance_ohm</span><span class="p">,</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-298" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-298"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">internal_inductance_h</span><span class="p">,</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-299" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-299"></a>        <span class="mf">2.0</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">frequency</span><span class="p">),</span>
-<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-300" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-300"></a>    <span class="p">)</span>
+<span class="normal"><a href="#groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-299">299</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-281" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-281"></a><span class="k">def</span><span class="w"> </span><span class="nf">internal_impedance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frequency</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-282" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-282"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Internal impedance $Z_q = R + j\\omega L$ at ``frequency``.</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-283" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-283"></a>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-284" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-284"></a><span class="sd">    Parameters</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-285" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-285"></a><span class="sd">    ----------</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-286" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-286"></a><span class="sd">    frequency</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-287" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-287"></a><span class="sd">        Frequency in Hz.</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-288" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-288"></a>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-289" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-289"></a><span class="sd">    Returns</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-290" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-290"></a><span class="sd">    -------</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-291" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-291"></a><span class="sd">    complex</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-292" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-292"></a><span class="sd">        $Z_q$ in Ω, with $\\omega = 2\\pi f$; $R$ at $f = 0$ and</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-293" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-293"></a><span class="sd">        ``0j`` for an ideal source.</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-294" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-294"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-295" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-295"></a>    <span class="k">return</span> <span class="n">_internal_impedance</span><span class="p">(</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-296" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-296"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">internal_resistance_ohm</span><span class="p">,</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-297" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-297"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">internal_inductance_h</span><span class="p">,</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-298" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-298"></a>        <span class="mf">2.0</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">frequency</span><span class="p">),</span>
+<a id="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-299" name="groundfield.sources.VoltageSource.internal_impedance--source--__codelineno-0-299"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

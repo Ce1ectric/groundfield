@@ -2158,6 +2158,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-line-kernel-in-mom" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The line kernel in mom
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#far-images-in-two-layer-soil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4307,6 +4318,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-line-kernel-in-mom" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The line kernel in mom
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#far-images-in-two-layer-soil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4421,6 +4443,16 @@ Monte Carlo, speeding up large networks) are in the
 <td>1.1 … 1.9 times the point kernel</td>
 </tr>
 <tr>
+<td><code>mom</code>, one earthing grid of 40 m × 40 m, homogeneous / two-layer</td>
+<td><span class="arithmatex">\(N\)</span> = 1440</td>
+<td>0.34 / 0.96 s</td>
+</tr>
+<tr>
+<td>the same, 70 m × 70 m</td>
+<td><span class="arithmatex">\(N\)</span> = 4200</td>
+<td>2.5 / 7.8 s</td>
+</tr>
+<tr>
 <td>30 houses, two-layer soil, 11 frequencies, point kernel</td>
 <td><span class="arithmatex">\(N \approx\)</span> 3 700</td>
 <td>2.6 … 9.8 s</td>
@@ -4467,8 +4499,10 @@ numbers are those of the <a href="../engines/fem/">fem page</a>.</p>
    pair of conductor sub-segments, the dominant cost of inductive worlds
    with the default <code>sommerfeld</code> model.</li>
 </ol>
-<p>The <code>mom</code> family solves for one current per segment: its dense LU is
-<span class="arithmatex">\(O(N^3)\)</span> and dominates for large <span class="arithmatex">\(N\)</span>. <code>mom_sommerfeld</code> adds one
+<p>The <code>mom</code> family solves for one current per segment, with the same reaction
+matrix. Its dense LU is <span class="arithmatex">\(O(N^3)\)</span>: in homogeneous soil it overtakes the
+assembly at about 4 000 segments, in two-layer soil the assembly stays the
+larger part (<a href="#the-line-kernel-in-mom">table</a>). <code>mom_sommerfeld</code> adds one
 quadrature per distinct pair argument.</p>
 <p><code>fem</code> meshes the soil instead. Its cost is set by the node count of the
 finer of its two mesh levels, not by <span class="arithmatex">\(N\)</span>: about 4 GB per million nodes for
@@ -4483,9 +4517,11 @@ matrix is materialised once per solve while it fits a budget of 1 GiB —
 <span class="arithmatex">\(8N^2\)</span> bytes, i.e. up to <span class="arithmatex">\(N\)</span> = 11 585 segments in homogeneous soil,
 <span class="arithmatex">\(16N^2\)</span> and <span class="arithmatex">\(N\)</span> = 8 192 for the two-layer series — and applied with the
 same BLAS calls as before, which keeps results bit-identical. Beyond the
-budget the kernels work in row blocks of 4 MiB with
+budget the image family works in row blocks of 4 MiB with
 <span class="arithmatex">\(O(N\cdot\text{block})\)</span> memory; results then differ at round-off (about
-<span class="arithmatex">\(10^{-15}\)</span>). Field evaluation (<code>FieldResult.potential</code>) runs in pieces of
+<span class="arithmatex">\(10^{-15}\)</span>). The <code>mom</code> family always holds its matrix, because it solves for
+every segment: 25 … 41 bytes per segment pair at the peak, 9 … 15 GiB at the
+default limit of 20 000 segments. Field evaluation (<code>FieldResult.potential</code>) runs in pieces of
 at most 16 MiB, so a 200 × 200 grid of field points costs memory
 proportional to the grid, not to grid times sources. With sources or field
 points in the lower layer of a two-layer soil the spectral kernel works on
@@ -4675,7 +4711,8 @@ relative to the point kernel, measured on the release state:</p>
 </tr>
 </tbody>
 </table>
-<p>Install the extra <code>fast</code> (numba) for the compiled far field;
+<p>The rows are <code>image</code>; <code>mom</code> has <a href="#the-line-kernel-in-mom">its own table</a>.
+Install the extra <code>fast</code> (numba) for the compiled far field;
 <code>kernel="point"</code> reproduces the old numbers and cost.</p>
 <details class="note">
 <summary>Measurements and audit trail</summary>
@@ -4689,6 +4726,73 @@ memory are the meaningful columns. The networks differ slightly from
 the v0.15.0 table (<span class="arithmatex">\(N\)</span> = 3668 instead of 3687) because the layout
 builder now joins PEN cables at junction nodes instead of 5 cm rods.</p>
 </details>
+<h3 id="the-line-kernel-in-mom">The line kernel in <code>mom</code><a class="headerlink" href="#the-line-kernel-in-mom" title="Permanent link">&para;</a></h3>
+<p>Up to 2026.11.0 <code>mom</code> had the point kernel only. With the line kernel its
+assembly costs about what that of <code>image</code> costs; the dense solve does not
+depend on the kernel. One square grid with 5 m meshes, 0.5 m deep, ds = 0.5 m:</p>
+<table>
+<thead>
+<tr>
+<th>Grid, soil</th>
+<th style="text-align: right;"><span class="arithmatex">\(N\)</span></th>
+<th><code>mom</code>, line: assembly / solve / total</th>
+<th><code>mom</code>, point: assembly / solve / total</th>
+<th style="text-align: right;">ratio (total)</th>
+<th style="text-align: right;"><code>image</code>, line: total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>40 m, 100 Ω·m</td>
+<td style="text-align: right;">1440</td>
+<td>0.23 / 0.07 / 0.34 s</td>
+<td>0.04 / 0.07 / 0.16 s</td>
+<td style="text-align: right;">2.2</td>
+<td style="text-align: right;">0.26 s</td>
+</tr>
+<tr>
+<td>70 m, 100 Ω·m</td>
+<td style="text-align: right;">4200</td>
+<td>1.1 / 1.1 / 2.5 s</td>
+<td>0.3 / 1.2 / 1.7 s</td>
+<td style="text-align: right;">1.4</td>
+<td style="text-align: right;">1.3 s</td>
+</tr>
+<tr>
+<td>40 m, 500 / 100 Ω·m, <span class="arithmatex">\(h_1\)</span> = 5 m</td>
+<td style="text-align: right;">1440</td>
+<td>0.85 / 0.07 / 0.96 s</td>
+<td>0.56 / 0.07 / 0.68 s</td>
+<td style="text-align: right;">1.4</td>
+<td style="text-align: right;">0.86 s</td>
+</tr>
+<tr>
+<td>70 m, the same soil</td>
+<td style="text-align: right;">4200</td>
+<td>6.4 / 1.1 / 7.8 s</td>
+<td>4.9 / 1.2 / 6.3 s</td>
+<td style="text-align: right;">1.2</td>
+<td style="text-align: right;">6.4 s</td>
+</tr>
+</tbody>
+</table>
+<p>CPU time, one thread, best of two to four solves, numba installed, on a shared
+Linux machine (Intel Xeon, 2.1 GHz); the rest of the total is discretisation
+and network. Without numba the 40 m grid takes 0.62 s (homogeneous) and
+3.0 s (two-layer) with the line kernel, 0.15 s and 2.0 s with the point
+kernel. Below about a thousand segments the assembly is the larger part and the
+ratio is 5 … 6 in homogeneous soil, which is 7 instead of 1 ms for a ring of 26
+and 90 instead of 16 ms for a grid of 400 segments.</p>
+<p><code>mom_sommerfeld</code> adds the line terms of the first two layers in closed form to
+its quadrature. A grid of 3120 segments takes 11.5 instead of 8.5 s in
+300 / 100 Ω·m; in three layers 6 instead of 2.4 s (300 / 100 / 1000 Ω·m) and 11 instead
+of 2.4 s (1000 / 30 / 200 Ω·m; all without numba).</p>
+<p>The line kernel cuts the leaking pieces of bare conductors at
+<code>Engine.segment_length</code> as well. Eight houses on a bare PEN in pieces of 10 m
+have 1526 instead of 1016 segments and take 0.4 instead of 0.1 s in 100 Ω·m, 1.3
+instead of 0.4 s in 500 / 100 Ω·m; 24 houses 13 instead of 4 s.
+<code>gf.expected_segments(world, engine)</code> gives the number before the solve, and a
+larger <code>segment_length</code> reduces it.</p>
 <h3 id="far-images-in-two-layer-soil">Far images in two-layer soil<a class="headerlink" href="#far-images-in-two-layer-soil" title="Permanent link">&para;</a></h3>
 <p>In two-layer soil every Tagg/Sunde image within reach carries the
 far-field term of the line kernel. Its cost follows the image density:
@@ -5068,7 +5172,10 @@ once per pair; bit-identical) and the resolved λ grid (finding 10.60).
   reflected kernel (default) took a 40 m grid in 1000/30/200 Ω·m soil at
   ds = 1.25 m from 66.6 s to 0.30 s and a village of eleven rings
   (<span class="arithmatex">\(N\)</span> = 273) from 34.1 s to 1.25 s, within <span class="arithmatex">\(10^{-6}\)</span> of the quadrature
-  (benchmark B12).</li>
+  (benchmark B12; times with the point kernel). The line kernel adds the
+  images in the first interface: on the machine of the
+  <a href="#the-line-kernel-in-mom"><code>mom</code> table</a> the grid takes 0.29 s instead of
+  0.15 s.</li>
 <li><strong><code>sweep(n_jobs=...)</code>.</strong> Parameter cells run in a process pool with one
   BLAS thread per worker; the result is bit-identical to <code>n_jobs=1</code> when
   the parent also runs a single BLAS thread. The review measured 1.98

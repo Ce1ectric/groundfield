@@ -4425,7 +4425,9 @@ deprecated_alias_of=..., experimental=..., forward=...)</code>.</p>
 <p>A backend supplies a Green's-function object (the <code>ImageGreen</code> protocol:
 <code>prepare(segments, arrays) -&gt; kernel</code>, <code>metadata(solution)</code>) and, for the
 point-matching family, the segment-level solve and read-back
-(<code>_PointMatchingGreen</code>). The steps are shared by <code>image</code>, <code>image_2layer</code>,
+(<code>_PointMatchingGreen</code>; since 2026-12-26 this family, <code>mom</code> and
+<code>mom_sommerfeld</code>, uses the line kernel by default,
+<a href="../0015-line-source-kernel-default/#amendment-2026-12-26-the-line-kernel-is-the-default-of-the-mom-family-too">ADR-0015</a>). The steps are shared by <code>image</code>, <code>image_2layer</code>,
 <code>mom</code> and <code>mom_sommerfeld</code>, so a fix in one step — two-terminal sources,
 junction nodes, the inductive branch block, the burial-depth guards —
 reaches every backend at once. <code>fem</code>, which solves a different model, is

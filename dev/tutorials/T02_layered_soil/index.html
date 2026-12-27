@@ -4866,16 +4866,16 @@ two-layer 300 / 300 Ohm m:    22.288802670538 Ohm
 <h3 id="check-2-an-independent-evaluation-of-the-layered-greens-function">Check 2: an independent evaluation of the layered Green's function<a class="headerlink" href="#check-2-an-independent-evaluation-of-the-layered-greens-function" title="Permanent link">&para;</a></h3>
 <p>The <code>mom</code> backend evaluates the two-layer Green's function with the same
 Tagg/Sunde series; <code>mom_sommerfeld</code> evaluates it as a Sommerfeld
-integral by numerical quadrature. Both share one discretisation (pulse
-basis, collocation at the segment midpoints), so any difference between
-them is a difference in the Green's function itself.</p>
-<p>The image backend uses a different current ansatz: one uniform leakage
-current per straight wire and the exact line-source kernel. The difference
-between <code>image</code> and the <code>mom</code> family is therefore a modelling
-difference of the order of a percent for impedances, not an error of
-the soil model. Tutorial
-<a href="../T09_choosing_an_engine_and_convergence/">T09</a> discusses the
-engines in detail.</p>
+integral by numerical quadrature. Both share one discretisation (one
+current per segment, each segment a line source), so any difference
+between them is a difference in the Green's function itself.</p>
+<p><code>image</code> uses the kernel of <code>mom</code> with a different current model: one
+uniform leakage current per straight wire or ring instead of one per
+segment. On a ring the current is uniform by symmetry, so here <code>image</code>
+and <code>mom</code> must give the same value. On rods and grids <code>image</code> reads up
+to about 1 % high, because the real current crowds towards the wire ends;
+tutorial <a href="../T09_choosing_an_engine_and_convergence/">T09</a> shows it
+for a rod.</p>
 </div>
 </div>
 </div>
@@ -4923,10 +4923,10 @@ print(f"image vs mom:          {z_2layer.real / z_mom.real - 1:+.2%}")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>mom            (Tagg/Sunde series):     15.810641564 Ohm
-mom_sommerfeld (Sommerfeld quadrature): 15.810641509 Ohm
+<pre>mom            (Tagg/Sunde series):     16.017783091 Ohm
+mom_sommerfeld (Sommerfeld quadrature): 16.017783037 Ohm
 series vs quadrature:  3.4e-09
-image vs mom:          +1.31%
+image vs mom:          +0.00%
 </pre>
 </div>
 </div>
@@ -4954,10 +4954,10 @@ image vs mom:          +1.31%
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_mom</span> <span class="o">/</span> <span class="n">z_sommerfeld</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-6</span>
-<span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_2layer</span><span class="o">.</span><span class="n">real</span> <span class="o">/</span> <span class="n">z_mom</span><span class="o">.</span><span class="n">real</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.03</span>
+<span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_2layer</span><span class="o">.</span><span class="n">real</span> <span class="o">/</span> <span class="n">z_mom</span><span class="o">.</span><span class="n">real</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-6</span>  <span class="c1"># a ring: uniform current</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-6">assert abs(z_mom / z_sommerfeld - 1.0) &lt; 1e-6
-assert abs(z_2layer.real / z_mom.real - 1.0) &lt; 0.03</div>
+assert abs(z_2layer.real / z_mom.real - 1.0) &lt; 1e-6  # a ring: uniform current</div>
 </div>
 </div>
 </div>
@@ -5220,7 +5220,8 @@ current density on such a rod is not uniform: much more current leaves
 the part in the conductive layer. The image backend gives an electrode
 that crosses <span class="arithmatex">\(h_1\)</span> one uniform-current <em>owner</em> per layer, all at the
 same potential. That is exactly the same as building the rod from two
-bonded pieces by hand, which shows how the current divides:</p>
+bonded pieces by hand, which shows how the current divides. <code>mom</code>, with
+one current per segment, checks this model:</p>
 </div>
 </div>
 </div>
@@ -5288,7 +5289,10 @@ bonded pieces by hand, which shows how the current divides:</p>
 
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"one rod through h_1:      Z_in = </span><span class="si">{</span><span class="n">one_rod</span><span class="o">.</span><span class="n">input_impedance</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">real</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2"> Ohm"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"two bonded rods:          Z_in = </span><span class="si">{</span><span class="n">two_rods</span><span class="o">.</span><span class="n">input_impedance</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">real</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2"> Ohm"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mom, one rod:             Z_in = </span><span class="si">{</span><span class="n">z_mom_rod</span><span class="o">.</span><span class="n">input_impedance</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">real</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2"> Ohm"</span><span class="p">)</span>
+<span class="n">z_m</span> <span class="o">=</span> <span class="n">z_mom_rod</span><span class="o">.</span><span class="n">input_impedance</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">real</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s2">"mom, one rod:             Z_in = </span><span class="si">{</span><span class="n">z_m</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2"> Ohm (image </span><span class="si">{</span><span class="n">one_rod</span><span class="o">.</span><span class="n">input_impedance</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">real</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">z_m</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">:</span><span class="s2">+.2%</span><span class="si">}</span><span class="s2">)"</span>
+<span class="p">)</span>
 <span class="n">share</span> <span class="o">=</span> <span class="n">two_rods</span><span class="o">.</span><span class="n">electrode_currents</span><span class="p">[</span><span class="s2">"rod_low"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">real</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="sa">f</span><span class="s2">"current leaving the part below h_1: </span><span class="si">{</span><span class="n">share</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2"> on </span><span class="si">{</span><span class="mf">3.5</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">6.0</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> of the length"</span>
@@ -5338,7 +5342,10 @@ z_mom_rod = gf.create_engine(backend="mom", segment_length=0.25).solve(
 
 print(f"one rod through h_1:      Z_in = {one_rod.input_impedance()[0].real:.6f} Ohm")
 print(f"two bonded rods:          Z_in = {two_rods.input_impedance()[0].real:.6f} Ohm")
-print(f"mom, one rod:             Z_in = {z_mom_rod.input_impedance()[0].real:.6f} Ohm")
+z_m = z_mom_rod.input_impedance()[0].real
+print(
+    f"mom, one rod:             Z_in = {z_m:.6f} Ohm (image {one_rod.input_impedance()[0].real / z_m - 1:+.2%})"
+)
 share = two_rods.electrode_currents["rod_low"][0].real
 print(
     f"current leaving the part below h_1: {share:.1%} on {3.5 / 6.0:.0%} of the length"
@@ -5356,7 +5363,7 @@ print(
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>one rod through h_1:      Z_in = 13.289435 Ohm
 two bonded rods:          Z_in = 13.289435 Ohm
-mom, one rod:             Z_in = 13.040331 Ohm
+mom, one rod:             Z_in = 13.210611 Ohm (image +0.60%)
 current leaving the part below h_1: 89.7% on 58% of the length
 </pre>
 </div>
@@ -5386,12 +5393,12 @@ current leaving the part below h_1: 89.7% on 58% of the length
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">z_one</span><span class="p">,</span> <span class="n">z_two</span> <span class="o">=</span> <span class="n">one_rod</span><span class="o">.</span><span class="n">input_impedance</span><span class="p">()[</span><span class="mi">0</span><span class="p">],</span> <span class="n">two_rods</span><span class="o">.</span><span class="n">input_impedance</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
 <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_one</span> <span class="o">/</span> <span class="n">z_two</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span>
-<span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">z_one</span><span class="o">.</span><span class="n">real</span> <span class="o">/</span> <span class="n">z_mom_rod</span><span class="o">.</span><span class="n">input_impedance</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">real</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.03</span>
+<span class="k">assert</span> <span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">z_one</span><span class="o">.</span><span class="n">real</span> <span class="o">/</span> <span class="n">z_m</span> <span class="o">-</span> <span class="mf">1.0</span> <span class="o">&lt;</span> <span class="mf">0.015</span>  <span class="c1"># one current per layer reads a little high</span>
 <span class="k">assert</span> <span class="n">share</span> <span class="o">&gt;</span> <span class="mf">0.8</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-10">z_one, z_two = one_rod.input_impedance()[0], two_rods.input_impedance()[0]
 assert abs(z_one / z_two - 1.0) &lt; 1e-12
-assert abs(z_one.real / z_mom_rod.input_impedance()[0].real - 1.0) &lt; 0.03
+assert 0.0 &lt; z_one.real / z_m - 1.0 &lt; 0.015  # one current per layer reads a little high
 assert share &gt; 0.8</div>
 </div>
 </div>
@@ -5654,13 +5661,13 @@ print(f"two-layer mom_sommerfeld:  Z_in = {z_sommerfeld.real:.4f} Ohm")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>rho_3 =     10 Ohm m: Z_in = 15.2122 Ohm
-rho_3 =     25 Ohm m: Z_in = 15.4680 Ohm
-rho_3 =     50 Ohm m: Z_in = 15.8106 Ohm
-rho_3 =    100 Ohm m: Z_in = 16.3148 Ohm
-rho_3 =    500 Ohm m: Z_in = 18.0489 Ohm
-rho_3 =   2000 Ohm m: Z_in = 19.9025 Ohm
-two-layer mom_sommerfeld:  Z_in = 15.8106 Ohm
+<pre>rho_3 =     10 Ohm m: Z_in = 15.4193 Ohm
+rho_3 =     25 Ohm m: Z_in = 15.6752 Ohm
+rho_3 =     50 Ohm m: Z_in = 16.0178 Ohm
+rho_3 =    100 Ohm m: Z_in = 16.5219 Ohm
+rho_3 =    500 Ohm m: Z_in = 18.2560 Ohm
+rho_3 =   2000 Ohm m: Z_in = 20.1096 Ohm
+two-layer mom_sommerfeld:  Z_in = 16.0178 Ohm
 </pre>
 </div>
 </div>

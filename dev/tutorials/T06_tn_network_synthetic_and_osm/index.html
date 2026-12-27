@@ -5340,9 +5340,9 @@ for p in penetrations:
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h3 id="second-engine">Second engine<a class="headerlink" href="#second-engine" title="Permanent link">&para;</a></h3>
 <p>The <code>mom</code> backend solves the same world with a different current
-ansatz (point matching with a piecewise constant current on every
-segment instead of one uniform current per straight wire). For network
-impedances the two agree to about a percent:</p>
+model: one leakage current per segment instead of one uniform current
+per straight wire. The uniform current reads a little high; for network
+impedances the two agree to well within a percent:</p>
 </div>
 </div>
 </div>
@@ -5398,7 +5398,7 @@ print(
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>p = 0.5: image 1.2029 Ohm, mom 1.1938 Ohm, difference +0.76%
+<pre>p = 0.5: image 1.2029 Ohm, mom 1.1995 Ohm, difference +0.29%
 </pre>
 </div>
 </div>

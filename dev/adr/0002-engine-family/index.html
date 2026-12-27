@@ -4353,7 +4353,7 @@
 <tbody>
 <tr>
 <td><strong>Status</strong></td>
-<td>Accepted — amended 2026-07-09 (audit WP-E) and 2026-07-30 (review pass 9, F17/F34/F39); see the amendments at the end of this document, which supersede the selection heuristic below; amended 2026.11 (review pass 10: deprecated names, point matching, fem experimental, benchmark suite)</td>
+<td>Accepted — amended 2026-07-09 (audit WP-E) and 2026-07-30 (review pass 9, F17/F34/F39); see the amendments at the end of this document, which supersede the selection heuristic below; amended 2026.11 (review pass 10: deprecated names, point matching, fem experimental, benchmark suite); the kernel of <code>mom</code> changed on 2026-12-26 (note below)</td>
 </tr>
 <tr>
 <td><strong>Date</strong></td>
@@ -4377,6 +4377,14 @@ conforming finite-element model (user decision Q37): axisymmetric for
 rods on one axis and rings around it, three-dimensional for every
 other world. <a href="../0016-conforming-fem/">ADR-0016</a> records that decision;
 the text below is kept as the historical record.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title"><code>mom</code> since 2026-12-26</p>
+<p><code>mom</code> and <code>mom_sommerfeld</code> use the line kernel by default, a Galerkin
+scheme with one current per segment
+(<a href="../0015-line-source-kernel-default/#amendment-2026-12-26-the-line-kernel-is-the-default-of-the-mom-family-too">ADR-0015</a>).
+What this ADR says about point matching and about their numbers holds for
+<code>kernel="point"</code>, their only kernel up to 2026.11.0.</p>
 </div>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>ADR-0001 settled the methodology for the <strong>2-layer</strong> case: closed-form
@@ -4716,8 +4724,10 @@ amendments no longer described the code. Decisions of release 2026.11:</p>
    This revokes the role "independent volume-PDE cross-check" given to
    <code>fem</code> above and in the amendments of 2026-07-09 and 2026-07-30.</li>
 <li><strong>Kernel.</strong> The image family uses the exact line-source kernel by
-   default (ADR-0015). Cross-checks between <code>image</code> and <code>mom</code> pin
-   <code>kernel="point"</code> so that they compare current models on one kernel.</li>
+   default (ADR-0015). Cross-checks between <code>image</code> and <code>mom</code> pinned
+   <code>kernel="point"</code> so that they compare current models on one kernel;
+   since the amendment of ADR-0015 of 2026-12-26 the line kernel is the
+   default of both, and they run on it.</li>
 <li><strong><code>mom_sommerfeld</code>.</strong> A capped oscillation budget counts as
    non-convergence and warns (10.47); for <span class="arithmatex">\(n \ge 3\)</span> the reflected
    kernel of a top-layer depth class is tabulated once and checked
@@ -4787,8 +4797,9 @@ stated):</p>
   encased; against one current per segment +0.36 … +0.70 % bare and
   +0.43 … +0.89 % encased, against <code>mom</code> (point kernel) +0.29 … +0.66 %.
   The 20 m grid with 4 × 4 meshes of the validation page (ds = 0.5 m) is
-  +1.1 % above <code>mom</code> with the line kernel (+3.9 % before), its corner touch
-  voltage +6.4 % (+20 %), the step from 1 m to 2 m outside −7.6 % (−21 %);</li>
+  +1.1 % above <code>mom</code> (point kernel; +3.9 % before), its corner touch
+  voltage +6.4 % (+20 %), the step from 1 m to 2 m outside −7.6 % (−21 %);
+  against <code>mom</code> with the line kernel these are +0.6, +5.2 and −8.1 %;</li>
 <li>stars do not change on their own (their arms carry equal currents by
   symmetry): the +1.6 … +12.6 % against one current per segment (3 … 8
   arms of 10 m) are the crowding along each arm; next to other electrodes

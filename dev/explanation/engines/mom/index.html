@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#mom-point-matching-method-of-moments" class="md-skip">
+        <a href="#mom-method-of-moments-one-current-per-segment" class="md-skip">
           Skip to content
         </a>
       
@@ -1861,10 +1861,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#method-of-moments-with-point-matching" class="md-nav__link">
+  <a href="#method-of-moments-line-kernel-and-point-kernel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Method of moments with point matching
+        Method of moments: line kernel and point kernel
       
     </span>
   </a>
@@ -1893,6 +1893,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#bare-conductors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bare conductors
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1911,10 +1922,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#accuracy-of-the-point-matching-scheme" class="md-nav__link">
+  <a href="#convergence" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Accuracy of the point-matching scheme
+        Convergence
       
     </span>
   </a>
@@ -4292,10 +4303,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#method-of-moments-with-point-matching" class="md-nav__link">
+  <a href="#method-of-moments-line-kernel-and-point-kernel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Method of moments with point matching
+        Method of moments: line kernel and point kernel
       
     </span>
   </a>
@@ -4324,6 +4335,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#bare-conductors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bare conductors
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4342,10 +4364,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#accuracy-of-the-point-matching-scheme" class="md-nav__link">
+  <a href="#convergence" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Accuracy of the point-matching scheme
+        Convergence
       
     </span>
   </a>
@@ -4432,11 +4454,10 @@
   
 
 
-<h1 id="mom-point-matching-method-of-moments"><code>mom</code> — point-matching method of moments<a class="headerlink" href="#mom-point-matching-method-of-moments" title="Permanent link">&para;</a></h1>
+<h1 id="mom-method-of-moments-one-current-per-segment"><code>mom</code> — method of moments, one current per segment<a class="headerlink" href="#mom-method-of-moments-one-current-per-segment" title="Permanent link">&para;</a></h1>
 <p>This page explains the engine that solves for one current per segment:
-the integral equation behind it, the point-matching scheme, why it is the
-check of the image family's current model rather than an accuracy
-reference, and its limits. Read it when you use <code>mom</code> for touch and step
+the integral equation behind it, its two source kernels, how accurate it is
+and where its limits are. Read it when you use <code>mom</code> for touch and step
 voltages near grids and stars, or to cross-check <code>image</code> and
 <code>image_2layer</code>.</p>
 <div class="admonition abstract">
@@ -4455,23 +4476,19 @@ voltages near grids and stars, or to cross-check <code>image</code> and
 </tr>
 <tr>
 <td>Green's function</td>
-<td>the kernels of the image family: point source plus air image, Tagg / Sunde series, the Sommerfeld kernel of ADR-0007 across the interface</td>
+<td>the kernels of the image family: source plus air image, Tagg / Sunde series, the Sommerfeld kernel of ADR-0007 across the interface</td>
 </tr>
 <tr>
 <td>Current model</td>
 <td>one pulse current per segment</td>
 </tr>
 <tr>
-<td>Testing</td>
-<td>delta at the segment midpoints (point matching, collocation) with a point-source near field</td>
-</tr>
-<tr>
-<td>Kernel</td>
-<td>point only (an explicit <code>kernel="line"</code> raises <code>BackendCapabilityError</code>)</td>
+<td>Source kernel</td>
+<td>line (default: Galerkin, each segment a uniform line current) or point (<code>kernel="point"</code>: point matching, each segment a point at its midpoint; the only one up to 2026.11.0)</td>
 </tr>
 <tr>
 <td>Accuracy</td>
-<td>resolves the current distribution; absolute impedances 0.2 … 2 % low, drifting under refinement (<a href="#numerics">Numerics</a>)</td>
+<td>converges to the thin-wire solution: impedances of rods, strips and rings and touch voltages 1 m beside them within 1 % at 0.5 m segments in homogeneous soil (<a href="#numerics">Numerics</a>)</td>
 </tr>
 <tr>
 <td>Status</td>
@@ -4489,10 +4506,11 @@ uniform-current ansatz. Each segment carries its own leakage current, so
 the solve resolves how current distributes along an electrode (end and
 corner effects), between the electrodes of a bonded cluster and across a
 layer interface.</p>
-<p>Its role in the family is to <strong>check the current model</strong> of the image
-family on the same kernel and discretisation. It is not an accuracy
-reference for impedances at the 1 % level, which its point-source near
-field does not reach.</p>
+<p>Its role in the family is twofold: it <strong>checks the current model</strong> of the
+image family on the same kernel and discretisation, and it gives the
+<strong>reference values of field quantities</strong> — touch and step voltages near
+corners, tips and passive wires, transferred potentials — for which the
+image family is too coarse.</p>
 <h2 id="mathematical-and-physical-context">Mathematical and physical context<a class="headerlink" href="#mathematical-and-physical-context" title="Permanent link">&para;</a></h2>
 <h3 id="the-integral-equation">The integral equation<a class="headerlink" href="#the-integral-equation" title="Permanent link">&para;</a></h3>
 <p>With the Green's function <span class="arithmatex">\(G(\mathbf r, \mathbf r')\)</span> of the soil (the
@@ -4508,17 +4526,28 @@ wire is the integral of the leakage current density <span class="arithmatex">\(\
 the left-hand side is known on the wires and <span class="arithmatex">\(\iota\)</span> is the unknown: a
 Fredholm integral equation of the first kind. Physically, the current
 distributes itself so that the metal is an equipotential.</p>
-<h3 id="method-of-moments-with-point-matching">Method of moments with point matching<a class="headerlink" href="#method-of-moments-with-point-matching" title="Permanent link">&para;</a></h3>
+<h3 id="method-of-moments-line-kernel-and-point-kernel">Method of moments: line kernel and point kernel<a class="headerlink" href="#method-of-moments-line-kernel-and-point-kernel" title="Permanent link">&para;</a></h3>
 <p>The method of moments (Harrington 1968) expands <span class="arithmatex">\(\iota\)</span> in basis functions
-and enforces the equation with test functions. <code>mom</code> uses the simplest
-choice:</p>
+and enforces the equation with test functions. The basis of <code>mom</code> is one
+constant current <span class="arithmatex">\(I_j\)</span> per segment <span class="arithmatex">\(j\)</span> (pulse functions). <code>Engine.kernel</code>
+selects how the equation is tested:</p>
 <ul>
-<li><strong>basis:</strong> one constant current <span class="arithmatex">\(I_j\)</span> per segment <span class="arithmatex">\(j\)</span> (pulse functions);</li>
-<li><strong>testing:</strong> the equation at the segment midpoints (delta functions) —
-  point matching, or collocation.</li>
-</ul>
-<p>The reaction matrix, the potential at midpoint <span class="arithmatex">\(i\)</span> per ampere on segment
-<span class="arithmatex">\(j\)</span>, is</p>
+<li>
+<p><strong><code>"line"</code></strong> (default) tests with the basis functions, the <strong>Galerkin</strong>
+  scheme. The source is the line current, and the potential is averaged
+  along the receiving segment:</p>
+<div class="arithmatex">\[
+Z_{ij} = \frac{1}{L_i L_j}\int_{L_i}\!\int_{L_j}
+G(\mathbf r, \mathbf r')\,\mathrm dl'\,\mathrm dl ,
+\]</div>
+<p>with the wire radius as the distance on the segment itself. The direct
+term and the near images are integrated in closed form, far ones by their
+expansion: it is the <a href="../../kernels/">line kernel of the image family</a>,
+with one current per segment instead of one per wire.</p>
+</li>
+<li>
+<p><strong><code>"point"</code></strong> tests at the segment midpoints (delta functions, <strong>point
+  matching</strong> or collocation) and takes the source as a point at its midpoint:</p>
 <div class="arithmatex">\[
 Z_{ij} = \frac{\rho}{4\pi}\,K_{ij},\qquad
 K_{ij} =
@@ -4527,15 +4556,16 @@ K_{ij} =
 2\ln(L_i/a_i)/L_i + \text{images}, &amp; i = j,
 \end{cases}
 \]</div>
-<p>with <span class="arithmatex">\(L_i\)</span> the length and <span class="arithmatex">\(a_i\)</span> the wire radius of segment <span class="arithmatex">\(i\)</span>. The
-off-diagonal uses the point kernel of the soil (its images included); the
-diagonal uses the potential of the uniformly loaded segment on its own
-surface (the Galerkin self term for very short segments, <span class="arithmatex">\(L &lt; 2.99\,a\)</span>).
-The matrix is assembled directly, entry by entry.</p>
-<p>This is <strong>not</strong> a Galerkin scheme. Galerkin testing would average the
-potential over each segment and integrate each source along its segment
-(the exact line kernel of the image family does exactly that, for a
-uniform current). <code>metadata["solver"] = "point_matching"</code> says so.</p>
+<p>with <span class="arithmatex">\(L_i\)</span> the length and <span class="arithmatex">\(a_i\)</span> the wire radius of segment <span class="arithmatex">\(i\)</span>. It
+reproduces the results up to 2026.11.0, except for horizontal and sloping
+wires once a wire of the world reaches <span class="arithmatex">\(h_1\)</span>
+(<a href="../../../reference/known-limitations/#current-ansatz-and-source-kernels">point kernel</a>).</p>
+</li>
+</ul>
+<p><code>metadata["solver"]</code> says which ran (<code>"galerkin"</code> or <code>"point_matching"</code>),
+<code>metadata["kernel"]</code> names the kernel, and <code>FieldResult.potential</code> takes the
+segments the same way, as lines or as points. The matrix is assembled
+directly, entry by entry.</p>
 <h3 id="network-solve">Network solve<a class="headerlink" href="#network-solve" title="Permanent link">&para;</a></h3>
 <p>The segment currents <span class="arithmatex">\(\mathbf I_\text{seg}\)</span> and the node potentials
 <span class="arithmatex">\(\boldsymbol\varphi_n\)</span> enter the bordered system</p>
@@ -4548,7 +4578,7 @@ uniform current). <code>metadata["solver"] = "point_matching"</code> says so.</p
 <span class="arithmatex">\(n\)</span>) and the injected node currents <span class="arithmatex">\(\mathbf I_\text{in}\)</span>, plus one row and
 column per finite conductor branch, as in the
 <a href="../#network-equations">engine family</a>. The first block row says that
-every midpoint of a node sits at the node potential, the second that the
+every segment of a node sits at the node potential, the second that the
 segment currents of a node add up to its injected current. <span class="arithmatex">\(Z\)</span> is
 symmetric; the bordered matrix as assembled is not, and is solved with a
 dense LU.</p>
@@ -4556,7 +4586,7 @@ dense LU.</p>
 source-free cluster floats with zero net current, so transfer impedances
 are reciprocal (B8) and passive networks carry their equalising currents.
 The node potential is reported as the mean of its segment potentials,
-which point matching makes equal.</p>
+which the solve makes equal.</p>
 <p><code>mom</code> runs the shared pipeline of the image family (discretise, inject,
 topology, branches; ADR-0014): two-terminal sources (<code>return_to</code>), voltage
 sources (one current unknown and one constraint row each), junction nodes
@@ -4571,44 +4601,87 @@ image family solves the same system: the two agree to <span class="arithmatex">\
 with shells, in homogeneous, two-layer and cross-layer soil, and a ring,
 whose current stays uniform, rises by exactly <span class="arithmatex">\(C/(2\pi r)\)</span> (to
 <span class="arithmatex">\(10^{-14}\)</span>; see <a href="../../concrete-shells/#in-the-moment-method">concrete shells</a>).</p>
+<h3 id="bare-conductors">Bare conductors<a class="headerlink" href="#bare-conductors" title="Permanent link">&para;</a></h3>
+<p>A bare conductor (<code>coupling_to_soil="galvanic"</code>) is a chain of pieces of
+<code>Conductor.discretize_segment_length</code>: each piece is one node of the network,
+with half of its series resistance to either side. With the line kernel the
+leakage of a piece is resolved like that of an electrode: the piece is cut into
+segments of at most <code>Engine.segment_length</code>, all at the potential of the node,
+each with its own current. A PEN in pieces of 10 m therefore gives the same touch
+voltages as one in pieces of 1 m (at a ring of 3 m radius within 0.2 % of each
+other), and the piece length only has to resolve the voltage drop along the
+conductor. With <code>kernel="point"</code> a piece is one segment, as up to 2026.11.0, and in
+the image family it carries one uniform current.</p>
 <h2 id="numerics">Numerics<a class="headerlink" href="#numerics" title="Permanent link">&para;</a></h2>
-<h3 id="accuracy-of-the-point-matching-scheme">Accuracy of the point-matching scheme<a class="headerlink" href="#accuracy-of-the-point-matching-scheme" title="Permanent link">&para;</a></h3>
-<p>The point-source near field underestimates the coupling of neighbouring
-segments of the same wire. For a collinear neighbour of length <span class="arithmatex">\(\Delta s\)</span>,
-the exact potential at the midpoint is the line integral
-<span class="arithmatex">\(\frac{1}{\Delta s}\int_{\Delta s/2}^{3\Delta s/2}\mathrm dx/x = \ln 3/\Delta s\)</span>
-per unit current; the point source gives <span class="arithmatex">\(1/\Delta s\)</span> (−9 %). The self
-image of a shallow segment is a point image, too. Both errors scale with
-the near-field terms themselves, so <code>mom</code> does not converge to the
-thin-wire limit under refinement: the B2 rod lies below the independent
-thin-wire Galerkin solution and the gap grows as the segments get shorter
-(generated table below). Consequences:</p>
+<h3 id="convergence">Convergence<a class="headerlink" href="#convergence" title="Permanent link">&para;</a></h3>
+<p>Deviation from an independent thin-wire Galerkin solution (it shares no code
+with groundfield; its segments shorten to 1.5 … 2 wire radii at the wire ends).
+Impedance and touch voltage 1 m beside the wire, with segments of
+1 / 0.5 / 0.25 m:</p>
+<table>
+<thead>
+<tr>
+<th>Case, 100 Ω·m unless noted</th>
+<th>Line kernel</th>
+<th>Point kernel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rod 3 m, <span class="arithmatex">\(a\)</span> = 8 mm, from the surface</td>
+<td>Z +0.55 / +0.39 / +0.27 %, touch +0.58 / +0.44 / +0.31 %</td>
+<td>Z +0.16 / −0.63 / −1.10 %, touch −0.25 / −1.16 / −1.69 %</td>
+</tr>
+<tr>
+<td>the same rod through <span class="arithmatex">\(h_1\)</span> = 2 m, 1000 / 30 Ω·m</td>
+<td>Z +1.41 / +1.03 / +0.74 %, touch +1.44 / +1.10 / +0.80 %</td>
+<td>Z +6.0 / +2.4 / +0.44 %, touch +6.0 / +2.2 / +0.10 %</td>
+</tr>
+<tr>
+<td>two bonded 10 m strips 5 cm apart</td>
+<td>Z +0.40 / +0.26 / +0.16 %, touch +0.46 / +0.32 / +0.21 %</td>
+<td>Z +45 / +17 / +4.7 %, touch +91 / +34 / +9.0 %</td>
+</tr>
+<tr>
+<td>passive 10 m strip 5 cm beside a live one</td>
+<td>its potential +0.46 / +0.29 / +0.18 %</td>
+<td>its potential +107 / +40 / +12 %</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li><code>mom</code> against <code>image</code> with <code>kernel="point"</code> isolates the effect of the
-  current model: both use the same kernel, so their difference is the
-  ansatz (validation: B6, B10, B13 and the
-  <a href="../../validation/#field-quantities-near-the-electrode">field quantities</a>).</li>
-<li><code>mom</code> against <code>image</code> with the default line kernel mixes the ansatz with
-  the 1–2 % kernel difference.</li>
-<li>Absolute impedances at the 1 % level are better taken from the image
-  family with the line kernel where the ansatz holds (rings, rods, compact
-  electrodes), or from a convergence study (<code>convergence_study</code>).</li>
+<li><strong>The line kernel converges.</strong> What is left is the discretisation of the
+  current, which crowds at wire ends and jumps at a layer interface; it falls
+  by about 30 % each time the segments are halved. A rod whose head lies 0.5 m
+  deep has two ends in the soil and reads Z +0.90 / +0.66 / +0.47 %, touch
+  +1.34 / +0.96 / +0.67 %. A ring has a uniform current by symmetry and shows
+  the polygon error of the segments alone (−0.24 % at 0.5 m, −1.5e-4 at
+  0.125 m, benchmark B3).</li>
+<li><strong>The point kernel does not.</strong> The exact potential of a collinear
+  neighbour at the midpoint is the line integral
+  <span class="arithmatex">\(\frac{1}{\Delta s}\int_{\Delta s/2}^{3\Delta s/2}\mathrm dx/x = \ln 3/\Delta s\)</span>
+  per unit current; the point source gives <span class="arithmatex">\(1/\Delta s\)</span> (−9 %). The self
+  image of a shallow segment is a point image, too. Both errors scale with
+  the near-field terms themselves, so the solution drifts under refinement
+  and ends below the thin-wire limit. Wires closer than about a segment
+  length need the line kernel.</li>
 </ul>
-<p><code>ShallowSegmentWarning</code> is emitted when a segment is longer than four
-times its depth, because the point self image is then biased high.</p>
+<p><code>mom</code> against <code>image</code> isolates the effect of the current model: both use the
+same kernel, so their difference is the uniform-current ansatz (validation:
+B6, B10, B13 and the
+<a href="../../validation/#field-quantities-near-the-electrode">field quantities</a>).</p>
 <h3 id="cost">Cost<a class="headerlink" href="#cost" title="Permanent link">&para;</a></h3>
 <p>The matrix is dense, <span class="arithmatex">\(N \times N\)</span> for <span class="arithmatex">\(N\)</span> segments, and its LU
 factorisation costs <span class="arithmatex">\(O(N^3)\)</span>: it dominates for large <span class="arithmatex">\(N\)</span>, and an inductive
 world needs one factorisation per frequency. Memory and timings are on
 the <a href="../../performance/">performance page</a>.</p>
 <h2 id="validation">Validation<a class="headerlink" href="#validation" title="Permanent link">&para;</a></h2>
-<p><code>mom</code> resolves the current distribution that the image family assumes
-uniform, so near-field quantities next to grid corners and star tips are
-its strength (the comparison table is on the
-<a href="../image/#field-quantities-and-the-uniform-current-ansatz"><code>image</code></a> page).
-Its absolute impedances carry the point-kernel deficit: the B2 rod
-1.4 % below the thin-wire limit at the finest segment length, the B3 ring
-1.2 % below its closed form. Reciprocity holds to <span class="arithmatex">\(10^{-8}\)</span>.</p>
+<p>The benchmarks compare <code>mom</code> with an independent thin-wire solver for rods,
+rings, a rod through a layer interface and a ring with three bonded rods
+(B2, B3, B6, B7, B10). Near-field quantities next to grid corners and star
+tips, where the uniform current of the image family fails, are compared on the
+<a href="../image/#field-quantities-and-the-uniform-current-ansatz"><code>image</code></a> page.
+Reciprocity holds to <span class="arithmatex">\(10^{-8}\)</span> (B8).</p>
 <!-- generated:begin mom -->
 <p>Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
@@ -4627,26 +4700,44 @@ Its absolute impedances carry the point-kernel deficit: the B2 rod
 <tr>
 <td>B2 Rod, homogeneous soil</td>
 <td>abs(Z/Z_ref - 1)</td>
-<td>2 %</td>
-<td>1.4 %</td>
+<td>0.5 %</td>
+<td>0.39 %</td>
 <td>3</td>
 <td>pass</td>
-<td>point-source near field drifts under refinement (10.31); target 0.5 % with an exact near field</td>
+<td>converges with the segments; point kernel -0.63 / -1.10 / -1.39 % (10.31)</td>
 </tr>
 <tr>
 <td>B3 Ring, homogeneous soil</td>
 <td>abs(Z/Z_ref - 1)</td>
-<td>1.5 %</td>
-<td>1.2 %</td>
+<td>0.3 %</td>
+<td>0.24 %</td>
 <td>3</td>
 <td>pass</td>
 <td>uniform current by symmetry</td>
 </tr>
 <tr>
+<td>B6 Top-layer electrodes, two-layer soil</td>
+<td>abs(Z/Z_ref - 1)</td>
+<td>0.5 %</td>
+<td>0.38 %</td>
+<td>10</td>
+<td>pass</td>
+<td>one current per segment</td>
+</tr>
+<tr>
+<td>B7 Rod through the layer interface</td>
+<td>abs(Z/Z_ref - 1)</td>
+<td>0.5 %</td>
+<td>0.45 %</td>
+<td>2</td>
+<td>pass</td>
+<td>point kernel +0.19 / -1.1 %</td>
+</tr>
+<tr>
 <td>B8 Two-port reciprocity</td>
 <td>abs(Z_AB/Z_BA - 1)</td>
 <td>1e-7</td>
-<td>7.2e-9</td>
+<td>7.3e-9</td>
 <td>2</td>
 <td>pass</td>
 <td></td>
@@ -4670,19 +4761,28 @@ Its absolute impedances carry the point-kernel deficit: the B2 rod
 <td>physical limit</td>
 </tr>
 <tr>
-<td>B11 Grid refinement</td>
-<td>abs(Z(ds)/Z(ds/2) - 1)</td>
-<td>1 %</td>
-<td>0.86 %</td>
+<td>B10 Ring with three bonded rods</td>
+<td>abs(Z/Z_ref - 1)</td>
+<td>0.2 %</td>
+<td>2.2e-4</td>
 <td>2</td>
 <td>pass</td>
-<td></td>
+<td>one current per segment; point kernel -0.79 / -1.02 %</td>
+</tr>
+<tr>
+<td>B11 Grid refinement</td>
+<td>abs(Z(ds)/Z(ds/2) - 1)</td>
+<td>0.6 %</td>
+<td>0.45 %</td>
+<td>2</td>
+<td>pass</td>
+<td>from above, monotone; point kernel 0.86 / 0.14 %</td>
 </tr>
 <tr>
 <td>B13 Ring with an inductive 400 m line (<code>image_vs_mom</code>)</td>
 <td>compare_engines row deviation (Re and Im)</td>
 <td>5 %</td>
-<td>1.0 %</td>
+<td>0.23 %</td>
 <td>1</td>
 <td>pass</td>
 <td>inductive branch shared; galvanic part differs by the ansatz</td>
@@ -4707,38 +4807,33 @@ Its absolute impedances carry the point-kernel deficit: the B2 rod
 <td><code>BackendCapabilityError</code> for three distinct layers (use <code>mom_sommerfeld</code>)</td>
 </tr>
 <tr>
-<td>Kernel</td>
-<td>point</td>
-<td><code>BackendCapabilityError</code> for an explicit <code>kernel="line"</code></td>
-</tr>
-<tr>
 <td>Concrete shells</td>
 <td>thin shell per segment, <span class="arithmatex">\(C/\Delta s\)</span> on the diagonal (ADR-0012)</td>
 <td>—</td>
 </tr>
 <tr>
-<td>Wires near <span class="arithmatex">\(h_1\)</span>, point form</td>
-<td>segment midpoints at least 0.1 segment lengths from <span class="arithmatex">\(h_1\)</span> once a wire reaches it, 0.6 with every wire above it</td>
-<td><code>BackendCapabilityError</code> naming <code>image_2layer</code>; with every wire above <span class="arithmatex">\(h_1\)</span> <code>PointKernelInterfaceWarning</code> between 0.387 and 0.6</td>
+<td>Bare leads and rods that end inside a more conductive layer</td>
+<td>the end at least about 0.5 m beyond the interface (1000 / 30 Ω·m, 0.5 m segments: up to +3.7 % 5 cm beyond, +2.8 % 20 cm, +2.0 % 50 cm; in 10000 / 100 Ω·m up to +6.5 %)</td>
+<td>none; segments shorter than half of the part beyond it reduce it (<a href="../../../reference/known-limitations/#current-ansatz-and-source-kernels">table</a>)</td>
 </tr>
 <tr>
-<td>Bare conductors that touch or cross <span class="arithmatex">\(h_1\)</span>, point form</td>
-<td>from about 12° to the horizontal on (51° with every wire above <span class="arithmatex">\(h_1\)</span>)</td>
-<td><code>BackendCapabilityError</code> naming <code>image_2layer</code>, which takes every angle</td>
-</tr>
-<tr>
-<td>Bare leads in one long piece at a small electrode</td>
-<td>pieces of 0.5 m (0.8 m to 4 m through <span class="arithmatex">\(h_1\)</span> = 3 m at a 0.4 m rod, 1000 / 30 Ω·m: +5 / +2 / +1 % with one piece / 1 m / 0.5 m)</td>
-<td>none</td>
-</tr>
-<tr>
-<td>Wires beside each other, crossing wires; feet of touch and step voltages</td>
+<td><code>kernel="point"</code>: wires beside each other, crossing wires; feet of touch and step voltages</td>
 <td>at least half a segment length away; 1.25 segment lengths</td>
 <td><code>PointKernelDistanceWarning</code> with the estimated change (<a href="../../../reference/known-limitations/#current-ansatz-and-source-kernels">size</a>)</td>
 </tr>
 <tr>
-<td>Rod ends at an interface</td>
-<td>head and tip more than one wire radius away (+21 % with the tip at <span class="arithmatex">\(h_1\)</span>)</td>
+<td><code>kernel="point"</code>: wires near or through <span class="arithmatex">\(h_1\)</span></td>
+<td>segment midpoints at least 0.1 segment lengths from <span class="arithmatex">\(h_1\)</span> once a wire reaches it, 0.6 with every wire above it</td>
+<td><code>BackendCapabilityError</code>; with every wire above <span class="arithmatex">\(h_1\)</span> <code>PointKernelInterfaceWarning</code> between 0.387 and 0.6</td>
+</tr>
+<tr>
+<td><code>kernel="point"</code>: shallow segments</td>
+<td>at most four times as long as deep</td>
+<td><code>ShallowSegmentWarning</code></td>
+</tr>
+<tr>
+<td>Ends of rods and bare conductors at an interface</td>
+<td>more than one wire radius away (+20 % with the tip of a 4.5 m rod at <span class="arithmatex">\(h_1\)</span> in 1000 / 30 Ω·m)</td>
 <td><code>InterfaceContactWarning</code></td>
 </tr>
 <tr>
@@ -4758,12 +4853,11 @@ Its absolute impedances carry the point-kernel deficit: the B2 rod
 </tr>
 </tbody>
 </table>
-<p>The interface limits are those of every thin-wire engine: the point form
-of the interface image needs short segments next to <span class="arithmatex">\(h_1\)</span> with every wire
-above it, and the thin wire has no end face and no current crowding to its
-near side; they are
-explained on the <a href="../image_2layer/#electrodes-that-reach-the-interface"><code>image_2layer</code></a>
-page. What to do instead, and the other limits:
+<p>The interface limits of rod ends and horizontal wires are those of every
+thin-wire engine: the thin wire has no end face and no current crowding to its
+near side. They are explained on the
+<a href="../image_2layer/#electrodes-that-reach-the-interface"><code>image_2layer</code></a> page.
+What to do instead, and the other limits:
 known limitations of the <a href="../../../reference/known-limitations/#current-ansatz-and-source-kernels">current ansatz and kernels</a>
 and of the <a href="../../../reference/known-limitations/#soil-layers">soil layers</a>;
 the warnings: <a href="../../../reference/warnings/">warnings reference</a>.</p>
@@ -4781,7 +4875,7 @@ the warnings: <a href="../../../reference/warnings/">warnings reference</a>.</p>
 <li>Colominas, I., Navarrina, F., &amp; Casteleiro, M. (2007). Numerical
   simulation of transferred potentials in earthing grids considering
   layered soil models. <em>IEEE Transactions on Power Delivery</em> 22(3)
-  (Galerkin boundary elements, the alternative not implemented here).</li>
+  (Galerkin boundary elements for earthing grids).</li>
 </ul>
 <p>Architecture decisions: <a href="../../../adr/0001-two-layer-method/">ADR-0001</a>,
 <a href="../../../adr/0002-engine-family/">ADR-0002</a>,
@@ -4789,15 +4883,21 @@ the warnings: <a href="../../../reference/warnings/">warnings reference</a>.</p>
 <code>groundfield.solver.mom.solve_mom</code>.</p>
 <h2 id="audit-trail">Audit trail<a class="headerlink" href="#audit-trail" title="Permanent link">&para;</a></h2>
 <details class="note">
+<summary>Line kernel (after 2026.11.0)</summary>
+<p>Up to 2026.11.0 <code>mom</code> had the point kernel only. The comparison of the
+solvers with independent calculations in December 2026 (findings C3, C7 and
+C8) measured what that costs: impedances 0.6 … 1.9 % low, touch voltages up
+to 2.3 % low and drifting, close parallel wires wrong by tens of per cent.</p>
+</details>
+<details class="note">
 <summary>Assembly, naming and passive clusters (findings 10.29, 10.31, 10.59)</summary>
 <ul>
 <li>Up to 0.15.0 the reaction matrix was extracted by applying the
   image-family operator to an identity matrix, an <span class="arithmatex">\(O(N^3)\)</span> product per
   image term with bit-identical entries; it is now assembled directly
   (finding 10.59).</li>
-<li>Since review pass 10 the documentation and
-  <code>metadata["solver"] = "point_matching"</code> call the scheme point
-  matching, not Galerkin (finding 10.31).</li>
+<li>Review pass 10 corrected the name of the scheme of that time, the point
+  kernel: point matching, not Galerkin (finding 10.31).</li>
 <li>Up to 0.15.0 passive clusters were dropped from the unknowns and read
   back as an unweighted field mean, which broke reciprocity; every node
   with soil contact is now an unknown (finding 10.29).</li>

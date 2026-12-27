@@ -2393,6 +2393,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#amendment-2026-12-26-the-leakage-is-resolved-more-finely-in-mom" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment 2026-12-26 — the leakage is resolved more finely in mom
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#references" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4380,6 +4391,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#amendment-2026-12-26-the-leakage-is-resolved-more-finely-in-mom" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment 2026-12-26 — the leakage is resolved more finely in mom
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#references" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4698,6 +4720,16 @@ Pieces that cross a layer interface are cut there
 (<a href="../0007-cross-layer-electrodes/">ADR-0007</a>).</p>
 <p>The last sentence of the decision above, "midpoint-only leakage" for
 <code>None</code>, no longer applies.</p>
+<h2 id="amendment-2026-12-26-the-leakage-is-resolved-more-finely-in-mom">Amendment 2026-12-26 — the leakage is resolved more finely in <code>mom</code><a class="headerlink" href="#amendment-2026-12-26-the-leakage-is-resolved-more-finely-in-mom" title="Permanent link">&para;</a></h2>
+<p>With the line kernel <code>mom</code> and <code>mom_sommerfeld</code> cut every leaking piece at
+<code>Engine.segment_length</code>. The parts have their own currents <span class="arithmatex">\(I_\text{leak}\)</span> and
+share the midpoint node of the piece in <span class="arithmatex">\(C_s\)</span>, so <span class="arithmatex">\(K\)</span>, <span class="arithmatex">\(M\)</span>, <span class="arithmatex">\(B\)</span> and <span class="arithmatex">\(Z_b\)</span> stay as
+they are: <code>discretize_segment_length</code> sets the resolution of the current and the
+potential <strong>along</strong> the conductor, the engine that of the leakage. Before, the
+leakage of a piece was uniform, which read the touch voltage beside a ring up to
+65 % too low with the PEN in one 60 m piece
+(<a href="../0015-line-source-kernel-default/">ADR-0015</a>, amendment of the same day).
+The image family and <code>kernel="point"</code> keep one leakage current per piece.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission

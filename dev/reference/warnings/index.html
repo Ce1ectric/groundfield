@@ -5189,7 +5189,7 @@ meaning.</p>
 <tr>
 <td><a href="#pointkernelinterfacewarning"><code>PointKernelInterfaceWarning</code></a></td>
 <td>warning</td>
-<td>point kernel, wire next above the layer interface</td>
+<td>point kernel, wire next above the layer interface; three or more layers, wire next to the second interface</td>
 </tr>
 <tr>
 <td><a href="#pointkerneldistancewarning"><code>PointKernelDistanceWarning</code></a></td>
@@ -5199,7 +5199,7 @@ meaning.</p>
 <tr>
 <td><a href="#interfacecontactwarning"><code>InterfaceContactWarning</code></a></td>
 <td>warning</td>
-<td>rod end or wire at a layer interface</td>
+<td>wire end or horizontal wire at a layer interface</td>
 </tr>
 <tr>
 <td><a href="#galvanicfrequencywarning"><code>GalvanicFrequencyWarning</code></a></td>
@@ -5330,18 +5330,18 @@ meaning.</p>
 <p><strong>When:</strong> raised by <code>Engine.solve</code> before any numerics when the backend
 cannot represent the world: a number of soil layers it does not support
 (three or more distinct layers for every engine but <code>mom_sommerfeld</code> and
-<code>fem</code>), an explicitly requested kernel the backend does not implement
-(<code>kernel="line"</code> for the <code>mom</code> family), a world outside the axisymmetric
+<code>fem</code>), a world outside the axisymmetric
 model of <code>fem</code> with <code>FemOptions.model="axisymmetric"</code>, a world the 3-D
 model of <code>fem</code> refuses before meshing (see the
 <a href="../../explanation/engines/fem/#guards">fem engine page</a>), or a wire that runs
-so close to the layer interface that the point form cannot evaluate it (see
-<code>PointKernelInterfaceWarning</code>).
+so close to a layer interface that the point form cannot evaluate it
+(<code>kernel="point"</code>, and the second interface of three or more layers; see
+<a href="#pointkernelinterfacewarning"><code>PointKernelInterfaceWarning</code></a>).
 <code>solve_mutual_matrix</code> and <code>solve_mutual_field</code> raise it for a backend
 outside the image family and for three or more layers. A backend
 registered by the user that declares no support for concrete shells,
-junctions or voltage sources raises it for such worlds; every built-in
-backend supports them.</p>
+junctions, voltage sources or an explicitly requested <code>Engine.kernel</code> raises
+it for such worlds; every built-in backend supports them.</p>
 <p><strong>What it means:</strong> nothing was computed. The message names the backends
 that can solve the world.</p>
 <p><strong>What to do:</strong> choose one of them (see the
@@ -5400,20 +5400,29 @@ off-diagonal.</p>
 <code>engine.with_frequencies(..., preserve_order=True)</code>.</p>
 <h3 id="shallowsegmentwarning"><code>ShallowSegmentWarning</code><a class="headerlink" href="#shallowsegmentwarning" title="Permanent link">&para;</a></h3>
 <p><code>groundfield.solver.ShallowSegmentWarning</code>.</p>
-<p><strong>When:</strong> emitted for the point kernel only (<code>kernel="point"</code> and the <code>mom</code>
-family) when a leakage segment is longer than about four times its depth.</p>
+<p><strong>When:</strong> emitted with <code>kernel="point"</code> only, when a leakage segment is
+longer than about four times its depth.</p>
 <p><strong>What it means:</strong> the self term uses the point image at distance <span class="arithmatex">\(2z\)</span>
 instead of the image line, which overestimates it by more than 13 % and
 biases the impedance high. The message quantifies the worst case.</p>
-<p><strong>What to do:</strong> shorter segments, or the exact line kernel of the image
-family (the default), which has no such bias.</p>
+<p><strong>What to do:</strong> the line kernel (<code>Engine.kernel="line"</code>, the default), which
+has no such bias, or shorter segments.</p>
 <h3 id="pointkernelinterfacewarning"><code>PointKernelInterfaceWarning</code><a class="headerlink" href="#pointkernelinterfacewarning" title="Permanent link">&para;</a></h3>
 <p><code>groundfield.solver.PointKernelInterfaceWarning</code>.</p>
-<p><strong>When:</strong> emitted for the point form (<code>kernel="point"</code> of the image family
-and of <code>solve_mutual_*</code>, the <code>mom</code> family) when every wire of the world lies
-above the layer interface <span class="arithmatex">\(h_1\)</span> and a wire that is not vertical comes close to
-it: the midpoint of a segment within 0.6 segment lengths of <span class="arithmatex">\(h_1\)</span>. Closer than
-0.387 segment lengths the solve raises <code>BackendCapabilityError</code> instead.</p>
+<p><strong>When:</strong> two cases, both of which take the image of a segment in an
+interface as a point:</p>
+<ul>
+<li><strong><code>kernel="point"</code></strong> (image family, <code>mom</code> family, <code>solve_mutual_*</code>), at the
+  first interface <span class="arithmatex">\(h_1\)</span>;</li>
+<li><strong><code>mom_sommerfeld</code> with three or more layers</strong>, at the second interface: its
+  line kernel integrates the images in <span class="arithmatex">\(h_1\)</span> and keeps those in the deeper
+  interfaces as points.</li>
+</ul>
+<p>It appears when every wire of the world lies above that interface and the
+midpoint of a segment that is not vertical lies within 0.6 segment lengths of
+it. Closer than 0.387 segment lengths the solve raises
+<code>BackendCapabilityError</code> instead. The rest of this entry is about
+<code>kernel="point"</code> at <span class="arithmatex">\(h_1\)</span>.</p>
 <p>Once a wire of the world reaches <span class="arithmatex">\(h_1\)</span>, the solve evaluates the layered
 correction at three points along each wire. It does not warn then and refuses
 only segments whose midpoint lies within 0.1 segment lengths of <span class="arithmatex">\(h_1\)</span>.</p>
@@ -5431,8 +5440,9 @@ segments).</p>
 lengths from the interface, against an independent thin-wire solution
 (five segments of 0.5 … 10 m, contrasts from 2 to 100). At 0.02 segment
 lengths it would be −172 … +18 %.</p>
-<p><strong>What to do:</strong> the exact line kernel of the image family (the default), which
-takes every distance and every angle, or shorter segments. The message of the
+<p><strong>What to do:</strong> the line kernel (<code>Engine.kernel="line"</code>, the default), which
+takes every distance from <span class="arithmatex">\(h_1\)</span> and every angle. At the second interface of three
+or more layers, and with <code>kernel="point"</code>, shorter segments. The message of the
 refusal names a segment length that works, if there is one.</p>
 <details class="note">
 <summary>Audit trail</summary>
@@ -5444,8 +5454,8 @@ vertical line, which put a ring 0.2 m below <span class="arithmatex">\(h_1\)</sp
 </details>
 <h3 id="pointkerneldistancewarning"><code>PointKernelDistanceWarning</code><a class="headerlink" href="#pointkerneldistancewarning" title="Permanent link">&para;</a></h3>
 <p><code>groundfield.solver.PointKernelDistanceWarning</code>.</p>
-<p><strong>When:</strong> two places emit it, both only for the point kernel (<code>mom</code>,
-<code>mom_sommerfeld</code>, <code>kernel="point"</code> of the image family).</p>
+<p><strong>When:</strong> two places emit it, both only with <code>kernel="point"</code> (any backend; the
+only kernel of the <code>mom</code> family up to 2026.11.0).</p>
 <ul>
 <li><strong>The solve</strong>, once, when parallel or crossing wires are so close for their
   segment length that line sources with the solved currents change the
@@ -5507,18 +5517,24 @@ not warn.</p>
 only next to it and stay below the limit unless the segments are coarse. At a
 smaller angle they are close along a longer stretch: two 20 m strips at 1.5°
 with 2 m segments read +19 %.</p>
-<p><strong>What to do:</strong> a segment length (<code>Engine.segment_length</code>, for a conductor
+<p><strong>What to do:</strong> the line kernel (<code>Engine.kernel="line"</code>, the default), which
+integrates close wires exactly. With it <code>mom</code> reads the parallel strips of the
+table at most +0.4 % off with 0.5 m segments (impedance and touch voltage) and
++1.4 % (impedance) with 5 m segments, the crossing ones 0.7 %. Where one of the
+wires is a star or bonded to no source, or where they meet, the image family needs
+<code>backend="mom"</code> with the line kernel instead, and the message says so: a 3 m strip
+5 cm beside a 20 m strip without a source reads +48 % in <code>image</code> with either
+kernel, a negative resistance in <code>mom</code> with points and +0.3 … +1.2 % with lines
+and 0.5 m segments, depending on how the segments of the two face each other. Wires
+that meet in one point need shorter segments as well: a star of 24 arms of 3 m as
+one segment per arm reads +28 % with points and +22 % with lines, with 1 m
+segments and lines +1 %. If you need the point kernel, take a segment length (<code>Engine.segment_length</code>, for a conductor
 <code>Conductor.discretize_segment_length</code>) of at most twice the distance between
 wires, better the distance itself; for a foot at most its distance, above the end
-of a wire (a rod head) a quarter of it, and at most half the present length.
-Without stars and passive wires the line kernel, which integrates
-close wires exactly, does as well: <code>backend="image"</code> instead of <code>mom</code>,
-<code>Engine.kernel="line"</code> in the image family. It does not at the end of a wire
-(step voltage 4 … 10 % too low there) nor where
-<a href="#uniformcurrentfieldwarning"><code>UniformCurrentFieldWarning</code></a> applies. In three or
-more layers only shorter segments help. <code>diagnose()</code> lists the wires before the solve (<code>segment_spacing</code>). It knows the geometry only, not
-the currents. It leaves out segments that share an end at 10° or more; wires
-that meet at a smaller angle are listed at every segment length.</p>
+of a wire (a rod head) a quarter of it, and at most half the present length.</p>
+<p><code>diagnose()</code> lists the wires before the solve (<code>segment_spacing</code>). It knows the
+geometry only, not the currents. It leaves out segments that share an end at 10°
+or more; wires that meet at a smaller angle are listed at every segment length.</p>
 <h3 id="interfacecontactwarning"><code>InterfaceContactWarning</code><a class="headerlink" href="#interfacecontactwarning" title="Permanent link">&para;</a></h3>
 <p><code>groundfield.solver.InterfaceContactWarning</code>.</p>
 <p><strong>When:</strong> emitted by every segment backend (the image family, <code>mom</code>,
@@ -5527,8 +5543,11 @@ that meet at a smaller angle are listed at every segment length.</p>
 carries the current on the wire axis, deviates from the solid wire next to
 a layer interface:</p>
 <ul>
-<li><strong>Rod ends:</strong> a rod head or tip within one wire radius of a layer
-  interface. An end that meets the end of another rod — a rod split at the
+<li><strong>Wire ends:</strong> a rod head or tip, or the free end of a bare distributed
+  conductor steeper than 1 in 10, within one wire radius of a layer that is
+  at least 1.3 times more conductive than the one the wire comes from. At a more
+  resistive layer moving the end by two radii changes the resistance by up to
+  0.2 %. An end where another wire goes on — a rod split at the
   interface into two pieces, the usual way to give each layer its own
   piece — has no free end face and is not reported.</li>
 <li><strong>Horizontal wires:</strong> every electrode but a rod, and the leaking pieces
@@ -5563,8 +5582,8 @@ the interface is a wire entirely on one side of it, and one that reaches
 past it by a fraction of its radius touches the other layer through a
 short part only, while the solid rod with a flat end is continuous in
 between. Against an axisymmetric model of the solid rod (4.5 m,
-<span class="arithmatex">\(a\)</span> = 8 mm, 1000/30 Ω·m) the thin wire reads +21 % with its tip at the
-interface, +7 % 1 mm above it, −4.6 % 1 mm below it, and within a few per
+<span class="arithmatex">\(a\)</span> = 8 mm, 1000/30 Ω·m) the thin wire reads +22 % with its tip at the
+interface, +7 % 1 mm above it, −4.4 % 1 mm below it, and within a few per
 cent beyond two radii, as anywhere else. Next to a more conductive layer
 the current of a horizontal wire crowds to its near side, which a current
 on the axis cannot follow: against the solid torus a ring of <span class="arithmatex">\(a\)</span> = 5 mm
@@ -5637,16 +5656,19 @@ not covered. No generated network and no world of the AP1 soils
 <p><code>diagnose()</code> reports both under <code>interface_contact</code>; with an <code>fem</code> engine
 it reports neither for a world that the axisymmetric model takes, which
 resolves rod end faces and ring wires.</p>
-<p><strong>What to do:</strong> keep rod ends and horizontal wires a few wire radii from a
-contrasting interface; bracket a rod end by moving it by ±2 wire radii;
+<p><strong>What to do:</strong> keep wire ends and horizontal wires a few wire radii from a
+contrasting interface; bracket the end of a rod or lead by moving it by ±2 wire radii;
 check a ring with <code>fem</code>'s axisymmetric model
 (<code>FemOptions.model="axisymmetric"</code>), which solves the wire as the solid
 torus and does not warn. For a short wire end in the 3-D model take the
 <code>FemOptions.source_radius</code> that the message names; it brings the error to
 about 1 % or less on a finer mesh. Without a value a smaller <code>source_radius</code>
 reduces the error where the message says so. For a sloping end in two layers use
-<code>backend="image_2layer"</code> with conductor pieces of at most 0.5 m: such leads read
-+0.9 … +4.0 % there (+6 % and more in one piece, +4.7 … +7 % with <code>mom</code>).</p>
+<code>backend="image_2layer"</code> or <code>"mom"</code>, which solve a bare conductor alike, with
+pieces of at most 0.5 m (in <code>mom</code> <code>Engine.segment_length</code> does it). Leads that
+end 2 … 20 cm beyond the interface of 1000 / 30 and 300 / 50 Ω·m read
++0.4 … +4.0 % there (<code>image_2layer</code> +1.5 … +5.2 % in one piece), the more the
+shorter the end.</p>
 <details class="note">
 <summary>How the reach was measured, and audit trail</summary>
 <p>The three-dimensional <code>fem</code> is a thin wire without end faces too: a rod
@@ -5885,9 +5907,9 @@ which would make the conductor a near-ideal short.</p>
 <p><code>gf.DiagnosticsWarning</code>.</p>
 <p><strong>When:</strong> emitted by <code>diagnose(...).warn()</code>: one aggregated warning with
 all findings, one line per cause (mixed coordinates, thin-wire ratio,
-resolution, problem size, close or interpenetrating wires, wires close for
-their segment length with the point kernel, passive wires of the image family,
-overlapping inductive conductors, rod ends and horizontal wires next to a
+resolution, problem size, close or interpenetrating wires, wires inside one
+another, wires close for their segment length with the point kernel, passive wires of the image family,
+overlapping inductive conductors, wire ends and horizontal wires next to a
 layer interface, inert settings, series truncation).</p>
 <p><strong>What it means:</strong> the solve emits the discretisation findings as
 individual warnings; this class collects them before a solve.</p>
@@ -5967,7 +5989,7 @@ are not checked; nor are they for results written before 2026.11, which record n
 directions of the wires.</p>
 <p><strong>What it means:</strong> the real current crowds to edges and tips, so the field
 values there are impedance-grade, not field-grade (against <code>mom</code>: a 20 m
-grid corner +6 % in the touch voltage 1 m outside and −8 % in the step from
+grid corner +5 % in the touch voltage 1 m outside and −8 % in the step from
 1 m to 2 m outside; a passive ring of 5 m radius down to −73 % in the surface
 potential 1 m outside it and up to +98 % in the touch voltage there; a ring of
 3 m radius with a bare PEN down to −48 % in the touch voltage above the
@@ -5977,8 +5999,12 @@ beside a loop was −6.5 … +5.1 % of its largest value off in 756 worlds (ring
 squares of 6 and 14 m, contrasts of 0.17 … 33), and each of the 270 warnings stood
 for 5 % or more. See
 <a href="../known-limitations/#current-ansatz-and-source-kernels">Known limitations</a>.</p>
-<p><strong>What to do:</strong> re-solve with <code>backend="mom"</code> for those quantities, with
-conductor pieces (<code>Conductor.discretize_segment_length</code>) of at most 1 m.</p>
+<p><strong>What to do:</strong> re-solve with <code>backend="mom"</code> for those quantities. Conductor
+pieces (<code>Conductor.discretize_segment_length</code>) of up to about 10 m will do: <code>mom</code>
+cuts them at <code>Engine.segment_length</code>.</p>
+<p><strong>Not covered:</strong> the voltage above a bare conductor in long pieces more than 5 m
+from such an electrode (<a href="../known-limitations/#current-ansatz-and-source-kernels">known
+limitations</a>).</p>
 <h3 id="vectorfitqualitywarning"><code>VectorFitQualityWarning</code><a class="headerlink" href="#vectorfitqualitywarning" title="Permanent link">&para;</a></h3>
 <p><code>gf.VectorFitQualityWarning</code>.</p>
 <p><strong>When:</strong> emitted when the relative rms error of a vector fit exceeds
@@ -6085,9 +6111,14 @@ stored answer.</p>
 <td>refine <code>segment_length</code> near the interface, or use the default line kernel</td>
 </tr>
 <tr>
-<td><code>solver</code> (kernels)</td>
+<td><code>solver</code> (kernels, <code>kernel="point"</code>)</td>
 <td>two segments of different wires closer than the 1 mm singularity clamp</td>
 <td>merge the wires or move them apart</td>
+</tr>
+<tr>
+<td><code>solver</code> (line kernel)</td>
+<td>wires of different radius that lie inside one another over at least a quarter of the shorter one, such as a strip on the axis of a thicker rod: the split of the current between them means nothing and the resistance comes out up to about 10 % too low, most for almost equal radii and short wires</td>
+<td>draw them as one wire, or side by side</td>
 </tr>
 <tr>
 <td><code>solver</code> (pipeline)</td>

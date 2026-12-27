@@ -4329,12 +4329,11 @@ its core, which is not an overlap.</p>
 <p>With a bare PEN (<code>coupling_to_soil="galvanic"</code>) the drops of a row are
 close wires (<code>proximity</code> "close", 1 … 4 cm apart), and a drop of a row
 starts up to (n − 1)/2 touching distances off its tap (2 cm in a row of
-five), next to the wire it leaves there. Without an engine <code>diagnose()</code>
+five), next to the wire it leaves there. With <code>kernel="point"</code> <code>diagnose()</code>
 warns about those starts as "interpenetrating" against the substation ring
 (the 10-house radial network: 9 pairs at axis distances of 0.5 … 5.0 mm)
-and about the neighbours of a row as "close"; with the default engine (the
-image family's line kernel, which integrates near pairs) all of them are
-information.</p>
+and about the neighbours of a row as "close"; with the default line kernel,
+which integrates near pairs, all of them are information.</p>
 <details class="note">
 <summary>Background and audit trail</summary>
 <ul>
@@ -4376,13 +4375,13 @@ information.</p>
 </tr>
 <tr>
 <td><code>ShallowSegmentWarning</code></td>
-<td>segments longer than four times their depth (point kernel, <code>mom</code> family)</td>
+<td><code>kernel="point"</code>: segments longer than four times their depth</td>
 <td>the default line kernel, or shorter segments</td>
 </tr>
 <tr>
 <td><code>PointKernelDistanceWarning</code></td>
-<td>the point kernel (<code>mom</code>) sees a parallel or crossing wire too close for the segment length and changes the potential along a wire by 3 % or more, or a touch or step voltage by 5 % or more because a foot is within 1.25 segment lengths</td>
-<td>shorter segments; without stars and passive wires also <code>backend="image"</code></td>
+<td><code>kernel="point"</code>: a parallel or crossing wire is too close for the segment length, which changes the potential along a wire by 3 % or more, or a foot is within 1.25 segment lengths, which changes a touch or step voltage by 5 % or more</td>
+<td>the default line kernel, or shorter segments</td>
 </tr>
 <tr>
 <td><code>GalvanicFrequencyWarning</code></td>
@@ -4412,7 +4411,7 @@ information.</p>
 <tr>
 <td><code>InterfaceContactWarning</code></td>
 <td>a rod end or a horizontal wire very close to a layer interface; in the 3-D <code>fem</code> a short wire end in a more conductive layer</td>
-<td>keep wires a few radii from the interface; for a sloping end <code>image_2layer</code></td>
+<td>keep wires a few radii from the interface; for a sloping end <code>image_2layer</code> or <code>mom</code></td>
 </tr>
 <tr>
 <td><code>BackendCapabilityWarning</code></td>
@@ -4465,8 +4464,8 @@ information.</p>
   category when you use <code>fem</code> on purpose. <code>FemReductionWarning</code>, the
   warning of the former equivalent-hemisphere reduction of <code>fem</code>, is no
   longer emitted since 2026.11.</li>
-<li><strong><code>InterfaceContactWarning</code></strong>: a rod end within one wire radius of a
-  layer interface, or a horizontal wire within a few wire radii of a
+<li><strong><code>InterfaceContactWarning</code></strong>: the end of a rod or the free end of a bare
+  conductor within one wire radius of a layer interface, or a horizontal wire within a few wire radii of a
   contrasting one — 3.9 radii over a layer 33 times more conductive,
   2.2 radii under one 33 times more resistive, one radius from a contrast
   of 1.3 for a wire the interface cuts. The thin-wire model deviates from

@@ -4276,7 +4276,7 @@ were taken second-hand from the test cases of the open-source program
 <td>none</td>
 <td>2.67 Ω</td>
 <td>−0.13 %</td>
-<td>−1.2 %</td>
+<td>−0.84 %</td>
 </tr>
 <tr>
 <td>B-2</td>
@@ -4284,7 +4284,7 @@ were taken second-hand from the test cases of the open-source program
 <td>20 of 7.5 m</td>
 <td>2.52 Ω</td>
 <td>−0.51 %</td>
-<td>−1.4 %</td>
+<td>−1.16 %</td>
 </tr>
 <tr>
 <td>B-3</td>
@@ -4292,7 +4292,7 @@ were taken second-hand from the test cases of the open-source program
 <td>38 of 10 m</td>
 <td>2.28 Ω</td>
 <td>−0.06 %</td>
-<td>−1.1 %</td>
+<td>−0.93 %</td>
 </tr>
 <tr>
 <td>B-4</td>
@@ -4300,12 +4300,15 @@ were taken second-hand from the test cases of the open-source program
 <td>24 of 7.5 m</td>
 <td>2.34 Ω</td>
 <td>−0.10 %</td>
-<td>−1.2 %</td>
+<td>−0.94 %</td>
 </tr>
 </tbody>
 </table>
-<p><code>mom</code> has the point kernel, which reads 1 … 2 % low at every segment length
+<p>Both engines ran with 1.75 m segments. <code>mom</code> lies 0.7 … 0.9 % below <code>image</code>,
+because it solves the current of every segment, while <code>image</code> spreads the
+current of a wire evenly over it, which reads a little high
 (<a href="../../reference/known-limitations/#current-ansatz-and-source-kernels">known limitations</a>).
+Halving the segments moves <code>mom</code> by −0.04 % for example B-1.
 The corner-mesh voltages of the annex are not compared, because the standard
 does not say where in the mesh the program evaluates them.</p>
 <p>Example B-1:</p>
