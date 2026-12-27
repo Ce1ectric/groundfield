@@ -2222,6 +2222,8 @@
       
         
       
+        
+      
     
     
     
@@ -2705,6 +2707,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4452,8 +4482,13 @@ Z_\text{in} = \frac{\varphi_c}{I_s} = \frac{I_{c,\text{leak}}}{I_s}\,
 the rest flows through the PEN conductors into the house foundations — so
 <span class="arithmatex">\(s &lt; 1\)</span> and the cluster impedance can exceed the input impedance by a
 large factor. For an engineer the input impedance is the quantity of
-interest: it is what a fall-of-potential measurement approaches and what a
-fault sees. It is the default (<code>quantity="input"</code>) of <code>sweep</code>,
+interest: it is what a fall-of-potential measurement approaches (with the
+voltage lead at right angles to the current lead and to the conductors of the
+network; any other reading also holds the voltage induced along the lead) and
+what a fault sees. Its reactance can be negative over a more
+resistive lower layer, because the loop of the return current is not part of it
+(<a href="../earth-return/#the-leakage-part-at-frequency">the leakage part at frequency</a>).
+It is the default (<code>quantity="input"</code>) of <code>sweep</code>,
 <code>convergence_study</code> and the rho-f exporters (<code>rho_f_from_field_result</code>,
 <code>rho_f_standard_from_results</code>); <code>quantity="cluster"</code> and
 <code>quantity="electrode"</code> give the other two. Every fit records the quantity

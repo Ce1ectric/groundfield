@@ -2189,6 +2189,8 @@
       
         
       
+        
+      
     
     
     
@@ -2672,6 +2674,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4378,14 +4408,13 @@ the axisymmetric <code>fem</code> model answers.</p>
 <p>Two parallel lines of 100 m, 50 m apart and 0.7 m deep, earthed at both ends.
 Reference: <code>empymod</code> 2.7.0 (Werthmüller 2017), which evaluates the full
 electromagnetic field of the layered half-space. Compared is the change of
-the mutual impedance between direct current and 50 Hz or 1 kHz. The solve
-evaluates the part per length at every frequency and keeps the part of the
-line ends at direct current; with the missing term added the change agrees
-within 2 % in all four soils. Without it the reactance reads 1.7 to 2.7 times
-too high over a conductive top layer and 15 … 18 % too low over the
-conductive lower layer (1000 / 30 Ω·m). The term, its size in
-networks and the warning are described under
-<a href="../earth-return/#line-ends-in-layered-soil">line ends in layered soil</a>.</p>
+the mutual impedance between direct current and 50 Hz or 1 kHz. It agrees
+within 2 % in all four soils. With the leakage part of the soil kernel at direct
+current (<code>earth_galvanic_model="dc"</code>, as up to 2026.11.0) the reactance reads 1.7
+to 2.7 times too high over a conductive top layer and 15 … 18 % too low over the
+conductive lower layer (1000 / 30 Ω·m). The size of that part in networks is
+given under
+<a href="../earth-return/#the-leakage-part-at-frequency">the leakage part at frequency</a>.</p>
 <h2 id="literature">Literature<a class="headerlink" href="#literature" title="Permanent link">&para;</a></h2>
 <ul>
 <li>IEEE Std 80-2013. <em>IEEE Guide for Safety in AC Substation Grounding</em>,

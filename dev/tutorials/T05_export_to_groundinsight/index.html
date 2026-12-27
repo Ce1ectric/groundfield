@@ -2208,6 +2208,8 @@
       
         
       
+        
+      
     
     
     
@@ -2688,6 +2690,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4716,14 +4746,8 @@ print(f"vector fit at 100 Ohm m: rms_relative {vector_fit_100.rms_relative:.1e}"
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>groundfield 2026.11.0
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>standard form: max_relative 1.70%
-vector fit at 100 Ohm m: rms_relative 1.9e-04
+standard form: max_relative 1.69%
+vector fit at 100 Ohm m: rms_relative 1.7e-04
 </pre>
 </div>
 </div>
@@ -4812,22 +4836,22 @@ print(json.dumps(document["metadata"], indent=1))</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>impedance_formula: f*rho*(-1.89180216612e-7 + 7.51031569934e-8*j) + f*(0.00013601135615 + 0.000665147995802*j) + 0.0133319823764*rho + 0.015930720418
+<pre>impedance_formula: f*rho*(-1.89322722412e-7 + 7.3406040728e-8*j) + f*(0.000135321918875 + 0.000662975226939*j) + 0.0133320140959*rho + 0.0159142899083
 samples: {'frequency_Hz': 33, 'rho_Ohm_m': 33, 'Z_real_Ohm': 33, 'Z_imag_Ohm': 33}
 {
  "fit_method": "rho_f_standard",
  "fit_quality": {
-  "rms_error_Ohm": 0.024655653378599575,
-  "rms_relative": 0.0039207192476463405,
-  "max_relative": 0.016961485496135426
+  "rms_error_Ohm": 0.02459727375480834,
+  "rms_relative": 0.003911754535342896,
+  "max_relative": 0.016910575268126542
  },
  "coefficients": {
-  "k0": 0.01593072041799054,
-  "k1": 0.013331982376407822,
-  "k2": 0.00013601135615025735,
-  "k3": 0.0006651479958017657,
-  "k4": -1.8918021661196002e-07,
-  "k5": 7.510315699339594e-08
+  "k0": 0.01591428990829502,
+  "k1": 0.013332014095910023,
+  "k2": 0.00013532191887497292,
+  "k3": 0.0006629752269387779,
+  "k4": -1.893227224120694e-07,
+  "k5": 7.340604072800564e-08
  },
  "weights": "relative",
  "quantity": "input",
@@ -4836,10 +4860,10 @@ samples: {'frequency_Hz': 33, 'rho_Ohm_m': 33, 'Z_real_Ohm': 33, 'Z_imag_Ohm': 3
  "electrode_name": null,
  "soil_summary": "homogeneous soil, 100 ... 1000 Ohm m",
  "source": "groundfield 2026.11.0",
- "created_at_utc": "2026-11-15T21:25:32Z",
+ "created_at_utc": "2026-12-26T20:33:27Z",
  "passivity": {
   "passed": true,
-  "min_re_Z_Ohm": 1.349128958058,
+  "min_re_Z_Ohm": 1.3491156994983,
   "f_at_min_Hz": 0.0,
   "rho_at_min_Ohm_m": 100.0,
   "f_checked_Hz": [
@@ -4985,10 +5009,10 @@ for rho in RHOS:
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>BusTypeSpec(name='lv_network_4_houses', method=rho_f_standard, rms=2.466e-02 Ω, rms_rel=0.39%, max_rel=1.70%, quantity=input)
-rho =    100 Ohm m: formula vs fit 6.6e-13, formula vs field solution 1.70%
-rho =    300 Ohm m: formula vs fit 6.3e-13, formula vs field solution 0.55%
-rho =   1000 Ohm m: formula vs fit 6.1e-13, formula vs field solution 0.55%
+<pre>BusTypeSpec(name='lv_network_4_houses', method=rho_f_standard, rms=2.460e-02 Ω, rms_rel=0.39%, max_rel=1.69%, quantity=input)
+rho =    100 Ohm m: formula vs fit 7.4e-13, formula vs field solution 1.69%
+rho =    300 Ohm m: formula vs fit 7.5e-13, formula vs field solution 0.55%
+rho =   1000 Ohm m: formula vs fit 7.5e-13, formula vs field solution 0.54%
 </pre>
 </div>
 </div>
@@ -5190,11 +5214,11 @@ print(
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>impedance_formula: 5.3175653 - 146440.61/(2*pi*f*j + 37356.434) - 200.73663/(2*pi*f*j + 5797.7274)
+<pre>impedance_formula: 5.3142252 - 146829.46/(2*pi*f*j + 37509.664) - 225.34003/(2*pi*f*j + 6097.6599)
 rho at fit: 100.0 Ohm m
 rho definition: effective_resistivity
 in 100 over 30 Ohm m (h_1 = 5 m) a bus would carry 76.15 Ohm m
-formula vs field solution: 2.9e-04
+formula vs field solution: 2.6e-04
 </pre>
 </div>
 </div>
@@ -5614,13 +5638,13 @@ if gi is not None:
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>station_A at     50 Hz: groundinsight 4.01949+0.03438j Ohm
-station_A at    250 Hz: groundinsight 4.03534+0.17192j Ohm
-station_A at   1000 Hz: groundinsight 4.09478+0.68768j Ohm
-station_B at     50 Hz: groundinsight 1.36323+0.03484j Ohm
-station_B at    250 Hz: groundinsight 1.37214+0.17328j Ohm
-station_B at   1000 Hz: groundinsight 1.48940+0.65846j Ohm
-largest deviation groundinsight vs evaluate_spec: 1.3e-16
+<pre>station_A at     50 Hz: groundinsight 4.01944+0.03425j Ohm
+station_A at    250 Hz: groundinsight 4.03515+0.17125j Ohm
+station_A at   1000 Hz: groundinsight 4.09404+0.68500j Ohm
+station_B at     50 Hz: groundinsight 1.36320+0.03468j Ohm
+station_B at    250 Hz: groundinsight 1.37198+0.17257j Ohm
+station_B at   1000 Hz: groundinsight 1.48870+0.65628j Ohm
+largest deviation groundinsight vs evaluate_spec: 1.1e-16
 </pre>
 </div>
 </div>

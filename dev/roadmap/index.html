@@ -2079,6 +2079,8 @@
       
         
       
+        
+      
     
     
     
@@ -2559,6 +2561,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4371,11 +4401,9 @@ corrections are in the <em>Unreleased</em> section of the <a href="../changelog/
   The line kernel is to become the default, the point kernel stays
   selectable; impedances then move by up to 0.8 % and touch voltages by about
   2 %.</li>
-<li><strong>The frequency term of the soil kernel.</strong> In layered soil the leakage part
-  stays at direct current
-  (<a href="../reference/warnings/#galvanicfrequencywarning"><code>GalvanicFrequencyWarning</code></a>).
-  The missing term is known and checked against <code>empymod</code>; so far it only
-  serves the estimate of the warning.</li>
+<li><strong>The frequency term of the soil kernel.</strong> Done: worlds with inductive
+  conductors take the leakage part of the soil kernel at frequency
+  (<a href="../explanation/earth-return/#the-leakage-part-at-frequency">the leakage part at frequency</a>).</li>
 </ul>
 <h2 id="planned-after-that">Planned after that<a class="headerlink" href="#planned-after-that" title="Permanent link">&para;</a></h2>
 <p>Not tied to a release, in this order:</p>

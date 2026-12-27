@@ -2197,6 +2197,8 @@
       
         
       
+        
+      
     
     
     
@@ -2677,6 +2679,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -5233,7 +5263,11 @@ currents fed into the nodes, the node potentials <span class="arithmatex">\(u\)<
 any cable configuration can be evaluated without a new field solution.
 <code>gf.solve_mutual_matrix</code> computes <span class="arithmatex">\(Z_G\)</span> for a world that contains only
 the earth electrodes; <code>offdiag="galerkin"</code> gives the reciprocal
-matrix whose nodal reduction reproduces the coupled solution exactly.</p>
+matrix whose nodal reduction reproduces the coupled solution exactly.
+The cables here are resistances. For inductive cables create the engine
+with <code>earth_galvanic_model="frequency"</code> and compute one <span class="arithmatex">\(Z_G\)</span> per
+frequency, because the field solution of such a network takes the soil at
+that frequency.</p>
 </div>
 </div>
 </div>

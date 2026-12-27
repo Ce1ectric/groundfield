@@ -2079,6 +2079,8 @@
       
         
       
+        
+      
     
     
     
@@ -2559,6 +2561,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -5574,6 +5604,9 @@ gives the Pollaczek line impedance with the earth-return resistance
 </tr>
 </tbody>
 </table>
+<p>With the first two an inductive conductor also takes the leakage part of the soil
+kernel to the frequency of the solve
+(<a href="../solver/"><code>Engine.earth_galvanic_model</code></a>).</p>
 <p>The theory, the validation against Carson's and Pollaczek's line
 impedances, and the history of these models are on the
 <a href="../../../explanation/earth-return/">earth return</a> page.</p>

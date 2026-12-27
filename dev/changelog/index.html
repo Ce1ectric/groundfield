@@ -2079,6 +2079,8 @@
       
         
       
+        
+      
     
     
     
@@ -2559,6 +2561,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -5909,9 +5939,9 @@ give the details.</p>
 <tbody>
 <tr>
 <td>unreleased</td>
-<td>every result of <code>mom</code> and <code>mom_sommerfeld</code> (line instead of point kernel), potentials of sources in the lower soil layer, bare conductors through a layer interface, horizontal and sloping wires with the point kernel once a wire reaches <span class="arithmatex">\(h_1\)</span>, bare conductors without a piece length (now an error), the 3-D <code>fem</code> for encased wires, rods and sloping conductors at an interface, <code>references.pollaczek</code> for close wires</td>
-<td>potentials beside bare conductors up to 131 % off with 10 m pieces, 9 % with 2 m, 1.5 % with 1 m; <code>mom</code>: impedance up to 2 %, networks with bare conductors in pieces of 20 / 10 m up to 19 / 7 %, a rod that ends 5 … 50 cm below <span class="arithmatex">\(h_1\)</span> up to 6 %, touch voltage up to 3 %, wires closer than a segment length or shallower than a quarter of one much more; impedances of worlds with a sloping or vertical bare conductor in one piece −17 … +556 %, in 2 … 6 pieces up to 12 %; point kernel up to 22 %; 3-D <code>fem</code> below 0.1 %, short rod ends up to 3 %, short ends of sloping conductors up to 23 %, surface potentials beside bare down-leads up to 7 %</td>
-<td>every study with <code>mom</code>, <code>mom_sommerfeld</code> or <code>bem</code>, two-layer studies with conductors or electrodes below <span class="arithmatex">\(h_1\)</span>, sloping or steep bare conductors, 3-D <code>fem</code> in layered or resistive soil</td>
+<td>every result of <code>mom</code> and <code>mom_sommerfeld</code> (line instead of point kernel), impedances and potentials above 0 Hz of worlds with inductive conductors, potentials of sources in the lower soil layer, bare conductors through a layer interface, horizontal and sloping wires with the point kernel once a wire reaches <span class="arithmatex">\(h_1\)</span>, bare conductors without a piece length (now an error), the 3-D <code>fem</code> for encased wires, rods and sloping conductors at an interface, <code>references.pollaczek</code> for close wires</td>
+<td>potentials beside bare conductors up to 131 % off with 10 m pieces, 9 % with 2 m, 1.5 % with 1 m; <code>mom</code>: impedance up to 2 %, networks with bare conductors in pieces of 20 / 10 m up to 19 / 7 %, a rod that ends 5 … 50 cm below <span class="arithmatex">\(h_1\)</span> up to 6 %, touch voltage up to 3 %, wires closer than a segment length or shallower than a quarter of one much more; networks with inductive conductors over a more resistive lower layer: a network of 21 rings over 1000 Ω·m 0.1 … 46 % too high at 50 Hz and 1 … 111 % at 1 kHz, the more the more conductive and the thicker the top layer; impedances of worlds with a sloping or vertical bare conductor in one piece −17 … +556 %, in 2 … 6 pieces up to 12 %; point kernel up to 22 %; 3-D <code>fem</code> below 0.1 %, short rod ends up to 3 %, short ends of sloping conductors up to 23 %, surface potentials beside bare down-leads up to 7 %</td>
+<td>every study with <code>mom</code>, <code>mom_sommerfeld</code> or <code>bem</code>, studies of <span class="arithmatex">\(Z(f)\)</span> in layered soil with the rho-f and vector fits, BusTypes and reduced networks made from them, touch voltages above 50 Hz, two-layer studies with conductors or electrodes below <span class="arithmatex">\(h_1\)</span>, sloping or steep bare conductors, 3-D <code>fem</code> in layered or resistive soil</td>
 </tr>
 <tr>
 <td>2026.11.0</td>
@@ -5953,15 +5983,17 @@ give the details.</p>
 </table>
 <h2 id="unreleased"><a href="https://github.com/Ce1ectric/groundfield/compare/v2026.11.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <p>Corrections and benchmarks from a comparison of the solvers with independent
-calculations and other open-source engines (December 2026), and the line kernel
-in <code>mom</code> and <code>mom_sommerfeld</code>. Finding numbers
+calculations and other open-source engines (December 2026), the line kernel
+in <code>mom</code> and <code>mom_sommerfeld</code>, and a soil kernel that depends on frequency. Finding numbers
 <em>C1</em>–<em>C12</em> refer to that comparison; <code>tests/test_solver_comparison_2026_12.py</code>
 lists them.</p>
 <h3 id="numbers-that-change">Numbers that change<a class="headerlink" href="#numbers-that-change" title="Permanent link">&para;</a></h3>
-<p>⚠ Sizes are relative to 2026.11.0. Four golden cases move, declared in
+<p>⚠ Sizes are relative to 2026.11.0. Nine golden cases move, declared in
 <code>tests/golden/expected_changes/</code>: the potentials of a rod through the interface,
-up to 8.2e-4 (<code>step1.toml</code>), and the three that solve with the defaults of <code>mom</code>
-(<code>step2.toml</code>). <code>mom</code> and <code>mom_sommerfeld</code> move in every world (C3, C7, C8). With
+up to 8.2e-4 (<code>step1.toml</code>), the three that solve with the defaults of <code>mom</code>
+(<code>step2.toml</code>) and five worlds with inductive conductors, up to 5.5e-3
+(<code>frequency_term.toml</code>). <code>mom</code> and <code>mom_sommerfeld</code> move in every world (C3, C7,
+C8), worlds with inductive conductors above 0 Hz (C1). Apart from that, with
 the image family and its default line kernel the impedances of electrodes alone,
 of insulated conductors and of worlds in homogeneous soil are unchanged, except
 for the refusals under C2, shifts below 1e-6 under C9 and close wires at a very
@@ -5978,6 +6010,13 @@ named under C5.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>C1</td>
+<td>every result above 0 Hz of worlds with an inductive conductor and <code>earth_inductive_model</code> <code>"sommerfeld"</code> or <code>"carson_series"</code>: the leakage part of the soil kernel is taken at frequency</td>
+<td><span class="arithmatex">\(\lvert Z\rvert\)</span> of a network of 21 rings at 50 Hz / 1 kHz: 30 / 1000 Ω·m with <span class="arithmatex">\(h_1\)</span> = 2 m −0.2 / −4.8 %, 5 m −0.7 / −14 %, 15 m −3.4 / −35 %, 30 m −7.9 / −46 %; 10 / 1000 Ω·m with 15 m −15 / −53 %; 100 / 1000 Ω·m with 5 m −0.1 / −2.8 %; 1000 / 30 Ω·m below 0.1 / +0.3 %, 100 / 10 Ω·m with 15 m +2.3 % at 1 kHz; homogeneous soil below 0.1 / −0.4 %. Over a thick conductive top layer the change can be largest at a low frequency (10 / 1000 Ω·m with 40 m: 250 Hz). The reactance changes more and can become negative over a more resistive lower layer (generated networks of 30 houses at 50 Hz / 1 kHz: 30 / 1000 Ω·m with 15 m −324 / −95 %, 30 / 200 Ω·m with 5 m −37 / −22 %). Touch voltages per ampere of earth current at most +0.1 % at 50 Hz (+0.9 % in 10 / 1000 Ω·m), +1 … +9 % at 1 kHz where they change most; in a line of ten houses up to +13 % in 30 / 1000 Ω·m and +28 % in 10 / 1000 Ω·m with 15 m: the old ones were too low nearly everywhere, the unsafe side. Rho-f and vector fits and the BusTypes made from them move with <span class="arithmatex">\(Z(f)\)</span>: <span class="arithmatex">\(k_3\)</span> by up to an order of magnitude, <span class="arithmatex">\(k_2\)</span> can become negative</td>
+<td>studies of <span class="arithmatex">\(Z(f)\)</span>, above all over a conductive top layer and above 50 Hz; fits and exports made from them must be made again; grounding matrices for networks with inductive branches (see <em>Changed</em>)</td>
+<td><code>earth_galvanic_model="dc"</code></td>
+</tr>
 <tr>
 <td>C3, C7, C8</td>
 <td>every result of <code>mom</code> and <code>mom_sommerfeld</code> (and of the alias <code>bem</code>): the line kernel is their default, as in the image family</td>
@@ -6081,11 +6120,34 @@ and a way out in the message:</p>
 </ul>
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong><code>Engine.earth_galvanic_model</code> (C1)</strong> selects the leakage part of the soil
+  kernel: <code>"frequency"</code>, <code>"dc"</code> (every release up to 2026.11.0) or <code>None</code>, the
+  default, which takes the first in worlds with inductive conductors and
+  <code>earth_inductive_model</code> <code>"sommerfeld"</code> or <code>"carson_series"</code>. A world
+  without an inductive conductor stays at direct current; there <code>"frequency"</code>
+  corrects electrodes and networks of resistive conductors too (ring of 10 m
+  radius in 30 / 1000 Ω·m with <span class="arithmatex">\(h_1\)</span> = 10 m: 10 % too high at 1 kHz, a grid of
+  100 m × 100 m 23 %). <code>metadata["earth_galvanic_model"]</code> and
+  <code>["earth_galvanic_depth"]</code> record what was applied. ADR-0017. Tests:
+  <code>tests/test_frequency_term.py::test_term_applies_with_inductive_conductors</code>,
+  <code>::test_single_ring_at_frequency</code>.</li>
+<li><strong>Custom backends declare <code>galvanic_frequency</code> (C1)</strong>, a field of
+  <code>BackendCapabilities</code>, <code>False</code> by default. An engine with
+  <code>earth_galvanic_model="frequency"</code> is refused by a backend without it
+  (<code>BackendCapabilityError</code>). A backend that wraps a built-in one passes on
+  <code>metadata["earth_galvanic_model"]</code> and <code>["earth_galvanic_depth"]</code>. Test:
+  <code>tests/test_frequency_term.py::test_backend_without_the_term_refuses_the_request</code>.</li>
 <li><strong>Warnings with a size and a way out (C1, C3, C12).</strong> Three limits of the
   model that gave no sign now warn once per solve, with the size for the
-  solved world. The checks change no number and take at most about 0.05 s per
-  solve (21 rods and 50 frequencies in two layers, or 5040 segments). Tests:
-  <code>tests/test_solver_comparison_2026_12.py</code>, findings 1, 3, 7 and 12.<ul>
+  solved world. The checks change no number and take about 0.1 s per
+  solve at most (21 rods and 50 frequencies in two layers, or 5040 segments). Tests:
+  <code>tests/test_solver_comparison_2026_12.py</code>, findings 3, 7 and 12, and
+  <code>tests/test_frequency_term.py::test_soil_at_direct_current_is_reported</code>.<ul>
+<li><code>solver.GalvanicFrequencyWarning</code> (C1): the default keeps the soil of a
+  world without inductive conductors at direct current although that
+  changes the potential of a fed electrode for the same currents by 5 % or
+  more; also from <code>solve_mutual_matrix</code> and <code>solve_mutual_field</code>, there for the anchors at the
+  solved frequency.</li>
 <li><code>solver.PointKernelDistanceWarning</code> (<code>kernel="point"</code>, C3): parallel or
   crossing wires too close for their segment length, from a mean change of
   the potential along a wire by 3 % of the largest potential on (two bonded
@@ -6095,12 +6157,6 @@ and a way out in the message:</p>
   apart: −2.4 instead of 13.8 Ω). The safety functions raise it for a foot
   within 1.25 segment lengths of a segment, where line sources change the
   largest voltage by 5 % or more.</li>
-<li><code>solver.GalvanicFrequencyWarning</code> (layered soil, C1): the leakage part
-  stays at direct current, which reads <span class="arithmatex">\(|Z|\)</span> of a network over a
-  conductive top layer too high (30 / 1000 Ω·m with <span class="arithmatex">\(h_1\)</span> = 2 / 5 / 15 m:
-  5 / 16 / 54 % at 1 kHz). It checks up to six of the solved frequencies
-  and names the largest change and the highest checked frequency up to which
-  the change stays below 5 %.</li>
 <li><code>solver.LongElectrodeWarning</code> (C12): a 300 m strip in 100 Ω·m is one
   equipotential body and reads 18 % too low at 50 Hz, a star with four
   such arms 15 % (resistivity of steel, non-magnetic; real steel drops
@@ -6189,9 +6245,15 @@ and a way out in the message:</p>
 <li>A solve with the line kernel warns once (<code>UserWarning</code>) when wires of different
   radius lie inside one another over a quarter of the shorter one, such as a
   strip on the axis of a thicker rod, and <code>diagnose()</code> lists them (<code>nested</code>). The
-  resistance comes out up to about 10 % too low; draw them as one wire. Tests:
+  resistance comes out too low, by 4 … 10 % for wires of 5 … 10 mm radius; draw
+  them as one wire. Tests:
   <code>tests/test_mom_line_kernel.py::test_wires_inside_one_another_warn_once</code>,
   <code>::test_wires_inside_one_another_read_too_little</code>.</li>
+<li><code>compare_engines</code> compares a real or imaginary part below 1 % of the magnitude
+  on that scale (<code>component_floor</code>, 0.1 % before): the reactance of a network over a
+  resistive lower layer can pass through zero now (C1), where two engines that
+  agree within 0.04 % of <span class="arithmatex">\(\lvert Z\rvert\)</span> failed. Test:
+  <code>tests/test_frequency_term.py::test_engines_agree_where_the_reactance_is_zero</code>.</li>
 <li><code>diagnose()</code> without an engine assumes the default (line) kernel: close wires
   are information, not a warning.</li>
 <li><code>mom</code> and <code>mom_sommerfeld</code> solve bare conductors through a layer interface at
@@ -6211,6 +6273,21 @@ and a way out in the message:</p>
 <li>The sources of <code>mom</code> and <code>mom_sommerfeld</code> results carry the direction of their
   segment (<code>PointSource.direction</code>), as those of the image family; their field
   is that of lines (of points with <code>kernel="point"</code>).</li>
+<li><code>solve_mutual_matrix</code> and <code>solve_mutual_field</code> take the soil kernel at
+  frequency as <code>Engine.solve</code> does (C1). ⚠ A grounding matrix <span class="arithmatex">\(Z_G\)</span> of the
+  electrodes alone, joined by <strong>inductive</strong> branches afterwards, needs
+  <code>earth_galvanic_model="frequency"</code> and one matrix per <code>frequency_index</code> to
+  reproduce the solve of the whole network: the electrodes alone stay at direct
+  current by default (21 rings in 30 / 1000 Ω·m with <span class="arithmatex">\(h_1\)</span> = 5 m: 0.75 % too high
+  at 50 Hz, 16 % at 1 kHz). Tests:
+  <code>tests/test_frequency_term.py::test_mutual_impedance_is_that_of_the_solve</code>,
+  <code>::test_reduced_network_needs_the_same_soil</code>.</li>
+<li>Result files of solves with the soil at frequency carry schema version 2, which
+  2026.11.0 refuses to read instead of evaluating their potentials at direct
+  current; all others keep version 1, and files of either version are read. An
+  <code>Engine</code> pickled by an older version gets the defaults of the settings it does
+  not hold. Tests: <code>tests/test_result_persistence.py</code>,
+  <code>tests/test_frequency_term.py::test_engine_pickled_before_the_setting_solves</code>.</li>
 <li>The benchmarks compare <code>image</code>, <code>mom</code> and <code>fem</code> with the independent
   thin-wire solver instead of with each other.</li>
 <li>Maps with metal in the lower layer work in small blocks: 14 400 points over
@@ -6226,6 +6303,9 @@ and a way out in the message:</p>
   voltages +0.1 … +3 %; no verdict changes. In E01 the station with its network
   keeps 0.7 % to the permissible touch voltage (2 % before). <code>image</code> and <code>mom</code>
   now agree on single rings and within 0.6 % in the impedance of the examples.</li>
+<li>T04, T05 and E01 also move with the soil kernel at frequency (C1): <span class="arithmatex">\(\lvert Z\rvert\)</span>
+  of the network of T04 and T05 at 1 kHz below 0.1 %, that of E01 (200 / 30 Ω·m)
+  +1.2 % with 30 and +1.8 % with 80 houses.</li>
 <li><code>references.pollaczek</code> takes 120 values of the integrand for wires far apart
   (millions before) (C11).</li>
 <li><code>mypy</code> reports no errors any more (430 before); it now also checks the bodies
@@ -6244,6 +6324,20 @@ and a way out in the message:</p>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>⚠ <strong>Networks in layered soil at frequency (C1).</strong> The impedance between earthed
+  conductors has a part per length and a part of the ends. The first was
+  taken at frequency, the second at direct current. Every backend, the
+  potential of a result and <code>solve_mutual_*</code> now have both at the same frequency.
+  Input impedances and touch voltages of a network of 21 rings at 1 kHz are within
+  0.4 and 2 % of an independent solver, mutual impedances of earthed lines
+  within 2 % of <code>empymod</code>. Tests:
+  <code>tests/test_frequency_term.py::test_network_against_an_independent_solver</code>,
+  <code>::test_line_impedance_against_empymod</code>,
+  <code>::test_potential_follows_the_solve</code>,
+  <code>tests/benchmarks/test_published_networks.py::test_lines_over_layered_soil_against_empymod</code>.</li>
+<li>Two results with equal fields compare equal, whether or not a potential was
+  evaluated on one of them (<code>False</code>, or an error if on both, before). Test:
+  <code>tests/test_result_persistence.py::test_results_compare_by_their_fields</code>.</li>
 <li>⚠ <strong><code>mom</code> with close or crossing wires (C3).</strong> A segment met its neighbour as a
   point at its midpoint. Two bonded strips 5 cm apart are within 0.35 % of the
   independent solver now (+17 / +45 % before with 0.5 / 1 m segments), strips

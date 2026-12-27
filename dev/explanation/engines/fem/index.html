@@ -2430,6 +2430,8 @@
       
         
       
+        
+      
     
     
     
@@ -2913,6 +2915,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4814,11 +4844,14 @@ shell at the junctions of a foundation
 (<a href="../../../adr/0016-conforming-fem/">ADR-0016</a>).</p>
 <p>The physical model and its assumptions:</p>
 <ul>
-<li><strong>Quasi-static soil.</strong> The soil carries a stationary conduction current;
-  the earth part of the solve is the same at every frequency of the
+<li><strong>Quasi-static soil.</strong> The soil carries a stationary conduction current:
+  the finite-element solve is the same at every frequency of the
   engine. The conductor branches of the network (resistance, inductance,
   skin effect, earth return) are evaluated per frequency, as in the
-  integral engines.</li>
+  integral engines, and with inductive conductors the matrix of the ports takes
+  the same term for
+  <a href="../../earth-return/#the-leakage-part-at-frequency">the leakage part at frequency</a>,
+  averaged over the length of each port.</li>
 <li><strong>Horizontally layered soil.</strong> Any number of layers, each with a constant
   resistivity, an insulating soil surface, and the potential zero far away.</li>
 <li><strong>Electrodes are perfect conductors</strong>, each at its own potential. The
@@ -5025,9 +5058,9 @@ with <span class="arithmatex">\(Z = G^{-1}\)</span> as the multi-port matrix. Lu
 conductors, inductive branches with their earth-return models
 (<code>earth_inductive_model</code>), the skin effect, junctions, <code>return_to</code> and
 voltage sources with their internal impedance are honoured exactly as
-there, at every frequency of the engine; the soil part is quasi-static and
-the same at every frequency. Floating electrodes take their transfer
-potential.</p>
+there, at every frequency of the engine; <span class="arithmatex">\(Z\)</span> is that of direct current, to which
+the network solve adds the leakage part at frequency as there. Floating
+electrodes take their transfer potential.</p>
 <p>The result reports every electrode's potential and current, the port
 resistance matrix (<code>metadata["fem_port_resistance"]</code>, ports in world order
 <code>metadata["fem_ports"]</code>, and per level), the mesh size and time per level
@@ -5962,7 +5995,7 @@ kernel read −1.8 … +0.5 % here.)</p>
 the suite: closed forms for B1 and B3, an independent thin-wire solution for
 B2, B6 and B7.</p>
 <!-- generated:begin fem -->
-<p>Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
+<p>Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
 <thead>
 <tr>

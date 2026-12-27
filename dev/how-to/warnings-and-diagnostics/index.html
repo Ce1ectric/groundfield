@@ -2186,6 +2186,8 @@
       
         
       
+        
+      
     
     
     
@@ -2666,6 +2668,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4385,8 +4415,8 @@ which integrates near pairs, all of them are information.</p>
 </tr>
 <tr>
 <td><code>GalvanicFrequencyWarning</code></td>
-<td>high frequency over a conductive top layer: the impedance reads too high by the stated amount</td>
-<td>frequencies up to the one it names</td>
+<td>without inductive conductors the soil is taken at direct current, which changes the potential of a fed electrode for the same currents by 5 % or more</td>
+<td><code>earth_galvanic_model="frequency"</code></td>
 </tr>
 <tr>
 <td><code>LongElectrodeWarning</code></td>

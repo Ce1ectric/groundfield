@@ -2302,6 +2302,8 @@
       
         
       
+        
+      
     
     
     
@@ -2785,6 +2787,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4720,7 +4750,7 @@ largest one. For a safety assessment of such geometries solve
 with <code>mom</code> (or compare both); for impedances, rho-f samples and far-field
 potentials the image family is the right tool.</p>
 <!-- generated:begin image -->
-<p>Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
+<p>Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
 <thead>
 <tr>
@@ -4983,8 +5013,10 @@ potentials the image family is the right tool.</p>
 </table>
 <p>Notes on the rows:</p>
 <ul>
-<li><strong>Frequency.</strong> The galvanic kernel is frequency independent, so the
-  limit is not checked; above about 1 kHz the quasi-static model itself
+<li><strong>Frequency.</strong> The kernel of this page is that of direct current; with
+  inductive conductors the solve adds
+  <a href="../../earth-return/#the-leakage-part-at-frequency">the leakage part at frequency</a>.
+  The limit is not checked; above about 1 kHz the quasi-static model itself
   no longer holds.</li>
 <li><strong>Burial.</strong> The mirror image of a wire must not touch the wire itself,
   so a wire at depth <span class="arithmatex">\(z\)</span> needs <span class="arithmatex">\(2z &gt; a\)</span>.</li>

@@ -2278,6 +2278,8 @@
       
         
       
+        
+      
     
     
     
@@ -2761,6 +2763,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4493,8 +4523,15 @@ numbers are those of the <a href="../engines/fem/">fem page</a>.</p>
    straight wire, and its part in each soil layer for a wire through the
    interface), one potential per node and one current per finite branch —
    a small dense system. A purely galvanic world is solved once and reused
-   for every frequency; with inductive conductors one complex solve per
-   frequency follows, which is cheap against the assembly.</li>
+   for every frequency; with inductive conductors (or
+   <code>earth_galvanic_model="frequency"</code>) one complex solve per frequency follows,
+   which is cheap against the assembly. The frequency term of the soil adds a
+   matrix between the horizontal positions of the segments, evaluated anew at
+   every frequency: 0.1 s with 1700 positions, 0.3 s with 3000. In homogeneous
+   soil, where the assembly is quick, that dominates a sweep (3280 segments and
+   20 frequencies: 12 s instead of 5 s). It never takes more than 3000 positions:
+   of more, those in one cell share their mean position (over 10 km × 10 km
+   cells of 13 m with 1000 rings of 12 segments, of 150 m with 5000 separate rods).</li>
 <li><strong>Earth-return assembly</strong> of inductive conductors: one integral per
    pair of conductor sub-segments, the dominant cost of inductive worlds
    with the default <code>sommerfeld</code> model.</li>
@@ -4521,7 +4558,8 @@ budget the image family works in row blocks of 4 MiB with
 <span class="arithmatex">\(O(N\cdot\text{block})\)</span> memory; results then differ at round-off (about
 <span class="arithmatex">\(10^{-15}\)</span>). The <code>mom</code> family always holds its matrix, because it solves for
 every segment: 25 … 41 bytes per segment pair at the peak, 9 … 15 GiB at the
-default limit of 20 000 segments. Field evaluation (<code>FieldResult.potential</code>) runs in pieces of
+default limit of 20 000 segments, and with inductive conductors in two-layer soil
+77 bytes (70 with <code>earth_galvanic_model="dc"</code>), 29 GiB. Field evaluation (<code>FieldResult.potential</code>) runs in pieces of
 at most 16 MiB, so a 200 × 200 grid of field points costs memory
 proportional to the grid, not to grid times sources. With sources or field
 points in the lower layer of a two-layer soil the spectral kernel works on

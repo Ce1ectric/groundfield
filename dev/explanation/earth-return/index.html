@@ -1957,10 +1957,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#line-ends-in-layered-soil" class="md-nav__link">
+  <a href="#the-leakage-part-at-frequency" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Line ends in layered soil
+        The leakage part at frequency
       
     </span>
   </a>
@@ -2257,6 +2257,8 @@
   
     
     
+      
+        
       
         
       
@@ -2773,6 +2775,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4269,10 +4299,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#line-ends-in-layered-soil" class="md-nav__link">
+  <a href="#the-leakage-part-at-frequency" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Line ends in layered soil
+        The leakage part at frequency
       
     </span>
   </a>
@@ -4443,8 +4473,10 @@ suspicious.</p>
 <p>At 50 Hz, and more so at the harmonics up to 1 kHz that matter for AP2,
 conductors are not only resistors: their longitudinal impedance has an
 inductive part, they couple magnetically to each other, and the soil
-closes the loop. The galvanic part of the problem (leakage, potentials in
-the soil) is not affected; it is explained on the <a href="../engines/">engine pages</a>.</p>
+closes the loop. The leakage part of the problem (reaction of the electrodes,
+potentials in the soil) is explained on the <a href="../engines/">engine pages</a>;
+what frequency changes in it is described
+<a href="#the-leakage-part-at-frequency">here</a>.</p>
 <h2 id="mathematical-and-physical-context">Mathematical and physical context<a class="headerlink" href="#mathematical-and-physical-context" title="Permanent link">&para;</a></h2>
 <p>A conductor with <code>inductance_model="neumann"</code> is split into branches (one
 per sub-segment of <code>discretize_segment_length</code>, or one branch for a lumped
@@ -4485,11 +4517,9 @@ therefore spreads deep and wide, and neither a perfect mirror nor a
 perfectly conducting earth describes it.
 <code>FieldResult.metadata["penetration_depth"]</code> reports <span class="arithmatex">\(\delta\)</span> for every
 frequency of a solve with inductive conductors.</p>
-<p>The soil-side galvanic coupling (leakage, potentials) is unaffected: the
-field kernel stays real and quasi-static, the earth return acts on the
-longitudinal impedance of conductors only. That is an approximation; how good
-it is depends on the layers (next section).</p>
-<h3 id="line-ends-in-layered-soil">Line ends in layered soil<a class="headerlink" href="#line-ends-in-layered-soil" title="Permanent link">&para;</a></h3>
+<p>The leakage part of the soil kernel depends on frequency as well; it is the
+subject of the next section.</p>
+<h3 id="the-leakage-part-at-frequency">The leakage part at frequency<a class="headerlink" href="#the-leakage-part-at-frequency" title="Permanent link">&para;</a></h3>
 <p>Sunde (1968) splits the mutual impedance of two earthed lines <span class="arithmatex">\(a\)</span>–<span class="arithmatex">\(b\)</span>
 and <span class="arithmatex">\(c\)</span>–<span class="arithmatex">\(d\)</span> into a part per length and a part of the four ends,</p>
 <div class="arithmatex">\[
@@ -4498,8 +4528,8 @@ Z(\omega) = \int_a^b\!\!\int_c^d P(r;\omega)\,\mathrm d\mathbf l\cdot
 \]</div>
 <p>with <span class="arithmatex">\(K_{ij} = K(r_{ij};\omega)\)</span> the potential of a unit current at the
 distance <span class="arithmatex">\(r_{ij}\)</span> of the ends. <span class="arithmatex">\(P\)</span> is the integrand of <span class="arithmatex">\(j\omega L + \Delta Z\)</span>
-above, evaluated at every frequency. <span class="arithmatex">\(K\)</span> is the leakage part, and the solve
-takes <span class="arithmatex">\(K(r; 0)\)</span>, the direct-current kernel. The missing difference is</p>
+above. <span class="arithmatex">\(K\)</span> is the leakage part. Every backend assembles it at direct current,
+<span class="arithmatex">\(K(r; 0)\)</span>, and the solve adds the rest,</p>
 <div class="arithmatex">\[
 K(r;\omega) - K(r;0) = \frac{1}{2\pi}\int_0^\infty
 \frac{V^{TM}(\lambda,\omega) - V^{TE}(\lambda,\omega) - V^{TM}(\lambda,0)}
@@ -4508,18 +4538,54 @@ K(r;\omega) - K(r;0) = \frac{1}{2\pi}\int_0^\infty
 <p><span class="arithmatex">\(V^{TM}\)</span> and <span class="arithmatex">\(V^{TE}\)</span> the voltages of the transmission lines in depth for a
 unit shunt current (propagation constants <span class="arithmatex">\(u_k = \sqrt{\lambda^2 +
 j\omega\mu_0/\rho_k}\)</span>, characteristic impedances <span class="arithmatex">\(\rho_k u_k\)</span> and
-<span class="arithmatex">\(j\omega\mu_0/u_k\)</span>).</p>
-<p>Physically, the return current of a line stays within a skin depth. Over a
-<strong>resistive lower layer</strong> the direct current of an electrode leaves the thin
-conductive top layer slowly and raises the potential far around; at 1 kHz it
-stays in the top layer and that part of the potential is missing. Over a
-<strong>conductive lower layer</strong> the current enters it at every frequency: <span class="arithmatex">\(K\)</span>
-changes little next to the self impedances, and the impedance of a network
-moves by about 1 % or less.</p>
-<p>The size grows with the thickness <span class="arithmatex">\(h_1\)</span> of the top layer and with the
-frequency. A station (ring of 3 m radius) with four lines of five houses
+<span class="arithmatex">\(j\omega\mu_0/u_k\)</span>, any number of layers). The difference is smooth and bounded
+at <span class="arithmatex">\(r = 0\)</span>, so one table per frequency serves every backend and kernel. It enters
+the reaction matrix, the potentials of the electrodes, <code>FieldResult.potential</code>
+and <code>solve_mutual_*</code> alike. In the matrix alone it would make touch voltages at
+1 kHz several times too high.</p>
+<p><code>Engine.earth_galvanic_model</code> selects it:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Leakage part</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>None</code> (default)</td>
+<td><code>"frequency"</code> in worlds with an inductive conductor and <code>earth_inductive_model</code> <code>"sommerfeld"</code> or <code>"carson_series"</code>, else <code>"dc"</code></td>
+</tr>
+<tr>
+<td><code>"frequency"</code></td>
+<td><span class="arithmatex">\(K(r;\omega)\)</span> in every world</td>
+</tr>
+<tr>
+<td><code>"dc"</code></td>
+<td><span class="arithmatex">\(K(r;0)\)</span> at every frequency, as in every release up to 2026.11.0</td>
+</tr>
+</tbody>
+</table>
+<p><code>FieldResult.metadata["earth_galvanic_model"]</code> records what was applied. Where the
+default stays at direct current although that changes the potential of a fed
+electrode for the same currents by 5 % or more, the solve emits
+<a href="../../reference/warnings/#galvanicfrequencywarning"><code>GalvanicFrequencyWarning</code></a>.</p>
+<p><strong>What it means physically.</strong> The return current of a line stays within a skin
+depth. Over a <strong>resistive lower layer</strong> the direct current of an electrode leaves
+the thin conductive top layer slowly and raises the potential far around; at
+1 kHz it stays in the top layer and that part of the potential is missing. Over
+a <strong>conductive lower layer</strong> the current enters it at every frequency: <span class="arithmatex">\(K\)</span>
+changes little next to the self impedances. Far away <span class="arithmatex">\(K\)</span> tends to
+<span class="arithmatex">\(\rho_c/(2\pi r)\)</span> with the apparent resistivity <span class="arithmatex">\(\rho_c = Z_s^2/(j\omega\mu_0)\)</span>
+of a plane wave (<span class="arithmatex">\(Z_s\)</span> its surface impedance) in place of the resistivity of the
+lowest layer. At the surface of homogeneous soil <span class="arithmatex">\(K = \rho/(2\pi r)\)</span> at every
+frequency.</p>
+<p>The effect grows with the size of the earthing system, with the contrast of the
+layers and, up to a point, with the thickness <span class="arithmatex">\(h_1\)</span> of the top layer and with
+the frequency: in 10 / 1000 Ω·m with <span class="arithmatex">\(h_1\)</span> = 40 m the magnitude is off most at
+250 Hz. A station (ring of 3 m radius) with four lines of five houses
 (rings of 4 m radius, 30 m apart), 0.8 m deep, reads <span class="arithmatex">\(\lvert Z\rvert\)</span> too
-high by this much against a full solve with the term:</p>
+high by this much with <code>"dc"</code>:</p>
 <table>
 <thead>
 <tr>
@@ -4551,6 +4617,34 @@ high by this much against a full solve with the term:</p>
 <td>+3.5 %</td>
 <td>+16 %</td>
 <td>+54 %</td>
+</tr>
+<tr>
+<td></td>
+<td>30 m</td>
+<td>+8.5 %</td>
+<td>+34 %</td>
+<td>+84 %</td>
+</tr>
+<tr>
+<td>10 / 1000</td>
+<td>5 m</td>
+<td>+3.9 %</td>
+<td>+19 %</td>
+<td>+60 %</td>
+</tr>
+<tr>
+<td></td>
+<td>15 m</td>
+<td>+17 %</td>
+<td>+65 %</td>
+<td>+111 %</td>
+</tr>
+<tr>
+<td></td>
+<td>40 m</td>
+<td>+46 %</td>
+<td>+122 %</td>
+<td>+85 %</td>
 </tr>
 <tr>
 <td>30 / 200</td>
@@ -4595,6 +4689,13 @@ high by this much against a full solve with the term:</p>
 <td>+11 %</td>
 </tr>
 <tr>
+<td></td>
+<td>30 m</td>
+<td>+1.2 %</td>
+<td>+5.9 %</td>
+<td>+22 %</td>
+</tr>
+<tr>
 <td>1000 / 30</td>
 <td>2 … 15 m</td>
 <td>below 0.1 %</td>
@@ -4609,6 +4710,13 @@ high by this much against a full solve with the term:</p>
 <td>−0.8 %</td>
 </tr>
 <tr>
+<td></td>
+<td>15 m</td>
+<td></td>
+<td></td>
+<td>−2.3 %</td>
+</tr>
+<tr>
 <td>30 … 100, homogeneous</td>
 <td></td>
 <td>below 0.1 %</td>
@@ -4617,17 +4725,53 @@ high by this much against a full solve with the term:</p>
 </tr>
 </tbody>
 </table>
-<p>From an estimated 5 % on the solve warns with
-<a href="../../reference/warnings/#galvanicfrequencywarning"><code>GalvanicFrequencyWarning</code></a>.
-The estimate is <span class="arithmatex">\(\Delta Z = \sum_{ij} I_i I_j\,[K(r_{ij};\omega) -
-K(r_{ij};0)]/I^2\)</span> with the solved leakage currents <span class="arithmatex">\(I_i\)</span>, within 0.2
-percentage points of the full solve in the networks of the table.</p>
+<p>Touch voltages per ampere of earth current change much less, because the term is
+nearly the same for an electrode and the soil beside it. With <code>"dc"</code> they are too
+<strong>low</strong> nearly everywhere; the term raises them (1 m beside the rings, at the
+electrode with the largest change) in the networks of the table by at most 0.1 % at
+50 Hz (0.9 % in 10 / 1000 Ω·m) and at 1 kHz by 2.6 % (<span class="arithmatex">\(h_1\)</span> = 5 m), 4.7 % (15 m) and
+9 % (10 / 1000 Ω·m with 15 m). At the end of a line of ten houses it is 4.5 / 9.4 /
+13 % in 30 / 1000 Ω·m with <span class="arithmatex">\(h_1\)</span> = 5 / 10 / 15 m and 28 % in 10 / 1000 Ω·m with 15 m.
+Some houses had up to 2 % too much.</p>
+<p><strong>The reactance can be negative.</strong> The second network reads 1.110 − 0.014j Ω at
+50 Hz. A source has no lead: its impedance is the voltage between its terminals
+over leads at right angles to all conductors, and the loop that the current
+needs to get there is not part of it. That holds for a source with <code>return_to</code>
+as well: from the station of this network to a ring of 5 m radius 500 m away it reads
+4.894 − 0.003j Ω at 50 Hz and 4.868 − 0.019j Ω at 1 kHz. For the loop, model the
+lead: an inductive conductor from the second electrode to a junction beside the
+station, and the source between station and junction (4.99 + 0.35j and
+5.28 + 6.75j Ω).</p>
+<p><strong>One depth.</strong> Source and observer lie at one depth, that of the inductive
+wires (median by horizontal length, 0 for wires in the air; without inductive
+wires that of the shallowest point of the electrodes;
+<code>metadata["earth_galvanic_depth"]</code>). The
+solve leaves out the voltage induced along a rod. That voltage and the change of
+<span class="arithmatex">\(K\)</span> with depth cancel nearly: a network with 6 m rods is within 0.6 % of a
+solution with the induction of the rods at 1 kHz, and up to 2 % off with the
+depth of the leakage. Wires 10 … 30 m below most of the others keep an error of
+up to 5 % at 1 kHz.</p>
+<p><strong>Reduced networks.</strong> A network can be solved as
+<span class="arithmatex">\((\mathbf Y_L + \mathbf Z_G^{-1})\,\mathbf u = \mathbf i\)</span> with the grounding matrix
+<span class="arithmatex">\(\mathbf Z_G\)</span> of the electrodes alone (<code>solve_mutual_matrix</code>). That world has no
+inductive conductor. If the branches <span class="arithmatex">\(\mathbf Y_L\)</span> are inductive, pass
+<code>earth_galvanic_model="frequency"</code> and compute one <span class="arithmatex">\(\mathbf Z_G\)</span> per
+<code>frequency_index</code>; otherwise the network above comes out 16 % too high at 1 kHz.</p>
+<p><strong>The other earth models.</strong> For horizontal wires in the soil <span class="arithmatex">\(K\)</span> is the exact
+complement of <code>earth_inductive_model="sommerfeld"</code>; lines on poles are a
+<a href="../../reference/known-limitations/#earth-return-and-conductors">known limitation</a>.
+<code>"carson_series"</code> has its own error for
+short lines, which stays; with the term the network above is 2.8 % off at
+1 kHz instead of 27 %, in other soils 2 … 10 %. Over a conductive lower layer
+(1000 / 30 Ω·m with <span class="arithmatex">\(h_1\)</span> = 5 m) it is 2.1 % instead of 1.9 %, and for single lines of
+1 … 3 km the error grows by 0.7 … 2.8 percentage points. With
+<code>"perfect_mirror"</code> the default stays at direct current.</p>
 <details class="note">
 <summary>Check against empymod</summary>
 <p>Two parallel earthed lines of 100 m, 50 m apart, 0.7 m deep, in 100 / 1000,
 30 / 1000, 30 / 200 and 1000 / 30 Ω·m against <code>empymod</code> 2.7.0 (exact
 layered half-space): the change of the mutual impedance from 0 to 50 Hz
-and 1 kHz agrees within 2 % with the term. Without it its reactance is
+and 1 kHz agrees within 2 %. With <code>"dc"</code> its reactance is
 1.7 to 2.7 times too high over a conductive top layer and 15 … 18 % too
 low in 1000 / 30 Ω·m
 (<code>tests/benchmarks/test_published_networks.py::test_lines_over_layered_soil_against_empymod</code>).</p>
@@ -4858,10 +5002,10 @@ that are shorter than the skin depth (30 … 60 m against 159 m at 1 kHz
 in 100 Ω·m), Carson's infinite-line correction overstates the earth
 return of an LV network. For the generated star, radial and grid
 networks of 5 … 100 houses with an insulated Neumann PEN,
-<code>carson_series</code> reads the input reactance 4 … 21 % and the resistance up
-to 11 % high at 1 kHz, and the reactance 21 … 50 % and the resistance up
+<code>carson_series</code> reads, in 100 Ω·m, the input reactance 4 … 21 % and the resistance up
+to 11 % high at 1 kHz, and the reactance 21 … 51 % and the resistance up
 to 0.9 % high at 50 Hz; at 50 Hz it is then no closer than the
-diagnostic <code>perfect_mirror</code> for four of the five networks measured
+diagnostic <code>perfect_mirror</code> for most of the networks measured
 (note below). A change of such
 a network is reproduced by <code>carson_series</code> only within that error,
 possibly with the opposite sign. Use <code>sommerfeld</code> for LV networks.</p>
@@ -4898,7 +5042,10 @@ possibly with the opposite sign. Use <code>sommerfeld</code> for LV networks.</p
   is no closer than <code>perfect_mirror</code> for the 10-house radial network,
   the 30-house star and the 80- and 100-house radial networks
   (<code>perfect_mirror</code> +40 / +37 / +41 / +41 % there), but closer for the
-  5-house radial network (<code>perfect_mirror</code> +45 %). The error changes
+  5-house radial network (<code>perfect_mirror</code> +45 %). These values are those of
+  2026.11.0, without the leakage part at frequency; with it <code>carson_series</code>
+  moves by at most 0.7 and <code>perfect_mirror</code> by at most 2.2 percentage points
+  in 100 Ω·m, and the two are level for the 10-house radial network. The error changes
   with the geometry: across the cabinet fix of audit W1B-01/02 the
   star's reactance moves by +1.18 % under <code>carson_series</code> and −3.54 %
   under <code>sommerfeld</code> (the refined reference: −3.54 %), between two house

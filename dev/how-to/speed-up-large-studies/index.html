@@ -2247,6 +2247,8 @@
       
         
       
+        
+      
     
     
     
@@ -2727,6 +2729,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4515,7 +4545,12 @@ off-diagonal is the Galerkin reaction of the leakage distributions,
 which is reciprocal and reproduces a solve of the clusters joined by
 branches; probe points are not needed (<code>offdiag="probe"</code> samples the
 potential at points instead). It expects a world with the earth electrodes
-only (no cables between them):</p>
+only (no cables between them). If the branches you add later are inductive,
+create the engine with <code>earth_galvanic_model="frequency"</code> and compute one matrix
+per <code>frequency_index</code>: a solve of the whole network takes the soil at the
+frequency then
+(<a href="../../explanation/earth-return/#the-leakage-part-at-frequency">the leakage part at frequency</a>),
+a world without inductive conductors by default does not.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">electrodes_only</span> <span class="o">=</span> <span class="n">network</span><span class="p">()</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">electrodes_only</span><span class="o">.</span><span class="n">conductors</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">electrodes_only</span><span class="o">.</span><span class="n">sources</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>

@@ -2211,6 +2211,8 @@
       
         
       
+        
+      
     
     
     
@@ -2694,6 +2696,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4370,15 +4400,17 @@ numerics in an <code>Engine</code>; <code>world.solve(engine)</code> returns a <
 <a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a> 5. result       one solution per frequency: potentials, currents, impedances,
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>                 point sources for the field, metadata
 </code></pre></div>
-<p>Below 1 kHz the soil behaves as a pure conductor: no displacement current,
-and a skin depth large against a low-voltage network. Step 3 is therefore
-the stationary current field of the electrodes in a horizontally layered
-half-space; it does not depend on frequency and is computed once per world.
-Frequency enters in step 4 through the conductors: their resistance
-(optionally with skin effect), partial inductances and the earth-return
-impedance make the network equations complex. A purely galvanic world is
-solved once and reused for every frequency; a world with inductive
-conductors is solved once per frequency, which is cheap against step 3.
+<p>Below 1 kHz the soil behaves as a pure conductor without displacement
+current. Step 3 is the stationary current field of the electrodes in a
+horizontally layered half-space, computed once per world.
+Frequency enters in step 4: the resistance of the conductors (optionally with
+skin effect), their partial inductances and the earth-return impedance make
+the network equations complex, and the soil matrix takes a term for the change
+of the soil's response with frequency
+(<a href="../earth-return/#the-leakage-part-at-frequency">the leakage part at frequency</a>).
+A purely galvanic world is solved once at direct current and reused for every
+frequency; a world with inductive conductors is solved once per frequency,
+which is cheap against step 3.
 The <a href="../engines/#network-equations">engines page</a> gives the equations,
 the <a href="../earth-return/">earth-return page</a> the conductor impedance.</p>
 <p>The engines differ in steps 2 and 3: how many unknown currents a wire
@@ -4480,7 +4512,9 @@ Z(\rho, f) = k_0 + k_1\rho + (k_2 + jk_3)\,f + (k_4 + jk_5)\,f\rho ,
 <p>with the resistance <span class="arithmatex">\(k_0\)</span> that does not scale with <span class="arithmatex">\(\rho\)</span> (the share of a
 lower soil layer, or the series resistance of conductors), the spreading
 resistance <span class="arithmatex">\(k_1\rho\)</span>, the soil-independent loop terms <span class="arithmatex">\(k_2 f\)</span>, <span class="arithmatex">\(k_3 f\)</span>
-and Carson-type earth-return terms <span class="arithmatex">\(k_4 f\rho\)</span>, <span class="arithmatex">\(k_5 f\rho\)</span>. It is fitted
+and Carson-type earth-return terms <span class="arithmatex">\(k_4 f\rho\)</span>, <span class="arithmatex">\(k_5 f\rho\)</span>. In layered soil the
+leakage part at frequency enters <span class="arithmatex">\(k_2 \ldots k_5\)</span> as well; <span class="arithmatex">\(k_2\)</span> can be negative
+then, and <span class="arithmatex">\(k_3\)</span> is no longer the inductance of the loop. The form is fitted
 by weighted linear least squares to a family of solves that spans both
 <span class="arithmatex">\(\rho\)</span> and <span class="arithmatex">\(f\)</span>, with relative weights by default; <code>max_relative</code> reports
 the worst pointwise error and a fit above 5 % warns. Where the six-term
@@ -4492,7 +4526,9 @@ per ampere leaking from cluster <span class="arithmatex">\(j\)</span>. Together 
 <span class="arithmatex">\(\mathbf{Y}_L\)</span> of the network and <span class="arithmatex">\(\mathbf{Y}_G = \mathbf{Z}^{-1}\)</span> it forms
 the nodal system <span class="arithmatex">\((\mathbf{Y}_L + \mathbf{Y}_G)\,\mathbf{u} = \mathbf{i}\)</span>
 of the AP1 catalogue, with the node voltages <span class="arithmatex">\(\mathbf{u}\)</span> and the injected
-currents <span class="arithmatex">\(\mathbf{i}\)</span>.</p>
+currents <span class="arithmatex">\(\mathbf{i}\)</span>. With inductive branches it takes one <span class="arithmatex">\(\mathbf{Z}\)</span> per
+frequency, computed with <code>earth_galvanic_model="frequency"</code>
+(<a href="../earth-return/#the-leakage-part-at-frequency">the leakage part at frequency</a>).</p>
 <h2 id="typical-questions">Typical questions<a class="headerlink" href="#typical-questions" title="Permanent link">&para;</a></h2>
 <p><code>groundfield</code> is built for the dissertation questions on interconnected
 earthing systems of medium- and low-voltage networks:</p>

@@ -2089,6 +2089,8 @@
       
         
       
+        
+      
     
     
     
@@ -2572,6 +2574,34 @@
     
   
     ADR-0016 Conforming fem
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0017-soil-kernel-at-frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0017 Soil kernel at frequency
   
 
     
@@ -4649,10 +4679,10 @@ quasi-static and validated below 1 kHz, the soil is linear and
 horizontally layered, potentials in the soil (touch and step voltages,
 plots, field exports) are available for one and two layers only
 (<code>NotImplementedError</code> for three or more), the soil kernel stays at direct
-current (over a conductive top layer the impedance of networks reads too high
-at 1 kHz, by 5 / 16 / 54 % in 30 / 1000 Ω·m with a top layer of 2 / 5 / 15 m,
-<code>GalvanicFrequencyWarning</code>), and an electrode is one equipotential body (a
-300 m strip in 100 Ω·m reads 18 % too low at 50 Hz, <code>LongElectrodeWarning</code>).</p>
+current in worlds without an inductive conductor (a grid of 100 m × 100 m in
+30 / 1000 Ω·m with a top layer of 10 m reads 23 % too high at 1 kHz;
+<code>GalvanicFrequencyWarning</code>; <code>earth_galvanic_model="frequency"</code> solves it), and
+an electrode is one equipotential body (a 300 m strip in 100 Ω·m reads 18 % too low at 50 Hz, <code>LongElectrodeWarning</code>).</p>
 <p><strong><code>image</code> and <code>image_2layer</code></strong>
 (<a href="../../reference/known-limitations/#current-ansatz-and-source-kernels">current ansatz</a>,
 <a href="../../reference/known-limitations/#soil-layers">soil layers</a>):</p>
@@ -4887,10 +4917,11 @@ reads 0.7 % lower. Which pair checks what:</p>
 <h2 id="mathematical-and-physical-context">Mathematical and physical context<a class="headerlink" href="#mathematical-and-physical-context" title="Permanent link">&para;</a></h2>
 <p>Below 1 kHz the soil is a conductor whose displacement current is
 negligible (<span class="arithmatex">\(\omega\varepsilon\rho \ll 1\)</span>) and whose skin depth
-<span class="arithmatex">\(\delta = \sqrt{2\rho/(\omega\mu_0)}\)</span> — about 500 m for 100 Ω·m at 1 kHz,
+<span class="arithmatex">\(\delta = \sqrt{2\rho/(\omega\mu_0)}\)</span> — 159 m for 100 Ω·m at 1 kHz,
 more at lower frequencies and higher resistivities — is large against the
-extent of the electrodes. The galvanic part of the problem is therefore
-<strong>stationary current flow</strong> at each frequency. With the conductivity
+extent of a single electrode. The galvanic part of the problem is therefore
+<strong>stationary current flow</strong>; what the frequency changes about it in networks is
+<a href="../earth-return/#the-leakage-part-at-frequency">one added term</a>. With the conductivity
 <span class="arithmatex">\(\sigma = 1/\rho\)</span> piecewise constant in depth and a current density <span class="arithmatex">\(q\)</span>
 injected by the electrodes, the potential <span class="arithmatex">\(\varphi\)</span> satisfies</p>
 <div class="arithmatex">\[
@@ -4903,14 +4934,15 @@ injected by the electrodes, the potential <span class="arithmatex">\(\varphi\)</
 surface into the air, and the potential vanishes at remote earth.
 <span class="arithmatex">\(\varphi\)</span> and the normal current density <span class="arithmatex">\(\sigma\,\partial\varphi/\partial z\)</span>
 are continuous at every layer interface (<span class="arithmatex">\(z\)</span> points into the soil).
-Frequency enters through the conductors only: their longitudinal impedance
+Frequency enters twice. The longitudinal impedance of the conductors
 (resistance, skin effect, partial inductances and the earth-return
 correction, see <a href="../earth-return/">earth return</a>) makes the network
-equations complex and frequency dependent, while the soil kernel stays
-real. A galvanic world is therefore solved once and reused for every
-frequency. The direct-current kernel is an approximation of its own in
-layered soil
-(<a href="../earth-return/#line-ends-in-layered-soil">line ends in layered soil</a>).</p>
+equations complex and frequency dependent, and in a world with inductive
+conductors the change of the soil kernel with frequency is added to this
+kernel
+(<a href="../earth-return/#the-leakage-part-at-frequency">the leakage part at frequency</a>).
+A galvanic world is solved once at direct current and reused for every
+frequency.</p>
 <p>The Green's function of this problem is the potential of a unit point
 current at depth <span class="arithmatex">\(z_s\)</span>, observed at horizontal distance <span class="arithmatex">\(s\)</span> and depth <span class="arithmatex">\(z\)</span>
 in the top layer. It is the Sommerfeld integral</p>
@@ -5179,7 +5211,8 @@ family, with its amendments), <a href="../../adr/0007-cross-layer-electrodes/">A
 (cross-layer electrodes), <a href="../../adr/0014-backend-registry-and-pipeline/">ADR-0014</a>
 (registry and shared pipeline), <a href="../../adr/0015-line-source-kernel-default/">ADR-0015</a>
 (exact line-source kernel as default), <a href="../../adr/0016-conforming-fem/">ADR-0016</a>
-(conforming finite elements).</p>
+(conforming finite elements), <a href="../../adr/0017-soil-kernel-at-frequency/">ADR-0017</a>
+(soil kernel at frequency).</p>
 
 
 
