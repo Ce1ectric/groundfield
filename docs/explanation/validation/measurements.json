@@ -315,7 +315,7 @@
    "benchmark": "B6",
    "backend": "mom_sommerfeld",
    "case": "ring 1000/30/h=30",
-   "value": 4.305666934101282e-12,
+   "value": 4.305444889496357e-12,
    "bound": 1e-07
   },
   {
@@ -399,7 +399,7 @@
    "benchmark": "B6",
    "backend": "mom_sommerfeld",
    "case": "rod 30/200/h=5",
-   "value": 5.56400703288773e-10,
+   "value": 5.564011473779829e-10,
    "bound": 1e-07
   },
   {
@@ -427,7 +427,7 @@
    "benchmark": "B6",
    "backend": "mom_sommerfeld",
    "case": "ring 100/400/h=2",
-   "value": 1.2025504148027721e-08,
+   "value": 1.2025504370072326e-08,
    "bound": 1e-07
   },
   {
@@ -462,7 +462,7 @@
    "benchmark": "B7",
    "backend": "mom_sommerfeld",
    "case": "1000/30",
-   "value": 4.291855759674945e-11,
+   "value": 4.2918335552144526e-11,
    "bound": 1e-07
   },
   {
@@ -581,14 +581,14 @@
    "benchmark": "B8",
    "backend": "mom_sommerfeld",
    "case": "top_layer",
-   "value": 2.220446049250313e-16,
+   "value": 0.0,
    "bound": 1e-07
   },
   {
    "benchmark": "B8",
    "backend": "mom_sommerfeld",
    "case": "cross_layer",
-   "value": 3.3306690738754696e-16,
+   "value": 2.220446049250313e-16,
    "bound": 1e-07
   },
   {
@@ -728,7 +728,7 @@
    "benchmark": "B9",
    "backend": "layer_limit_integral",
    "case": "mom_sommerfeld h1=0.004",
-   "value": 0.0004959665470101182,
+   "value": 0.0004959665470103403,
    "bound": 0.001
   },
   {
@@ -756,7 +756,7 @@
    "benchmark": "B9",
    "backend": "layer_limit_integral",
    "case": "mom_sommerfeld h1=4000",
-   "value": 0.00020241691067257594,
+   "value": 0.0002024169106723539,
    "bound": 0.001
   },
   {
@@ -798,28 +798,28 @@
    "benchmark": "B11",
    "backend": "image_2layer",
    "case": "5->2.5",
-   "value": 2.343239401403352e-06,
+   "value": 2.3432394022915304e-06,
    "bound": 0.0001
   },
   {
    "benchmark": "B11",
    "backend": "image_2layer",
    "case": "2.5->1.25",
-   "value": 1.4823350439341354e-06,
+   "value": 1.4823350447112915e-06,
    "bound": 0.0001
   },
   {
    "benchmark": "B11",
    "backend": "mom",
    "case": "5->2.5",
-   "value": 0.004513434763532054,
+   "value": 0.004513434763532498,
    "bound": 0.006
   },
   {
    "benchmark": "B11",
    "backend": "mom",
    "case": "2.5->1.25",
-   "value": 0.0018596036388316417,
+   "value": 0.0018596036388311976,
    "bound": 0.006
   },
   {
@@ -854,7 +854,7 @@
    "benchmark": "B12",
    "backend": "mom_sommerfeld",
    "case": "Z ds=1.25",
-   "value": 1.5025836130888592e-10,
+   "value": 1.5025825028658346e-10,
    "bound": 1e-06
   },
   {

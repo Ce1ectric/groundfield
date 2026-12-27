@@ -82,7 +82,7 @@ Every backend runs with its default settings, the integral-equation backends so 
 | B5 Three-layer Sommerfeld kernel | rel. kernel error | 1e-10 | 2.3e-13 | 2 | pass |  |
 | B6 Top-layer electrodes, two-layer soil | abs(Z/Z_mom - 1) | 1e-7 | 1.2e-8 | 10 | pass | kernel check |
 | B7 Rod through the layer interface | abs(Z/Z_mom - 1) | 1e-7 | 1.4e-10 | 2 | pass | kernel check |
-| B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-7 | 3.3e-16 | 2 | pass |  |
+| B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-7 | 2.2e-16 | 2 | pass |  |
 | B9 Limits of the layered kernels (`equal_rho_integral`) | abs(Z/Z_ref - 1) | 1e-10 | 0 | 3 | pass | image_2layer, mom, mom_sommerfeld, cim, bem |
 | B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.0e-4 | 2 | pass | physical limit |
 | B11 Grid refinement | abs(Z/Z_mom - 1) at ds = 5 m | 1e-7 | 7.4e-10 | 1 | pass | kernel check |
@@ -246,8 +246,8 @@ The safety helpers emit `UniformCurrentFieldWarning` when a result of the image 
     | B8 | `mom` | cross_layer | 7.3e-9 | 1e-7 |
     | B8 | `bem` | top_layer | 2.2e-16 | 1e-7 |
     | B8 | `bem` | cross_layer | 7.3e-9 | 1e-7 |
-    | B8 | `mom_sommerfeld` | top_layer | 2.2e-16 | 1e-7 |
-    | B8 | `mom_sommerfeld` | cross_layer | 3.3e-16 | 1e-7 |
+    | B8 | `mom_sommerfeld` | top_layer | 0 | 1e-7 |
+    | B8 | `mom_sommerfeld` | cross_layer | 2.2e-16 | 1e-7 |
     | B9 | `equal_rho_integral` | image_2layer TwoLayer(100,100,h=0.5) | 2.2e-16 | 1e-10 |
     | B9 | `equal_rho_integral` | image_2layer TwoLayer(100,100,h=30) | 0 | 1e-10 |
     | B9 | `equal_rho_integral` | cim TwoLayer(100,100,h=0.5) | 2.2e-16 | 1e-10 |

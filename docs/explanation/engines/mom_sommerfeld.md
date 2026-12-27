@@ -189,7 +189,7 @@ Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11
 | B5 Three-layer Sommerfeld kernel | rel. kernel error | 1e-10 | 2.3e-13 | 2 | pass |  |
 | B6 Top-layer electrodes, two-layer soil | abs(Z/Z_mom - 1) | 1e-7 | 1.2e-8 | 10 | pass | kernel check |
 | B7 Rod through the layer interface | abs(Z/Z_mom - 1) | 1e-7 | 1.4e-10 | 2 | pass | kernel check |
-| B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-7 | 3.3e-16 | 2 | pass |  |
+| B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-7 | 2.2e-16 | 2 | pass |  |
 | B9 Limits of the layered kernels (`equal_rho_integral`) | abs(Z/Z_ref - 1) | 1e-10 | 0 | 3 | pass | image_2layer, mom, mom_sommerfeld, cim, bem |
 | B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.0e-4 | 2 | pass | physical limit |
 | B11 Grid refinement | abs(Z/Z_mom - 1) at ds = 5 m | 1e-7 | 7.4e-10 | 1 | pass | kernel check |
