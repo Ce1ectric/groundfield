@@ -4601,7 +4601,7 @@ workdir = Path(tempfile.mkdtemp())</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>groundfield 2026.11.0
+<pre>groundfield 2026.12.0
 </pre>
 </div>
 </div>
@@ -4842,14 +4842,14 @@ print("kernel that ran:", result.metadata["kernel"])</div>
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>{
- "groundfield_version": "2026.11.0",
+ "groundfield_version": "2026.12.0",
  "python": "3.12.16",
  "numpy": "2.4.4",
  "scipy": "1.17.1",
  "pydantic": "2.13.3",
  "platform": "macOS-27.2.1-arm64-arm-64bit",
  "world_fingerprint": "sha256:f0fc893360acaf7006d90af6a0cb2827221c78dc919cf5dd2c194c7a30c338a8",
- "solved_at_utc": "2026-12-27T00:55:42.717505Z"
+ "solved_at_utc": "2026-12-27T16:17:44.311527Z"
 }
 engine: {"backend": "image", "frequencies": [50.0, 1000.0], "segment_length": 1.0, "tolerance": 1e-06, "max_iterations": 200, "earth_inductive_model": "sommerfeld", "earth_galvanic_model": null, "image_max_terms": 300, "kernel": null, "image_series_tol": 1e-06, "image_far_field": "quadrupole", "options": {}, "sommerfeld_assembly": "tabulated", "max_segments": null, "warn_segments": null}
 kernel that ran: line
@@ -5071,7 +5071,7 @@ except FileExistsError as exc:
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>{'format': 'groundfield.result', 'schema_version': 1, 'written_by': 'groundfield 2026.11.0'} 127166 bytes
+<pre>{'format': 'groundfield.result', 'schema_version': 1, 'written_by': 'groundfield 2026.12.0'} 127166 bytes
 potentials identical after the round trip: True
 FileExistsError: &lt;workdir&gt;/network_result.json exists; pass overwrite=True to replace it.
 </pre>
@@ -5364,7 +5364,7 @@ print("fresh process:", check_reference(fresh, workdir / "reference.json"))</div
 <p>What a numbers-changing release looks like: up to 0.15.0 the image
 family used the point kernel; release 2026.11 made the exact line-source
 kernel the default (see the changelog's list of numbers-changing
-releases). Solving with <code>kernel="point"</code> reproduces the old numbers —
+releases). Solving with <code>kernel="point"</code> takes this one change back —
 and the check against the reference made with the new default fails,
 naming the size of the change:</p>
 </div>

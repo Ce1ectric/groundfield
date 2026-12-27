@@ -5370,8 +5370,8 @@ so close to a layer interface that the point form cannot evaluate it
 <code>solve_mutual_matrix</code> and <code>solve_mutual_field</code> raise it for a backend
 outside the image family and for three or more layers. A backend
 registered by the user that declares no support for concrete shells,
-junctions, voltage sources or an explicitly requested <code>Engine.kernel</code> raises
-it for such worlds; every built-in backend supports them.</p>
+junctions, voltage sources, an explicitly requested <code>Engine.kernel</code> or
+<code>earth_galvanic_model="frequency"</code> raises it for such worlds; every built-in backend supports them.</p>
 <p><strong>What it means:</strong> nothing was computed. The message names the backends
 that can solve the world.</p>
 <p><strong>What to do:</strong> choose one of them (see the
@@ -5388,8 +5388,8 @@ simplified. No built-in backend emits it since 2026.11.</p>
 the return terminal matters.</p>
 <details class="note">
 <summary>Audit trail</summary>
-<p>Up to 2026.11 <code>fem</code> also treated distributed and inductive conductors as
-lumped resistive branches, with this warning.</p>
+<p>Up to 0.15.0 <code>fem</code> treated distributed and inductive conductors as
+lumped resistive branches and only logged it.</p>
 </details>
 <h3 id="experimentalbackendwarning"><code>ExperimentalBackendWarning</code><a class="headerlink" href="#experimentalbackendwarning" title="Permanent link">&para;</a></h3>
 <p><code>gf.ExperimentalBackendWarning</code>.</p>
@@ -5775,9 +5775,10 @@ equivalent-hemisphere reduction.</p>
 convenient. The conforming model and its guards are on the
 <a href="../../explanation/engines/fem/#guards">fem engine page</a>.</p>
 <details class="note">
-<summary>Audit trail: the reduction up to 2026.11</summary>
-<p>Up to 2026.11 it was emitted once per <code>fem</code> solve, listing the reasons,
-when the reduction did not represent the world: several electrodes in a
+<summary>Audit trail: the reduction up to 0.15.0</summary>
+<p>No release emitted it: it was added for the reduction of 0.15.0 during the
+work on 2026.11 and dropped with that reduction. It listed, once per <code>fem</code>
+solve, why the reduction did not represent the world: several electrodes in a
 cluster (mutual resistance neglected; −35 % for a ring with three rods,
 −55 … −75 % for two bonded rods of which one reaches into a conductive
 top layer), several clusters (no coupling between them), or a layer
@@ -6198,7 +6199,7 @@ result is a diagnostic baseline.</p>
 </tr>
 <tr>
 <td><code>ValueError</code></td>
-<td>an invalid value: non-finite or non-positive physical input, a current source of 0 A, a short-circuited two-terminal source, a loop of voltage sources, a junction without soil contact, an empty world</td>
+<td>an invalid value: non-finite or non-positive physical input, a current source of 0 A, a short-circuited two-terminal source, a loop of voltage sources, a junction without soil contact, a bare conductor between two nodes without <code>discretize_segment_length</code>, an empty world</td>
 </tr>
 <tr>
 <td><code>TypeError</code></td>

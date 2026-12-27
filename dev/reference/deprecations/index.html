@@ -4366,7 +4366,7 @@ keywords.</p>
 <tr>
 <td><code>backend="cim"</code>, <code>solver.cim.solve_cim</code></td>
 <td>the <code>image</code> auto-dispatch (<code>image</code>, <code>image_2layer</code>)</td>
-<td>bit-identical on every world compared; result metadata are those of the backend that ran (<code>cim_fit_used</code>, <code>cim_n_images</code>, <code>cim_rms</code>, <code>reduces_to</code> are gone)</td>
+<td>it runs <code>image</code> with its default line kernel and one current per straight wire, so its results of 0.15.0 move like those of <code>image</code>; result metadata are those of the backend that ran (<code>cim_fit_used</code>, <code>cim_n_images</code>, <code>cim_rms</code>, <code>reduces_to</code> are gone)</td>
 </tr>
 <tr>
 <td><code>backend="bem"</code>, <code>solver.bem.solve_bem</code></td>

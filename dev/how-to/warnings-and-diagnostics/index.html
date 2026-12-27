@@ -4308,9 +4308,9 @@ assert all(f.severity != "warning" for f in report_line)
 -->
 
 <p><strong>What you get:</strong> with the point kernel a <code>resolution</code> finding for the
-short rod and a <code>proximity</code> warning for the two rods 2 mm apart; with the
-default line kernel and 0.2 m segments no warning is left (the hidden
-checks assert both). <code>report.warn()</code> emits the findings as one
+short rod, and a <code>proximity</code> and a <code>segment_spacing</code> warning for the two
+rods 2 mm apart; with the default line kernel and 0.2 m segments no warning
+is left (the hidden checks assert both). <code>report.warn()</code> emits the findings as one
 <code>DiagnosticsWarning</code>, for pipelines that collect warnings.</p>
 <h2 id="2-check-insulated-cables-for-overlaps">2. Check insulated cables for overlaps<a class="headerlink" href="#2-check-insulated-cables-for-overlaps" title="Permanent link">&para;</a></h2>
 <p>Insulated cables with an inductance model are checked as well: two
@@ -4359,11 +4359,13 @@ its core, which is not an overlap.</p>
 <p>With a bare PEN (<code>coupling_to_soil="galvanic"</code>) the drops of a row are
 close wires (<code>proximity</code> "close", 1 … 4 cm apart), and a drop of a row
 starts up to (n − 1)/2 touching distances off its tap (2 cm in a row of
-five), next to the wire it leaves there. With <code>kernel="point"</code> <code>diagnose()</code>
-warns about those starts as "interpenetrating" against the substation ring
-(the 10-house radial network: 9 pairs at axis distances of 0.5 … 5.0 mm)
-and about the neighbours of a row as "close"; with the default line kernel,
-which integrates near pairs, all of them are information.</p>
+five), next to the wire it leaves there. <code>diagnose()</code> lists those starts
+against the substation ring (the 10-house radial network without an engine:
+9 "interpenetrating" pairs at axis distances of 0.5 … 5.0 mm; with an engine
+the ring is the polygon of its segments, and most of them cross or touch it)
+and the neighbours of a row as "close". With the default line kernel, which
+integrates near pairs, and without an engine all of them are information;
+with <code>kernel="point"</code> the "interpenetrating" and "close" pairs are warnings.</p>
 <details class="note">
 <summary>Background and audit trail</summary>
 <ul>
@@ -4445,7 +4447,7 @@ which integrates near pairs, all of them are information.</p>
 </tr>
 <tr>
 <td><code>BackendCapabilityWarning</code></td>
-<td>the backend simplifies the world (for example lumped conductors)</td>
+<td>a backend registered by the user simplifies the world (for example lumped conductors); no built-in backend does since 2026.11</td>
 <td>choose a backend that supports the feature</td>
 </tr>
 <tr>

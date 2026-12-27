@@ -4132,7 +4132,7 @@ where each one must not be used.</p>
 </tr>
 <tr>
 <td><a href="earth-return/">Earth return</a></td>
-<td>inductive coupling of conductors: perfect mirror, Carson, Sommerfeld / Pollaczek, skin effect</td>
+<td>inductive coupling of conductors: perfect mirror, Carson, Sommerfeld / Pollaczek, skin effect; the leakage part of the soil kernel at frequency</td>
 </tr>
 <tr>
 <td><a href="concrete-shells/">Concrete shells</a></td>
@@ -4152,13 +4152,13 @@ where each one must not be used.</p>
 </tr>
 <tr>
 <td><a href="performance/">Performance and scaling</a></td>
-<td>memory model, measured run times of this release, how they were measured</td>
+<td>memory model, measured run times and how they were measured</td>
 </tr>
 </tbody>
 </table>
 <p>The architecture decision records (ADRs) document why the code is built
 the way it is; each carries dated amendments where later releases changed
-a decision. Release 2026.11 amended ADR-0002, 0004, 0005, 0006, 0007,
+a decision. Release 2026.11 amended ADR-0001, 0002, 0004, 0005, 0006, 0007,
 0008, 0009 and 0012 and added
 <a href="../adr/0013-calendar-versioning/">ADR-0013</a> (calendar versioning),
 <a href="../adr/0014-backend-registry-and-pipeline/">ADR-0014</a> (backend registry
@@ -4167,7 +4167,10 @@ and shared solve pipeline),
 kernel as default) and
 <a href="../adr/0016-conforming-fem/">ADR-0016</a> (conforming finite elements in
 <code>fem</code>). <a href="../adr/0017-soil-kernel-at-frequency/">ADR-0017</a> (the leakage part of
-the soil kernel at frequency) came after 2026.11.0.</p>
+the soil kernel at frequency) came with release 2026.12 and amends ADR-0004,
+0005 and 0006; the same release amended ADR-0003 (pieces of bare conductors),
+0007 (wires at a layer interface) and 0015 (line kernel as the default of <code>mom</code>
+and <code>mom_sommerfeld</code>).</p>
 
 
 

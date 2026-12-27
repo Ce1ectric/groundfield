@@ -6082,7 +6082,7 @@ the vertex order of the polygon. An outline without area
 (identical or collinear vertices) gives its covering segment:
 <code>dy = 0</code> (and <code>dx = 0</code> with angle 0 for a single point),
 so a caller can widen it (audit A2G-06; this raised
-<code>IndexError</code> up to 2026.11).</p>
+<code>IndexError</code> or <code>ValueError</code> up to 0.15.0).</p>
               </div>
             </td>
           </tr>
@@ -6237,7 +6237,7 @@ deferred to Phase B (ADR-0011).</p>
 <a id="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-389" name="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-389"></a><span class="sd">        (identical or collinear vertices) gives its covering segment:</span>
 <a id="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-390" name="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-390"></a><span class="sd">        ``dy = 0`` (and ``dx = 0`` with angle 0 for a single point),</span>
 <a id="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-391" name="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-391"></a><span class="sd">        so a caller can widen it (audit A2G-06; this raised</span>
-<a id="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-392" name="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-392"></a><span class="sd">        ``IndexError`` up to 2026.11).</span>
+<a id="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-392" name="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-392"></a><span class="sd">        ``IndexError`` or ``ValueError`` up to 0.15.0).</span>
 <a id="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-393" name="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-393"></a>
 <a id="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-394" name="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-394"></a><span class="sd">    Notes</span>
 <a id="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-395" name="groundfield.geo.BuildingFootprint.oriented_bounding_rectangle--source--__codelineno-0-395"></a><span class="sd">    -----</span>

@@ -4453,7 +4453,7 @@
 
 <div class="admonition info">
 <p class="admonition-title">Generated page</p>
-<p>Every number on this page comes from one run of the engine benchmark suite, measured on 2026-12-27 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64), and from the bounds in <code>tests/benchmarks/tolerances.py</code>. The page is written by <code>python scripts/generate_validation_page.py</code>; <code>tests/test_validation_page.py</code> checks that it matches the stored measurements and, with <code>--run-benchmark</code>, that a fresh run reproduces them.</p>
+<p>Every number on this page comes from one run of the engine benchmark suite, measured on 2026-12-27 with groundfield 2026.12.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64), and from the bounds in <code>tests/benchmarks/tolerances.py</code>. The page is written by <code>python scripts/generate_validation_page.py</code>; <code>tests/test_validation_page.py</code> checks that it matches the stored measurements and, with <code>--run-benchmark</code>, that a fresh run reproduces them.</p>
 </div>
 <p>Suite result of that run: <strong>89 passed, 7 skipped</strong> (<code>pytest tests/benchmarks --run-benchmark</code>; the skipped tests are combinations a benchmark does not apply to).</p>
 <h2 id="what-is-compared-with-what">What is compared with what<a class="headerlink" href="#what-is-compared-with-what" title="Permanent link">&para;</a></h2>
@@ -4925,7 +4925,7 @@
 <td>3.1e-4</td>
 <td>1</td>
 <td>pass</td>
-<td>observed order of convergence 1.87; discretisation of the conforming tensor mesh alone (user decision Q37; up to 2026.11 the hemisphere of the equivalent-hemisphere mesh)</td>
+<td>observed order of convergence 1.87; discretisation of the conforming tensor mesh alone (user decision Q37; up to 0.15.0 the hemisphere of the equivalent-hemisphere mesh)</td>
 </tr>
 <tr>
 <td>B2 Rod, homogeneous soil</td>
@@ -4961,7 +4961,7 @@
 <td>0.16 %</td>
 <td>2</td>
 <td>pass</td>
-<td>conforming model (user decision Q37; up to 2026.11 it raised, v0.15.0: +1092 %, silent)</td>
+<td>conforming model (user decision Q37; v0.15.0: +1092 %, silent)</td>
 </tr>
 <tr>
 <td>B8 Two-port reciprocity</td>
@@ -4997,7 +4997,7 @@
 <td>—</td>
 <td>—</td>
 <td>excluded</td>
-<td>3-D model, run once outside the suite (stream fw4int): -0.17 % / -0.19 % (error estimate 3.9e-3 / 4.3e-3); excluded from the benchmark run for its cost: rods off the ring's axis are not axisymmetric, so fem solves the world with its 3-D model (the fem3d extra; user decision Q37), 2 … 3.5 minutes and up to 3.8 GB per soil (up to 2026.11 -35 % / -45 %, radii summed)</td>
+<td>3-D model, run once outside the suite (stream fw4int): -0.17 % / -0.19 % (error estimate 3.9e-3 / 4.3e-3); excluded from the benchmark run for its cost: rods off the ring's axis are not axisymmetric, so fem solves the world with its 3-D model (the fem3d extra; user decision Q37), 2 … 3.5 minutes and up to 3.8 GB per soil (up to 0.15.0 -35 % / -45 %, radii summed)</td>
 </tr>
 </tbody>
 </table>

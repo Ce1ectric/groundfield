@@ -4588,7 +4588,9 @@ K_{ij} =
 \]</div>
 <p>with <span class="arithmatex">\(L_i\)</span> the length and <span class="arithmatex">\(a_i\)</span> the wire radius of segment <span class="arithmatex">\(i\)</span>. It
 reproduces the results up to 2026.11.0, except for horizontal and sloping
-wires once a wire of the world reaches <span class="arithmatex">\(h_1\)</span>
+wires once a wire of the world reaches <span class="arithmatex">\(h_1\)</span>, bare conductors with a piece
+across <span class="arithmatex">\(h_1\)</span>, and worlds with inductive conductors, which also need
+<code>earth_galvanic_model="dc"</code>
 (<a href="../../../reference/known-limitations/#current-ansatz-and-source-kernels">point kernel</a>).</p>
 </li>
 </ul>
@@ -4713,7 +4715,7 @@ tips, where the uniform current of the image family fails, are compared on the
 <a href="../image/#field-quantities-and-the-uniform-current-ansatz"><code>image</code></a> page.
 Reciprocity holds to <span class="arithmatex">\(10^{-8}\)</span> (B8).</p>
 <!-- generated:begin mom -->
-<p>Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
+<p>Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.12.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
 <thead>
 <tr>
@@ -4909,11 +4911,13 @@ the warnings: <a href="../../../reference/warnings/">warnings reference</a>.</p>
 </ul>
 <p>Architecture decisions: <a href="../../../adr/0001-two-layer-method/">ADR-0001</a>,
 <a href="../../../adr/0002-engine-family/">ADR-0002</a>,
-<a href="../../../adr/0014-backend-registry-and-pipeline/">ADR-0014</a>. API:
+<a href="../../../adr/0014-backend-registry-and-pipeline/">ADR-0014</a>,
+<a href="../../../adr/0015-line-source-kernel-default/">ADR-0015</a> (line kernel),
+<a href="../../../adr/0017-soil-kernel-at-frequency/">ADR-0017</a> (soil at frequency). API:
 <code>groundfield.solver.mom.solve_mom</code>.</p>
 <h2 id="audit-trail">Audit trail<a class="headerlink" href="#audit-trail" title="Permanent link">&para;</a></h2>
 <details class="note">
-<summary>Line kernel (after 2026.11.0)</summary>
+<summary>Line kernel (since 2026.12)</summary>
 <p>Up to 2026.11.0 <code>mom</code> had the point kernel only. The comparison of the
 solvers with independent calculations in December 2026 (findings C3, C7 and
 C8) measured what that costs: impedances 0.6 … 1.9 % low, touch voltages up
@@ -4935,7 +4939,7 @@ to 2.3 % low and drifting, close parallel wires wrong by tens of per cent.</p>
 </details>
 <details class="note">
 <summary>Concrete shells (since 2026.11)</summary>
-<p>Up to 2026.11 <code>mom</code> rejected concrete-encased electrodes. Since then it
+<p>Up to 0.15.0 <code>mom</code> rejected concrete-encased electrodes. Since then it
 carries the per-segment shell term of ADR-0012.</p>
 </details>
 

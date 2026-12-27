@@ -4864,7 +4864,7 @@ a comparison of several engines, is <a href="../validation/">Validation</a>.</p>
   backend, emits it as a <code>UserWarning</code> — <code>solve_mutual_matrix</code> and
   <code>solve_mutual_field</code> do not); above the engine's limit the solver
   refuses to start with <code>ResourceLimitError</code>, before anything of that
-  size is allocated (every segment backend and <code>solve_mutual_*</code>).
+  size is allocated (every backend and <code>solve_mutual_*</code>).
   Both are set per engine and count both sizes: the limit with
   <code>Engine(max_segments=...)</code>, the notice with
   <code>Engine(warn_segments=...)</code> (positive integers; user decisions Q17 and
@@ -4879,13 +4879,13 @@ a comparison of several engines, is <a href="../validation/">Validation</a>.</p>
   block of a result keeps both requests.</li>
 </ul>
 <p>The segment counts follow the discretisation of the image and MoM
-families; for <code>fem</code> they do not predict the cost. <code>fem</code> does not use those
-segments: its problem is the mesh of each driven cluster (2 400 nodes at
-the default resolution in homogeneous soil, growing with the depth of the
-layer stack to about 4 100 at 30 m and 6 200 at 1 km, independent of
-<code>segment_length</code>), so its
-<code>Engine.solve</code> still emits the notice from the segment count but does not
-refuse a world above <code>Engine.max_segments</code>.</p>
+families; for <code>fem</code> they do not predict the cost. Its problem is the
+finite-element mesh, limited by <code>FemOptions.max_nodes</code> and
+<code>FemOptions.max_nodes_3d</code> (see the
+<a href="../../../explanation/engines/fem/#guards">fem page</a>). The segments counted
+here are those that carry the field of its result, and
+<code>Engine.max_segments</code> applies to them as for every other backend: a world
+above it raises <code>ResourceLimitError</code>.</p>
 <h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">groundfield</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gf</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>

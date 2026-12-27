@@ -4385,7 +4385,7 @@ solves take more than a few seconds.</p>
 <p>The cost of a solve grows with the number of wire segments <span class="arithmatex">\(N\)</span> (the
 reaction matrix has <span class="arithmatex">\(N^2\)</span> entries and the solve is a dense <span class="arithmatex">\(N \times N\)</span>
 system), with the number of inductive conductor segments, and with the
-earth-return model. Measured run times of this release are on the
+earth-return model. Measured run times are on the
 <a href="../../explanation/performance/">performance page</a>.</p>
 <p><strong>Prerequisites:</strong> the basic workflow of tutorial
 <a href="../../tutorials/T01_first_grounding_impedance/">T01</a>. All blocks of this
@@ -4479,9 +4479,8 @@ every engine of the process; <code>max_segments</code> is the per-engine setting
 <code>UserWarning</code> that the solve time may run from seconds to minutes
 (<code>"budget: ..."</code>, an <em>info</em> finding of <code>gf.diagnose</code>); <code>solve_mutual_matrix</code>
 and <code>solve_mutual_field</code> do not emit it, and for the experimental <code>fem</code> the
-segment count is not its problem size (the mesh of each cluster is). That
-size belongs
-to the engine as well: <code>warn_segments=None</code> (the default) uses the module
+segment count is not its problem size (its finite-element mesh is). That
+size belongs to the engine as well: <code>warn_segments=None</code> (the default) uses the module
 constant <code>SOFT_LIMIT</code> (5 000), a positive integer sets it for this engine
 only and is counted like the limit (segments and nodal unknowns). On a
 workstation that solves 10 000 segments quickly, raise it together with
@@ -4631,16 +4630,15 @@ limit, reduce <span class="arithmatex">\(N\)</span> (segment length, fewer elect
   off-diagonal since 2026.11; <code>offdiag="probe"</code>, which samples the
   potential at probe points, was the definition up to 0.15.0.</li>
 <li>The default kernel is the exact line source (ADR-0015), in the image
-  family since 2026.11 and in the <code>mom</code> family after 2026.11.0;
-  <code>kernel="point"</code> reproduces the older numbers, except for horizontal
-  and sloping wires in a two-layer world with a wire at the interface
-  (changelog, C5).</li>
+  family since 2026.11 and in the <code>mom</code> family since 2026.12;
+  <code>kernel="point"</code> brings back the older kernel, not every older number
+  (<a href="../../explanation/kernels/#the-point-kernel">the point kernel</a>).</li>
 </ul>
 </details>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../explanation/performance/">Performance and scaling</a>: measured run
-  times and memory of this release.</li>
+  times and memory.</li>
 <li>Tutorial <a href="../../tutorials/T09_choosing_an_engine_and_convergence/">T09</a>:
   the convergence study behind step 2.</li>
 <li><a href="../sweeps-and-monte-carlo/">Run sweeps and Monte Carlo studies</a>: parallel

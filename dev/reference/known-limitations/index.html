@@ -4768,7 +4768,8 @@ a <code>UserWarning</code> (<a href="../warnings/#other-warnings-plain-userwarni
 <li>
 <p><strong>Point kernel</strong> (<code>kernel="point"</code>). It places the current of a segment at its
   midpoint. It is there to reproduce old results: those of 0.15.0, and those of
-  <code>mom</code> and <code>mom_sommerfeld</code> up to 2026.11.0, which had no other kernel.</p>
+  <code>mom</code> and <code>mom_sommerfeld</code> up to 2026.11.0, which had no other kernel
+  (<a href="../../explanation/kernels/#the-point-kernel">what moved for other reasons</a>).</p>
 <p><strong>How large:</strong> with fine segments grounding resistances of rods, rings and
 strips come out 0.9–1.9 % below those of the line kernel; no refinement
 removes that. One point per segment is accurate from about one segment
@@ -5099,13 +5100,13 @@ through the interface depends on the segment length by up to 6e-5
 (ds 1 … 0.25 m; the default 4e-7).</p>
 <p>The field of sources in the lower layer (<code>FieldResult.potential</code>,
 <code>solve_mutual_field</code>) is evaluated with line sources as well since
-the release after 2026.11.0; up to then it took one point per
-segment. The number of pieces of a galvanic distributed conductor
-beside an electrode through the interface matters by at most 0.8 %
-(a 30 m bare wire between two 3 m rods, one piece against 64, in
-300 / 50, 1000 / 30 and 30 / 1000 Ω·m), because the reaction matrix
-has the line form since 2026.11.0; the advice of finding 10.24
-(pieces of the order of <span class="arithmatex">\(h_1\)</span>) is out of date.</p>
+2026.12; up to 2026.11.0 it took one point per segment. The number
+of pieces of a galvanic distributed conductor beside an electrode
+through the interface matters by at most 0.8 % (a 30 m bare wire
+between two 3 m rods, one piece against 64, in 300 / 50, 1000 / 30
+and 30 / 1000 Ω·m), because the reaction matrix has the line form
+since 2026.11.0; the advice of finding 10.24 (pieces of the order
+of <span class="arithmatex">\(h_1\)</span>) is out of date.</p>
 </details>
 </li>
 <li>
@@ -5348,9 +5349,10 @@ layers.</p>
 thinner than 0.28 … 1.34 m, depending on the preset (0.78 m with the
 default), gives <span class="arithmatex">\(\rho_2\)</span>. A preset holds for its class only (the AP1
 station with <code>"lv_group_4_p40"</code>: rms 39.9 %); even <code>"station"</code> leaves up
-to 15.7 % at <span class="arithmatex">\(h_1\)</span> = 5 m. The presets are not yet re-derived for this
-release, which changes LV-network results against 0.15.0 alone by up to
-+13.6 % in the input impedance and +42 % in a house's <span class="arithmatex">\(Z_G\)</span> diagonal.</p>
+to 15.7 % at <span class="arithmatex">\(h_1\)</span> = 5 m. The presets were derived with groundfield 0.14.0
+and have not been re-derived since: release 2026.11.0 changed LV-network results against 0.15.0 alone by up to
++13.6 % in the input impedance and +42 % in a house's <span class="arithmatex">\(Z_G\)</span> diagonal, and
+2026.12.0 changes networks with inductive conductors again (changelog, C1).</p>
 <p><strong>Instead:</strong> name the preset of your bus (<code>rho_preset</code>) and check
 <code>max_relative</code> of a fit over <span class="arithmatex">\(\rho_\text{eff}\)</span> (see
 <a href="../api/soil/#effective-resistivity">Soil</a>); a mismatch of presets warns
@@ -5360,8 +5362,8 @@ with <a href="../warnings/#rhopresetmismatchwarning"><code>RhoPresetMismatchWarn
 <p>The weight presets per electrode class
 (<code>groundfield.soil.EFFECTIVE_RESISTIVITY_PRESETS</code>) are the q50
 values of the AP2 hand-over, derived from the catalogue computed with
-groundfield 0.14.0 and not yet re-derived for this release, which
-changes LV-network results against 0.15.0 alone by up to +13.6 % in
+groundfield 0.14.0 and not re-derived since; release 2026.11.0
+changed LV-network results against 0.15.0 alone by up to +13.6 % in
 the input impedance and +42 % in a house's <span class="arithmatex">\(Z_G\)</span> diagonal at
 <span class="arithmatex">\(\rho_1\)</span> = 30 Ω·m (concrete shell, line kernel; <em>Numbers that
 change</em> in the changelog). Even <code>"station"</code> leaves up to 15.7 % at
@@ -6018,11 +6020,14 @@ joins it, also a drop of a tap 1 … 4 cm away on the same trunk. No
 generated network reports an overlap in <code>diagnose()</code>, also with
 <code>jitter_m</code> 0 … 0.1 m (audit W3R2B-01). A drop of a row starts up to
 (n − 1)/2 touching distances off its tap (2 cm in a row of five).
-With a bare PEN, <code>diagnose()</code> without an engine warns about those
-starts as "interpenetrating" against the substation ring (the
-10-house radial network: 9 pairs at 0.5 … 5.0 mm) and about the row
-neighbours as "close"; with the default line kernel all of these are
-information (audit W3R2B-07).</p>
+With a bare PEN, <code>diagnose()</code> lists those starts against the
+substation ring (the 10-house radial network without an engine: 9
+"interpenetrating" pairs at 0.5 … 5.0 mm; with an engine the ring is
+the polygon of its segments, and most of them cross or touch it) and
+the row neighbours as "close". With the default line kernel, and
+without an engine, all of these are information; with
+<code>kernel="point"</code> the "interpenetrating" and "close" pairs are
+warnings (audit W3R2B-07).</p>
 </details>
 </li>
 <li>

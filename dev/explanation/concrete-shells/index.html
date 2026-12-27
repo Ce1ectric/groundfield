@@ -4514,8 +4514,8 @@ resistance <span class="arithmatex">\(C\)</span> per length between the metal an
 (<a href="../engines/fem/">fem</a>).</p>
 <details class="note">
 <summary>Measurements and audit trail</summary>
-<p><code>mom</code> and <code>mom_sommerfeld</code> rejected encased electrodes up to 2026.11;
-they consume the shell per segment since then (next section).</p>
+<p><code>mom</code> and <code>mom_sommerfeld</code> rejected encased electrodes up to 0.15.0;
+they consume the shell per segment since 2026.11.0 (next section).</p>
 </details>
 <h3 id="in-the-moment-method">In the moment method<a class="headerlink" href="#in-the-moment-method" title="Permanent link">&para;</a></h3>
 <p><code>mom</code> and <code>mom_sommerfeld</code> solve one pulse current <span class="arithmatex">\(I_k\)</span> per segment, all
@@ -4921,7 +4921,7 @@ inner conformal radius of the square prism is audit W4B-04, the
 unconverged junction numbers audit W4B-05.</p>
 </details>
 <h3 id="against-0150">Against 0.15.0<a class="headerlink" href="#against-0150" title="Permanent link">&para;</a></h3>
-<p>The release changes encased mesh foundations against 0.15.0 by the brace
+<p>Release 2026.11.0 changed encased mesh foundations against 0.15.0 by the brace
 rule above, by the shell that now reaches the solver for <code>"lumped"</code>, by
 the owners (one per wire) and by the default line kernel. Combined change
 of the input impedance of the house mesh built with

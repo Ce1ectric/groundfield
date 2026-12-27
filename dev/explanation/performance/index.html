@@ -2124,22 +2124,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#measured-in-this-release" class="md-nav__link">
+  <a href="#measured-run-times" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Measured in this release
+        Measured run times
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Measured in this release">
+    <nav class="md-nav" aria-label="Measured run times">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#galvanic-solves-point-kernel-bit-identical-to-v0150" class="md-nav__link">
+  <a href="#galvanic-solves-point-kernel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Galvanic solves (point kernel, bit-identical to v0.15.0)
+        Galvanic solves (point kernel)
       
     </span>
   </a>
@@ -4314,22 +4314,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#measured-in-this-release" class="md-nav__link">
+  <a href="#measured-run-times" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Measured in this release
+        Measured run times
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Measured in this release">
+    <nav class="md-nav" aria-label="Measured run times">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#galvanic-solves-point-kernel-bit-identical-to-v0150" class="md-nav__link">
+  <a href="#galvanic-solves-point-kernel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Galvanic solves (point kernel, bit-identical to v0.15.0)
+        Galvanic solves (point kernel)
       
     </span>
   </a>
@@ -4504,7 +4504,7 @@ Monte Carlo, speeding up large networks) are in the
 </tr>
 </tbody>
 </table>
-<p>Measured as described <a href="#measured-in-this-release">below</a>; the <code>fem</code>
+<p>Measured as described <a href="#measured-run-times">below</a>; the <code>fem</code>
 numbers are those of the <a href="../engines/fem/">fem page</a>.</p>
 </div>
 <h2 id="where-the-cost-is">Where the cost is<a class="headerlink" href="#where-the-cost-is" title="Permanent link">&para;</a></h2>
@@ -4616,21 +4616,23 @@ decision Q31.</p>
 <li><strong><code>fem</code></strong> only where it is needed as a reference: the axisymmetric model
    takes seconds, the 3-D model minutes and gigabytes per solve.</li>
 </ol>
-<h2 id="measured-in-this-release">Measured in this release<a class="headerlink" href="#measured-in-this-release" title="Permanent link">&para;</a></h2>
+<h2 id="measured-run-times">Measured run times<a class="headerlink" href="#measured-run-times" title="Permanent link">&para;</a></h2>
 <p>How the numbers were measured: synthetic AP1-like networks of the
 review's performance study (R8 workloads) — a substation with a 4 × 4 m
 ring and three rods, 10 to 80 houses with their foundations on both sides
 of four streets, PEN cables with service drops, 100 Ω·m or
 500/100 Ω·m with <span class="arithmatex">\(h_1\)</span> = 5 m, ds = 0.5 m — built with the layout builder.
-The release work-streams ran v0.15.0 and the release candidate back to
-back in separate processes, one BLAS thread, on a shared machine with two
-cores; times are wall-clock (best of two for the short ones), memory is
+The work-streams of release 2026.11.0 ran v0.15.0 and its release candidate
+back to back in separate processes, one BLAS thread, on a shared machine with
+two cores; times are wall-clock (best of two for the short ones), memory is
 the <code>tracemalloc</code> peak, which is deterministic. Wall-clock ratios vary
-with the machine load; memory ratios do not. The scripts belong to the
-release evidence; the memory gates are part of the test suite
+with the machine load; memory ratios do not. For 2026.12.0 the times of
+the line kernel in <a href="#the-line-kernel-in-mom"><code>mom</code></a> and <code>mom_sommerfeld</code>, of the
+frequency term and of field maps below <span class="arithmatex">\(h_1\)</span> were measured; the other times are
+those of 2026.11.0. The scripts belong to the release evidence; the memory gates are part of the test suite
 (<code>tests/test_kernel_performance.py</code>), the timing gates run with
 <code>--run-benchmark</code>.</p>
-<h3 id="galvanic-solves-point-kernel-bit-identical-to-v0150">Galvanic solves (point kernel, bit-identical to v0.15.0)<a class="headerlink" href="#galvanic-solves-point-kernel-bit-identical-to-v0150" title="Permanent link">&para;</a></h3>
+<h3 id="galvanic-solves-point-kernel">Galvanic solves (point kernel)<a class="headerlink" href="#galvanic-solves-point-kernel" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -4702,7 +4704,7 @@ budget the path works in row blocks like the series path (see
 <h3 id="the-default-line-kernel">The default line kernel<a class="headerlink" href="#the-default-line-kernel" title="Permanent link">&para;</a></h3>
 <p>The exact line kernel (<a href="../kernels/">kernels</a>, ADR-0015) adds the exact
 near-pair integrals and the quadrupole far field over all pairs. Its cost
-relative to the point kernel, measured on the release state:</p>
+relative to the point kernel, measured on the state of 2026.11.0:</p>
 <table>
 <thead>
 <tr>
@@ -4751,11 +4753,12 @@ relative to the point kernel, measured on the release state:</p>
 </table>
 <p>The rows are <code>image</code>; <code>mom</code> has <a href="#the-line-kernel-in-mom">its own table</a>.
 Install the extra <code>fast</code> (numba) for the compiled far field;
-<code>kernel="point"</code> reproduces the old numbers and cost.</p>
+<code>kernel="point"</code> has the old cost; which old numbers it gives is described
+under <a href="../kernels/#the-point-kernel">the point kernel</a>.</p>
 <details class="note">
 <summary>Measurements and audit trail</summary>
-<p>The 16-house rows are the release state (best of three rounds of fresh
-processes, interleaved, with other agents on the machine, load
+<p>The 16-house rows are the state of 2026.11.0 (best of three rounds of
+fresh processes, interleaved, with other agents on the machine, load
 6 … 13); the homogeneous one is the case documented with
 <code>Engine.kernel</code>. The W1 rows were measured under a machine load of
 about 5.6 on two cores (numba installed), so their absolute times are

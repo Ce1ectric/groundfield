@@ -4615,7 +4615,7 @@ solve and the field-grade limits applies here too.</p>
 </tr>
 <tr>
 <td>Kernel</td>
-<td>exact line source (default); <code>kernel="point"</code> reproduces 0.15.0</td>
+<td>exact line source (default); <code>kernel="point"</code> is the kernel of 0.15.0, but not its current model (2026.11: grids, stars, polylines and wires through <span class="arithmatex">\(h_1\)</span> moved), and horizontal and sloping wires moved again in 2026.12 once a wire reaches <span class="arithmatex">\(h_1\)</span> (changelog, C5)</td>
 </tr>
 <tr>
 <td>Accuracy</td>
@@ -4842,7 +4842,7 @@ stars are those of
 the interface the thin-wire model itself has limits, measured against a
 solid-rod and a solid-torus model (<a href="#validity-range">Validity range</a>).</p>
 <!-- generated:begin image_2layer -->
-<p>Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
+<p>Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.12.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
 <thead>
 <tr>
@@ -5191,7 +5191,8 @@ default line kernel takes every distance and every angle.</p>
 </ul>
 <p>Architecture decisions: <a href="../../../adr/0001-two-layer-method/">ADR-0001</a>,
 <a href="../../../adr/0007-cross-layer-electrodes/">ADR-0007</a>,
-<a href="../../../adr/0015-line-source-kernel-default/">ADR-0015</a>. API:
+<a href="../../../adr/0015-line-source-kernel-default/">ADR-0015</a> (line kernel),
+<a href="../../../adr/0017-soil-kernel-at-frequency/">ADR-0017</a> (soil at frequency). API:
 <code>groundfield.solver.image_2layer.solve_image_2layer</code>.</p>
 <h2 id="audit-trail">Audit trail<a class="headerlink" href="#audit-trail" title="Permanent link">&para;</a></h2>
 <details class="note">

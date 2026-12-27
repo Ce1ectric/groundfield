@@ -5859,7 +5859,7 @@ solid rod — and warns with <code>InterfaceContactWarning</code>; see the
 <a href="../../../explanation/engines/image_2layer/#electrodes-that-reach-the-interface"><code>image_2layer</code> page</a>.)
 How the current is
 distributed over the segments — uniform per unit length on each
-electrode (image family) or one unknown per segment (<code>mom</code> family) — is
+straight wire (image family) or one unknown per segment (<code>mom</code> family) — is
 a property of the backend, see <a href="../solver/">Solver</a> and
 <a href="../../../explanation/kernels/">source kernels</a>.</p>
 <p><strong>Concrete encasement.</strong> A foundation earth in concrete adds the
@@ -5872,9 +5872,10 @@ C = \frac{\rho_c}{2\pi}\,\ln\frac{a + t}{a} \quad [\Omega\,\mathrm{m}],
 thickness <span class="arithmatex">\(t\)</span>; the electrode's <code>wire_radius</code> is then the outer radius
 <span class="arithmatex">\(a + t\)</span> (the soil sees the shell surface), and every segment of length
 <span class="arithmatex">\(\Delta s\)</span> adds the series resistance <span class="arithmatex">\(C/\Delta s\)</span> of its shell to its
-self term. Only the image family (<code>image</code>, <code>image_2layer</code>) and
-<code>solve_mutual_*</code> represent a non-zero coefficient; the other backends
-reject such a world before they run. The helpers
+self term. Every built-in backend and <code>solve_mutual_*</code> take a non-zero
+coefficient (<code>mom</code>, <code>mom_sommerfeld</code> and <code>fem</code> since 2026.11); a backend
+registered without <code>concrete_shells</code> rejects such a world before it runs.
+The helpers
 <code>concrete_shell_coefficient</code>, <code>shell_resistance_from_coefficient</code> and
 <code>shell_coefficient_from_resistance</code> convert between the coefficient and
 a lumped resistance; the physics is explained in

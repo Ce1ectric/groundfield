@@ -4750,7 +4750,7 @@ largest one. For a safety assessment of such geometries solve
 with <code>mom</code> (or compare both); for impedances, rho-f samples and far-field
 potentials the image family is the right tool.</p>
 <!-- generated:begin image -->
-<p>Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
+<p>Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.12.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from <code>tests/benchmarks/tolerances.py</code>. Details and all cases: <a href="../../validation/">Validation and benchmarks</a>.</p>
 <table>
 <thead>
 <tr>
@@ -5049,7 +5049,8 @@ the warnings: <a href="../../../reference/warnings/">warnings reference</a>.</p>
   (mesh and step voltage of grids; <code>groundfield.references.ieee80</code>).</li>
 </ul>
 <p>Architecture decisions: <a href="../../../adr/0001-two-layer-method/">ADR-0001</a>,
-<a href="../../../adr/0015-line-source-kernel-default/">ADR-0015</a>. API:
+<a href="../../../adr/0015-line-source-kernel-default/">ADR-0015</a> (line kernel),
+<a href="../../../adr/0017-soil-kernel-at-frequency/">ADR-0017</a> (soil at frequency). API:
 <code>groundfield.solver.image.solve_image</code> (called through <code>Engine.solve</code>).</p>
 <h2 id="audit-trail">Audit trail<a class="headerlink" href="#audit-trail" title="Permanent link">&para;</a></h2>
 <details class="note">
@@ -5066,7 +5067,9 @@ wire.</p>
 <summary>Kernel default (ADR-0015)</summary>
 <p>The exact line kernel is the default of the image family since 2026.11;
 <code>mom</code> had the point kernel only up to 2026.11.0. The point kernel was the
-only kernel up to 0.15.0 and reproduces its numbers (<code>kernel="point"</code>).</p>
+only kernel up to 0.15.0. <code>kernel="point"</code> reproduces its numbers for rods,
+rings and straight strips, not for grids and polylines, which have one
+current per straight wire now (note above).</p>
 </details>
 
 
