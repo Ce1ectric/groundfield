@@ -94,10 +94,7 @@ def test_a_ring_two_radii_above_a_conductive_layer_warns(backend) -> None:
     """Up to audit W4A-07 a ring 1 cm (two radii) above a 30 Ohm m layer
     under 1000 Ohm m read +3.6 % without a word."""
     # audit W4A-07
-    # the point form of the mom family needs segments shorter than 1.67 cm
-    # this close to the interface (it refuses coarser ones)
-    kw = {"segment_length": 0.015} if backend.startswith("mom") else {}
-    _, hits = _contact_warnings(_ring(1000.0, 30.0, 2.0), backend, **kw)
+    _, hits = _contact_warnings(_ring(1000.0, 30.0, 2.0), backend)
     assert len(hits) == 1, [str(h.message) for h in hits]
     text = str(hits[0].message)
     assert "'g1'" in text and "2 wire radii" in text and "more conductive" in text
@@ -232,6 +229,76 @@ def test_rod_ends_keep_their_rule_and_a_rod_through_the_interface_is_silent() ->
     gf.create_source(w, attached_to="tip", magnitude=1.0)
     _, hits = _contact_warnings(w, segment_length=0.25)
     assert len(hits) == 1 and "rod end" in str(hits[0].message)
+
+
+def test_conductor_ends_that_are_not_free_do_not_warn() -> None:
+    """Insulated, at a strip, or horizontal; two leads that both end there do warn."""
+
+    def world(*ends, coupling="galvanic", at_strip=False, name="lead") -> gf.World:
+        w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=1000.0, rho_2=30.0, h_1=2.0))
+        gf.create_electrode(w, "rod", name="R", position=(0, 0, 0.5), length=1.0)
+        if at_strip:
+            x, y, z = ends[0][1]
+            gf.create_electrode(
+                w, "strip", name="S", start=(x, y, z), end=(x, 5.0, z), wire_radius=1e-3
+            )
+        for k, points in enumerate(ends):
+            nodes = [f"J{k}{i}" for i in range(2)]
+            for node, point in zip(nodes, points, strict=True):
+                gf.create_junction(w, name=node, position=point)
+            if at_strip:
+                nodes[1] = "S"
+            gf.create_conductor(w, start="R", end=nodes[0])
+            gf.create_conductor(
+                w,
+                name=name if k == 0 else f"{name}{k}",
+                start=nodes[0],
+                end=nodes[1],
+                wire_radius=0.005,
+                cross_section=1e-4,
+                coupling_to_soil=coupling,
+                discretize_segment_length=0.5,
+            )
+        gf.create_source(w, attached_to="R", magnitude=1.0)
+        return w
+
+    def ends_found(w) -> int:
+        from groundfield.solver._guards import _wire_ends_near_interfaces
+
+        return len(_wire_ends_near_interfaces(w))
+
+    lead = ((3.0, 0.0, 0.8), (3.0, 0.0, 2.0))
+    assert ends_found(world(lead)) == 1
+    assert ends_found(world(lead, coupling="isolated")) == 0
+    assert ends_found(world(lead, at_strip=True)) == 0
+    assert ends_found(world(((3.0, 0.0, 1.999), (9.0, 0.0, 2.0)))) == 0
+    assert ends_found(world(lead, ((5.0, 0.0, 0.8), (3.0, 0.0, 2.0)))) == 2
+    # The rod of the same name does not count as the wire that goes on.
+    assert ends_found(world(lead, name="R")) == 1
+
+
+@pytest.mark.parametrize(
+    ("rho_1", "rho_2", "head", "tip", "warns"),
+    [
+        (1000.0, 30.0, 0.5, 2.0, True),
+        (30.0, 1000.0, 0.5, 2.0, False),
+        (100.0, 80.0, 0.5, 2.0, False),
+        (30.0, 1000.0, 2.0, 4.0, True),
+        (1000.0, 30.0, 2.0, 4.0, False),
+    ],
+)
+def test_a_rod_end_warns_at_a_more_conductive_layer_only(
+    rho_1, rho_2, head, tip, warns
+) -> None:
+    """Moving the tip by 2 a changes 39 % in 1000/30, below 0.2 % in 30/1000."""
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=rho_1, rho_2=rho_2, h_1=2.0))
+    gf.create_electrode(
+        w, "rod", name="R", position=(0, 0, head), length=tip - head, wire_radius=0.008
+    )
+    gf.create_source(w, attached_to="R", magnitude=1.0)
+    assert len(_contact_warnings(w, segment_length=0.25)[1]) == warns
+    found = [f for f in gf.diagnose(w) if f.category == "interface_contact"]
+    assert len(found) == warns
 
 
 def test_the_three_dimensional_fem_warns_before_it_solves(monkeypatch) -> None:
@@ -384,6 +451,49 @@ def _stop_the_3d_model(monkeypatch):
 
     monkeypatch.setattr(_solid, "solid_earth", stop)
     return _Stop
+
+
+def _lead(end: tuple[float, float, float], goes_on: bool = False) -> gf.World:
+    """Bare lead of 5 mm radius from a strip at 0.8 m, 1000 / 30 Ohm m, h_1 = 2 m."""
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=1000.0, rho_2=30.0, h_1=2.0))
+    gf.create_electrode(w, "strip", name="S", start=(-4, 0, 0.8), end=(0, 0, 0.8))
+    points = [(0.0, 0.0, 0.8), end]
+    if goes_on:
+        points.append((end[0], end[1], end[2] + 1.5))
+    for k, point in enumerate(points):
+        gf.create_junction(w, name=f"J{k}", position=point)
+    gf.create_conductor(w, start="S", end="J0")
+    for k in range(len(points) - 1):
+        gf.create_conductor(
+            w,
+            name=f"lead{k}",
+            start=f"J{k}",
+            end=f"J{k + 1}",
+            wire_radius=0.005,
+            cross_section="from_radius",
+            coupling_to_soil="galvanic",
+            discretize_segment_length=0.5,
+        )
+    gf.create_source(w, attached_to="S", magnitude=1.0)
+    return w
+
+
+@pytest.mark.parametrize("backend", ["image_2layer", "mom", "mom_sommerfeld"])
+def test_the_free_end_of_a_bare_conductor_at_an_interface_warns(backend) -> None:
+    """Like a rod end, within one wire radius of ``h_1`` = 2 m."""
+    for end in ((0.0, 0.0, 2.0), (3.0, 0.0, 1.996)):
+        world = _lead(end)
+        (hit,) = _contact_warnings(world, backend, segment_length=0.5)[1]
+        assert "wire end lies within" in str(hit.message)
+        assert "conductor 'lead0', end" in str(hit.message)
+        (found,) = [
+            f
+            for f in gf.diagnose(world, gf.create_engine(backend=backend))
+            if f.category == "interface_contact"
+        ]
+        assert found.subjects == ("lead0",) and found.data["end"] == "end"
+    for world in (_lead((0.0, 0.0, 2.0), goes_on=True), _lead((0.0, 0.0, 1.95))):
+        assert not _contact_warnings(world, backend, segment_length=0.5)[1]
 
 
 def _rods_with_a_tip_on_the_interface() -> gf.World:

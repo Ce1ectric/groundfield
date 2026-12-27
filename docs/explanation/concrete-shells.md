@@ -81,7 +81,7 @@ resistance $C$ per length between the metal and its smoothed line source
 ### In the moment method
 
 `mom` and `mom_sommerfeld` solve one pulse current $I_k$ per segment, all
-segments of a node at one potential (point matching). A segment of length
+segments of a node at one potential. A segment of length
 $\Delta s_k$ drops $C I_k/\Delta s_k$ across its piece of shell, so the
 segment system reads
 
@@ -102,18 +102,17 @@ $\mathbf I^\mathsf{T}(K + S)\mathbf I$ over $\sum_k I_k = I$. The shell
 term alone is smallest for a current uniform per length, where it equals
 $C I^2/L$, so the shell raises $Z$ by at least $C/L$; and by at most $C/L$
 plus the excess of the uniform current over the equipotential one. A dry
-shell evens the current out: $Z - C/L$ is within $5\cdot10^{-6}$ of the
+shell evens the current out: $Z - C/L$ is within $6\cdot10^{-6}$ of the
 uniform-current value of the bare wire at $C = 3.8\cdot10^{5}$ Ω·m for a
 3 m rod, an 8 m × 6 m grid and a three-arm star.
 
 Two methods check the implementation:
 
 * **Same matrix physics.** The image family with one owner per segment
-  (point kernel, every segment its own uniform-current owner, all bonded)
-  solves the same system and agrees with `mom` to $7\cdot10^{-16}$.
-  `mom_sommerfeld` reproduces `mom` to about $10^{-8}$ where neither
-  engine warns, and the shell increments $Z(C) - Z(0)$ of the two engines
-  agree to $1.4\cdot10^{-10}$.
+  (every segment its own uniform-current owner, all bonded) solves the same
+  system and agrees with `mom` to $7\cdot10^{-16}$, with either source
+  kernel. `mom_sommerfeld` reproduces `mom` to about $10^{-8}$, and the shell
+  increments $Z(C) - Z(0)$ of the two engines agree to $10^{-10}$.
 * **Closed forms.** The segments of a ring are equivalent (its matrix is
   circulant), so its current stays uniform and the shell adds exactly
   $C/(2\pi r)$: `mom` and `mom_sommerfeld` give it to $10^{-14}$ in
@@ -121,10 +120,9 @@ Two methods check the implementation:
   a 3 m rod from the surface in 100 Ω·m the reference is Sunde's
   decomposition with Dwight's rod formula,
   $R = C/L + \frac{\rho}{2\pi L}\bigl(\ln\frac{4L}{r_b} - 1\bigr)$: the
-  image family's uniform current (line kernel) lies 0.14 … 0.20 % above it
-  and rises by exactly $C/L$; `mom` lies below it by the point kernel's
-  deficit ([kernels](kernels.md#the-point-kernel)), 0.8 … 2.7 % for the
-  encased rod (details below).
+  image family's uniform current lies 0.05 … 0.18 % above it and rises by
+  exactly $C/L$; `mom`, whose current crowds at the rod ends, lies
+  0.3 … 0.9 % below it for the encased rod (details below).
 
 ??? note "Measurements and audit trail"
 
@@ -133,30 +131,31 @@ Two methods check the implementation:
     - **Same matrix physics:** rods, a rod through the layer interface,
       rings, strips, grids, outlines and stars in 100 Ω·m and in
       30 / 200 Ω·m ($h_1$ = 4 m), 5 cm of 100 Ω·m concrete.
-      `mom_sommerfeld` against `mom`: $10^{-9}$ … $1.5\cdot10^{-8}$ for a
-      10 m grid in four two-layer soils, bare and encased (audit W2B-07);
-      with the layer interface 0.2 m below the wires $9\cdot10^{-8}$ under
-      `PointKernelInterfaceWarning` (audit W2R2-09). That is the agreement
-      of its Sommerfeld quadrature with the Tagg/Sunde series of `mom`
-      without a shell.
-    - **The rod against Sunde and Dwight:** 5 cm of 30 or 100 Ω·m
-      concrete, $r_b$ = 55 mm, 0.5 … 0.125 m segments. The point kernel's
-      deficit grows as the segments shorten while they stay at least 2.99
-      wire radii long: with $r_b$ = 55 mm the bare rod lies 2.5 / 3.5 %
-      below Dwight's formula at 0.5 / 0.25 m segments, the encased one
-      1.4 … 2.7 % below Sunde's, rising by 1.008 … 1.022 $C/L$. A segment
-      shorter than $2.99\,r_b$ takes the Galerkin self term on the diagonal
-      (see [`mom`](engines/mom.md)), which lifts the deficit again: at
-      0.125 m ($2.3\,r_b$) the bare rod lies 2.4 % and the encased one
-      0.8 / 1.5 % below (100 / 30 Ω·m, rising by 1.022 / 1.041 $C/L$). With
-      $r_b$ = 20 mm (1.5 cm of 100 Ω·m), where 0.5 … 0.0625 m segments all
-      stay above $2.99\,r_b$, the deficit grows monotonically: bare
-      1.9 / 2.5 / 2.9 / 3.2 %, encased 1.4 / 1.8 / 2.0 / 2.2 % at
-      0.5 / 0.25 / 0.125 / 0.0625 m.
+      `mom_sommerfeld` against `mom`: at most $1.3\cdot10^{-8}$ for a
+      10 m grid in six two-layer soils, bare and encased, two of them with
+      the layer interface 0.2 m below the wires (after audits W2B-07 and
+      W2R2-09). That is the agreement of its Sommerfeld quadrature with the
+      Tagg/Sunde series of `mom` without a shell.
+    - **The rod against Sunde and Dwight.** Both formulas assume a uniform
+      current. The current of `mom` crowds at the rod ends, so it lies below
+      them, and shorter segments follow the crowding further. The shell evens
+      the current out, so the encased rod is closer and rises by more than
+      $C/L$:
+
+        | Rod 3 m, segments 0.5 / 0.25 / 0.125 m | `mom` against the formula | rise in $C/L$ |
+        |---|---|---|
+        | bare, 55 mm radius | −1.1 / −1.4 / −1.8 % | — |
+        | 5 cm of 30 Ω·m, $r_b$ = 55 mm | −0.64 / −0.81 / −0.91 % | 1.020 / 1.030 / 1.042 |
+        | 5 cm of 100 Ω·m, $r_b$ = 55 mm | −0.26 / −0.32 / −0.35 % | 1.013 / 1.017 / 1.022 |
+        | bare, 20 mm radius | −0.71 / −0.89 / −1.04 % | — |
+        | 1.5 cm of 100 Ω·m, $r_b$ = 20 mm | −0.37 / −0.46 / −0.51 % | 1.009 / 1.013 / 1.016 |
+
+        `kernel="point"` adds the deficit of the
+        [point kernel](kernels.md#the-point-kernel): −2.5 / −3.5 % for the bare
+        55 mm rod at 0.5 / 0.25 m.
     - **An own point-matching matrix** written from the thin-wire formulas
-      equals `mom` to $2\cdot10^{-16}$ wherever every segment is that long
-      and departs from it by −2.2 % (bare rod, $r_b$ = 55 mm, 0.125 m), the
-      self-term switch (audit W2B-07).
+      equals `mom` with `kernel="point"` to $2\cdot10^{-16}$ wherever every
+      segment is at least 2.99 wire radii long (audit W2B-07).
 
 #### The owner model against one current per segment
 
@@ -164,38 +163,33 @@ Two methods check the implementation:
 of the image family (one uniform current per straight wire) is measured,
 also for encased electrodes. With 5 cm of 30 Ω·m (wet) concrete around a
 5 mm wire, 1 m segments (the outline 0.5 m), grids and stars 0.5 m deep
-and the outline 0.8 m, the owner model lies above one current per segment
-by:
+and the outline 0.8 m, the owner model (`image`) lies above `mom` by:
 
-| Geometry, soil | line kernel, bare / encased | point kernel against `mom`, bare / encased |
+| Geometry, soil | bare | encased |
 |---|---|---|
-| grids 10 m 2 × 2 … 40 m 8 × 8, 100 Ω·m | +0.36 … +0.70 % / +0.43 … +0.68 % | +0.29 … +0.66 % / +0.35 … +0.63 % |
-| the same grids, 1 000 / 100 Ω·m, $h_1$ = 5 m | +0.43 … +0.64 % / +0.64 … +0.89 % | +0.33 … +0.50 % / +0.50 … +0.69 % |
-| stars of 3 … 8 arms of 10 m, 100 Ω·m | +1.8 … +10.5 % / +2.7 … +13.6 % | +1.6 … +10.0 % / +2.4 … +13.0 % |
-| the same stars, 1 000 / 100 Ω·m | +1.6 … +12.6 % / +3.1 … +19.7 % | +1.4 … +11.8 % / +2.7 … +18.8 % |
-| outline 16 m × 1 m, 100 Ω·m | +0.38 % / +0.48 % | +0.39 % / +0.49 % |
+| grids with 5 m meshes, 10 m × 10 m … 40 m × 40 m, 100 Ω·m | +0.36 … +0.70 % | +0.43 … +0.68 % |
+| the same grids, 1 000 / 100 Ω·m, $h_1$ = 5 m | +0.43 … +0.64 % | +0.64 … +0.89 % |
+| grid 40 m × 40 m with 10 m meshes, 1 000 / 100 Ω·m | +0.78 % | +1.2 % |
+| stars of 3 … 8 arms of 10 m, 100 Ω·m | +1.8 … +10.5 % | +2.7 … +13.6 % |
+| the same stars, 1 000 / 100 Ω·m | +1.6 … +12.6 % | +3.1 … +19.7 % |
+| outline 16 m × 1 m, 100 Ω·m | +0.38 % | +0.48 % |
 
-The line-kernel column compares with one owner per segment under the line
-kernel; the `mom` column compares with the point kernel, the kernel of
-`mom`, which isolates the current model. Grids and outlines are within
-about 1 %, stars are not: their arm tips leak more than the uniform
-current allows (see [`image`](engines/image.md#field-quantities-and-the-uniform-current-ansatz)).
+Both engines run the same kernel on the same segments, so the difference is
+the current model alone. Grids and outlines are within about 1 %, stars are
+not: their arm tips leak more than the uniform current allows (see
+[`image`](engines/image.md#field-quantities-and-the-uniform-current-ansatz)).
 
 ??? note "Measurements and audit trail"
 
-    The line-kernel column repeats the numbers quoted before, which were
-    measured against the image family's per-segment owners (confirmed to
-    the printed digit). For the generated meshes of the next section
-    (0.5 m segments) the owner model lies +0.42 / +0.36 / +0.31 / +0.057 /
-    +0.004 % (line kernel) and +0.38 / +0.33 / +0.28 / +0.052 / +0.004 %
-    (point kernel against `mom`) above one current per segment for the
-    house in 100 Ω·m at $\rho_c$ = 50 / 100 / 150 / 1 000 / 5 000 Ω·m, at
-    most +0.57 % and +0.54 % for `medium_industry` (50 Ω·m); for the
-    rectangles without cross-braces of the table further down `mom` gives
-    one owner per side +0.230 % (80 m × 20 m) and +1.353 % (150 m × 3 m)
-    above one current per segment, bare and in 5 cm of 30 Ω·m
-    (30 / 200 Ω·m, $h_1$ = 5 m, 1 m segments), against +0.230 / +0.231 %
-    and +1.336 / +1.339 % with the line kernel.
+    For the generated meshes of the next section (0.5 m segments) the owner
+    model lies +0.42 / +0.36 / +0.31 / +0.057 / +0.004 % above `mom` for the
+    house in 100 Ω·m at $\rho_c$ = 50 / 100 / 150 / 1 000 / 5 000 Ω·m, at most
+    +0.57 % for `medium_industry` (50 Ω·m). For the rectangles without
+    cross-braces of the table further down one owner per side lies
+    +0.230 / +0.231 % (80 m × 20 m, bare / 5 cm of 30 Ω·m) and
+    +1.336 / +1.339 % (150 m × 3 m) above `mom` (30 / 200 Ω·m, $h_1$ = 5 m,
+    1 m segments). With the point kernel on both engines the table changes by
+    at most 0.9 points.
 
 ### What the generators build
 
@@ -295,15 +289,15 @@ of the soil's resistivity equals the bare mesh to round-off.
 **Model uncertainty.** The table rests on the owner model of the image
 family, one uniform current per wire. With one current per segment, all
 segments at one potential (the moment-method reference), encasing the
-braces of the house mesh in 100 Ω·m changes $Z$ by +49.6 / +321.2 % (`mom`, 0.25 m
+braces of the house mesh in 100 Ω·m changes $Z$ by +49.2 / +318.5 % (`mom`, 0.25 m
 segments) instead of +46.9 / +307 % at $\rho_c$ = 1 000 / 5 000 Ω·m
-(`medium_industry`: +49.5 / +313.7 % instead of +46.2 / +298 %). The owner
+(`medium_industry`: +49.2 / +312 % instead of +46.2 / +298 %). The owner
 model is 1.6 / 2.8 % high for the mesh with bare braces (house;
 `medium_industry` 2.2 / 3.6 %) and at most 0.6 % high for the encased
 mesh, whose shell evens out the current over the wires. The
 three-dimensional model of `fem` (each wire its own shell, the soil
 meshed as a volume) gives +49.1 / +318.2 % for encasing the braces of the
-house mesh at $\rho_c$ = 1 000 / 5 000 Ω·m — `mom` +49.6 / +321.3 % and
+house mesh at $\rho_c$ = 1 000 / 5 000 Ω·m — `mom` +49.2 / +318.5 % and
 the owner model +46.9 / +307.0 % on the same world; against it the owner
 model is +1.6 / +2.8 % high with bare braces and +0.14 / +0.03 % with
 encased ones.
@@ -327,24 +321,16 @@ encased ones.
       thin-wire boundary-element solution (its own line-source kernel and
       image series, audit D2B) reproduces every entry of the table to 0.02
       percentage points.
-    - **Per-segment values.** groundfield's per-segment assembly with the line kernel gives
-      +49.2 / +318.5 % (`medium_industry` +49.2 / +312 %), and the
-      boundary-element solution agrees with it to 0.02 points; an own
-      point-matching solve of six hand-built wires (own segments, own
-      kernel, Sunde's $C$ by hand) reproduces `mom` on the generated mesh
-      to $4\cdot10^{-16}$ in $Z$ (audit W2B-06; evidence of stream fw2mom).
-      With the point kernel against `mom` the owner model is 1.5 / 2.7 %
-      (house) and 2.1 / 3.5 % (`medium_industry`) high with bare braces;
-      for the encased house mesh in 100 Ω·m it is 0.43 % high at 50 Ω·m and
-      0.004 % at 5 000 Ω·m. These owner-model numbers come from
-      groundfield's per-segment assembly with the line kernel at 0.25 m
-      segments; at 0.5 m segments it gives 0.42 %, and `mom` with its point
-      kernel puts the image family's point kernel 0.38 % above it (see
-      [In the moment method](#in-the-moment-method)).
+    - **Per-segment values.** `mom`, an assembly of one electrode per segment
+      from `solve_mutual_matrix` and the boundary-element solution agree to
+      0.02 points (audit W2B-06). `mom` had the point kernel only up to
+      2026.11.0 and gave +49.6 / +321.2 % (`medium_industry` +49.5 /
+      +313.7 %). For the encased house mesh in 100 Ω·m the owner model is
+      0.43 % high at $\rho_c$ = 50 Ω·m and 0.004 % at 5 000 Ω·m.
     - **The 3-D model of `fem`:** 1.5 million nodes (evidence of stream
       w4fem3d); it confirms the per-segment value (+49.2 / +318.5 %) to
-      0.1 / 0.3 points, and `mom` lies 0.5 / 0.8 % and 0.2 / 0.06 % below
-      it (re-measured after audit W4B-01, evidence of stream fw4fem3d).
+      0.1 / 0.3 points, and `mom` agrees with it within 0.1 % with bare and
+      with encased braces (audit W4B-01, evidence of stream fw4fem3d).
 
 ### Overlapping shells at junctions
 
@@ -379,10 +365,10 @@ T-joint were not refined, and the impedance form of the same runs gives
 at most about $2\,r_b$, sign not settled. With each wire's own shell an L
 of 4 m reads 0.35 % low, and the house mesh (60 m: 4 corners, 4 T-joints,
 1 crossing) changes by about 1 % or less (0.35 … 0.85 % with every sign
-aligned). The image family, `mom` and the 3-D model agree on the per-wire
-shell of these configurations to 0.01 … 0.3 %. No correction is applied:
-the effect lies below the uncertainty of the concrete resistivity and of
-the resolved model.
+aligned). On the per-wire shell of these configurations the image family
+agrees with the 3-D model to 0.01 … 0.21 % and with `mom` to 0.18 %. No
+correction is applied: the effect lies below the uncertainty of the
+concrete resistivity and of the resolved model.
 
 ??? note "Measurements and audit trail"
 
@@ -585,7 +571,7 @@ wire.
 | Current | radial through the shell; the series decomposition holds below 1 kHz for foundation sizes |
 | Concrete | homogeneous $\rho_c$ per electrode; about 30 Ω·m (wet) to tens of kΩ·m (dry), see ADR-0012 |
 | Field quantities | the surface potential is that of the bare wire of radius $r_b$ fed through the shell; the shell itself is a series element |
-| Current model | against one current per segment the owner model of the image family is +0.3 … +0.9 % high for grids, at most 0.6 % for encased meshes, 1.4 % for rectangles without braces, 3.6 % for meshes with bare braces and +19.7 % for stars ([table](#the-owner-model-against-one-current-per-segment)) |
+| Current model | against one current per segment the owner model of the image family is +0.4 … +1.2 % high for grids, at most 0.6 % for encased meshes, 1.4 % for rectangles without braces, 3.6 % for meshes with bare braces and +19.7 % for stars ([table](#the-owner-model-against-one-current-per-segment)) |
 | Backends | `image`, `image_2layer`, `solve_mutual_*`, `mom`, `mom_sommerfeld` and `fem` |
 
 ## Literature

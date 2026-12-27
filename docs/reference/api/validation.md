@@ -2,11 +2,12 @@
 
 `compare_engines(world, engines={...})` solves the same world with two
 or more engines and reports, in one tolerance table, how far their
-results are apart. Engines that differ in method (image series vs
-point-matching MoM vs Sommerfeld quadrature), in kernel or only in the
-discretisation make it the standard check that a number does not
-depend on a numerical choice (ADR-0001: two engines side by side,
-validating each other). The validation of the engines against
+results are apart. The engines may differ in the current model (`image`, one
+current per wire, against `mom`, one per segment), in the evaluation of the
+Green's function (image series against Sommerfeld quadrature), in the source
+kernel or only in the discretisation. That makes the comparison the standard
+check that a number does not depend on a numerical choice (ADR-0001: two
+engines side by side, validating each other). The validation of the engines against
 closed-form references and against each other is collected on the
 [validation page](../../explanation/validation.md).
 

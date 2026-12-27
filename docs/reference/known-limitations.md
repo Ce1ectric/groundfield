@@ -20,8 +20,8 @@ solve.
 |---|---|
 | [Scope of the physics](#scope-of-the-physics) | frequency range, soil model, what is not computed |
 | [Coordinates](#coordinates) | projected and local coordinates in one world |
-| [Current ansatz and source kernels](#current-ansatz-and-source-kernels) | the image family's uniform current per wire; the point and the line kernel |
-| [Soil layers](#soil-layers) | three or more layers, rod ends and wires at an interface, high contrast, effective resistivity |
+| [Current ansatz and source kernels](#current-ansatz-and-source-kernels) | one uniform current per wire (image family) or per segment (`mom` family); the point and the line kernel |
+| [Soil layers](#soil-layers) | three or more layers, wire ends and wires at an interface, high contrast, effective resistivity |
 | [Backends](#backends): [the `fem` engine](#the-fem-engine), [concrete shells](#concrete-shells) | the axisymmetric and the 3-D model of `fem`, their accuracy, size and cost; overlapping concrete shells at junctions |
 | [Earth return and conductors](#earth-return-and-conductors) | `carson_series`, `perfect_mirror`, the Sommerfeld rules, skin effect, concentric cables |
 | [Post-processing and export](#post-processing-and-export) | EN 50522 curve, touch-voltage envelope, reduced models |
@@ -134,19 +134,26 @@ solve.
   multi-electrode clusters are not, because the real current crowds there.
 
     **How large:** impedances of rods and rings within about 1 % of the
-    per-segment `mom` solution, grids +0.36 … +0.70 %, stars +1.8 %
+    per-segment `mom` solution, grids +0.4 … +0.7 %, stars +1.8 %
     (3 arms) … +10.5 % (8 arms of 10 m). Touch / step voltage next to a
-    20 m × 20 m grid corner +6.4 % / −7.6 %, beyond a 4-arm star tip
-    +8 % / −9 %, between two star arms touch −17 % and step +40 %. Single
-    rings, rods and closed squares are within 2 % in homogeneous soil (long closed
-    rectangles, resistive lower layers and loops near other wires: entry below). A bonded cluster is not: a bare ring bonded 1 m outside a house's foundation mesh reads the
-    touch voltage +5 … +16 % above `mom` with the feet right above the
-    ring (the foundation alone within 2 %). Two-layer soil can make the
-    grid figures much larger, most of all over a resistive bottom: a
-    60 m × 40 m grid with 5 m meshes in 50 over 300 Ω·m reads the touch
-    voltage 1 m outside +12.5 %, at the mesh centres +45 % and the step
-    voltage at a corner −4.7 % (the unsafe side); in 300 over 50 Ω·m
-    +2.1 %, +7.1 % and +4.5 % (case study E03).
+    20 m × 20 m grid corner +5.2 % / −8.1 %, beyond a tip of a star with four
+    arms of 5 m +7.5 % / −10 %, between two of its arms touch −19 % and step
+    +41 %. Above a bare PEN of 60 m that leaves a 10 m × 10 m grid the touch
+    voltage 1 m outside is too low, the unsafe side: −5 / −13 / −23 % with pieces of
+    1 / 5 / 10 m in 100 Ω·m and −17 / −33 / −62 % in 30 / 1000 Ω·m ($h_1$ = 2 m),
+    where `mom` does not depend on the pieces. Farther out above a PEN in pieces of
+    10 m the image family is off without a warning: +18 % 8 m from the same grid in
+    30 / 1000 Ω·m, +11 … −13 % 1 … 8 m from a rod of 3 m (below 1 % in 100 Ω·m); with
+    pieces of 2 m 0.3 and 0.1 %. Single rings, rods and closed squares are within about 1 % in
+    homogeneous soil (long closed rectangles, resistive lower layers and loops
+    near other wires: entry below). A bonded cluster is not: a bare ring bonded
+    1 m outside a house's foundation mesh reads the touch voltage +4 … +14 %
+    above `mom` with the feet right above the ring (the foundation alone within
+    2 %). Two-layer soil can make the grid figures much larger, most of all over
+    a resistive bottom: a 60 m × 40 m grid with 5 m meshes in 50 over 300 Ω·m
+    reads the touch voltage 1 m outside +11 %, at the mesh centres +40 % and the
+    step voltage at a corner −5.1 % (the unsafe side); in 300 over 50 Ω·m
+    +0.1 %, +3.8 % and +3.3 % (case study E03).
 
     **Instead:** for field values near such geometries solve with
     `backend="mom"` (or compare both); the safety functions warn with
@@ -156,18 +163,14 @@ solve.
 
     ??? note "Details and audit trail"
 
-        The current model is that of user decisions Q30 and Q44. Impedances
-        of rods and rings are within about 1 % of the per-segment `mom`
-        solution, grids +0.36 … +0.70 % above one current per segment with
-        the default line kernel (10 m 2 × 2 … 40 m 8 × 8; +0.43 … +0.89 % in
-        5 cm of wet concrete; against `mom` with the point kernel
-        +0.29 … +0.66 %, +0.35 … +0.69 % in the same concrete), stars a few
-        per cent above it, growing with the number of arms (+1.8 % for 3,
-        +3.5 % for 4, +10.5 % for 8 arms of 10 m in 100 Ω·m; up to +12.6 %
-        in 1000 over 100 Ω·m and +19.7 % in wet concrete; against `mom`,
-        point kernel, +1.4 … +11.8 % bare, up to +18.8 % encased): the
-        current crowds to the tips, which one current per arm cannot
-        represent.
+        The current model is that of user decisions Q30 and Q44. The
+        impedances of grids (10 m 2 × 2 … 40 m 8 × 8, 0.5 m deep) and stars are
+        measured in 100 Ω·m with 1 m segments. In 5 cm of wet concrete
+        (50 Ω·m) the grids stay within +0.7 %. The error of a star grows with
+        the number of arms (+3.5 % for 4 arms of 10 m), because the current
+        crowds to the tips, which one current per arm cannot represent; with 8
+        arms it is up to +12.6 % in 1000 over 100 Ω·m and +19.5 % there in the
+        concrete.
 
         Rectangles without cross-braces, given by their size or as an
         outline (one owner per side), with a short side of at least 1 m, an
@@ -178,49 +181,138 @@ solve.
         shells as thick as 0.2 m these numbers carry about 0.2 percentage
         points of model uncertainty.
 
-        Surface potentials near grids, stars, strip ends and bonded
-        multi-electrode clusters are worse. Against the per-segment `mom`
-        solution, with the default line kernel, touch voltage with the feet
-        1 m outside the footprint and step voltage from 1 m to 2 m outside:
-        a 20 m × 20 m grid with 4 × 4 meshes at a corner +6.4 % / −7.6 %
-        (the step from the point above the corner 1 m outwards −11 %, the
-        step at the middle of an edge +5.8 %); a 4-arm star with 5 m arms
-        beyond a tip +8 % / −9 % (between two arms touch −17 %, step
-        +40 %); rings, rods and closed squares within 2 % in 100 Ω·m (the point kernel
-        isolates the ansatz: +5 % / −8 %, +7 % / −10 %, within 1 %;
-        `groundfield.postprocess.safety`).
+        The field quantities are measured in 100 Ω·m with 0.5 m segments and
+        electrodes 0.5 m deep: touch voltage with the feet 1 m outside the
+        footprint, step voltage from 1 m to 2 m outside. The step from the point
+        above the corner of the grid (4 × 4 meshes) 1 m outwards is −11 %, the
+        step at the middle of its edge +5.9 %, the step beyond the end of a 10 m
+        strip −7.7 % (`groundfield.postprocess.safety`).
 
-        The 2 % hold for single electrodes. Example E02 (stream docex2, the
-        executed notebook `docs/examples/E02_single_family_house.ipynb`):
-        the 10 m × 10 m mesh foundation of the generators' `residential`
-        house (2 × 2 cells, 0.8 m deep, 5 mm bar in 5 cm of 150 Ω·m
-        concrete) with a bare ring 1 m outside, bonded; the largest touch
-        voltage of `touch_voltage_envelope` 1 m from the bars (72
-        directions, the feet right above the ring) per ampere, `image`
-        against `mom` at 0.5 m segments: +9.4 % in 100 Ω·m, +5.3 % in
-        300 over 30 Ω·m and +15.7 % in 50 over 500 Ω·m ($h_1$ = 2 m);
-        the foundation alone +1.2 … +2.0 %. The image family is high there
-        (the safe side), and `UniformCurrentFieldWarning` fires for the
-        bonded cluster.
+        The bonded cluster is the 10 m × 10 m mesh foundation of the
+        generators' `residential` house (2 × 2 cells, 0.8 m deep, 5 mm bar in
+        5 cm of 150 Ω·m concrete) with a bare ring 1 m outside (example
+        `docs/examples/E02_single_family_house.ipynb`). The largest touch
+        voltage of `touch_voltage_envelope` 1 m from the bars (72 directions, the
+        feet right above the ring), relative to the earth potential rise,
+        `image` against `mom`: +7.6 % in 100 Ω·m, +3.7 % in 300 over 30 Ω·m and
+        +13.7 % in 50 over 500 Ω·m ($h_1$ = 2 m); the foundation alone
+        +0.8 … +1.6 %. The image family is high there (the safe side), and
+        `UniformCurrentFieldWarning` fires for the bonded cluster.
 
-- **Point kernel** (`kernel="point"`, and always in `mom` and
-  `mom_sommerfeld`). It places each segment's current at its midpoint; its
-  row sums carry an error of about $-0.23/L$, which no refinement removes.
+- **One current per segment (`mom`, `mom_sommerfeld`).** The current is constant
+  along a segment, of electrodes and bare conductors alike. Its crowding at wire
+  ends, at a layer interface and next to other wires is resolved only as finely
+  as the segments are.
 
-    **How large:** grounding resistances converge 0.9–1.9 % below the exact
-    uniform-current value (`Engine.kernel`). A bare conductor in one long
-    piece at a small electrode reads high: a vertical lead from 0.8 m to 4 m
-    at a 0.4 m rod in 1000 / 30 Ω·m with $h_1$ = 3 m +5 / +2 / +1 % with one
-    piece / pieces of 1 m / 0.5 m, one that ends at $h_1$ with nothing below it
-    +13 / +7 / +5 %. No warning names this.
+    **How large:** with 0.5 m segments `mom` reads the impedance of a 3 m rod
+    +0.4 % (head at the surface) and +0.7 % (head 0.5 m deep), of a 10 m strip
+    +0.2 % and of a ring of 3 m radius −0.1 % (the polygon), and it converges
+    with shorter segments ([`mom`](../explanation/engines/mom.md#convergence)).
+    A star of 24 arms of 3 m as one segment per arm reads 22 % too high, with 1 m
+    segments 1 %: where many wires meet, the current crowds to the tips.
+    Touch voltages with the feet 1 m away are within 1 %. The step from the point
+    above the buried rod head outwards is 4.4 % too low, with 0.125 m segments
+    1.5 % (`image` 6.9 %).
 
-    **Instead:** use the line kernel (the default of the image family) or
-    shorter segments and pieces. Next to the layer interface the solve refuses
-    the segments that the point form cannot evaluate, with
-    `BackendCapabilityError` (limits below). Wires beside each other are the
-    next entry.
+    Where a bare PEN of 30 or 60 m leaves a station ring of 3 m radius, the touch
+    voltage is within 1 %, and above the PEN within 0.2 % (0.4 % at its end), with
+    pieces (`Conductor.discretize_segment_length`) up to about 10 m: the leakage of
+    a piece is resolved with `Engine.segment_length`. Longer pieces miss the
+    voltage drop along the conductor: with 50 mm² Cu in one piece the touch voltage
+    1 m outside the ring is up to 2 % too high for 60 m, up to 19 % for 200 m
+    (30 / 1000 Ω·m); beside a 10 m × 10 m grid 4 and 37 %.
+
+    A bare lead or a rod that ends a short way inside a more conductive layer
+    reads high, because its current crowds at the end. A rod of 8 mm radius whose
+    head lies 0.8 m deep, $h_1$ = 2 m, 1000 / 30 Ω·m, against the axisymmetric
+    `fem`:
+
+    | Segments | 5 cm beyond $h_1$ | 10 cm | 20 cm | 50 cm | 1 m |
+    |---|---|---|---|---|---|
+    | 0.5 m | +3.7 % | +3.5 % | +2.8 % | +2.0 % | +1.1 % |
+    | 0.1 m | +3.6 % | +3.4 % | +2.0 % | +0.9 % | +0.5 % |
+    | 0.025 m | +1.8 % | +1.1 % | +0.7 % | +0.3 % | +0.2 % |
+
+    A lead at a 4 m strip, $h_1$ = 1.5 m, 2 … 90° to the horizontal and 0.5 m
+    segments reads +1.5 … +3.3 % when it ends 5 cm below $h_1$, up to +6.5 % in
+    10000 / 100 Ω·m, and at most +2.4 % when it ends 20 cm below. No warning names
+    this. An end closer than one wire radius to the interface is a different limit
+    ([below](#soil-layers), *Wire ends at a layer interface*).
+
+    **Instead:** end the wire above the interface or at least 0.5 m beyond it, or
+    take segments shorter than half of the part beyond it, and make a
+    [convergence study](../tutorials/T09_choosing_an_engine_and_convergence.ipynb).
+    The axisymmetric `fem` solves a single rod.
+
+- **One current per piece of a bare conductor (image family).** With the image
+  family, and in every engine with `kernel="point"`, a piece of a bare conductor
+  is one segment.
+
+    **How large:** touch voltage 0.8 m above a bare 60 m PEN in 100 Ω·m with the
+    line kernel: within 0.3 % above the middle of the pieces, but towards the end
+    of the PEN up to 5 / 3 % too low with pieces of 10 / 5 m and right above the
+    end up to 7 / 4 % too high (2 m pieces −0.7 / +1.5 %). Beside an electrode it
+    is worse, see *Uniform current* below. No warning names this more than 5 m
+    from an electrode, where a PEN in 10 m pieces that leaves a grid or a rod can
+    still read the touch voltage −13 … +18 % off.
+
+    **Instead:** `mom`, or pieces of 1 … 2 m.
+
+- **Wires inside one another.** The thin-wire model puts every current on its own
+  axis. Of two wires drawn along the same axis with different radii, only the outer
+  one touches the soil; the engines let both leak.
+
+    **How large:** most for almost equal radii and short wires. Impedance in
+    100 Ω·m against the thicker wire alone:
+
+    | Radii | 1 m | 3 m | 10 m |
+    |---|---|---|---|
+    | 5 and 5.1 mm | −9.2 % | −7.2 % | −5.6 % |
+    | 8 and 10 mm | −8.5 % | −6.5 % | −4.9 % |
+    | 5 and 8 mm | −6.3 % | −4.9 % | −3.7 % |
+    | 2 and 20 mm, 5 and 50 mm | | | −1.0 %, −1.1 % |
+
+    Two wires of one radius in the same place read right, with an arbitrary split
+    of their current.
+
+    **Instead:** draw them as one wire. With different radii the solve warns with
+    a `UserWarning` ([list](warnings.md#other-warnings-plain-userwarning));
+    `diagnose()` lists both kinds (`nested`).
+
+- **Point kernel** (`kernel="point"`). It places the current of a segment at its
+  midpoint. It is there to reproduce old results: those of 0.15.0, and those of
+  `mom` and `mom_sommerfeld` up to 2026.11.0, which had no other kernel.
+
+    **How large:** with fine segments grounding resistances of rods, rings and
+    strips come out 0.9–1.9 % below those of the line kernel; no refinement
+    removes that. One point per segment is accurate from about one segment
+    length on. A parallel wire closer than half a segment length, a foot closer
+    than about one, and a crossing wire whose segment midpoint nearly meets the
+    other's see the midpoint and not the wire. In 100 Ω·m:
+
+    | Case | Impedance | Touch voltage |
+    |---|---|---|
+    | two bonded 10 m strips, 5 / 10 / 20 cm apart, 0.5 m segments | +16.8 / +5.0 / +0.7 % | 1 m beside them +33 / +9.8 / +1 % |
+    | the same 5 cm apart, 5 m segments | +301 % | |
+    | two strips that cross 5 cm apart, midpoints above each other | −2.4 instead of 13.8 Ω | |
+    | 0.8 m above a bare conductor in pieces of 10 / 5 / 2 / 1 m | | up to 141 (wrong sign) / 50 / 8 / 3 % off |
+    | rod 0.5 m deep, 0.5 m segments | | step from above its head 12 … 15 % too low |
+
+    **Instead:** the line kernel, the default of every integral engine. If you need
+    the points, take segments (`Engine.segment_length`,
+    `Conductor.discretize_segment_length`) of at most twice the distance between
+    wires, for a foot at most its distance to the wire and a quarter of it above
+    the end of a wire. The solve warns with
+    [`PointKernelDistanceWarning`](warnings.md#pointkerneldistancewarning) from an
+    estimated 3 % of the largest potential on, the safety functions from 5 % of
+    the largest voltage on; `diagnose()` lists the wires under `segment_spacing`.
+    Next to the layer interface the solve refuses segments that the point form
+    cannot evaluate, with `BackendCapabilityError`.
 
     ??? note "Details and audit trail"
+
+        The row sums of the point kernel carry an error of about $-0.23/L$
+        ([kernels](../explanation/kernels.md)).
 
         **Limits at the interface.** What counts is the distance of the
         segment midpoint from $h_1$. Once a wire of the world reaches $h_1$,
@@ -246,41 +338,14 @@ solve.
         1000 / 30 Ω·m with $h_1$ = 3 m reads +3.6 % at 90° and 52°, +3.8 % at
         30° and +5.3 % at 15° in one piece, +1.1 … +1.6 % in six. A flatter one
         is refused at every piece length, for example a 20 m PEN that slopes
-        from 0.7 m to 2.2 m through $h_1$ = 1.5 m; `image_2layer` solves that
-        one within 0.2 %.
+        from 0.7 m to 2.2 m through $h_1$ = 1.5 m; the line kernel solves that
+        one within 0.3 % with pieces of 1 m.
 
-- **Point kernel closer than half a segment length.** One point per segment
-  is accurate from about one segment length on. A parallel wire closer than half
-  a segment length sees the midpoint, not the wire, and so do a foot closer than
-  about one segment length and two crossing wires whose segment midpoints nearly
-  meet.
-
-    **How large:** two bonded 10 m strips in 100 Ω·m with 0.5 m segments
-    read the impedance +16.8 / +5.0 / +0.7 % and the touch voltage 1 m
-    beside them +33 / +9.8 / +1 % at 5 / 10 / 20 cm distance, a passive
-    strip beside a live one +40 / +14 / +3 % potential. With 5 m segments the
-    impedance is +301 % at 5 cm. Two strips that cross 5 cm apart with their
-    midpoints above each other read −2.4 Ω instead of 13.8 Ω. The touch
-    voltage 0.8 m above a bare conductor with pieces of 10 / 5 / 2 / 1 m is
-    off by up to 141 (with the wrong sign) / 50 / 8 / 3 %. Different segment
-    lengths beside each other are the worst case: a 30 m strip with 0.5 m
-    segments and a bonded bare conductor in 5 m pieces 10 cm beside it read the
-    impedance −8 %, and −23 % when the conductor goes 2 m beyond both ends of the
-    strip.
-
-    **Instead:** segments (`Engine.segment_length`,
-    `Conductor.discretize_segment_length`) of at most twice the distance between
-    wires, for a foot at most its distance to the wire, and a quarter of it above
-    the end of a wire: the step voltage from above the head of a rod 0.5 m deep
-    outwards reads 12 … 15 % too low with 0.5 m segments, 3 … 5 % with 0.125 m (the
-    touch voltage 1 … 6 % too high with 0.5 m). Without stars and passive wires
-    `backend="image"` does as well, but not at the end of a wire, where its step
-    voltage is 4 … 10 % too low, nor at a loop with an uneven current (entry
-    below). The solve warns
-    with [`PointKernelDistanceWarning`](warnings.md#pointkerneldistancewarning)
-    from an estimated 3 % of the largest potential on, the safety functions
-    from 5 % of the largest voltage on; `diagnose()` lists the wires under
-    `segment_spacing`.
+        **Different segment lengths beside each other** are the worst case for
+        distances: a 30 m strip with 0.5 m segments and a bonded bare conductor
+        in 5 m pieces 10 cm beside it read the impedance −8 %, and −23 % when
+        the conductor goes 2 m beyond both ends of the strip (`mom` with the
+        line kernel +0.2 / +0.9 %).
 
 - **Passive wires in the image family.** An electrode without a source has
   no net current. With one uniform current per wire that means no current at
@@ -302,17 +367,18 @@ solve.
     The surface potential is too low on the far side, so the touch voltage
     there is too high (the safe side). Rods stay within 0.8 %.
 
-    **Instead:** `backend="mom"` for transferred potentials (within 1.2 % in
-    the six cases compared). `diagnose()` lists such electrodes under `passive`; the
-    safety functions warn with
-    [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning) near a
-    strip, and near a ring from an estimated 5 % of the largest voltage on.
+    **Instead:** `backend="mom"` for transferred potentials: its potentials of
+    the wire and of the surface and its touch voltages were within 1.2 % in all
+    24 cases of the table's soils and distances (0.5 m segments). `diagnose()`
+    lists such electrodes under `passive`; the safety functions warn with
+    [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning) near
+    a strip, and near a ring from an estimated 5 % of the largest voltage on.
 
 - **Uneven current of a ring or closed polyline (image family).** A galvanic
   PEN that leaves the loop, crosses it or ends near it takes over part of the
   current there, and so does another electrode beside it. The corners of a long
-  foundation carry more current than the middle of its sides. A ring keeps one uniform current,
-  a closed polyline one per straight side.
+  foundation carry more current than the middle of its sides. A ring keeps one
+  uniform current, a closed polyline one per straight side.
 
     **How large:** the touch voltage is too low (the unsafe side) next to the
     PEN, on the side that faces another loop and along the middle of the sides of a
@@ -346,7 +412,8 @@ solve.
     and 8 / 15 % with 10 / 30 m in 50 / 500 Ω·m. A rod of 20 m, 0.7 m beside a
     foundation of 10 m × 8 m and joined to it by a cable, takes 8 % off in 100 Ω·m.
 
-    **Instead:** `backend="mom"` with conductor pieces of at most 1 m. The
+    **Instead:** `backend="mom"`, within 1 % for the ring with a PEN in pieces of
+    up to about 10 m. The
     safety functions solve the currents of the loop and of the wires around it
     again, in short pieces, and warn with
     [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning) where
@@ -425,12 +492,18 @@ solve.
 
     **How large:** for 16 house grids ($N$ = 1920) 3.8 times the solve time
     of the point kernel in homogeneous soil and 1.6 times in two-layer soil
-    ($h_1$ = 5 m) with numba, 5.8 and 1.4 times without (`Engine.kernel`).
+    ($h_1$ = 5 m) with numba, 5.8 and 1.4 times without (`image`,
+    `Engine.kernel`). `mom`, whose dense solve does not depend on the kernel:
+    1.2 … 2.2 times with numba for 1440 … 4200 segments
+    ([table](../explanation/performance.md#the-line-kernel-in-mom)), 5 … 6 times
+    for a few hundred segments in homogeneous soil. The line kernel of `mom` also cuts the leaking pieces of
+    bare conductors at `Engine.segment_length`, so a network with long bare
+    conductors has more segments than the point kernel gives it and takes three to
+    four times as long with pieces of 10 m.
 
     **Instead:** install numba (extra `fast`); for large two-layer studies
     `Engine.image_far_field = "point"` takes 0.49 … 0.94 of the default's
-    time; `kernel="point"` reproduces the numbers of 0.15.0. See
-    [performance](../explanation/performance.md).
+    time. See [performance](../explanation/performance.md).
 
     ??? note "Details and audit trail"
 
@@ -467,12 +540,21 @@ solve.
   homogeneous and two-layer soil only and raises `NotImplementedError` for
   three or more layers.
 
+    The line kernel of `mom_sommerfeld` covers the soil down to the first
+    interface and its images there. The reflections of the deeper interfaces stay
+    point sources, so what counts there is the distance of a segment midpoint from
+    the second interface: below 0.6 segment lengths the solve warns with
+    [`PointKernelInterfaceWarning`](warnings.md#pointkernelinterfacewarning),
+    below 0.387 it raises `BackendCapabilityError`.
+
     **Instead:** read impedances, electrode potentials and currents of such
     a solve from the result; only the field evaluation after the solve is
-    missing.
+    missing. Near the second interface take segments of at most 1.6 times the
+    distance to it.
 
-- **Rod ends at a layer interface.** The thin-wire model has no end face,
-  so the contact of a rod end with the layer beyond is all or nothing.
+- **Wire ends at a layer interface.** The thin-wire model has no end face,
+  so the contact of the end of a rod or of a bare conductor with the layer beyond
+  is all or nothing.
 
     **How large:** against the conforming `fem` model and a finite-volume
     model of the solid rod (4.5 m, $a$ = 8 mm, 1000 / 30 Ω·m) the thin wire
@@ -493,10 +575,11 @@ solve.
     the lower layer it reads −2.5 … +1.9 % in 1000 / 30, 1000 / 100, 300 / 10 and
     2000 / 100 Ω·m, but +4.0 % in 3000 / 30 and +5.2 % in 3000 / 100 Ω·m.
 
-    **Instead:** keep rod ends a few wire radii from an interface, or
+    **Instead:** keep wire ends a few wire radii from an interface, or
     bracket the result by moving the end by ±2 wire radii; the axisymmetric
-    `fem` solves the solid rod. A rod head or tip within one wire radius of
-    an interface warns with
+    `fem` solves the solid rod. A rod head or tip, or the free end of a bare
+    conductor that is steeper than 1 in 10, within one wire radius of
+    a layer at least 1.3 times more conductive warns with
     [`InterfaceContactWarning`](warnings.md#interfacecontactwarning) and is
     listed by `diagnose()` (`interface_contact`).
 
@@ -925,10 +1008,11 @@ those at layer interfaces under [soil layers](#soil-layers).
   (up to 2026.11.0 it was solved as an insulated wire: 22.1 instead of 3.6 Ω
   for a 50 m wire between two 2 m rods in 100 Ω·m).
 
-    **Instead:** pieces of 1 … 2 m. Pieces that cross a layer interface are
-    cut there. In soil of three or more layers only the 3-D `fem` takes a
-    bare conductor that reaches below the first interface; `mom_sommerfeld`
-    refuses it (up to 2026.11.0 it solved one whose piece had its midpoint in
+    **Instead:** pieces of 1 … 2 m; up to about 10 m in `mom` with the line
+    kernel, which resolves the leakage more finely, so that the pieces only follow
+    the voltage drop along the conductor. Pieces that cross a layer interface are
+    cut there. In soil of three or more layers only the 3-D `fem` takes a bare
+    conductor that reaches below the first interface; `mom_sommerfeld` refuses it (up to 2026.11.0 it solved one whose piece had its midpoint in
     the top layer, with the whole piece there).
 
 - **`carson_series`** is a per-metre approximation for long parallel

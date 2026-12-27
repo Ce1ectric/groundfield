@@ -70,12 +70,11 @@ carry a lower-case unit suffix (`depth_m`, `concrete_rho_ohm_m`,
     runs allow the round-off of the coordinates' own magnitude,
     64 $\varepsilon |x|$ (0.46 µm at an easting of 32.6 · 10⁶ m). A world
     moved from (0, 0) to the UTM origin (32 604 321.123 m, 5 812 345.678 m)
-    then changes its impedance by 3 · 10⁻¹¹ with the point kernel (`mom`,
-    `mom_sommerfeld`, `image` with `kernel="point"`), the effect of the
-    rounding of its vertices; up to 2026.11 an edge of a whole number of
-    segments got one more there (a generated 10 m mesh foundation 508
-    instead of 440 segments, +2.6 · 10⁻⁴ in `mom`). With the default line
-    kernel the results agree to the same level: the kernel blends its exact
+    then changes its impedance by about 3 · 10⁻¹¹, with either kernel, in the
+    image and the `mom` family: the effect of the rounding of its vertices. Up
+    to 2026.11 an edge of a whole number of segments got one more there (a
+    generated 10 m mesh foundation 508 instead of 440 segments, +2.6 · 10⁻⁴
+    with the point kernel of `mom`). The line kernel blends its exact
     integral into its far form between six and 7.5 segment lengths (user
     decision D2), so no pair switches its form with the round-off of the
     coordinates. Over 12 local shifts of 0.1 m … 8.8 km the impedance
@@ -96,18 +95,19 @@ carry a lower-case unit suffix (`depth_m`, `concrete_rho_ohm_m`,
     counterpoise of 60 m in 10 m pieces from (3, 0, 0.5) m had 7 pieces in
     about a quarter of all directions (829 … 876 of 3 600 in 0.1° steps,
     depending on how the angles are formed; computed length
-    60.00000000000001 m) and has 6 in every one, its impedance −0.30 % with
-    `image` and −2.54 % with `mom` (audits W2B-03, W2R2-08).
+    60.00000000000001 m) and has 6 in every one. That moved its impedance by
+    −0.30 % with `image` and −2.54 % with the point kernel of `mom` (audits
+    W2B-03, W2R2-08); with the line kernel, 6 and 7 pieces of a 60 m
+    counterpoise at a rod or a ring differ by 0.02 %.
 
     **Mixed coordinates.** The round-off of a mixed world is that of the
     projected world (1.5 · 10⁻¹¹ against 1.0 · 10⁻¹¹ with the point kernel),
     but its geometry is wrong. Measured with a 12 m × 7 m outline and a 3 m
     rod at UTM coordinates (audit W2B-04): a return rod given at local
-    (80, 15) m raises $Z_{in}$ by 0.43 % with `image` and 0.44 % with `mom`
-    (the potential next to the outline by 5.8 %); a PEN cable to a cabinet
-    at local coordinates is 33 118 km long, $Z_{in}$ = 7494 + j25 396 Ω
-    instead of 5.39 + j0.19 Ω at 50 Hz with `carson_series`, and the
-    default `sommerfeld` earth return does not finish.
+    (80, 15) m raises $Z_{in}$ by 0.43 % (the potential next to the outline
+    by 5.8 %); a PEN cable to a cabinet at local coordinates is 33 118 km
+    long, $Z_{in}$ = 7494 + j25 396 Ω instead of 5.39 + j0.19 Ω at 50 Hz with
+    `carson_series`, and the default `sommerfeld` earth return does not finish.
 
 ## Phasors and frequency
 

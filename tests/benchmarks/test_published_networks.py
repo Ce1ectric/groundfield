@@ -121,13 +121,13 @@ def _annex_b_world(example: str) -> gf.World:
     return w
 
 
-@pytest.mark.parametrize(("backend", "bound"), [("image", 0.01), ("mom", 0.02)])
+@pytest.mark.parametrize(("backend", "bound"), [("image", 0.01), ("mom", 0.015)])
 @pytest.mark.parametrize("example", list(ANNEX_B))
 def test_ieee80_annex_b_grid_resistance(example, backend, bound) -> None:
     """Resistance of the four grids of Annex B against the EPRI program.
 
-    Measured: ``image`` -0.13 / -0.51 / -0.06 / -0.10 %, ``mom`` -1.2 / -1.4 /
-    -1.1 / -1.2 % for examples 1 to 4 (the reference has two decimals, 0.2 %).
+    Measured: ``image`` -0.13 / -0.51 / -0.06 / -0.10 %, ``mom`` -0.84 / -1.16
+    / -0.93 / -0.94 % for examples 1 to 4 (the reference has two decimals, 0.2 %).
     The mesh voltages of the table are for information: the standard does not
     say where in the corner mesh the program evaluates them.
     """

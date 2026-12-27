@@ -39,7 +39,7 @@ Passing an old and its new name together raises `ValueError`.
 | Deprecated | Runs | Note |
 |---|---|---|
 | `backend="cim"`, `solver.cim.solve_cim` | the `image` auto-dispatch (`image`, `image_2layer`) | bit-identical on every world compared; result metadata are those of the backend that ran (`cim_fit_used`, `cim_n_images`, `cim_rms`, `reduces_to` are gone) |
-| `backend="bem"`, `solver.bem.solve_bem` | `mom` | it assembled the identical point-matching system (results move by at most 3.5e-16) |
+| `backend="bem"`, `solver.bem.solve_bem` | `mom` | up to 0.15.0 it assembled the identical system (results move by at most 3.5e-16); it runs `mom` with its default line kernel |
 | `backend="image_nlayer"` | the name of the `image` auto-dispatch for `MultiLayerSoil` | `Engine(backend="image")` stays silent; three or more distinct layers raise and name `mom_sommerfeld` |
 
 The modules `groundfield.solver.cim` (with `fit_complex_images`) and

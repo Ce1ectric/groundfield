@@ -828,6 +828,41 @@ def case_defaults_mixed_cluster_inductive() -> Quantities:
     return _result_quantities(res, cluster_of=("g1",), point_sources=False)
 
 
+def _defaults_mom_family(backend: str, soil: gf.SoilModel) -> Quantities:
+    """A rod of 3 m from the surface and a strip of 6 m bonded to it."""
+    w = gf.create_world(soil=soil)
+    gf.create_electrode(w, "rod", name="rod", position=(0.0, 0.0, 0.0), length=3.0)
+    gf.create_electrode(
+        w, "strip", name="strip", start=(1.0, 0.0, 0.8), end=(7.0, 0.0, 0.8)
+    )
+    _ideal_link(w, "bond", "rod", "strip")
+    gf.create_source(w, attached_to="rod")
+    res = w.solve(gf.create_engine(backend=backend))
+    # FieldResult.potential takes one and two layers.
+    layered = isinstance(soil, gf.MultiLayerSoil)
+    probes = None if layered else _surface_line(1.0, 10.0, 6)
+    return _result_quantities(res, probes=probes, cluster_of=("rod",))
+
+
+@_case
+def case_defaults_mom_rod_strip_hom() -> Quantities:
+    return _defaults_mom_family("mom", gf.HomogeneousSoil(**_H100))
+
+
+@_case
+def case_defaults_mom_rod_strip_crosslayer() -> Quantities:
+    """The rod passes through ``h_1`` = 2 m."""
+    soil = gf.TwoLayerSoil(rho_1=1000.0, rho_2=30.0, h_1=2.0)
+    return _defaults_mom_family("mom", soil)
+
+
+@_case
+def case_defaults_mom_sommerfeld_rod_strip_three_layers() -> Quantities:
+    layers = [(300.0, 4.0), (100.0, 6.0), (500.0, None)]
+    soil = gf.MultiLayerSoil(layers=[gf.SoilLayer(rho=r, h=h) for r, h in layers])
+    return _defaults_mom_family("mom_sommerfeld", soil)
+
+
 # ---------------------------------------------------------------------
 # engine family, review pass 10 (stream eng1; stored by the coordinator)
 # ---------------------------------------------------------------------

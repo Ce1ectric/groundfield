@@ -77,23 +77,20 @@ Validity envelope
   strip or a ring is one wire). Impedances are fine, but near grids,
   meshes, stars, strip ends and bonded multi-electrode clusters the
   surface potential is impedance-grade, not field-grade. Measured against
-  the per-segment ``mom`` backend (homogeneous 100 Ω·m,
-  ``segment_length`` 0.5 m) with the default line kernel, touch voltage
+  the per-segment ``mom`` backend (homogeneous 100 Ω·m, 0.5 m deep,
+  ``segment_length`` 0.5 m), touch voltage
   with the feet 1 m outside the footprint and step voltage from 1 m to
   2 m outside it: 20 m × 20 m grid with 4 × 4 meshes at the corner, touch
-  +6 %, step −8 % (non-conservative; the step from the point above the
+  +5 %, step −8 % (non-conservative; the step from the point above the
   corner 1 m outwards is −11 %; one current per grid, up to then, gave
   +20 % / −21 % / −28 %); 4-arm star (5 m arms) beyond a tip touch +8 %,
-  step −9 %; 10 m strip beyond its end step −6 %; single rings, rods and
-  closed squares within 2 % (long closed rectangles, and squares of more than
+  step −10 %; 10 m strip beyond its end step −8 %; single rings, rods and
+  closed squares within 1 % (long closed rectangles, and squares of more than
   about 10 m side over a resistive layer, not: up to −38 %, see
   :class:`UniformCurrentFieldWarning`). A bonded cluster of a foundation
-  mesh and a bare ring 1 m outside it reads +5 … +16 % with the feet right
+  mesh and a bare ring 1 m outside it reads +4 … +14 % with the feet right
   above the ring (example E02; the warning below fires for it, use
-  ``mom``). The point kernel, which ``mom`` shares,
-  isolates the ansatz: grid +5 % / −8 % (−11 % from above the corner),
-  star +7 % / −10 %, strip −7 %, rings, rods and squares within 1 %. The
-  helpers emit
+  ``mom``). The helpers emit
   :class:`UniformCurrentFieldWarning` once per call when a uniform-current
   result is evaluated within :data:`NEAR_FIELD_DISTANCE_M` of such an
   electrode, or where the uneven current of a ring or closed polyline changes
@@ -242,8 +239,7 @@ helpers warn about uniform-current results (10.22). At 5 m from
 the footprint the measured touch / step deviations of the uniform
 ansatz against ``mom`` are at most 4 % for strips, bonded clusters and
 grids (2.5 % for a 20 m grid with 4 × 4 meshes since user decision Q30,
-8 % with one current per grid before) and 6.5 % for a 4-arm star
-(default line kernel; with the point kernel 5 % for the star).
+8 % with one current per grid before) and 6.5 % for a 4-arm star.
 """
 
 
@@ -469,19 +465,15 @@ def _field_caveats(
     _uniform_current_caveat(
         result, world, points, phi, voltage, frequency_index, touched, caller=caller
     )
-    _point_kernel_caveat(
-        result, world, points, phi, voltage, frequency_index, touched, caller=caller
-    )
+    _point_kernel_caveat(result, points, phi, voltage, frequency_index, caller=caller)
 
 
 def _point_kernel_caveat(
     result: "FieldResult",
-    world: "World | None",
     points: np.ndarray,
     phi: np.ndarray,
     voltage: "Callable[[np.ndarray], np.ndarray]",
     frequency_index: int,
-    touched: str | None,
     *,
     caller: str,
 ) -> None:
@@ -500,7 +492,7 @@ def _point_kernel_caveat(
         _largest_potentials,
         _owner,
         _source_arrays,
-        line_kernel_option,
+        line_kernel_of,
     )
 
     if result.metadata.get("kernel") != "point":
@@ -539,24 +531,10 @@ def _point_kernel_caveat(
     beyond_end = abs(beyond) > 0.501 and np.count_nonzero(meeting) == 1
     advised = min((0.25 if beyond_end else 1.0) * distance, 0.5 * length[index])
     remedy = (
-        f" Use segments of at most {advised:.2g} m (Engine.segment_length, "
-        "Conductor.discretize_segment_length)."
+        f", or segments of at most {advised:.2g} m (Engine.segment_length, "
+        "Conductor.discretize_segment_length)"
         if distance >= 0.05
         else ""
-    )
-    option = line_kernel_option(result)
-    image = (
-        ""
-        if option is None
-        or beyond_end
-        or remedy
-        and (
-            _near_crowding_wires(result, world, points)
-            or _loop_error(
-                result, world, points, phi, voltage, frequency_index, touched
-            )
-        )
-        else f" The line kernel ({option}) integrates the segments exactly."
     )
     warnings.warn(
         f"{caller}: a foot position lies {distance:.3g} m from a segment of "
@@ -564,7 +542,8 @@ def _point_kernel_caveat(
         f"{length[index]:.3g} m long, and backend '{result.backend}' evaluates "
         "its field as that of one point. With line sources and the same currents "
         f"the largest voltage of this call is {after:.4g} V instead of "
-        f"{before:.4g} V.{remedy}{image}",
+        f"{before:.4g} V. Use {line_kernel_of(result.backend)}"
+        f"{remedy}.",
         PointKernelDistanceWarning,
         stacklevel=4,
     )
@@ -645,10 +624,11 @@ def _uniform_current_caveat(
             f"{NEAR_FIELD_DISTANCE_M:g} m of a grid, mesh, star, strip, open "
             "polyline or bonded multi-electrode cluster: the surface potential is "
             "impedance-grade (against 'mom': 20 m grid corner touch 1 m outside "
-            "+6 %, step from 1 m to 2 m outside -8 %, step from the point above "
+            "+5 %, step from 1 m to 2 m outside -8 %, step from the point above "
             "the corner 1 m outwards -11 %; 4-arm star beyond a tip touch +8 %, "
-            "step -9 %). Use backend='mom' for field-grade touch and step "
-            "voltages.",
+            "step -10 %; above a bare conductor that leaves a 10 m grid touch "
+            "-5 ... -23 % with pieces of 1 ... 10 m, in 30/1000 Ohm m -17 ... "
+            "-62 %). Use backend='mom' for field-grade touch and step voltages.",
             UniformCurrentFieldWarning,
             stacklevel=4,
         )
@@ -764,7 +744,7 @@ def touch_voltage(
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) with a foot within
+        Once per call, for a result of ``kernel="point"`` with a foot within
         1.25 segment lengths of a segment, where line sources with the same
         currents move the largest voltage by 5 % or more.
 
@@ -774,7 +754,7 @@ def touch_voltage(
     for a 20 m × 20 m grid (4 × 4 meshes, 100 A, 100 Ω·m) the feet stood
     above the grid and the helper reported 9.92 V where 1 m outside the
     edge has 61.3 V (default line kernel; 60.0 V with the point kernel,
-    61.6 V per segment with ``mom``; 69.6 V with one current over the
+    62.9 V per segment with ``mom``; 69.6 V with one current over the
     whole grid, before user decision Q30; F13 / 10.21).
     """
     _check_distance(distance)
@@ -909,7 +889,7 @@ def touch_voltage_envelope(
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) with a foot within
+        Once per call, for a result of ``kernel="point"`` with a foot within
         1.25 segment lengths of a segment, where line sources with the same
         currents move the largest voltage by 5 % or more.
 
@@ -1084,7 +1064,7 @@ def touch_voltage_at_part(
         Once per call, for a uniform-current result evaluated near a
         crowding geometry (see the module docstring).
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) with a foot within
+        Once per call, for a result of ``kernel="point"`` with a foot within
         1.25 segment lengths of a segment, where line sources with the same
         currents move the largest voltage by 5 % or more.
 
@@ -1197,7 +1177,7 @@ def step_voltage(
         step voltage by 8 % (feet 1 m and 2 m outside the corner) to 11 %
         (feet above the corner and 1 m outside), with either kernel.
     PointKernelDistanceWarning
-        Once per call, for a point-kernel result (``mom``) with a foot within
+        Once per call, for a result of ``kernel="point"`` with a foot within
         1.25 segment lengths of a segment, where line sources with the same
         currents move the largest voltage by 5 % or more.
     """

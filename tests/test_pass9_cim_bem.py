@@ -327,7 +327,7 @@ def test_bem_metadata_is_honest() -> None:
     res = gf.create_engine(backend="bem", segment_length=SEG).solve(_ring_world(soil))
     assert not {"cim_fit_used", "cim_rms", "cim_n_images"} & set(res.metadata)
     assert res.metadata.get("dispatched_to", res.metadata["effective_backend"]) == "mom"
-    assert res.metadata["solver"] == "point_matching"
+    assert res.metadata["solver"] == "galerkin"
 
 
 def test_reduces_to_metadata_is_true() -> None:

@@ -57,7 +57,7 @@ share are common :class:`~groundfield.solver.engine.Engine` fields, not
 backend options: ``segment_length``, ``earth_inductive_model`` and the
 Tagg / Sunde image-series controls ``image_max_terms`` /
 ``image_series_tol`` (consumed by ``image_2layer``, ``image_nlayer``,
-``mom``, ``mom_sommerfeld`` on its delegated two-layer path and
+``mom``, ``mom_sommerfeld`` in two layers and for the line kernel in more,
 ``solve_mutual_*``, and recorded in ``FieldResult.metadata["series"]``,
 from which :meth:`FieldResult.potential` takes them for the post-solve
 field evaluation; the deprecated names ``cim`` and ``bem`` run
@@ -65,8 +65,8 @@ field evaluation; the deprecated names ``cim`` and ``bem`` run
 documented defaults are :data:`DEFAULT_IMAGE_MAX_TERMS` and
 :data:`DEFAULT_IMAGE_SERIES_TOL`. ``image_far_field`` (the form of the far
 images of the line kernel, ``"quadrupole"`` or ``"point"``) is read by the
-image family in two-layer soil and ``solve_mutual_*`` and recorded in the
-same place.
+image and the ``mom`` family in layered soil and by ``solve_mutual_*`` and
+recorded in the same place.
 
 Deprecated aliases and experimental backends
 --------------------------------------------
@@ -1187,10 +1187,8 @@ def _solve_image_nlayer(world: World, engine: Engine) -> FieldResult:
 
 
 _ALL_CONDUCTORS = frozenset(_CONDUCTOR_FEATURES)
-# The image family will also offer the exact line-source kernel
-# (Engine.kernel, review finding 10.28); declaring it here keeps an
-# explicit kernel="line" request valid once that field exists.
-_IMAGE_KERNELS = frozenset({"point", "line"})
+# Midpoint sources and exact line sources (Engine.kernel, review finding 10.28).
+_ENGINE_KERNELS = frozenset({"point", "line"})
 
 
 def _register_builtins() -> None:
@@ -1202,7 +1200,7 @@ def _register_builtins() -> None:
             conductors=_ALL_CONDUCTORS,
             concrete_shells=True,
             two_terminal_sources=True,
-            kernels=_IMAGE_KERNELS,
+            kernels=_ENGINE_KERNELS,
             junctions=True,
             voltage_sources=True,
         ),
@@ -1217,7 +1215,7 @@ def _register_builtins() -> None:
             conductors=_ALL_CONDUCTORS,
             concrete_shells=True,
             two_terminal_sources=True,
-            kernels=_IMAGE_KERNELS,
+            kernels=_ENGINE_KERNELS,
             junctions=True,
             voltage_sources=True,
         ),
@@ -1233,7 +1231,7 @@ def _register_builtins() -> None:
             conductors=_ALL_CONDUCTORS,
             concrete_shells=True,
             two_terminal_sources=True,
-            kernels=_IMAGE_KERNELS,
+            kernels=_ENGINE_KERNELS,
             junctions=True,
             voltage_sources=True,
         ),
@@ -1246,7 +1244,7 @@ def _register_builtins() -> None:
         deprecated_alias_of="image",
         summary="Deprecated name of the image auto-dispatch (10.76).",
     )
-    # The point-matching family runs the shared inject / build_topology
+    # The mom family runs the shared inject / build_topology
     # steps (10.75): return_to, junction nodes and voltage sources are
     # honoured.
     register_backend(
@@ -1256,10 +1254,11 @@ def _register_builtins() -> None:
             soils={"homogeneous", "two_layer"},
             concrete_shells=True,
             two_terminal_sources=True,
+            kernels=_ENGINE_KERNELS,
             junctions=True,
             voltage_sources=True,
         ),
-        summary="Method of moments, point-matching collocation.",
+        summary="Method of moments, one current per segment.",
     )
     register_backend(
         "mom_sommerfeld",
@@ -1268,6 +1267,7 @@ def _register_builtins() -> None:
             soils={"homogeneous", "two_layer", "multi_layer"},
             concrete_shells=True,
             two_terminal_sources=True,
+            kernels=_ENGINE_KERNELS,
             junctions=True,
             voltage_sources=True,
         ),

@@ -1,4 +1,4 @@
-"""Point-matching method of moments with **direct Sommerfeld quadrature** (``mom_sommerfeld``).
+"""Method of moments with **direct Sommerfeld quadrature** (``mom_sommerfeld``).
 
 Mathematical / physical model
 -----------------------------
@@ -19,11 +19,24 @@ $\\Gamma_1(\\lambda)$ from
 no expansion, no fit. The *kernel* is therefore independent of the
 series expansion of the other backends and is the only kernel for
 $n \\ge 3$ distinct layers. The *discretisation* is not independent:
-it is the point-matching scheme of :mod:`groundfield.solver.mom`, and
-for $n = 2$ the diagonal of the reaction matrix is ``mom``'s series
-diagonal. Agreement between ``mom_sommerfeld`` and ``mom`` on two-layer
-soil is a kernel test, not an independent validation of the scheme
-(review pass 10, 10.31).
+it is the scheme of :mod:`groundfield.solver.mom`, and for $n = 2$ the
+diagonal of the reaction matrix is ``mom``'s series diagonal. Agreement
+between ``mom_sommerfeld`` and ``mom`` on two-layer soil is a kernel
+test, not an independent validation of the scheme (review pass 10, 10.31).
+
+The quadrature gives the potential of point sources. With the default line
+kernel (``Engine.kernel``) the reaction matrix is
+$$
+Z = Z_\\text{quadrature}
+  + \\bigl( Z_\\text{line} - Z_\\text{point} \\bigr)_{\\rho_1, \\rho_2, h_1} ,
+$$
+where the bracket is ``mom``'s closed form in the first two layers with and
+without the integration along the segments. A line differs from its midpoint
+only close to it, i.e. for the wires, their mirror image and their images in
+the first interface. For $n \\ge 3$ the images in the deeper interfaces stay
+points: the solve warns or raises for segments longer than about twice the
+distance to the second interface
+(:func:`~groundfield.solver._guards._check_point_interface_diagonal`).
 
 Quadrature strategy
 -------------------
@@ -82,13 +95,11 @@ returned $-9.47 \\cdot 10^{-5}$ where the far-field asymptote
 $G \\to (2/s)\\,\\rho_n/\\rho_1$ requires $+5 \\cdot 10^{-4}$,
 with **no** Python-level warning.
 
-The MoM resolution itself (point matching at the segment midpoints
-with a point-source near field, one constraint per node, source-free
-clusters floating, the per-segment concrete-shell term of ADR-0012 on
-the diagonal since 2026.11) is that of :mod:`groundfield.solver.mom`;
-only the off-diagonal kernel evaluation differs. Its accuracy limits (about 1 %
-to 2 % below the exact thin-wire solution, drifting under refinement)
-are those documented there.
+The MoM resolution itself (one current per segment, one constraint per
+node, source-free clusters floating, the per-segment concrete-shell term of
+ADR-0012 on the diagonal since 2026.11) is that of
+:mod:`groundfield.solver.mom`, and so is its accuracy; only the evaluation of
+the kernel differs.
 
 Validity
 --------
@@ -105,7 +116,10 @@ Validity
   deviation of a closed-form backend *with the same discretisation*
   is that backend's series error; for $n \\ge 3$ it is the only
   kernel available.
-- Distances are floored at 1 mm (``_MIN_DISTANCE``). That floor is
+- Distances are floored at 1 mm (``_MIN_DISTANCE``), which matters for
+  ``kernel="point"`` only: the line kernel, the default, adds the
+  difference between lines and points, in which the floored terms cancel.
+  That floor is
   applied to the *analytic* $K_1 / \\sqrt{s^2 + d_{\\text{int}}^2}$
   interface-image term but **not** to the matching
   $K_1 e^{-\\lambda d_{\\text{int}}}$ subtraction inside the
@@ -159,9 +173,11 @@ from groundfield.soil.models import (
 from groundfield.solver._guards import (
     _MIN_DISTANCE,
     _check_point_interface_diagonal,
+    _close_to_interface,
+    _point_image_interface,
     _segment_owner_label,
 )
-from groundfield.solver._kernels import HalfSpaceKernel
+from groundfield.solver._kernels import DEFAULT_KERNEL, HalfSpaceKernel
 from groundfield.solver._layered import (
     LayerStack,
     as_layer_stack,
@@ -174,10 +190,15 @@ from groundfield.solver._series import (
     _series_tail_bound,
 )
 from groundfield.solver.image_2layer import _two_layer_self_kernel_factory
-from groundfield.solver.mom import _PointMatchingGreen, solve_point_matching
+from groundfield.solver.mom import (
+    _MomGreen,
+    _PointMatchingGreen,
+    solve_point_matching,
+)
 from groundfield.utils.logging import get_logger
 
 if TYPE_CHECKING:  # pragma: no cover
+    from groundfield.solver._pipeline import SegmentArrays
     from groundfield.solver.engine import Engine
     from groundfield.solver.result import FieldResult
     from groundfield.world import World
@@ -743,16 +764,18 @@ def _reflected_parts(
         # result is 667.561 against an exact reflected series of
         # 33334.23 (-98 %); at d_int = 2 mm it is exact again. Only
         # reachable through the n >= 3 diagonal for a segment midpoint
-        # within 0.5 mm of the interface. No warning category is raised
-        # (this is the distance-floor convention, not a defect), but the
-        # saturation is logged so it can be found in a solve log.
-        _log.warning(
+        # within 0.5 mm of the interface. With the line kernel the floored
+        # term cancels (``_SommerfeldGreen._line_correction``). No warning
+        # category is raised (this is the distance-floor convention, not a
+        # defect), but the saturation is logged so it can be found in a solve
+        # log of the point kernel.
+        _log.debug(
             "mom_sommerfeld: interface-image distance "
             "sqrt(s^2 + (2*h_1 - z - z_s)^2) = %.3e m is below the "
             "%.0e m distance floor (s=%.3g, z+z_s=%.6g, h_1=%.6g). The "
-            "reflected kernel is saturated by the floor and can be one "
-            "to two orders of magnitude low. Keep segment midpoints a "
-            "few millimetres clear of the layer interface.",
+            "point term is saturated by the floor and can be one to two "
+            "orders of magnitude low (kernel='point'; the line kernel "
+            "replaces it).",
             r_int,
             _MIN_DISTANCE,
             s,
@@ -1368,6 +1391,7 @@ def _build_Z_sommerfeld(
     report: dict | None = None,
     stacklevel: int = 4,
     directions: np.ndarray | None = None,
+    warn_close: bool = True,
 ) -> np.ndarray:
     """N×N Sommerfeld reaction matrix in Ω.
 
@@ -1421,6 +1445,9 @@ def _build_Z_sommerfeld(
     directions
         Unit tangents, shape ``(N, 3)``, for the cross-layer diagonal of
         ``n_layers == 2``; ``None`` takes every segment as vertical.
+    warn_close
+        Whether pairs of points within the 1 mm clamp raise a warning. Not for
+        the line kernel, whose correction these entries drop out of.
     """
     n = seg_points.shape[0]
     rho_1 = float(stack.rhos[0])
@@ -1434,8 +1461,10 @@ def _build_Z_sommerfeld(
     ):
         report.setdefault(key, start)
 
+    half_space = HalfSpaceKernel(rho_1)
+    half_space.warn_close = warn_close
     if stack.n_layers <= 1:
-        return HalfSpaceKernel(rho_1).matrix(seg_points, seg_lengths, wire_radii)
+        return half_space.matrix(seg_points, seg_lengths, wire_radii)
 
     quad: _QuadratureControls = {
         "lambda_max_factor": lambda_max_factor,
@@ -1466,15 +1495,18 @@ def _build_Z_sommerfeld(
             tol=tol,
             allow_cross_layer=True,
             directions=directions,
-        ).matrix(seg_points, seg_lengths, wire_radii)
-        np.fill_diagonal(Z, np.diag(layered))
+        )
+        layered.in_layer.half_space.warn_close = warn_close
+        np.fill_diagonal(
+            Z, np.diag(layered.matrix(seg_points, seg_lengths, wire_radii))
+        )
     else:
         # n >= 3: homogeneous line self-potential plus the reflected
         # remainder at s = 0, |z - z_s| = 0, where the physical decay
         # scale is 2·(h_1 - z_i), *not* min(h_1, z_i) as assumed before
         # 0.15.0. Segments with the same depth and self term share one
         # quadrature.
-        homogeneous = HalfSpaceKernel(rho_1).matrix(seg_points, seg_lengths, wire_radii)
+        homogeneous = half_space.matrix(seg_points, seg_lengths, wire_radii)
         diag_cache: dict[
             tuple[float, float], tuple[float, _QuadratureIssue | None]
         ] = {}
@@ -1548,6 +1580,11 @@ class _SommerfeldGreen(_PointMatchingGreen):
         Tagg/Sunde truncation of the ``n = 2`` reaction diagonal.
     tabulate
         Depth-group tabulation for ``n >= 3`` (10.61).
+    kernel
+        ``"line"`` or ``"point"`` (:attr:`Engine.kernel`).
+    far_field
+        Form of the far images with the line kernel
+        (:attr:`Engine.image_far_field`).
     """
 
     backend = "mom_sommerfeld"
@@ -1564,6 +1601,8 @@ class _SommerfeldGreen(_PointMatchingGreen):
         max_terms: int,
         tol: float,
         tabulate: bool,
+        kernel: str,
+        far_field: str,
     ) -> None:
         self.stack = as_layer_stack(soil)
         self.soil = canonical_soil(soil)
@@ -1577,6 +1616,8 @@ class _SommerfeldGreen(_PointMatchingGreen):
         self.max_osc_panels = max_osc_panels
         self.max_terms = max_terms
         self.tol = tol
+        self.kernel = kernel
+        self.far_field = far_field
         self.tabulate = bool(tabulate) and stack.n_layers >= 3
         self.quadrature_issues: list[_QuadratureIssue] = []
         self.tabulation: dict = {}
@@ -1604,20 +1645,49 @@ class _SommerfeldGreen(_PointMatchingGreen):
                     "backend='fem' (3-D model; long conductors need a larger "
                     "FemOptions.max_nodes_3d)."
                 )
-        if stack.n_layers >= 2:
+        interface = _point_image_interface(stack, self.kernel)
+        if interface is not None:
+            remedy = "Use backend='fem'"
+            if self.kernel == "point":
+                remedy = self._line_kernel_remedy(arrays)
             _check_point_interface_diagonal(
                 segments,
                 arrays.points,
                 arrays.lengths,
                 arrays.tangents(),
-                float(stack.h[0]),
-                backend="'mom_sommerfeld'",
-                remedy="Use backend='image_2layer' with its default line kernel, "
-                "which integrates these segments exactly"
-                if stack.n_layers == 2
-                else "Use backend='fem'",
-                cross_layer=bool(self.z_max >= float(stack.h[0])),
+                interface,
+                backend=f"'mom_sommerfeld' (kernel={self.kernel!r})",
+                remedy=remedy,
+                cross_layer=bool(self.z_max >= interface),
             )
+        return _MatrixKernel(self._matrix(arrays, stacklevel=stacklevel + 1))
+
+    def _line_kernel_remedy(self, arrays: SegmentArrays) -> str:
+        """Way out of a refusal at the first interface with the point kernel."""
+        text = "Use the default kernel (kernel=None or 'line')"
+        deeper = _point_image_interface(self.stack, "line")
+        if deeper is None:
+            return f"{text}, which integrates these segments exactly"
+        refused, near, finer = _close_to_interface(
+            arrays.points[:, 2],
+            arrays.lengths,
+            np.abs(arrays.tangents()[:, 2]),
+            arrays.radii,
+            deeper,
+            False,
+        )
+        if not (refused | near).any():
+            return f"{text}, which integrates the images in this interface"
+        if finer > 0.0:
+            return (
+                f"{text} with segments below {finer:.3g} m, which the next interface "
+                f"at z = {deeper:.4g} m takes"
+            )
+        return "Use backend='fem'"
+
+    def _matrix(self, arrays: SegmentArrays, *, stacklevel: int) -> np.ndarray:
+        """Reaction matrix in Ω, by quadrature plus the line correction."""
+        stack = self.stack
         Z = _build_Z_sommerfeld(
             arrays.points,
             arrays.lengths,
@@ -1634,8 +1704,35 @@ class _SommerfeldGreen(_PointMatchingGreen):
             report=self.tabulation,
             stacklevel=stacklevel + 2,
             directions=arrays.directions,
+            warn_close=self.kernel == "point",
         )
-        return _MatrixKernel(Z)
+        if self.kernel == "line":
+            Z += self._line_correction(arrays)
+        return Z
+
+    def _line_correction(self, arrays: SegmentArrays) -> np.ndarray:
+        """Line-kernel minus point-kernel reaction matrix in Ω.
+
+        Taken from the closed-form kernels of ``mom`` for the first two layers.
+        Only near sources distinguish a line from its midpoint: the wire, its
+        mirror image and its images in the first interface. The quadrature stays
+        the only source of the layered Green's function itself. With three or
+        more layers the images in deeper interfaces stay points.
+        """
+        stack = self.stack
+        soil = (
+            HomogeneousSoil(rho=float(stack.rhos[0]))
+            if stack.n_layers == 1
+            else TwoLayerSoil(
+                rho_1=float(stack.rhos[0]),
+                rho_2=float(stack.rhos[1]),
+                h_1=float(stack.h[0]),
+            )
+        )
+        green = _MomGreen(
+            soil, self.max_terms, self.tol, kernel="line", far_field=self.far_field
+        )
+        return green.reaction_operator(arrays).line_terms()
 
     def metadata(self, solution, *, stacklevel: int) -> dict:  # noqa: ANN001
         """Quadrature controls and the convergence report (10.47, 10.61)."""
@@ -1702,19 +1799,20 @@ def solve_mom_sommerfeld(
     max_osc_panels: int = _MAX_OSC_PANELS,
     tabulate: bool = True,
 ) -> FieldResult:
-    """Point-matching MoM with direct Sommerfeld quadrature for layered soil.
+    """Method of moments with direct Sommerfeld quadrature for layered soil.
 
-    The discretisation and the linear solve are those of ``mom`` (point
-    matching at the segment midpoints, point-source near field,
-    source-free clusters floating), run through the shared solve
-    pipeline (10.75). Every off-diagonal reaction-matrix entry is the
-    Sommerfeld kernel of :func:`sommerfeld_kernel_value`, i.e. the
-    closed-form direct pair plus a numerically integrated reflected
-    remainder; no image series and no fit enter the off-diagonal
-    kernel. For $n = 2$ the diagonal is the Tagg/Sunde series diagonal
-    of ``mom``, so on two-layer soil this backend reproduces ``mom`` and
-    checks the kernel, not the scheme; for $n \\ge 3$ distinct layers it
-    is the only integral-equation backend.
+    The discretisation and the linear solve are those of ``mom`` (one
+    current per segment, source-free clusters floating), run through the
+    shared solve pipeline (10.75). Every off-diagonal reaction-matrix
+    entry is the Sommerfeld kernel of :func:`sommerfeld_kernel_value`,
+    i.e. the closed-form direct pair plus a numerically integrated
+    reflected remainder, no image series and no fit; with the line
+    kernel (the default) the difference between lines and points in the
+    first two layers is added in closed form (module docstring). For
+    $n = 2$ the diagonal is the Tagg/Sunde series diagonal of ``mom``,
+    so on two-layer soil this backend reproduces ``mom`` and checks the
+    kernel, not the scheme; for $n \\ge 3$ distinct layers it is the
+    only integral-equation backend.
 
     Cost (review pass 10, 10.61): pairs that share a depth pair and a
     horizontal distance share one quadrature, which halves the work of
@@ -1798,6 +1896,8 @@ def solve_mom_sommerfeld(
         max_terms=engine.image_max_terms,
         tol=engine.image_series_tol,
         tabulate=tabulate,
+        kernel=engine.kernel or DEFAULT_KERNEL,
+        far_field=engine.image_far_field,
     )
     _log.info(
         "mom_sommerfeld: n_layers=%d, segment_length=%.3f, lam_max_fac=%.1f",

@@ -10,7 +10,7 @@ electrode per wire. So a shell that is electrically absent
 foundation by -1.2 % and the largest touch voltage by -4.8 % (audit A2G-04),
 and the same bare foundation differed by 1.2 % between 0 and 30 degrees
 (10.39). The single owner is the outlier: against the equipotential
-reference (one owner per segment; equal to ``mom`` point matching) it is
+reference (one owner per segment; equal to ``mom``) it is
 +1.5 / +2.4 % high for 2 x 2 / 3 x 3 cells, one owner per wire +0.3 /
 +0.4 % (evidence ``mesh_owner_granularity.out``).
 
@@ -66,9 +66,8 @@ def _site(spec: FoundationElectrodeSpec, soil: object | None = None) -> gf.World
 
 
 def _z(world: gf.World, kernel: str = "line", backend: str = "image") -> float:
-    kwargs = {"kernel": kernel} if backend == "image" else {}
     engine = gf.create_engine(
-        backend=backend, segment_length=1.0, frequencies=[50.0], **kwargs
+        backend=backend, kernel=kernel, segment_length=1.0, frequencies=[50.0]
     )
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -427,40 +426,38 @@ def test_polygon_outline_is_one_closed_wire(model: str, rho_c: float | None) -> 
 
 # audit A2G-04
 @pytest.mark.finding("10.39")
+@pytest.mark.parametrize("kernel", ["line", "point"])
 @pytest.mark.parametrize(
     ("size_m", "cells", "limit"),
     [(10.0, 2, 0.004), (20.0, 3, 0.006)],
 )
 def test_mesh_foundation_is_close_to_the_equipotential_reference(
-    size_m: float, cells: int, limit: float
+    size_m: float, cells: int, limit: float, kernel: str
 ) -> None:
-    """``mom`` (one current per segment, point matching) is the
-    equipotential reference of the same segments. One owner over perimeter
-    and braces was +1.47 % (2 x 2) / +2.44 % (3 x 3) above it, one owner
-    per wire is +0.28 / +0.45 %."""
+    """``mom`` (one current per segment) is the equipotential reference of
+    the same segments. One owner over perimeter and braces was +1.47 %
+    (2 x 2) / +2.44 % (3 x 3) above it with the point kernel, one owner per
+    wire is +0.28 / +0.45 %."""
     world = _site(_mesh(size_m=size_m, n_x=cells, n_y=cells))
-    z_image = _z(world, kernel="point")
-    z_mom = _z(world, backend="mom")
+    z_image = _z(world, kernel=kernel)
+    z_mom = _z(world, kernel=kernel, backend="mom")
     assert 0.0 < z_image / z_mom - 1.0 < limit
 
 
 # audit A3SG-06
 @pytest.mark.finding("10.39")
-@pytest.mark.parametrize(("size_m", "cells"), [(10.0, 2), (20.0, 3)])
+@pytest.mark.parametrize(
+    ("size_m", "cells", "margin"), [(10.0, 2, 0.0034), (20.0, 3, 0.0050)]
+)
 def test_documented_margin_of_mesh_foundations_against_mom(
-    size_m: float, cells: int
+    size_m: float, cells: int, margin: float
 ) -> None:
     """The docs (generators page, known limitations) state the margin
-    against ``mom`` for the default kernel: +1.1 %; with the point kernel
-    (the kernel of ``mom``) +0.3 ... +0.5 %. They said +0.3 ... +0.6 %
-    "against mom" for the default kernel, which is the line kernel against
-    a line-kernel per-segment reference. Measured (100 ohm m, 1 m
-    segments): line +1.13 / +1.13 %, point +0.28 / +0.45 %; mom at 0.5 m
-    segments differs from mom at 1 m by +0.02 / +0.04 %."""
+    against ``mom`` for the default kernel (100 ohm m, 1 m segments). It was
+    +1.1 % for both while ``mom`` had the point kernel only."""
     world = _site(_mesh(size_m=size_m, n_x=cells, n_y=cells))
     z_mom = _z(world, backend="mom")
-    assert _z(world) / z_mom - 1.0 == pytest.approx(0.0113, abs=0.0005)
-    assert 0.0025 < _z(world, kernel="point") / z_mom - 1.0 < 0.005
+    assert _z(world) / z_mom - 1.0 == pytest.approx(margin, abs=0.0001)
 
 
 # ---------------------------------------------------------------------

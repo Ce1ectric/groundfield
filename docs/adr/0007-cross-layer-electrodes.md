@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted — step 1 (interface split), layer-aware post-processing and the mom lift implemented 2026-07-09 (audit WP-D; see the amendment at the end); amended 2026.11 (review pass 10: one owner per layer, slivers, reciprocity) |
+| **Status** | Accepted — step 1 (interface split), layer-aware post-processing and the mom lift implemented 2026-07-09 (audit WP-D; see the amendment at the end); amended 2026.11 (review pass 10: one owner per layer, slivers, reciprocity; wave 3), 2026-12 (line form of the field, cut conductors) and 2026-12-26 (the limits of the point form next to $h_1$ concern `kernel="point"` only) |
 | **Date** | 2026-05-07 |
 | **Deciders** | Project maintainers |
 | **Scope** | `groundfield` |
@@ -467,3 +467,25 @@ Findings 4 and 5 of the solver comparison of December 2026.
     `::test_finding_5_horizontal_wire_beside_a_wire_through_the_interface`,
     `::test_finding_5_point_form_refuses_a_wire_along_the_interface`,
     `::test_finding_5_the_limit_is_continuous_at_the_interface`.
+
+## Amendment 2026-12-26 — the point form next to the interface is `kernel="point"` only
+
+Since the [amendment of the same day to ADR-0015](0015-line-source-kernel-default.md#amendment-2026-12-26-the-line-kernel-is-the-default-of-the-mom-family-too)
+`mom` and `mom_sommerfeld` use the line kernel by default, on the series path
+and on the cross-layer path. The limits of point 4 of the amendment 2026.11
+(0.387 and 0.6 segment lengths, "the point kernel and the `mom` family") and of
+point 3 of the amendment 2026-12 (0.1 segment lengths, leads from about 12° to
+the horizontal on) therefore concern `kernel="point"` only, in every backend.
+The numbers given there for `mom` are those of the point kernel.
+
+With the line kernel `mom` solves these wires like the image family. A ring of
+3 m radius 1, 5 and 20 cm above and below $h_1$ in 1000 / 30 Ω·m
+($h_1$ = 1.2 m) and 100 / 1000 Ω·m ($h_1$ = 0.75 m) has the impedance of
+`image_2layer` to round-off, that of `mom_sommerfeld` within 5e-8. A bare 20 m
+conductor that slopes from 0.7 m to 2.2 m through $h_1$ = 1.5 m, which the point
+form refuses at every piece length, reads −0.02 … +0.19 % with pieces of 1 m and
++0.4 … +1.2 % in one piece against an independent thin-wire solution.
+
+In three or more layers the images of `mom_sommerfeld` in the deeper interfaces
+stay points. There the limits 0.387 (`BackendCapabilityError`) and 0.6
+(`PointKernelInterfaceWarning`) hold at the second interface.

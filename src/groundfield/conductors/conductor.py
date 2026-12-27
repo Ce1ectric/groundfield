@@ -230,7 +230,9 @@ class Conductor(BaseModel):
             "value splits the conductor into ``n = ceil(length / "
             "discretize_segment_length)`` sub-segments, each with its own "
             "longitudinal current and (if ``coupling_to_soil == "
-            "'galvanic'``) its own midpoint leakage."
+            "'galvanic'``) its own leakage: one current per sub-segment "
+            "in the image family, one per ``Engine.segment_length`` in "
+            "``mom`` and ``mom_sommerfeld`` with the line kernel."
         ),
     )
     coupling_to_soil: SoilCoupling = Field(

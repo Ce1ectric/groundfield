@@ -40,7 +40,8 @@ default). A cross section above `MAX_PLAUSIBLE_CROSS_SECTION`
 mm² would otherwise be a silent near-ideal short.
 
 **Bare conductors.** A conductor with `coupling_to_soil="galvanic"` leaks
-through its sub-pieces, one leakage current per piece. Without
+through its sub-pieces, one leakage current per piece (in `mom` with the line
+kernel one per part of a piece of `Engine.segment_length`). Without
 `discretize_segment_length` there is none, and the solve of such a conductor
 between two nodes raises `ValueError`.
 Pieces of 1 … 2 m resolve the current along the wire; a piece that crosses a

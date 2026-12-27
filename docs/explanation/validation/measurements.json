@@ -11,7 +11,7 @@
  },
  "suite": {
   "counts": {
-   "passed": 87,
+   "passed": 89,
    "skipped": 7
   },
   "exit_code": 0
@@ -35,43 +35,43 @@
    "benchmark": "B2",
    "backend": "image",
    "case": "ds=0.5",
-   "value": 0.003014480185956847,
-   "bound": 0.015
+   "value": 0.009159218538113079,
+   "bound": 0.012
   },
   {
    "benchmark": "B2",
    "backend": "image",
    "case": "ds=0.25",
-   "value": 0.006274652794458047,
-   "bound": 0.015
+   "value": 0.009158782116913455,
+   "bound": 0.012
   },
   {
    "benchmark": "B2",
    "backend": "image",
    "case": "ds=0.125",
-   "value": 0.00792205388100875,
-   "bound": 0.015
+   "value": 0.009158569732109934,
+   "bound": 0.012
   },
   {
    "benchmark": "B2",
    "backend": "mom",
    "case": "ds=0.5",
-   "value": 0.006257910464691707,
-   "bound": 0.02
+   "value": 0.003908531265725657,
+   "bound": 0.005
   },
   {
    "benchmark": "B2",
    "backend": "mom",
    "case": "ds=0.25",
-   "value": 0.010973496031038366,
-   "bound": 0.02
+   "value": 0.0027524947497759022,
+   "bound": 0.005
   },
   {
    "benchmark": "B2",
    "backend": "mom",
    "case": "ds=0.125",
-   "value": 0.013899829964052812,
-   "bound": 0.02
+   "value": 0.001896918486162802,
+   "bound": 0.005
   },
   {
    "benchmark": "B2",
@@ -98,43 +98,43 @@
    "benchmark": "B3",
    "backend": "image",
    "case": "ds=0.5",
-   "value": 0.011783527758106649,
-   "bound": 0.015
+   "value": 0.0024464907533930935,
+   "bound": 0.003
   },
   {
    "benchmark": "B3",
    "backend": "image",
    "case": "ds=0.25",
-   "value": 0.011768302835504785,
-   "bound": 0.015
+   "value": 0.0006126690451535577,
+   "bound": 0.003
   },
   {
    "benchmark": "B3",
    "backend": "image",
    "case": "ds=0.125",
-   "value": 0.011764318890987835,
-   "bound": 0.015
+   "value": 0.00014894788589003838,
+   "bound": 0.003
   },
   {
    "benchmark": "B3",
    "backend": "mom",
    "case": "ds=0.5",
-   "value": 0.011783527758106649,
-   "bound": 0.015
+   "value": 0.0024464907533934266,
+   "bound": 0.003
   },
   {
    "benchmark": "B3",
    "backend": "mom",
    "case": "ds=0.25",
-   "value": 0.01176830283550534,
-   "bound": 0.015
+   "value": 0.0006126690451545569,
+   "bound": 0.003
   },
   {
    "benchmark": "B3",
    "backend": "mom",
    "case": "ds=0.125",
-   "value": 0.011764318890987169,
-   "bound": 0.015
+   "value": 0.00014894788588926122,
+   "bound": 0.003
   },
   {
    "benchmark": "B3",
@@ -182,253 +182,337 @@
    "benchmark": "B6",
    "backend": "image_2layer",
    "case": "ring 1000/30/h=5",
-   "value": 6.661338147750939e-16,
-   "bound": 0.01
+   "value": 0.0008213633284206434,
+   "bound": 0.012
+  },
+  {
+   "benchmark": "B6",
+   "backend": "mom",
+   "case": "ring 1000/30/h=5",
+   "value": 0.0008213633284214206,
+   "bound": 0.005
+  },
+  {
+   "benchmark": "B6",
+   "backend": "fem",
+   "case": "ring 1000/30/h=5",
+   "value": 0.00011986862975743584,
+   "bound": 0.002
   },
   {
    "benchmark": "B6",
    "backend": "mom_sommerfeld",
    "case": "ring 1000/30/h=5",
-   "value": 3.017075478339848e-11,
+   "value": 2.9791058508976676e-11,
    "bound": 1e-07
-  },
-  {
-   "benchmark": "B6",
-   "backend": "fem",
-   "case": "ring 1000/30/h=5",
-   "value": 0.013446883615958916,
-   "bound": 0.03
   },
   {
    "benchmark": "B6",
    "backend": "image_2layer",
    "case": "rod 1000/30/h=5",
-   "value": 0.0037395332994980546,
-   "bound": 0.01
+   "value": 0.00983269550061805,
+   "bound": 0.012
+  },
+  {
+   "benchmark": "B6",
+   "backend": "mom",
+   "case": "rod 1000/30/h=5",
+   "value": 0.003838656899367132,
+   "bound": 0.005
+  },
+  {
+   "benchmark": "B6",
+   "backend": "fem",
+   "case": "rod 1000/30/h=5",
+   "value": 0.000741103317736691,
+   "bound": 0.002
   },
   {
    "benchmark": "B6",
    "backend": "mom_sommerfeld",
    "case": "rod 1000/30/h=5",
-   "value": 4.540146036902115e-12,
+   "value": 4.487965554744733e-12,
    "bound": 1e-07
-  },
-  {
-   "benchmark": "B6",
-   "backend": "fem",
-   "case": "rod 1000/30/h=5",
-   "value": 0.006298514322230275,
-   "bound": 0.03
   },
   {
    "benchmark": "B6",
    "backend": "image_2layer",
    "case": "ring 1000/30/h=10",
-   "value": 4.440892098500626e-16,
-   "bound": 0.01
+   "value": 0.0007640309513692323,
+   "bound": 0.012
+  },
+  {
+   "benchmark": "B6",
+   "backend": "mom",
+   "case": "ring 1000/30/h=10",
+   "value": 0.0007640309513700094,
+   "bound": 0.005
+  },
+  {
+   "benchmark": "B6",
+   "backend": "fem",
+   "case": "ring 1000/30/h=10",
+   "value": 0.000113867256262834,
+   "bound": 0.002
   },
   {
    "benchmark": "B6",
    "backend": "mom_sommerfeld",
    "case": "ring 1000/30/h=10",
-   "value": 1.3823386879607824e-11,
+   "value": 1.3663292719456877e-11,
    "bound": 1e-07
-  },
-  {
-   "benchmark": "B6",
-   "backend": "fem",
-   "case": "ring 1000/30/h=10",
-   "value": 0.012319340986509664,
-   "bound": 0.03
   },
   {
    "benchmark": "B6",
    "backend": "image_2layer",
    "case": "rod 1000/30/h=10",
-   "value": 0.003636495094801573,
-   "bound": 0.01
+   "value": 0.009605911444791504,
+   "bound": 0.012
+  },
+  {
+   "benchmark": "B6",
+   "backend": "mom",
+   "case": "rod 1000/30/h=10",
+   "value": 0.003763200414486745,
+   "bound": 0.005
+  },
+  {
+   "benchmark": "B6",
+   "backend": "fem",
+   "case": "rod 1000/30/h=10",
+   "value": 0.000727219869957052,
+   "bound": 0.002
   },
   {
    "benchmark": "B6",
    "backend": "mom_sommerfeld",
    "case": "rod 1000/30/h=10",
-   "value": 2.2302160118670145e-12,
+   "value": 2.204902926905561e-12,
    "bound": 1e-07
-  },
-  {
-   "benchmark": "B6",
-   "backend": "fem",
-   "case": "rod 1000/30/h=10",
-   "value": 0.006212068115398539,
-   "bound": 0.03
   },
   {
    "benchmark": "B6",
    "backend": "image_2layer",
    "case": "ring 1000/30/h=30",
-   "value": 6.661338147750939e-16,
-   "bound": 0.01
+   "value": 0.0007235398737365228,
+   "bound": 0.012
+  },
+  {
+   "benchmark": "B6",
+   "backend": "mom",
+   "case": "ring 1000/30/h=30",
+   "value": 0.000723539873737078,
+   "bound": 0.005
+  },
+  {
+   "benchmark": "B6",
+   "backend": "fem",
+   "case": "ring 1000/30/h=30",
+   "value": 0.00010946508376263875,
+   "bound": 0.002
   },
   {
    "benchmark": "B6",
    "backend": "mom_sommerfeld",
    "case": "ring 1000/30/h=30",
-   "value": 4.352962434950314e-12,
+   "value": 4.305444889496357e-12,
    "bound": 1e-07
-  },
-  {
-   "benchmark": "B6",
-   "backend": "fem",
-   "case": "ring 1000/30/h=30",
-   "value": 0.011636738596388918,
-   "bound": 0.03
   },
   {
    "benchmark": "B6",
    "backend": "image_2layer",
    "case": "rod 1000/30/h=30",
-   "value": 0.0035909302937062737,
-   "bound": 0.01
+   "value": 0.009491743233505545,
+   "bound": 0.012
+  },
+  {
+   "benchmark": "B6",
+   "backend": "mom",
+   "case": "rod 1000/30/h=30",
+   "value": 0.0037200997318369566,
+   "bound": 0.005
+  },
+  {
+   "benchmark": "B6",
+   "backend": "fem",
+   "case": "rod 1000/30/h=30",
+   "value": 0.0007194596881057169,
+   "bound": 0.002
   },
   {
    "benchmark": "B6",
    "backend": "mom_sommerfeld",
    "case": "rod 1000/30/h=30",
-   "value": 7.351896869067787e-13,
+   "value": 7.267519919196275e-13,
    "bound": 1e-07
-  },
-  {
-   "benchmark": "B6",
-   "backend": "fem",
-   "case": "rod 1000/30/h=30",
-   "value": 0.006144938565845415,
-   "bound": 0.03
   },
   {
    "benchmark": "B6",
    "backend": "image_2layer",
    "case": "ring 30/200/h=5",
-   "value": 6.661338147750939e-16,
-   "bound": 0.01
+   "value": 0.0005404378550876165,
+   "bound": 0.012
+  },
+  {
+   "benchmark": "B6",
+   "backend": "mom",
+   "case": "ring 30/200/h=5",
+   "value": 0.0005404378550879496,
+   "bound": 0.005
+  },
+  {
+   "benchmark": "B6",
+   "backend": "fem",
+   "case": "ring 30/200/h=5",
+   "value": 8.483052439589578e-05,
+   "bound": 0.002
   },
   {
    "benchmark": "B6",
    "backend": "mom_sommerfeld",
    "case": "ring 30/200/h=5",
-   "value": 2.624599870770794e-09,
+   "value": 2.6035669176138754e-09,
    "bound": 1e-07
-  },
-  {
-   "benchmark": "B6",
-   "backend": "fem",
-   "case": "ring 30/200/h=5",
-   "value": 0.008537718789163762,
-   "bound": 0.03
   },
   {
    "benchmark": "B6",
    "backend": "image_2layer",
    "case": "rod 30/200/h=5",
-   "value": 0.003306228108331366,
-   "bound": 0.01
+   "value": 0.008786575268178165,
+   "bound": 0.012
+  },
+  {
+   "benchmark": "B6",
+   "backend": "mom",
+   "case": "rod 30/200/h=5",
+   "value": 0.0034567375071243855,
+   "bound": 0.005
+  },
+  {
+   "benchmark": "B6",
+   "backend": "fem",
+   "case": "rod 30/200/h=5",
+   "value": 0.0006697199022978051,
+   "bound": 0.002
   },
   {
    "benchmark": "B6",
    "backend": "mom_sommerfeld",
    "case": "rod 30/200/h=5",
-   "value": 5.623537191468131e-10,
+   "value": 5.564011473779829e-10,
    "bound": 1e-07
-  },
-  {
-   "benchmark": "B6",
-   "backend": "fem",
-   "case": "rod 30/200/h=5",
-   "value": 0.005745719618394318,
-   "bound": 0.03
   },
   {
    "benchmark": "B6",
    "backend": "image_2layer",
    "case": "ring 100/400/h=2",
-   "value": 4.440892098500626e-16,
-   "bound": 0.01
+   "value": 0.0005223794227484646,
+   "bound": 0.012
   },
   {
    "benchmark": "B6",
-   "backend": "mom_sommerfeld",
+   "backend": "mom",
    "case": "ring 100/400/h=2",
-   "value": 1.2110280334098888e-08,
-   "bound": 1e-07
+   "value": 0.0005223794227490197,
+   "bound": 0.005
   },
   {
    "benchmark": "B6",
    "backend": "fem",
    "case": "ring 100/400/h=2",
-   "value": 0.007490807691947987,
-   "bound": 0.03
+   "value": 8.457315345600236e-05,
+   "bound": 0.002
+  },
+  {
+   "benchmark": "B6",
+   "backend": "mom_sommerfeld",
+   "case": "ring 100/400/h=2",
+   "value": 1.2025504370072326e-08,
+   "bound": 1e-07
   },
   {
    "benchmark": "B6",
    "backend": "image_2layer",
    "case": "rod 100/400/h=2",
-   "value": 0.0025283802488302864,
-   "bound": 0.01
+   "value": 0.007378682593819796,
+   "bound": 0.012
   },
   {
    "benchmark": "B6",
-   "backend": "mom_sommerfeld",
+   "backend": "mom",
    "case": "rod 100/400/h=2",
-   "value": 2.8065465507154386e-09,
-   "bound": 1e-07
+   "value": 0.0031065331168209642,
+   "bound": 0.005
   },
   {
    "benchmark": "B6",
    "backend": "fem",
    "case": "rod 100/400/h=2",
-   "value": 0.005929084789200845,
-   "bound": 0.03
+   "value": 0.0006135992929655609,
+   "bound": 0.002
+  },
+  {
+   "benchmark": "B6",
+   "backend": "mom_sommerfeld",
+   "case": "rod 100/400/h=2",
+   "value": 2.777669871889543e-09,
+   "bound": 1e-07
   },
   {
    "benchmark": "B7",
    "backend": "mom_sommerfeld",
    "case": "1000/30",
-   "value": 4.410039000646293e-11,
+   "value": 4.2918335552144526e-11,
    "bound": 1e-07
   },
   {
    "benchmark": "B7",
    "backend": "mom_sommerfeld",
    "case": "100/1000",
-   "value": 1.4337264708785824e-10,
+   "value": 1.4179191154539694e-10,
    "bound": 1e-07
   },
   {
    "benchmark": "B7",
    "backend": "image_2layer",
    "case": "1000/30",
-   "value": 0.003816117359058069,
-   "bound": 0.02
+   "value": 0.00994248186942892,
+   "bound": 0.012
   },
   {
    "benchmark": "B7",
    "backend": "image_2layer",
    "case": "100/1000",
-   "value": 0.00021570815863491966,
-   "bound": 0.02
+   "value": 0.0005638572556221355,
+   "bound": 0.012
+  },
+  {
+   "benchmark": "B7",
+   "backend": "mom",
+   "case": "1000/30",
+   "value": 0.0045360072647362415,
+   "bound": 0.005
+  },
+  {
+   "benchmark": "B7",
+   "backend": "mom",
+   "case": "100/1000",
+   "value": 0.00021851982707987716,
+   "bound": 0.005
   },
   {
    "benchmark": "B7",
    "backend": "fem",
    "case": "1000/30",
-   "value": 0.0034963885059030586,
-   "bound": 0.03
+   "value": 0.00161628522949131,
+   "bound": 0.003
   },
   {
    "benchmark": "B7",
    "backend": "fem",
    "case": "100/1000",
-   "value": 0.011221075291358629,
-   "bound": 0.03
+   "value": 8.581065115043085e-05,
+   "bound": 0.003
   },
   {
    "benchmark": "B8",
@@ -469,49 +553,49 @@
    "benchmark": "B8",
    "backend": "mom",
    "case": "top_layer",
-   "value": 6.661338147750939e-16,
+   "value": 2.220446049250313e-16,
    "bound": 1e-07
   },
   {
    "benchmark": "B8",
    "backend": "mom",
    "case": "cross_layer",
-   "value": 7.214962183255125e-09,
+   "value": 7.258577516822129e-09,
    "bound": 1e-07
   },
   {
    "benchmark": "B8",
    "backend": "bem",
    "case": "top_layer",
-   "value": 6.661338147750939e-16,
+   "value": 2.220446049250313e-16,
    "bound": 1e-07
   },
   {
    "benchmark": "B8",
    "backend": "bem",
    "case": "cross_layer",
-   "value": 7.214962183255125e-09,
+   "value": 7.258577516822129e-09,
    "bound": 1e-07
   },
   {
    "benchmark": "B8",
    "backend": "mom_sommerfeld",
    "case": "top_layer",
-   "value": 4.440892098500626e-16,
+   "value": 0.0,
    "bound": 1e-07
   },
   {
    "benchmark": "B8",
    "backend": "mom_sommerfeld",
    "case": "cross_layer",
-   "value": 4.440892098500626e-16,
+   "value": 2.220446049250313e-16,
    "bound": 1e-07
   },
   {
    "benchmark": "B9",
    "backend": "equal_rho_integral",
    "case": "image_2layer TwoLayer(100,100,h=0.5)",
-   "value": 4.440892098500626e-16,
+   "value": 2.220446049250313e-16,
    "bound": 1e-10
   },
   {
@@ -525,7 +609,7 @@
    "benchmark": "B9",
    "backend": "equal_rho_integral",
    "case": "cim TwoLayer(100,100,h=0.5)",
-   "value": 4.440892098500626e-16,
+   "value": 2.220446049250313e-16,
    "bound": 1e-10
   },
   {
@@ -630,21 +714,21 @@
    "benchmark": "B9",
    "backend": "layer_limit_integral",
    "case": "image_2layer h1=0.004",
-   "value": 0.0005000109613124692,
+   "value": 0.0004959666130137652,
    "bound": 0.001
   },
   {
    "benchmark": "B9",
    "backend": "layer_limit_integral",
    "case": "mom h1=0.004",
-   "value": 0.0005000109613126913,
+   "value": 0.0004959666130137652,
    "bound": 0.001
   },
   {
    "benchmark": "B9",
    "backend": "layer_limit_integral",
    "case": "mom_sommerfeld h1=0.004",
-   "value": 0.0005000108947259552,
+   "value": 0.0004959665470103403,
    "bound": 0.001
   },
   {
@@ -658,21 +742,21 @@
    "benchmark": "B9",
    "backend": "layer_limit_integral",
    "case": "image_2layer h1=4000",
-   "value": 0.00020420534915188693,
+   "value": 0.00020241691070332912,
    "bound": 0.001
   },
   {
    "benchmark": "B9",
    "backend": "layer_limit_integral",
    "case": "mom h1=4000",
-   "value": 0.00020420534915166488,
+   "value": 0.00020241691070288503,
    "bound": 0.001
   },
   {
    "benchmark": "B9",
    "backend": "layer_limit_integral",
    "case": "mom_sommerfeld h1=4000",
-   "value": 0.00020420534912024557,
+   "value": 0.0002024169106723539,
    "bound": 0.001
   },
   {
@@ -686,49 +770,63 @@
    "benchmark": "B10",
    "backend": "image",
    "case": "HomogeneousSoil",
-   "value": 0.01430906016824851,
-   "bound": 0.03
+   "value": 0.015251236212999064,
+   "bound": 0.035
+  },
+  {
+   "benchmark": "B10",
+   "backend": "mom",
+   "case": "HomogeneousSoil",
+   "value": 1.3670305017976503e-06,
+   "bound": 0.002
   },
   {
    "benchmark": "B10",
    "backend": "image",
    "case": "TwoLayerSoil",
-   "value": 0.028260712939457422,
-   "bound": 0.03
+   "value": 0.029947334123443747,
+   "bound": 0.035
+  },
+  {
+   "benchmark": "B10",
+   "backend": "mom",
+   "case": "TwoLayerSoil",
+   "value": 0.00022457458925795315,
+   "bound": 0.002
   },
   {
    "benchmark": "B11",
    "backend": "image_2layer",
    "case": "5->2.5",
-   "value": 0.005410918857084779,
-   "bound": 0.006
+   "value": 2.3432394022915304e-06,
+   "bound": 0.0001
   },
   {
    "benchmark": "B11",
    "backend": "image_2layer",
    "case": "2.5->1.25",
-   "value": 0.0035142524763915883,
-   "bound": 0.006
+   "value": 1.4823350447112915e-06,
+   "bound": 0.0001
   },
   {
    "benchmark": "B11",
    "backend": "mom",
    "case": "5->2.5",
-   "value": 0.008617171962287395,
-   "bound": 0.01
+   "value": 0.004513434763532498,
+   "bound": 0.006
   },
   {
    "benchmark": "B11",
    "backend": "mom",
    "case": "2.5->1.25",
-   "value": 0.0013681533059803908,
-   "bound": 0.01
+   "value": 0.0018596036388311976,
+   "bound": 0.006
   },
   {
    "benchmark": "B11",
    "backend": "mom_sommerfeld",
    "case": "ds=5",
-   "value": 7.485585484801049e-10,
+   "value": 7.387270795078393e-10,
    "bound": 1e-07
   },
   {
@@ -756,14 +854,14 @@
    "benchmark": "B12",
    "backend": "mom_sommerfeld",
    "case": "Z ds=1.25",
-   "value": 1.5251588880715872e-10,
+   "value": 1.5025825028658346e-10,
    "bound": 1e-06
   },
   {
    "benchmark": "B13",
    "backend": "image_vs_mom",
    "case": "worst row",
-   "value": 0.00996456173944289,
+   "value": 0.0023111101324221226,
    "bound": 0.05
   },
   {
@@ -991,16 +1089,6 @@
   {
    "case": "grid",
    "backend": "image",
-   "kernel": "point",
-   "impedance": 2.360637556335385,
-   "touch": 0.9855577829068707,
-   "step": 0.3255504597163663,
-   "mesh": 0.5628983768695308
-  },
-  {
-   "case": "grid",
-   "backend": "image",
-   "kernel": "line",
    "impedance": 2.3735083816952622,
    "touch": 0.9976068531997107,
    "step": 0.32447975415399877,
@@ -1009,25 +1097,14 @@
   {
    "case": "grid",
    "backend": "mom",
-   "kernel": "point",
-   "impedance": 2.347287525665964,
-   "touch": 0.9377473675462531,
-   "step": 0.36635390750188823,
-   "mesh": 0.5304891693230607
+   "impedance": 2.359019457546953,
+   "touch": 0.9482159782574378,
+   "step": 0.36557221453626165,
+   "mesh": 0.5424365056150584
   },
   {
    "case": "star",
    "backend": "image",
-   "kernel": "point",
-   "impedance": 5.561885931261593,
-   "touch": 3.7276582013177126,
-   "step": 0.6093711453046806,
-   "mesh": null
-  },
-  {
-   "case": "star",
-   "backend": "image",
-   "kernel": "line",
    "impedance": 5.610355811097858,
    "touch": 3.7732497164082046,
    "step": 0.607180245897126,
@@ -1036,25 +1113,14 @@
   {
    "case": "star",
    "backend": "mom",
-   "kernel": "point",
-   "impedance": 5.378437382008336,
-   "touch": 3.4270704738777944,
-   "step": 0.7857578946060166,
+   "impedance": 5.416479659538307,
+   "touch": 3.4559018002148116,
+   "step": 0.7915866557694733,
    "mesh": null
   },
   {
    "case": "ring",
    "backend": "image",
-   "kernel": "point",
-   "impedance": 6.359639731667953,
-   "touch": 2.9729513326664168,
-   "step": 1.0492688489224031,
-   "mesh": null
-  },
-  {
-   "case": "ring",
-   "backend": "image",
-   "kernel": "line",
    "impedance": 6.415555469838257,
    "touch": 3.027823393752582,
    "step": 1.0493246228198534,
@@ -1063,10 +1129,9 @@
   {
    "case": "ring",
    "backend": "mom",
-   "kernel": "point",
-   "impedance": 6.359639731667951,
-   "touch": 2.9729513326664145,
-   "step": 1.0492688489224045,
+   "impedance": 6.415555469838254,
+   "touch": 3.0278233937525787,
+   "step": 1.049324622819853,
    "mesh": null
   }
  ]

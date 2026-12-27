@@ -22,8 +22,9 @@ the Green's-function object handed to :func:`solve_image_family`
    $\\varphi_a - \\varphi_r = U$ per source.
 3. :func:`build_topology` — clusters of ideally bonded electrodes and
    junctions, lumped finite-impedance branches and the
-   distributed-conductor chains (ADR-0003), whose galvanic segments
-   join the leakage segments as one-segment pseudo-owners. Junctions
+   distributed-conductor chains (ADR-0003), whose galvanic pieces join the
+   leakage segments as pseudo-owners: of one segment, or in the ``mom`` family
+   with the line kernel of one per part of ``Engine.segment_length``. Junctions
    are nodes without leakage segments; a junction subnetwork without
    soil contact is rejected here.
 
@@ -71,8 +72,12 @@ from typing import TYPE_CHECKING, Protocol
 import numpy as np
 
 from groundfield.solver import _frame
-from groundfield.solver._discretize import _discretize_electrode, _OwnerSplit
-from groundfield.solver._guards import _check_segment_depths
+from groundfield.solver._discretize import (
+    _discretize_electrode,
+    _OwnerSplit,
+    _split_segment,
+)
+from groundfield.solver._guards import _check_segment_depths, _warn_nested_wires
 from groundfield.solver._inductive import _assemble_inductance_matrix
 from groundfield.solver._line_kernel import LineSegments
 from groundfield.solver._topology import (
@@ -153,17 +158,21 @@ class Discretisation:
         Leakage segments: electrode segments first (world order), then
         the galvanic segments of distributed conductors.
     owner_segments
-        Segment indices per owner: electrodes, conductor pseudo-nodes
-        (one segment each) and leakage-free interior nodes (empty).
+        Segment indices per owner: electrodes, conductor pseudo-nodes and
+        leakage-free interior nodes (empty).
     layer_interfaces
         Interface depths in m at which the wires are cut (step 1); step 3
         cuts the leaking conductor pieces at the same depths. ``None``
         cuts nowhere.
+    piece_segment_length
+        Longest segment in m of a leaking conductor piece, or ``None`` for one
+        segment per piece.
     """
 
     segments: list[_Segment]
     owner_segments: dict[str, list[int]]
     layer_interfaces: Sequence[float] | None = None
+    piece_segment_length: float | None = None
 
 
 @dataclass
@@ -398,6 +407,7 @@ def discretise(
     world: World,
     engine: Engine,
     layer_interfaces: Sequence[float] | None = None,
+    piece_segment_length: float | None = None,
 ) -> Discretisation:
     """Step 1: discretise every electrode of ``world``.
 
@@ -414,6 +424,8 @@ def discretise(
         Engine; ``segment_length`` is the target segment length in m.
     layer_interfaces
         Interface depths in m at which wires are split.
+    piece_segment_length
+        Longest segment in m of a leaking conductor piece (step 3).
 
     Raises
     ------
@@ -423,19 +435,18 @@ def discretise(
     Warns
     -----
     InterfaceContactWarning
-        If a rod head or tip lies within one wire radius of one of the
-        ``layer_interfaces`` (a limit of the thin-wire model, audit
-        A3S-05), or a horizontal wire within the reach of a contrasting
+        If an end of a rod or a bare conductor lies within one wire radius of
+        a more conductive layer (a limit of the thin-wire model, audit A3S-05), or a horizontal wire within the reach of a contrasting
         interface of the soil (audits W4A-07, W4B-02).
     """
-    from groundfield.diagnostics import check_segment_budget
+    from groundfield.diagnostics import _check_segment_budget
     from groundfield.solver._guards import (
-        _warn_rod_ends_near_interfaces,
+        _warn_wire_ends_near_interfaces,
         _warn_wires_near_interfaces,
     )
 
-    check_segment_budget(world, engine, layer_interfaces)
-    _warn_rod_ends_near_interfaces(world.electrodes, layer_interfaces)
+    _check_segment_budget(world, engine, layer_interfaces, piece_segment_length)
+    _warn_wire_ends_near_interfaces(world)
     _warn_wires_near_interfaces(world)
     ds = engine.segment_length
     segments: list[_Segment] = []
@@ -451,6 +462,7 @@ def discretise(
         segments=segments,
         owner_segments=owner_segments,
         layer_interfaces=layer_interfaces,
+        piece_segment_length=piece_segment_length,
     )
 
 
@@ -631,8 +643,9 @@ def build_topology(world: World, disc: Discretisation) -> Topology:
     enter the nodal system as branches. Distributed conductors
     (ADR-0003) add a chain of branches; with
     ``coupling_to_soil="galvanic"`` every sub-piece also leaks through a
-    one-segment pseudo-owner, which is appended to ``disc`` (its own
-    cluster); a sub-piece through one of ``disc.layer_interfaces`` is cut
+    pseudo-owner, which is appended to ``disc`` (its own cluster), with one
+    segment or, with ``disc.piece_segment_length``, as many as that length
+    takes; a sub-piece through one of ``disc.layer_interfaces`` is cut
     there. Leakage-free interior nodes of isolated chains become
     clusters without segments.
 
@@ -653,8 +666,9 @@ def build_topology(world: World, disc: Discretisation) -> Topology:
     pseudo_owners: list[str] = []
     for s in cond_segs:
         pn = s.electrode_name
-        disc.owner_segments[pn] = [len(disc.segments)]
-        disc.segments.append(s)
+        first = len(disc.segments)
+        disc.segments.extend(_split_segment(s, disc.piece_segment_length))
+        disc.owner_segments[pn] = list(range(first, len(disc.segments)))
         cluster_id[pn] = pn
         pseudo_owners.append(pn)
     # Anonymous interior nodes from isolated distributed conductors
@@ -1159,6 +1173,8 @@ def _solve_image_family(
         kernel=engine.kernel,
     )
     arrays = SegmentArrays.from_segments(disc.segments)
+    if engine.kernel == "line":
+        _warn_nested_wires(disc.segments, arrays.line_segments())
     kernel = green.prepare(disc.segments, arrays, stacklevel=stacklevel + 1)
     solution = solve(
         world,
@@ -1363,7 +1379,7 @@ def _warn_ignored_sources(world, backend: str, *, stacklevel: int = 3) -> None:
 def _reject_concrete_shells(world, backend: str) -> None:
     """Reject worlds carrying concrete-shell corrections (ADR-0012).
 
-    The image family and, since 2026.11, the point-matching family
+    The image family and, since 2026.11, the ``mom`` family
     (``mom``, ``mom_sommerfeld``) consume the per-segment shell
     coefficient on the reaction-matrix diagonal, and ``fem`` applies it
     on the electrode surface (or resolves the concrete, user decision

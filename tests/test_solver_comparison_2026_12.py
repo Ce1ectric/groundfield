@@ -70,6 +70,13 @@ def _categories(world, engine) -> dict[str, list]:
 # ---------------------------------------------------------------------
 
 
+def _point_mom(segment_length: float) -> gf.Engine:
+    """``mom`` with the point kernel, its only kernel up to 2026.11.0."""
+    return gf.create_engine(
+        backend="mom", kernel="point", segment_length=segment_length
+    )
+
+
 def _bare_pen_world(piece: float | None) -> gf.World:
     w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
     gf.create_electrode(
@@ -696,8 +703,8 @@ def test_finding_5_bare_conductor_through_the_interface(
 
 
 _POINT_FORMS = [
-    {"backend": "mom"},
-    {"backend": "mom_sommerfeld"},
+    {"backend": "mom", "kernel": "point"},
+    {"backend": "mom_sommerfeld", "kernel": "point"},
     {"kernel": "point"},
 ]
 
@@ -757,6 +764,7 @@ def _rod_and_pen(soil, z_pen: float, dip: float = 0.0, piece: float = 1.0) -> gf
     return w
 
 
+@pytest.mark.parametrize(("kernel", "largest"), [("line", 0.005), ("point", 0.015)])
 @pytest.mark.parametrize(
     ("soil", "z_pen", "dip", "piece"),
     [
@@ -768,7 +776,7 @@ def _rod_and_pen(soil, z_pen: float, dip: float = 0.0, piece: float = 1.0) -> gf
     ids=["rod 300/50", "rod 30/1000", "dip 100/50", "dip 100/300"],
 )
 def test_finding_5_horizontal_wire_beside_a_wire_through_the_interface(
-    soil, z_pen, dip, piece
+    soil, z_pen, dip, piece, kernel, largest
 ) -> None:
     """A PEN 0.4 m above ``h_1``, and one with a lead that dips below ``h_1``.
 
@@ -783,12 +791,13 @@ def test_finding_5_horizontal_wire_beside_a_wire_through_the_interface(
     if dip:
         reference.wire((20, 0, z_pen), (20, 0, soil[2] + dip), 7, 0.005)
     w = _rod_and_pen(soil, z_pen, dip, piece)
-    solved = w.solve(gf.create_engine(backend="mom")).input_impedance()[0].real
-    assert solved == pytest.approx(reference.solve({0: 1.0})[0], rel=0.015)
+    engine = gf.create_engine(backend="mom", kernel=kernel)
+    solved = w.solve(engine).input_impedance()[0].real
+    assert solved == pytest.approx(reference.solve({0: 1.0})[0], rel=largest)
 
 
 def _strip_near(distance: float, segment_length: float, slope: float = 0.0):
-    """``mom`` for five segments that end ``distance`` below ``h_1`` = 5 m."""
+    """``mom`` with points: five segments, the end ``distance`` below ``h_1`` = 5 m."""
     w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
     length = 5.0 * segment_length
     near = (0.0, 0.0, 5.0 + distance)
@@ -810,7 +819,7 @@ def _strip_near(distance: float, segment_length: float, slope: float = 0.0):
         discretize_segment_length=segment_length * 1.0001,
     )
     gf.create_source(w, attached_to="S", magnitude=1.0)
-    return w.solve(gf.create_engine(backend="mom", segment_length=segment_length))
+    return w.solve(_point_mom(segment_length))
 
 
 def test_finding_5_point_form_refuses_a_wire_along_the_interface() -> None:
@@ -830,7 +839,7 @@ def test_finding_5_point_form_refuses_a_wire_along_the_interface() -> None:
     with pytest.raises(BackendCapabilityError) as info:
         _strip_near(0.001, 0.5)
     assert "segments below" not in str(info.value)
-    assert "image_2layer" in str(info.value)
+    assert "Use the default kernel (kernel=None or 'line')" in str(info.value)
 
 
 def test_finding_5_the_advised_length_covers_the_refused_wire_only() -> None:
@@ -848,9 +857,9 @@ def test_finding_5_the_advised_length_covers_the_refused_wire_only() -> None:
     )
     gf.create_conductor(w, start="S", end="B")
     with pytest.raises(BackendCapabilityError, match="electrode 'B'") as info:
-        w.solve(gf.create_engine(backend="mom", segment_length=1.0))
+        w.solve(_point_mom(1.0))
     finer = float(re.search(r"or segments below ([0-9.]+) m", str(info.value))[1])
-    engine = gf.create_engine(backend="mom", segment_length=finer)
+    engine = _point_mom(finer)
     expected = w.solve(gf.create_engine()).input_impedance()[0].real
     solved = w.solve(engine).input_impedance()[0].real
     assert solved == pytest.approx(expected, rel=0.02)
@@ -1898,7 +1907,9 @@ def test_finding_10_short_ends_outside_the_fit_warn_without_a_size(
             lambda: _warn_short_ends(hits, 0.06, None, True, two_layers)
         )
         (text,) = _of(record, "InterfaceContactWarning")
-        assert ("backend='image_2layer'" in text) == (two_layers and end[0] > 0)
+        assert ("backend='mom' or 'image_2layer'" in text) == (
+            two_layers and end[0] > 0
+        )
         size = "10 % or more" if measured > 8.0 else "some per cent"
         assert f"can come out {size} too high" in text
         assert "source_radius =" not in text
@@ -2117,10 +2128,13 @@ def _two_strips(distance: float) -> gf.World:
 @pytest.mark.parametrize(
     ("backend", "kernel", "distance", "expected", "reported"),
     [
-        ("mom", None, 0.05, True, True),
-        ("mom", None, 0.1, True, True),
-        ("mom", None, 0.2, False, True),  # +0.7 %: below the 3 % of the solve
-        ("mom", None, 0.25, False, False),
+        ("mom", "point", 0.05, True, True),
+        ("mom", "point", 0.1, True, True),
+        ("mom", "point", 0.2, False, True),  # +0.7 %: below the 3 % of the solve
+        ("mom", "point", 0.25, False, False),
+        ("mom", None, 0.05, False, False),
+        ("mom_sommerfeld", "point", 0.05, True, True),
+        ("mom_sommerfeld", None, 0.05, False, False),
         ("image", None, 0.05, False, False),
         ("image", "point", 0.05, True, True),
     ],
@@ -2139,8 +2153,7 @@ def test_finding_3_close_parallel_wires_warn(
     assert len(hits) == expected
     if expected:
         assert "'A' and 'B'" in hits[0] and f"{distance:g} m" in hits[0]
-        way_out = "backend='image'" if backend == "mom" else "Engine.kernel='line'"
-        assert way_out in hits[0]
+        assert "Use the line kernel (Engine.kernel='line', the default)" in hits[0]
     found = _categories(w, engine).get("segment_spacing", [])
     assert [f.severity for f in found] == ["warning"] * reported
     if reported:
@@ -2155,9 +2168,7 @@ def test_finding_3_size_of_the_error_in_the_docstring() -> None:
     expected = reference.solve({0: 1.0})[0]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        solved = _two_strips(0.05).solve(
-            gf.create_engine(backend="mom", segment_length=0.5)
-        )
+        solved = _two_strips(0.05).solve(_point_mom(0.5))
     error = solved.input_impedance()[0].real / expected - 1.0
     assert error == pytest.approx(0.168, abs=0.005)
 
@@ -2204,8 +2215,8 @@ def _two_crossing_strips(
 
 
 def _solved_strips(world: gf.World, segment_length: float):
-    """Largest error of ``mom`` over the largest potential, and the warnings."""
-    engine = gf.create_engine(backend="mom", segment_length=segment_length)
+    """``mom`` with points: largest error over the largest potential, warnings."""
+    engine = _point_mom(segment_length)
     result, record = _recorded(lambda: world.solve(engine))
     expected = _reference_of_strips(world)
     error = max(
@@ -2225,7 +2236,7 @@ def test_finding_3_the_message_gives_the_size_for_this_world(
 ) -> None:
     """The change named in the message against the error of the potentials.
 
-    ``mom`` reads 17 % … 301 % too much here; the message named three fixed
+    The points read 17 % … 301 % too much here; the message named three fixed
     examples of at most 16.8 % for every distance.
     """
     w = _two_strips(distance)
@@ -2235,7 +2246,6 @@ def test_finding_3_the_message_gives_the_size_for_this_world(
     assert error > 0.12
     named = float(re.search(r"changes by (\S+) % of the largest", hit)[1])
     assert named == pytest.approx(100.0 * error, rel=0.15)
-    assert ("backend='image'" in hit) == bonded  # not for the passive strip
 
 
 def _strip_and_bare_pen(piece: float, bonded: bool) -> gf.World:
@@ -2280,7 +2290,7 @@ def test_finding_3_wires_with_different_segments_warn(bonded, piece, error) -> N
     reference.wire(w.electrodes[0].start, w.electrodes[0].end, 150, 0.005)
     reference.wire(*pen, 150, 0.005, net=int(not bonded))
     expected = reference.solve({0: 1.0})
-    engine = gf.create_engine(backend="mom", segment_length=0.5)
+    engine = _point_mom(0.5)
     result, record = _recorded(lambda: w.solve(engine))
     solved = result.metadata["junction_potentials"]["j"][0].real
     assert (solved - expected[-1]) / max(expected) == pytest.approx(error, abs=0.01)
@@ -2306,7 +2316,7 @@ def test_finding_3_size_in_the_lower_layer(bonded) -> None:
         gf.create_conductor(w, start="A", end="B")
     gf.create_source(w, attached_to="A", magnitude=1.0)
     expected = reference.solve({0: 1.0})
-    engine = gf.create_engine(backend="mom", segment_length=0.5)
+    engine = _point_mom(0.5)
     result, record = _recorded(lambda: w.solve(engine))
     solved = result.electrode_potentials["B"][0].real
     (hit,) = _of(record, "PointKernelDistanceWarning")
@@ -2338,7 +2348,7 @@ def test_finding_3_wires_on_both_sides_of_the_interface() -> None:
         discretize_segment_length=0.2,
     )
     gf.create_source(w, attached_to="R", magnitude=1.0)
-    engine = gf.create_engine(backend="mom", segment_length=1.5)
+    engine = _point_mom(1.5)
     result, _ = _recorded(lambda: w.solve(engine))
     change = point_kernel_change(result)
     points = np.array([[x, 0.0, 2.1] for x in (-0.2, 0.0, 0.2)])
@@ -2357,12 +2367,12 @@ def test_finding_3_wires_on_both_sides_of_the_interface() -> None:
 def test_finding_3_crossing_wires_warn(angle) -> None:
     """Strips that cross 5 cm apart with segment midpoints on top of each other.
 
-    ``mom`` returns -18 Ω … -2 Ω for a strip of 13.8 Ω, without a word before.
+    Points return -18 Ω … -2 Ω for a strip of 13.8 Ω, without a word before.
     With 20 instead of 21 segments the crossing lies between the midpoints and
     the error is 2 % at most.
     """
     w = _two_crossing_strips(angle, 0.05)
-    engine = gf.create_engine(backend="mom", segment_length=10.0 / 21.0)
+    engine = _point_mom(10.0 / 21.0)
     result, error, hits = _solved_strips(w, 10.0 / 21.0)
     assert result.electrode_potentials["A"][0].real < 0.0 and error > 1.0
     assert len(hits) == 1 and "'A' and 'B', 0.05 m apart" in hits[0]
@@ -2371,7 +2381,7 @@ def test_finding_3_crossing_wires_warn(angle) -> None:
     assert found.data["distance_m"] == pytest.approx(0.05)
     _, error, hits = _solved_strips(w, 0.5)
     assert error < 0.03 and not hits
-    engine = gf.create_engine(backend="mom", segment_length=0.5)
+    engine = _point_mom(0.5)
     assert "segment_spacing" not in _categories(w, engine)
 
 
@@ -2421,7 +2431,7 @@ def test_finding_3_wires_from_one_point_do_not_warn(arms, segment_length) -> Non
             unit = np.array([math.cos(a), math.sin(a), 0.0])
             z = np.array([0.0, 0.0, 0.8])
             reference.wire(p * unit + z, q * unit + z, 1, w.electrodes[0].wire_radius)
-    engine = gf.create_engine(backend="mom", segment_length=segment_length)
+    engine = _point_mom(segment_length)
     result, record = _recorded(lambda: w.solve(engine))
     error = result.input_impedance()[0].real / reference.solve({0: 1.0})[0] - 1.0
     assert abs(error) < 0.02
@@ -2435,7 +2445,7 @@ def test_finding_3_wires_from_one_point_do_not_warn(arms, segment_length) -> Non
 def test_finding_3_wires_at_a_small_angle_warn(angle, segment_length) -> None:
     """Two 20 m strips from one corner, close along their whole length.
 
-    ``mom`` reads 19 %, 252 % and 9 % too high; the solve warned,
+    Points read 19 %, 252 % and 9 % too high; the solve warned,
     :func:`diagnose` left out all wires from a common point, or all segments
     within three lengths of it.
     """
@@ -2445,7 +2455,7 @@ def test_finding_3_wires_at_a_small_angle_warn(angle, segment_length) -> None:
         gf.create_electrode(w, "strip", name=name, start=(0, 0, 0.8), end=end)
     gf.create_conductor(w, start="A", end="B")
     gf.create_source(w, attached_to="A", magnitude=1.0)
-    engine = gf.create_engine(backend="mom", segment_length=segment_length)
+    engine = _point_mom(segment_length)
     _, record = _recorded(lambda: w.solve(engine))
     assert len(_of(record, "PointKernelDistanceWarning")) == 1
     (found,) = _categories(w, engine)["segment_spacing"]
@@ -2460,7 +2470,7 @@ def test_finding_3_result_without_node_potentials_is_kept(monkeypatch) -> None:
     from groundfield.solver import registry
 
     w = _strip_and_bare_pen(5.0, True)
-    engine = gf.create_engine(backend="mom", segment_length=1.0)
+    engine = _point_mom(1.0)
     solved, _ = _recorded(lambda: w.solve(engine))
     monkeypatch.setattr(registry, "_REGISTRY", dict(registry._REGISTRY))
     registry.register_backend(
@@ -2476,30 +2486,125 @@ def test_finding_3_result_without_node_potentials_is_kept(monkeypatch) -> None:
     assert kept.electrode_potentials == solved.electrode_potentials
 
 
-def test_finding_3_image_is_not_recommended_for_a_star() -> None:
-    """24 arms of 3 m as one segment each: 28 % too high with ``mom``."""
+def test_finding_3_a_star_of_one_segment_per_arm_warns() -> None:
+    """24 arms of 3 m as one segment each: 28 % too high with points.
+
+    Lines alone read 22 % too high there. The advice names both.
+    """
     w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
     gf.create_electrode(
         w, "star", name="G", center=(0, 0, 0.8), n_arms=24, arm_length=3.0
     )
     gf.create_source(w, attached_to="G", magnitude=1.0)
-    engine = gf.create_engine(backend="mom", segment_length=3.0)
+    engine = _point_mom(3.0)
     (hit,) = _of(_recorded(lambda: w.solve(engine))[1], "PointKernelDistanceWarning")
-    assert "two wires of 'G'" in hit and "shorter segments" in hit
-    assert "backend='image'" not in hit
+    assert "two wires of 'G'" in hit and "Engine.kernel='line'" in hit
+    assert "exactly, and shorter segments" in hit
+    reference = ThinWire((100.0,))
+    nodes = 3.0 * np.concatenate([[0.0], np.geomspace(0.003, 1.0, 20)])
+    for a in np.arange(24) * math.pi / 12.0:
+        unit = np.array([math.cos(a), math.sin(a), 0.0])
+        for p, q in zip(nodes[:-1], nodes[1:], strict=True):
+            centre = np.array([0.0, 0.0, 0.8])
+            wire_radius = w.electrodes[0].wire_radius
+            reference.wire(p * unit + centre, q * unit + centre, 1, wire_radius)
+    advised = w.solve(gf.create_engine(backend="mom", segment_length=1.0))
+    expected = reference.solve({0: 1.0})[0]
+    assert advised.input_impedance()[0].real == pytest.approx(expected, rel=0.015)
 
 
-@pytest.mark.parametrize(
-    ("backend", "severity"), [("mom", "warning"), ("image", "info")]
-)
-def test_finding_3_severity_of_proximity_follows_the_kernel(backend, severity) -> None:
-    """``proximity`` is a warning with ``mom``, which has the point kernel only.
+@pytest.mark.parametrize("image", ["image", "image_2layer"])
+@pytest.mark.parametrize("wire", ["star", "passive", "passive pair", "crossing"])
+def test_finding_3_image_names_mom_where_the_current_varies(wire, image) -> None:
+    """One current per wire is the larger error there, with either kernel.
 
-    2026.11.0 looked at ``Engine.kernel`` alone and called it information.
+    A strip of 3 m, 5 cm beside a strip of 20 m without a source: +48 % with
+    points and with lines in ``image``, +0.3 % in ``mom``. ``mom`` with points
+    reads a negative resistance, so the advice names the line kernel as well.
     """
-    engine = gf.create_engine(backend=backend, segment_length=0.5)
+    w = gf.create_world(
+        soil=gf.HomogeneousSoil(rho=100.0)
+        if image == "image"
+        else gf.TwoLayerSoil(rho_1=100.0, rho_2=300.0, h_1=5.0)
+    )
+    if wire == "star":
+        gf.create_electrode(
+            w, "star", name="A", center=(0, 0, 0.8), n_arms=24, arm_length=3.0
+        )
+    elif wire == "crossing":
+        for name, dx, dy in (("A", 5, 0), ("B", 0, 5)):
+            gf.create_electrode(
+                w, "strip", name=name, start=(-dx, -dy, 0.8), end=(dx, dy, 0.8)
+            )
+    else:
+        for name, y, length in (("A", 0.0, 3.0), ("B", 0.05, 20.0)):
+            gf.create_electrode(
+                w, "strip", name=name, start=(0, y, 0.8), end=(length, y, 0.8)
+            )
+        if wire == "passive pair":
+            gf.create_electrode(w, "rod", name="C", position=(20, 0.05, 0.8), length=3)
+            gf.create_conductor(w, start="B", end="C")
+    gf.create_source(w, attached_to="A", magnitude=1.0)
+    if wire == "passive":
+        fine = w.solve(gf.create_engine(backend="mom", segment_length=0.1))
+        advised = w.solve(gf.create_engine(backend="mom", segment_length=1.0))
+        expected = fine.input_impedance()[0].real
+        assert advised.input_impedance()[0].real == pytest.approx(expected, rel=0.01)
+    length = {"star": 3.0, "crossing": 2.0}.get(wire, 1.0)
+    for backend, advice in (
+        (image, "backend='mom' with the line kernel (Engine.kernel='line'"),
+        ("mom", "Use the line kernel (Engine.kernel='line'"),
+    ):
+        engine = gf.create_engine(
+            backend=backend, kernel="point", segment_length=length
+        )
+        record = _recorded(lambda engine=engine: w.solve(engine))[1]
+        (hit,) = _of(record, "PointKernelDistanceWarning")
+        assert advice in hit
+        assert ("and shorter segments" in hit) == (wire in ("star", "crossing"))
+
+
+def test_finding_3_a_backend_without_the_line_kernel_is_told_another_one() -> None:
+    """A registered backend that has points only cannot take ``kernel="line"``."""
+    from groundfield.solver.mom import solve_mom
+    from groundfield.solver.registry import (
+        BackendCapabilities,
+        register_backend,
+        unregister_backend,
+    )
+
+    def solve(world, engine):
+        point = engine.model_copy(update={"backend": "mom", "kernel": "point"})
+        return solve_mom(world, point).model_copy(update={"backend": "toy_points"})
+
+    register_backend(
+        "toy_points",
+        solve,
+        capabilities=BackendCapabilities(soils={"homogeneous"}, kernels={"point"}),
+    )
+    try:
+        engine = gf.Engine(backend="toy_points", segment_length=0.5)
+        record = _recorded(lambda: _two_strips(0.05).solve(engine))[1]
+    finally:
+        unregister_backend("toy_points")
+    (hit,) = _of(record, "PointKernelDistanceWarning")
+    assert "Use a backend with the line kernel (backend='mom' or 'image')" in hit
+
+
+@pytest.mark.parametrize("backend", ["mom", "image"])
+@pytest.mark.parametrize(("kernel", "severity"), [("point", "warning"), (None, "info")])
+def test_finding_3_severity_of_proximity_follows_the_kernel(
+    backend, kernel, severity
+) -> None:
+    """``proximity`` is a warning with the point kernel, information without it.
+
+    Without an engine the default kernel counts.
+    """
+    engine = gf.create_engine(backend=backend, kernel=kernel, segment_length=0.5)
     (found,) = _categories(_two_strips(0.02), engine)["proximity"]
     assert found.severity == severity
+    (found,) = _categories(_two_strips(0.02), None)["proximity"]
+    assert found.severity == "info"
 
 
 def test_finding_3_segments_that_follow_each_other_are_not_beside_each_other() -> None:
@@ -2511,7 +2616,7 @@ def test_finding_3_segments_that_follow_each_other_are_not_beside_each_other() -
     gf.create_electrode(w, "ring", name="R", center=(40, 0, 0.8), radius=1.0)
     gf.create_electrode(w, "rod", name="V", position=(41, 0, 0.8), length=3.0)
     gf.create_source(w, attached_to="G", magnitude=1.0)
-    engine = gf.create_engine(backend="mom", segment_length=0.5)
+    engine = _point_mom(0.5)
     _, record = _recorded(lambda: w.solve(engine))
     assert not _of(record, "PointKernelDistanceWarning")
 
@@ -2631,12 +2736,66 @@ def test_finding_6_the_message_gives_the_error_beside_a_passive_ring(
     assert named == pytest.approx(abs(touched.real - (own - beyond)), rel=0.3)
 
 
+@pytest.mark.parametrize(
+    ("soil", "low"), [((100.0,), (-4.9, -23.1)), ((30.0, 1000.0, 2.0), (-16.9, -62.2))]
+)
+def test_finding_6_the_message_for_a_grid_names_the_unsafe_side(soil, low) -> None:
+    """Above a bare PEN that leaves a grid ``image`` reads too low a touch voltage.
+
+    The message gave the grid corner only, where it is 5 % too high.
+    """
+    for piece, expected in zip((1.0, 10.0), low, strict=True):
+        w = gf.create_world(
+            soil=gf.HomogeneousSoil(rho=soil[0])
+            if len(soil) == 1
+            else gf.TwoLayerSoil(rho_1=soil[0], rho_2=soil[1], h_1=soil[2])
+        )
+        gf.create_electrode(
+            w,
+            "grid_mesh",
+            name="S",
+            corner=(-5, -5, 0.8),
+            size=(10, 10),
+            n_x=2,
+            n_y=2,
+            wire_radius=0.005,
+        )
+        gf.create_electrode(
+            w, "rod", name="E", position=(65, 0, 0.8), length=2.5, wire_radius=0.01
+        )
+        gf.create_junction(w, name="a", position=(5, 0, 0.8))
+        gf.create_conductor(w, start="S", end="a")
+        gf.create_conductor(
+            w,
+            start="a",
+            end="E",
+            wire_radius=0.005,
+            cross_section="from_radius",
+            coupling_to_soil="galvanic",
+            discretize_segment_length=piece,
+        )
+        gf.create_source(w, attached_to="S", magnitude=1.0)
+        touch, record = {}, {}
+        for backend in ("image", "mom"):
+            result = w.solve(gf.create_engine(backend=backend))
+            touch[backend], record[backend] = _recorded(
+                lambda r=result, w=w: safety.touch_voltage(
+                    r, w, electrode="S", distance=1.0, direction=(1, 0, 0)
+                )
+            )
+        error = 100.0 * (touch["image"].real / touch["mom"].real - 1.0)
+        assert error == pytest.approx(expected, abs=1.0)
+        (text,) = _of(record["image"], "UniformCurrentFieldWarning")
+        assert "above a bare conductor that leaves a 10 m grid" in text
+        assert not record["mom"]
+
+
 @pytest.mark.parametrize("start", [(0.0, 0.3), (3.0, 0.0)])
 def test_finding_6_bare_conductor_across_a_ring_warns(start) -> None:
     """A bare PEN from inside a ring across its wire: nothing was said before.
 
-    ``image`` reads the touch voltage above the ring 13 % lower than ``mom``,
-    with the PEN at the ring 9 %.
+    ``image`` reads the touch voltage above the ring 16 % lower than ``mom``,
+    with the PEN at the ring 12 %.
     """
     w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
     gf.create_electrode(
@@ -2667,7 +2826,7 @@ def test_finding_6_bare_conductor_across_a_ring_warns(start) -> None:
         if backend == "image":
             assert len(_of(record, "UniformCurrentFieldWarning")) == 1
     if start[0] < 3.0:
-        assert -0.15 < abs(touch["image"] / touch["mom"]) - 1.0 < -0.11
+        assert -0.17 < abs(touch["image"] / touch["mom"]) - 1.0 < -0.13
 
 
 @pytest.mark.parametrize(
@@ -3134,29 +3293,29 @@ def _station_with_bare_pen(piece: float) -> gf.World:
 
 
 def test_finding_7_touch_voltage_at_a_bare_pen_warns() -> None:
-    """``image``: the ring at the PEN; ``mom``: pieces longer than twice the depth."""
+    """``image``: the ring at the PEN; points: pieces longer than twice the depth."""
     cases = [
-        ("image", 5.0, "UniformCurrentFieldWarning"),
-        ("image", 0.5, "UniformCurrentFieldWarning"),
-        ("mom", 2.0, "PointKernelDistanceWarning"),
-        ("mom", 1.0, None),
+        ("image", None, 5.0, "UniformCurrentFieldWarning"),
+        ("image", None, 0.5, "UniformCurrentFieldWarning"),
+        ("mom", "point", 2.0, "PointKernelDistanceWarning"),
+        ("mom", "point", 1.0, None),
+        ("mom", None, 5.0, None),
     ]
-    for backend, piece, category in cases:
+    for backend, kernel, piece, category in cases:
         w = _station_with_bare_pen(piece)
-        result = w.solve(gf.create_engine(backend=backend, segment_length=0.5))
+        engine = gf.create_engine(backend=backend, kernel=kernel, segment_length=0.5)
+        result = w.solve(engine)
         _, record = _recorded(
             lambda r=result, world=w: safety.touch_voltage(r, world, electrode="A")
         )
         assert [r.category.__name__ for r in record] == [category] * bool(category)
         if category == "PointKernelDistanceWarning":
             assert "'PEN'" in str(record[0].message)
-            # The uniform currents of ``image`` are wrong here, see the first case.
-            assert "backend='image'" not in str(record[0].message)
 
 
 def test_finding_7_the_message_gives_the_voltage_of_line_sources() -> None:
     """The value named in the message agrees with a solve with 0.25 m pieces."""
-    engine = gf.create_engine(backend="mom", segment_length=0.5)
+    engine = _point_mom(0.5)
     coarse, fine = _station_with_bare_pen(2.0), _station_with_bare_pen(0.25)
     result = coarse.solve(engine)
     touched, record = _recorded(
@@ -3167,6 +3326,14 @@ def test_finding_7_the_message_gives_the_voltage_of_line_sources() -> None:
     assert float(named[2]) == pytest.approx(abs(touched), rel=1e-3)
     assert abs(touched) < 0.93 * expected
     assert float(named[1]) == pytest.approx(expected, rel=0.015)
+
+
+def test_finding_7_a_result_of_another_program_gets_the_advice_as_well() -> None:
+    """Its backend is not in the registry."""
+    world = _station_with_bare_pen(2.0)
+    result = world.solve(_point_mom(0.5)).model_copy(update={"backend": "elsewhere"})
+    _, record = _recorded(lambda: safety.touch_voltage(result, world, electrode="A"))
+    assert "Use the line kernel" in str(record[0].message)
 
 
 def test_finding_7_a_close_foot_that_does_not_govern_does_not_warn() -> None:
@@ -3180,7 +3347,7 @@ def test_finding_7_a_close_foot_that_does_not_govern_does_not_warn() -> None:
     )
     gf.create_conductor(w, start="A", end="C")
     gf.create_source(w, attached_to="A", magnitude=1.0)
-    result = w.solve(gf.create_engine(backend="mom", segment_length=1.0))
+    result = w.solve(_point_mom(1.0))
     _, record = _recorded(
         lambda: safety.touch_voltage_envelope(result, w, electrode="A", distance=1.0)
     )
@@ -3188,9 +3355,7 @@ def test_finding_7_a_close_foot_that_does_not_govern_does_not_warn() -> None:
     _, record = _recorded(
         lambda: safety.touch_voltage(result, w, electrode="A", distance=1.0)
     )
-    hits = _of(record, "PointKernelDistanceWarning")
-    assert len(hits) == 1
-    assert "backend='image'" in hits[0]
+    assert len(_of(record, "PointKernelDistanceWarning")) == 1
 
 
 @pytest.mark.parametrize(
@@ -3214,11 +3379,11 @@ def test_finding_7_step_voltage_above_a_wire(world, engine, position) -> None:
     def solve(length: float):
         if world == "pen":
             w = _station_with_bare_pen(length)
-            return w, w.solve(gf.create_engine(backend="mom", segment_length=0.5))
+            return w, w.solve(_point_mom(0.5))
         w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
         gf.create_electrode(w, "rod", name="A", position=(0, 0, 0.5), length=2.0)
         gf.create_source(w, attached_to="A", magnitude=1.0)
-        return w, w.solve(gf.create_engine(backend="mom", segment_length=length))
+        return w, w.solve(_point_mom(length))
 
     def step(length: float):
         w, result = solve(length)
@@ -3234,7 +3399,6 @@ def test_finding_7_step_voltage_above_a_wire(world, engine, position) -> None:
     (text,) = _of(record, "PointKernelDistanceWarning")
     advised = float(re.search(r"segments of at most ([\d.]+) m", text)[1])
     assert advised == pytest.approx(0.8 if world == "pen" else 0.125, rel=0.05)
-    assert ("backend='image'" in text) == (world == "pen")
     voltage, record = step(advised)
     assert not _of(record, "PointKernelDistanceWarning")
     assert voltage == pytest.approx(step(0.25 * advised)[0], rel=0.04)
@@ -3248,27 +3412,26 @@ def test_finding_7_step_voltage_above_a_wire(world, engine, position) -> None:
 
 
 @pytest.mark.parametrize(
-    ("soil", "sides", "distance", "length", "image"),
+    ("soil", "sides", "distance", "length", "corner"),
     [
         # above a corner no wire ends: the distance is short enough
-        ((100.0,), (10.0, 10.0), 0.3, 4.0, 0.006),
-        # along a long loop ``image`` errs more than the points
-        ((30.0, 1000.0, 4.0), (40.0, 6.0), 0.3, 4.0, None),
+        ((100.0,), (10.0, 10.0), 0.3, 4.0, True),
+        ((30.0, 1000.0, 4.0), (40.0, 6.0), 0.3, 4.0, False),
     ],
 )
 def test_finding_7_advice_beside_a_closed_polyline(
-    soil, sides, distance, length, image
+    soil, sides, distance, length, corner
 ) -> None:
-    """``mom`` with long segments: shorter ones, and ``image`` where that is right.
+    """Points of long segments: the advised length leaves less than 3 %.
 
-    The advice at a corner was a quarter of the distance, as above a rod head;
-    ``image`` was named beside a long loop too, 16 % off there.
+    The advice at a corner was a quarter of the distance, as above a rod head.
+    The line kernel is within 1 % with the long segments already.
     """
     w, reference = _loop_beside(soil, sides, None, 0.0)
 
-    def touch(**options):
-        result = w.solve(gf.create_engine(**options))
-        direction = (1.0, 1.0, 0.0) if image else (0.0, 1.0, 0.0)
+    def touch(engine):
+        result = w.solve(engine)
+        direction = (1.0, 1.0, 0.0) if corner else (0.0, 1.0, 0.0)
         return _recorded(
             lambda: abs(
                 safety.touch_voltage(
@@ -3277,29 +3440,25 @@ def test_finding_7_advice_beside_a_closed_polyline(
             )
         )
 
-    _, record = touch(backend="mom", segment_length=length)
+    _, record = touch(_point_mom(length))
     (text,) = _of(record, "PointKernelDistanceWarning")
     advised = float(re.search(r"segments of at most ([\d.]+) m", text)[1])
     assert advised == pytest.approx(math.hypot(0.8, distance), rel=0.05)
-    assert ("backend='image'" in text) == (image is not None)
-    offset = distance * math.sqrt(0.5) if image else distance
-    foot = [[0.5 * sides[0] + offset if image else 0.0, 0.5 * sides[1] + offset, 0.0]]
+    offset = distance * math.sqrt(0.5) if corner else distance
+    foot = [[0.5 * sides[0] + offset if corner else 0.0, 0.5 * sides[1] + offset, 0.0]]
     expected = reference.solve({0: 1.0})[0] - reference.potential(np.array(foot))[0]
-    voltage, record = touch(backend="mom", segment_length=advised)
+    voltage, record = touch(_point_mom(advised))
     assert voltage == pytest.approx(expected, rel=0.03)
     assert not record
-    voltage, record = touch(backend="image")
-    if image:
-        assert voltage == pytest.approx(expected, rel=image + 0.005)
-    else:
-        assert abs(voltage / expected - 1.0) > 0.1
-    assert len(_of(record, "UniformCurrentFieldWarning")) == (image is None)
+    voltage, record = touch(gf.create_engine(backend="mom", segment_length=length))
+    assert voltage == pytest.approx(expected, rel=0.01)
+    assert not record
 
 
 def test_finding_7_a_step_across_a_wire_has_no_voltage() -> None:
     """0 V with points and with lines: the test compared 0 with 5 % of 0."""
     w = _station_with_bare_pen(2.0)
-    result = w.solve(gf.create_engine(backend="mom", segment_length=0.5))
+    result = w.solve(_point_mom(0.5))
     voltage, record = _recorded(
         lambda: safety.step_voltage(
             result, position=(30, -0.5, 0), direction=(0, 1, 0), world=w
@@ -3310,17 +3469,10 @@ def test_finding_7_a_step_across_a_wire_has_no_voltage() -> None:
 
 
 @pytest.mark.parametrize(
-    ("backend", "kernel", "layers", "expected"),
-    [
-        ("mom", None, 2, "backend='image'"),
-        ("image", "point", 2, "Engine.kernel='line'"),
-        ("mom_sommerfeld", None, 3, None),
-    ],
+    ("backend", "layers"), [("mom", 2), ("image", 2), ("mom_sommerfeld", 3)]
 )
-def test_finding_3_the_line_kernel_is_named_where_it_solves(
-    backend, kernel, layers, expected
-) -> None:
-    """``backend='image'`` was named for three layers, which it refuses."""
+def test_finding_3_the_line_kernel_solves_where_it_is_named(backend, layers) -> None:
+    """The advice of the message works with the same engine, for any soil."""
     rhos = [100.0, 300.0, 30.0][:layers]
     soil = gf.MultiLayerSoil(
         layers=[
@@ -3333,12 +3485,15 @@ def test_finding_3_the_line_kernel_is_named_where_it_solves(
         gf.create_electrode(w, "strip", name=name, start=(0, y, 0.8), end=(10, y, 0.8))
     gf.create_conductor(w, start="A", end="B")
     gf.create_source(w, attached_to="A", magnitude=1.0)
-    engine = gf.create_engine(backend=backend, kernel=kernel)
+    engine = gf.create_engine(backend=backend, kernel="point")
     (text,) = _of(_recorded(lambda: w.solve(engine))[1], "PointKernelDistanceWarning")
-    if expected is None:
-        assert "kernel (" not in text
-    else:
-        assert f"the line kernel ({expected}), which integrates" in text
+    assert "the line kernel (Engine.kernel='line', the default), which" in text
+    solved = [
+        w.solve(gf.create_engine(backend=backend, kernel="line", segment_length=s))
+        for s in (0.5, 0.125)
+    ]
+    coarse, fine = (result.input_impedance()[0].real for result in solved)
+    assert coarse == pytest.approx(fine, rel=0.005)
 
 
 # ---------------------------------------------------------------------

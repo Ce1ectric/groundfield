@@ -15,6 +15,8 @@ Monte Carlo, speeding up large networks) are in the
     | galvanic TN network, 30 houses, homogeneous, point kernel | $N$ = 3687 | 0.26 s, 115 MiB |
     | the same, 80 houses | $N$ = 9712 | 1.98 s, 773 MiB |
     | the line kernel (default) on such networks | | 1.1 … 1.9 times the point kernel |
+    | `mom`, one earthing grid of 40 m × 40 m, homogeneous / two-layer | $N$ = 1440 | 0.34 / 0.96 s |
+    | the same, 70 m × 70 m | $N$ = 4200 | 2.5 / 7.8 s |
     | 30 houses, two-layer soil, 11 frequencies, point kernel | $N \approx$ 3 700 | 2.6 … 9.8 s |
     | inductive TN network, 30 houses, Sommerfeld earth return, 4 frequencies | 338 inductive branches | 12.2 s |
     | `fem`, axisymmetric model (ring, rod, ring with rod) | 7 341 … 223 112 nodes | 0.20 … 2.0 s |
@@ -46,8 +48,10 @@ A solve of the image family has three parts:
    pair of conductor sub-segments, the dominant cost of inductive worlds
    with the default `sommerfeld` model.
 
-The `mom` family solves for one current per segment: its dense LU is
-$O(N^3)$ and dominates for large $N$. `mom_sommerfeld` adds one
+The `mom` family solves for one current per segment, with the same reaction
+matrix. Its dense LU is $O(N^3)$: in homogeneous soil it overtakes the
+assembly at about 4 000 segments, in two-layer soil the assembly stays the
+larger part ([table](#the-line-kernel-in-mom)). `mom_sommerfeld` adds one
 quadrature per distinct pair argument.
 
 `fem` meshes the soil instead. Its cost is set by the node count of the
@@ -65,9 +69,11 @@ matrix is materialised once per solve while it fits a budget of 1 GiB —
 $8N^2$ bytes, i.e. up to $N$ = 11 585 segments in homogeneous soil,
 $16N^2$ and $N$ = 8 192 for the two-layer series — and applied with the
 same BLAS calls as before, which keeps results bit-identical. Beyond the
-budget the kernels work in row blocks of 4 MiB with
+budget the image family works in row blocks of 4 MiB with
 $O(N\cdot\text{block})$ memory; results then differ at round-off (about
-$10^{-15}$). Field evaluation (`FieldResult.potential`) runs in pieces of
+$10^{-15}$). The `mom` family always holds its matrix, because it solves for
+every segment: 25 … 41 bytes per segment pair at the peak, 9 … 15 GiB at the
+default limit of 20 000 segments. Field evaluation (`FieldResult.potential`) runs in pieces of
 at most 16 MiB, so a 200 × 200 grid of field points costs memory
 proportional to the grid, not to grid times sources. With sources or field
 points in the lower layer of a two-layer soil the spectral kernel works on
@@ -182,6 +188,7 @@ relative to the point kernel, measured on the release state:
 | W1: 30 houses, homogeneous | 3668 | 0.83 s / 113.4 MiB | 1.55 s / 155.7 MiB | 1.9 | +0.35 % |
 | W1-80: 80 houses, homogeneous | 9668 | 6.19 s / 758.3 MiB | 6.94 s / 856.2 MiB | 1.1 | +0.27 % |
 
+The rows are `image`; `mom` has [its own table](#the-line-kernel-in-mom).
 Install the extra `fast` (numba) for the compiled far field;
 `kernel="point"` reproduces the old numbers and cost.
 
@@ -196,6 +203,39 @@ Install the extra `fast` (numba) for the compiled far field;
     memory are the meaningful columns. The networks differ slightly from
     the v0.15.0 table ($N$ = 3668 instead of 3687) because the layout
     builder now joins PEN cables at junction nodes instead of 5 cm rods.
+
+### The line kernel in `mom`
+
+Up to 2026.11.0 `mom` had the point kernel only. With the line kernel its
+assembly costs about what that of `image` costs; the dense solve does not
+depend on the kernel. One square grid with 5 m meshes, 0.5 m deep, ds = 0.5 m:
+
+| Grid, soil | $N$ | `mom`, line: assembly / solve / total | `mom`, point: assembly / solve / total | ratio (total) | `image`, line: total |
+|---|---:|---|---|---:|---:|
+| 40 m, 100 Ω·m | 1440 | 0.23 / 0.07 / 0.34 s | 0.04 / 0.07 / 0.16 s | 2.2 | 0.26 s |
+| 70 m, 100 Ω·m | 4200 | 1.1 / 1.1 / 2.5 s | 0.3 / 1.2 / 1.7 s | 1.4 | 1.3 s |
+| 40 m, 500 / 100 Ω·m, $h_1$ = 5 m | 1440 | 0.85 / 0.07 / 0.96 s | 0.56 / 0.07 / 0.68 s | 1.4 | 0.86 s |
+| 70 m, the same soil | 4200 | 6.4 / 1.1 / 7.8 s | 4.9 / 1.2 / 6.3 s | 1.2 | 6.4 s |
+
+CPU time, one thread, best of two to four solves, numba installed, on a shared
+Linux machine (Intel Xeon, 2.1 GHz); the rest of the total is discretisation
+and network. Without numba the 40 m grid takes 0.62 s (homogeneous) and
+3.0 s (two-layer) with the line kernel, 0.15 s and 2.0 s with the point
+kernel. Below about a thousand segments the assembly is the larger part and the
+ratio is 5 … 6 in homogeneous soil, which is 7 instead of 1 ms for a ring of 26
+and 90 instead of 16 ms for a grid of 400 segments.
+
+`mom_sommerfeld` adds the line terms of the first two layers in closed form to
+its quadrature. A grid of 3120 segments takes 11.5 instead of 8.5 s in
+300 / 100 Ω·m; in three layers 6 instead of 2.4 s (300 / 100 / 1000 Ω·m) and 11 instead
+of 2.4 s (1000 / 30 / 200 Ω·m; all without numba).
+
+The line kernel cuts the leaking pieces of bare conductors at
+`Engine.segment_length` as well. Eight houses on a bare PEN in pieces of 10 m
+have 1526 instead of 1016 segments and take 0.4 instead of 0.1 s in 100 Ω·m, 1.3
+instead of 0.4 s in 500 / 100 Ω·m; 24 houses 13 instead of 4 s.
+`gf.expected_segments(world, engine)` gives the number before the solve, and a
+larger `segment_length` reduces it.
 
 ### Far images in two-layer soil
 
@@ -345,7 +385,10 @@ necessary to be a check.
   reflected kernel (default) took a 40 m grid in 1000/30/200 Ω·m soil at
   ds = 1.25 m from 66.6 s to 0.30 s and a village of eleven rings
   ($N$ = 273) from 34.1 s to 1.25 s, within $10^{-6}$ of the quadrature
-  (benchmark B12).
+  (benchmark B12; times with the point kernel). The line kernel adds the
+  images in the first interface: on the machine of the
+  [`mom` table](#the-line-kernel-in-mom) the grid takes 0.29 s instead of
+  0.15 s.
 - **`sweep(n_jobs=...)`.** Parameter cells run in a process pool with one
   BLAS thread per worker; the result is bit-identical to `n_jobs=1` when
   the parent also runs a single BLAS thread. The review measured 1.98

@@ -119,7 +119,7 @@ like the direct pairs of the [kernels page](../kernels.md):
   its average over the wire's circumference.
 
 A straight wire then reproduces its uniform-current resistance at any
-segment length ([Numerics](#numerics)). The point kernel sits about
+segment length ([Numerics](#numerics)). `kernel="point"` sits about
 1–2 % low, as in homogeneous soil.
 
 ### Electrodes that reach the interface
@@ -247,27 +247,29 @@ and [performance](../performance.md).
 
 ## Validation
 
-Against `mom` on the same segments, electrodes in the top layer agree to
-0.37 % (B6) and a rod through the interface to 0.38 % (B7): the difference
-is the uniform-current ansatz (both run with the point kernel in that
-comparison). For straight wires the line kernel reproduces the exact
-uniform-current resistance (kernel check at the end of the generated
-block). The field-grade limits of the ansatz next to grids and stars are
-those of [`image`](image.md#field-quantities-and-the-uniform-current-ansatz).
-Next to the interface the thin-wire model itself has limits, measured
-against a solid-rod and a solid-torus model ([Validity range](#validity-range)).
+Against an independent thin-wire solution, rings in the top layer read −0.08
+… −0.05 % and rods +0.74 … +0.98 % (B6), a rod through the interface +0.99 /
++0.06 % in 1000 / 30 and 100 / 1000 Ω·m (B7). More than half of the rods'
+excess is the uniform current: `mom` on the same 0.25 m segments reads +0.31
+… +0.38 % and +0.45 / +0.02 %. For straight wires the line kernel reproduces
+the exact uniform-current resistance (kernel check at the end of the
+generated block). The field-grade limits of the ansatz next to grids and
+stars are those of
+[`image`](image.md#field-quantities-and-the-uniform-current-ansatz). Next to
+the interface the thin-wire model itself has limits, measured against a
+solid-rod and a solid-torus model ([Validity range](#validity-range)).
 
 <!-- generated:begin image_2layer -->
 Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
 
 | Benchmark | Measure | Bound | Worst measured | Cases | Status | Note |
 |---|---|---|---|---|---|---|
-| B6 Top-layer electrodes, two-layer soil | abs(Z/Z_ref - 1) | 1 % | 0.37 % | 10 | pass | uniform-current ansatz |
-| B7 Rod through the layer interface | abs(Z/Z_ref - 1) | 2 % | 0.38 % | 2 | pass | one uniform current across the interface (F02); bound met since the fix of 10.15 |
+| B6 Top-layer electrodes, two-layer soil | abs(Z/Z_ref - 1) | 1.2 % | 0.98 % | 10 | pass | uniform-current ansatz |
+| B7 Rod through the layer interface | abs(Z/Z_ref - 1) | 1.2 % | 0.99 % | 2 | pass | one uniform current per part of the rod, cut at h₁ (10.15; one across the interface read +648 / +89 %) |
 | B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-7 | 7.3e-9 | 2 | pass |  |
-| B9 Limits of the layered kernels (`equal_rho_integral`) | abs(Z/Z_ref - 1) | 1e-10 | 4.4e-16 | 2 | pass | image_2layer, mom, mom_sommerfeld, cim, bem |
+| B9 Limits of the layered kernels (`equal_rho_integral`) | abs(Z/Z_ref - 1) | 1e-10 | 2.2e-16 | 2 | pass | image_2layer, mom, mom_sommerfeld, cim, bem |
 | B9 Limits of the layered kernels (`layer_limit_integral`) | abs(Z/Z_ref - 1) | 0.1 % | 5.0e-4 | 2 | pass | physical limit |
-| B11 Grid refinement | abs(Z(ds)/Z(ds/2) - 1) | 0.6 % | 0.54 % | 2 | pass | not monotone (point kernel); 0.43 % / 0.39 % with one owner for the grid before user decision Q30 |
+| B11 Grid refinement | abs(Z(ds)/Z(ds/2) - 1) | 1e-4 | 2.3e-6 | 2 | pass | the current of a wire is uniform at every segment length; point kernel 0.54 / 0.35 % |
 
 Length of the image series (independent of h₁: the number of terms depends only on |K| and the tolerance):
 
@@ -314,26 +316,26 @@ The thin wire has no end face. A rod that ends exactly at $h_1$ is a wire
 entirely in the upper layer; one that reaches past it by a fraction of its
 radius touches the lower layer through a short piece only. The solid rod
 is continuous in between, because its flat end face carries the contact.
-Against an axisymmetric finite-volume model of the solid rod (4.5 m,
-$a$ = 8 mm, 1000 / 30 Ω·m) the line kernel reads:
+Against the solid rod of the axisymmetric [`fem`](fem.md) (4.5 m,
+$a$ = 8 mm, 1000 / 30 Ω·m) the two engines read, with the line kernel:
 
-| Tip below $h_1$ | Solid rod | Thin wire |
-|---|---|---|
-| −16 mm | 190.2 Ω | +3.3 % |
-| −8 mm | 188.9 Ω | +3.9 % |
-| −1 mm | 182.8 Ω | +7.2 % |
-| 0 | 161.4 Ω | +21.4 % |
-| +1 mm | 156.3 Ω | −4.6 % |
-| +4 mm | 148.5 Ω | −1.2 % |
-| +8 mm | 141.2 Ω | +0.7 % |
-| +16 mm | 130.2 Ω | +2.1 % |
+| Tip below $h_1$ | Solid rod | `image_2layer` | `mom`, 0.5 m segments |
+|---|---|---|---|
+| −16 mm | 190.7 Ω | +3.3 % | +1.5 % |
+| −8 mm | 189.1 Ω | +3.9 % | +1.9 % |
+| −1 mm | 182.8 Ω | +7.2 % | +5.1 % |
+| 0 | 160.1 Ω | +22.4 % | +19.9 % |
+| +1 mm | 155.9 Ω | −4.4 % | −5.4 % |
+| +4 mm | 148.3 Ω | −1.1 % | −2.0 % |
+| +8 mm | 140.8 Ω | +0.8 % | −0.1 % |
+| +16 mm | 129.9 Ω | +2.1 % | +1.3 % |
 
-The point kernel and `mom` behave alike (+19.0 … +20.5 % at 0). Every
-segment backend therefore warns with `InterfaceContactWarning` when a rod
-head or tip lies within one wire radius of an interface, and `diagnose()`
-lists it under `interface_contact`. **Keep rod ends a few wire radii from
-an interface**, or bracket the result by moving the end by ±2 wire radii;
-`fem` models the solid rod.
+One current per segment does not remove the jump at the interface, because
+the missing end face causes it. Every segment backend therefore warns with
+`InterfaceContactWarning` when the end of a rod or a bare conductor lies within
+one wire radius of a more conductive layer, and `diagnose()` lists it under
+`interface_contact`. **Keep wire ends a few wire radii from an interface**, or bracket the result by
+moving the end by ±2 wire radii; `fem` models the solid rod.
 
 ### Horizontal wires next to the interface
 
@@ -349,8 +351,8 @@ reach of the interface — 3.9 radii at that contrast, tabulated under
 
 ### Point kernel next to the interface
 
-With `kernel="point"` (and in the `mom` family, which shares the point
-form) the two paths of the reaction matrix differ next to $h_1$:
+With `kernel="point"`, in the image family as in `mom`, the two paths of the
+reaction matrix differ next to $h_1$:
 
 - **Once a wire of the world reaches $h_1$**, the diagonal takes the layered
   correction at three Gauss points along the segment. With the midpoint depth
@@ -452,8 +454,8 @@ Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 
     Up to 0.15.0 one uniform density ran across the interface, which put a
     12 m rod through $h_1 = 5$ m in 1000 / 30 Ω·m soil 566 % above the
-    per-segment `mom` solution (`tests/test_cross_layer_owners.py`); since
-    2026.11 the electrode is one owner per layer (finding 10.15).
+    per-segment `mom` solution (point kernel;
+    `tests/test_cross_layer_owners.py`); since 2026.11 the electrode is one owner per layer (finding 10.15).
 
     Earlier in 2026.11, cuts that would leave a piece shorter than the wire
     diameter were dropped, which ignored the contact with the other layer:

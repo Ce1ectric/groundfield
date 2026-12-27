@@ -590,11 +590,11 @@ def test_the_brace_effect_names_its_model_and_second_method() -> None:
     """The hand assembly from ``solve_mutual_matrix`` shares the kernel and
     the one-owner-per-wire model with ``Engine.solve``: it checks the
     generator, it is not an independent method. With one current per
-    segment the brace effect is +49.6 / +321.2 % with ``mom`` at 0.25 m
-    (audit W2B-06; +49.2 / +318.5 % with the line kernel's per-segment
-    assembly, which the auditor's independent BEM reproduces to 0.02 pp)
-    instead of +46.9 / +307 % at rho_c = 1000 / 5000 ohm m (house,
-    100 ohm m), a model uncertainty the page and ADR-0012 state."""
+    segment the brace effect is +49.2 / +318.5 % with ``mom`` at 0.25 m
+    (audit W2B-06; the auditor's independent BEM reproduces it to 0.02 pp,
+    the point kernel gives +49.6 / +321.2 %) instead of +46.9 / +307 % at
+    rho_c = 1000 / 5000 ohm m (house, 100 ohm m), a model uncertainty the
+    page and ADR-0012 state."""
     page = " ".join(
         (DOCS / "explanation" / "concrete-shells.md")
         .read_text(encoding="utf-8")
@@ -614,20 +614,12 @@ def test_the_brace_effect_names_its_model_and_second_method() -> None:
         page,
     )
     assert found, "per-segment brace effect (mom) not quoted"
-    assert [float(found.group(1)), float(found.group(2))] == pytest.approx(
-        _mom_brace_effect((1000.0, 5000.0)), abs=0.05
+    effect = _mom_brace_effect((1000.0, 5000.0))
+    assert [float(found[1]), float(found[2])] == pytest.approx(effect, abs=0.05)
+    assert effect == pytest.approx(
+        _per_segment_brace_effect((1000.0, 5000.0)), abs=0.01
     )
-    line = re.search(
-        r"per-segment assembly with the line kernel gives \+([0-9.]+) / \+([0-9.]+) %",
-        page,
-    )
-    assert line, "per-segment brace effect (line kernel) not quoted"
-    assert [float(line.group(1)), float(line.group(2))] == pytest.approx(
-        _per_segment_brace_effect((1000.0, 5000.0)), abs=0.05
-    )
-    assert (
-        "+49.2 / +318.5 % with the line kernel and +49.6 / +321.2 % with `mom`" in adr
-    )
+    assert "+49.2 / +318.5 % per segment" in adr
 
 
 @pytest.mark.finding("10.13")

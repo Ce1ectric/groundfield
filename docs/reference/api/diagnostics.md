@@ -11,7 +11,7 @@ a comparison of several engines, is [Validation](validation.md).
 | Function | Answers |
 |---|---|
 | `world_statistics(world)` | counts by kind, wire and conductor lengths, footprint |
-| `expected_segments(world, engine)` | segments the discretiser will produce, per electrode and in total, the size of the nodal system and the engine's limit (`"limit"`) |
+| `expected_segments(world, engine)` | segments the discretiser will produce, per electrode and in total (leaking pieces of bare conductors included, cut at `Engine.segment_length` in the `mom` family), the size of the nodal system and the engine's limit (`"limit"`) |
 | `check_segment_resolution(world, engine)` | thin-wire ratio, electrodes smaller than a segment, size budget (strings) |
 | `check_segment_budget(world, engine)` | raises `ResourceLimitError` above the engine's limit `Engine.max_segments` (default `HARD_LIMIT`; used by the solver) |
 | `diagnose(world, engine, result=None)` | all of the above plus mixed local and projected coordinates, close wires (against their radii and against the segment length), passive wires, rod ends at a layer interface, inert settings, series truncation |
@@ -45,9 +45,9 @@ The checks guard the assumptions of the thin-wire model (see
   the sum of their radii violate the point-source assumption that a
   source sees another wire only through its midpoint; the exact
   line-source kernel stays physical there.
-- **Segment spacing.** The point kernel (`mom`, `mom_sommerfeld`,
-  `kernel="point"`) sees a parallel wire correctly from about one segment
-  length on. Category `segment_spacing`, a warning, for parallel wires closer
+- **Segment spacing.** With `kernel="point"` a segment sees a parallel wire
+  correctly from about one segment length on; the default line kernel at every
+  distance. Category `segment_spacing`, a warning, for parallel wires closer
   than half a segment length (two bonded strips at 0.1 / 0.2 / 0.4 segment
   lengths: impedance +16.8 / +5.0 / +0.7 %) and for crossing wires where the
   midpoints of two segments are closer than 0.2 segment lengths. Segments that
@@ -55,6 +55,10 @@ The checks guard the assumptions of the thin-wire model (see
   listed. This is
   geometry only; the solve estimates the size with its currents and warns
   with `PointKernelDistanceWarning` from 3 % on.
+- **Wires inside one another.** With the line kernel a wire on the axis of a
+  thicker one makes the resistance up to about 10 % too low. Category `nested`, a
+  warning, from a quarter of the shorter wire on; information for two wires of
+  one radius, which are right together.
 - **Passive wires.** An electrode without a source carries no net current,
   and one uniform current per wire is then no current at all. Category
   `passive`, a warning, for strips, rings and other single wires that the
@@ -68,12 +72,13 @@ The checks guard the assumptions of the thin-wire model (see
   the solve refuses such a conductor between two nodes. A conductor with a
   free end is listed as inert and solved as before.
 - **Interface contact.** The thin-wire model has no end face. A rod
-  whose head or tip lies within one wire radius of a layer interface is
+  whose head or tip, or a bare conductor steeper than 1 in 10 whose free end,
+  lies within one wire radius of a layer interface is
   either entirely on one side of it (end at the interface) or touches the
-  other layer through a part shorter than its radius; the solid rod is
+  other layer through a part shorter than its radius; the solid wire is
   continuous in between. Against an axisymmetric model of the solid rod
-  (4.5 m, $a$ = 8 mm, 1000/30 Ω·m) the thin wire reads +21 % with its tip
-  at the interface and −4.6 % 1 mm past it. A horizontal wire within a few
+  (4.5 m, $a$ = 8 mm, 1000/30 Ω·m) the thin wire reads +22 % with its tip
+  at the interface and −4.4 % 1 mm past it. A horizontal wire within a few
   wire radii of a contrasting interface carries its current on the axis
   while the solid wire's current crowds to the near side: +3.6 % at two
   radii over a layer 33 times more conductive (audits W4A-07, W4B-02; the

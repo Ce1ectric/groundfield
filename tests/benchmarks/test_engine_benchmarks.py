@@ -22,6 +22,7 @@ import pytest
 import groundfield as gf
 from groundfield.solver._layered import LayerStack
 from tests.benchmarks import references as ref
+from tests.benchmarks.thin_wire import ThinWire
 from tests.benchmarks.tolerances import bound
 
 pytestmark = [
@@ -31,12 +32,11 @@ pytestmark = [
 
 H100 = gf.HomogeneousSoil(resistivity=100.0)
 
+#: Default wire radius of the electrodes in m.
+WIRE_RADIUS = 0.005
+
 
 def _solve(backend: str, world: gf.World, ds: float, **kw) -> gf.FieldResult:
-    # Engine cross-checks compare the solvers' current models with the
-    # point kernel of the mom family; the image family runs the exact line
-    # kernel by default since 10.28 (about 1-2 % above point-matching).
-    kw.setdefault("kernel", "point")
     return gf.create_engine(backend=backend, segment_length=ds, **kw).solve(world)
 
 
@@ -58,6 +58,13 @@ def _ring(soil, *, r0: float = 2.0, z: float = 0.8, radius: float | None = None)
     gf.create_electrode(w, "ring", name="g1", center=(0, 0, z), radius=r0, **kw)
     gf.create_source(w, attached_to="g1", magnitude=1.0)
     return w
+
+
+def _thin_wire(soil) -> ThinWire:
+    """Independent reference solver in the soil of a world."""
+    if isinstance(soil, gf.HomogeneousSoil):
+        return ThinWire((soil.rho,))
+    return ThinWire((soil.rho_1, soil.rho_2, soil.h_1))
 
 
 def _check(measured, benchmark, backend, case, deviation, tol=None):
@@ -228,20 +235,24 @@ def test_b6_top_layer_electrodes(rho_1, rho_2, h_1, electrode, measured) -> None
     def world():
         return _ring(soil) if electrode == "ring" else _rod(soil, length=1.5)
 
-    z_mom = _z("mom", world(), 0.25)
+    reference = _thin_wire(soil)
+    if electrode == "ring":
+        reference.ring((0, 0, 0.8), 2.0, 128, WIRE_RADIUS)
+    else:
+        reference.wire((0, 0, 0), (0, 0, 1.5), 96, WIRE_RADIUS)
+    z_ref = reference.solve({0: 1.0})[0]
     case = f"{electrode} {rho_1:g}/{rho_2:g}/h={h_1:g}"
-    for backend in ("image_2layer", "mom_sommerfeld", "fem"):
-        z = _z(backend, world(), 0.25)
-        _check(measured, "B6", backend, case, abs(z / z_mom - 1.0))
+    z = {b: _z(b, world(), 0.25) for b in ("image_2layer", "mom", "fem")}
+    for backend, value in z.items():
+        _check(measured, "B6", backend, case, abs(value / z_ref - 1.0))
+    z_sommerfeld = _z("mom_sommerfeld", world(), 0.25)
+    _check(measured, "B6", "mom_sommerfeld", case, abs(z_sommerfeld / z["mom"] - 1.0))
 
 
-@pytest.mark.parametrize(
-    ("rho_1", "rho_2", "z_ref"), [(1000.0, 30.0, 25.6913), (100.0, 1000.0, 64.0749)]
-)
-def test_b7_rod_through_interface_mom_family(rho_1, rho_2, z_ref, measured) -> None:
+@pytest.mark.parametrize(("rho_1", "rho_2"), [(1000.0, 30.0), (100.0, 1000.0)])
+def test_b7_rod_through_interface_mom_sommerfeld(rho_1, rho_2, measured) -> None:
     soil = gf.TwoLayerSoil(rho_1=rho_1, rho_2=rho_2, h_1=2.0)
     z_mom = _z("mom", _rod(soil), 0.25)
-    assert z_mom == pytest.approx(z_ref, abs=5e-5)
     z = _z("mom_sommerfeld", _rod(soil), 0.25)
     _check(
         measured, "B7", "mom_sommerfeld", f"{rho_1:g}/{rho_2:g}", abs(z / z_mom - 1.0)
@@ -249,12 +260,14 @@ def test_b7_rod_through_interface_mom_family(rho_1, rho_2, z_ref, measured) -> N
 
 
 @pytest.mark.parametrize(("rho_1", "rho_2"), [(1000.0, 30.0), (100.0, 1000.0)])
-@pytest.mark.parametrize("backend", ["image_2layer", "fem"])
-def test_b7_rod_through_interface_image_2layer(backend, rho_1, rho_2, measured) -> None:
+@pytest.mark.parametrize("backend", ["image_2layer", "mom", "fem"])
+def test_b7_rod_through_interface(backend, rho_1, rho_2, measured) -> None:
     soil = gf.TwoLayerSoil(rho_1=rho_1, rho_2=rho_2, h_1=2.0)
-    z_mom = _z("mom", _rod(soil), 0.25)
+    reference = _thin_wire(soil)
+    reference.wire((0, 0, 0), (0, 0, 3.0), 120, WIRE_RADIUS)
+    z_ref = reference.solve({0: 1.0})[0]
     z = _z(backend, _rod(soil), 0.25)
-    _check(measured, "B7", backend, f"{rho_1:g}/{rho_2:g}", abs(z / z_mom - 1.0))
+    _check(measured, "B7", backend, f"{rho_1:g}/{rho_2:g}", abs(z / z_ref - 1.0))
 
 
 # ---------------------------------------------------------------------
@@ -284,14 +297,13 @@ def test_b8_two_port_reciprocity(backend, soil_label, measured) -> None:
     soil = _B8_SOILS[soil_label]
     if (backend == "image") != (soil_label == "homogeneous"):
         pytest.skip("image is the homogeneous backend, image_2layer the layered one")
-    # The backend's default kernel (the line kernel for the image family).
-    r_a = _solve(backend, _two_port(soil, "A"), 0.5, kernel=None)
-    r_b = _solve(backend, _two_port(soil, "B"), 0.5, kernel=None)
+    r_a = _solve(backend, _two_port(soil, "A"), 0.5)
+    r_b = _solve(backend, _two_port(soil, "B"), 0.5)
     z_ba = r_a.electrode_potentials["B"][0] / r_a.electrode_currents["A"][0]
     z_ab = r_b.electrode_potentials["A"][0] / r_b.electrode_currents["B"][0]
     _check(measured, "B8", backend, soil_label, abs(z_ab / z_ba - 1.0))
     if backend in ("mom", "bem", "mom_sommerfeld") and soil_label != "homogeneous":
-        expected = {"top_layer": 17.28197, "cross_layer": 1.43970}[soil_label]
+        expected = {"top_layer": 17.23005, "cross_layer": 1.43217}[soil_label]
         assert z_ba.real == pytest.approx(expected, abs=1e-5)
 
 
@@ -367,9 +379,15 @@ def test_b10_ring_with_bonded_rods(soil, measured) -> None:
         gf.create_source(w, attached_to="g1", magnitude=1.0)
         return w
 
-    z_mom = _z("mom", world(), 0.25)
-    z = _z("image", world(), 0.25)
-    _check(measured, "B10", "image", type(soil).__name__, abs(z / z_mom - 1.0))
+    reference = _thin_wire(soil)
+    reference.ring((0, 0, 0.5), 2.0, 48, WIRE_RADIUS)
+    for ang in (0.0, 2.1, 4.2):
+        x, y = 2 * np.cos(ang), 2 * np.sin(ang)
+        reference.wire((x, y, 0.5), (x, y, 4.5), 40, WIRE_RADIUS)
+    z_ref = reference.solve({0: 1.0})[0]
+    for backend in ("image", "mom"):
+        z = _z(backend, world(), 0.25)
+        _check(measured, "B10", backend, type(soil).__name__, abs(z / z_ref - 1.0))
 
 
 # ---------------------------------------------------------------------

@@ -470,13 +470,20 @@ def _parallel_pairs(
     integrated with a 6-point Gauss–Legendre rule (exact to round-off,
     the integrand is smooth on its scale) and the other one in closed
     form, or both numerically when both are short.
+
+    The axis distance is that at the middle of the stretch where both run side
+    by side (at the nearer end without one): over 200 m an angle just below the
+    limit of a parallel pair moves the wires by 3 mm.
     """
     w = Aj - Ai
     ya = np.einsum("pk,pk->p", w, ti)
-    yb = ya + Lj * np.einsum("pk,pk->p", tj, ti)
+    slope = np.einsum("pk,pk->p", tj, ti)
+    yb = ya + Lj * slope
     y1 = np.minimum(ya, yb)
     y2 = np.maximum(ya, yb)
-    d_perp2 = np.maximum(np.einsum("pk,pk->p", w, w) - ya * ya, 0.0)
+    middle = np.clip(0.5 * (np.maximum(y1, 0.0) + np.minimum(y2, Li)), y1, y2)
+    across = w + ((middle - ya) / slope)[:, None] * tj - middle[:, None] * ti
+    d_perp2 = np.einsum("pk,pk->p", across, across)
     if transverse:
         d = np.sqrt(np.maximum(d_perp2, a2) + blend * np.minimum(d_perp2, a2))
     else:
@@ -547,6 +554,12 @@ _PLAIN_WEIGHTS = 0.5 * leggauss(8)[1]
 #: about 1e-10 relative (checked against the graded rule).
 _PLAIN_RULE_SEPARATION = 1.0
 
+#: The inner line potential drops steeply past an end of segment ``j`` that lies
+#: within this many observer lengths beside segment ``i``: the outer rule is then
+#: graded towards the foot of that end too. Nearly parallel wires close together
+#: need it (0.5 m beside 50 m, 2 mm apart and 1e-4 rad: 2.7 % off without).
+_STEEP_END_REACH = 0.3
+
 
 def _closest_parameter(Ai, di, Aj, dj) -> np.ndarray:
     """Parameter ``s ∈ [0, 1]`` on ``Ai + s di`` closest to segment ``j``."""
@@ -574,7 +587,9 @@ def _skew_pairs(Ai, ti, Li, Aj, tj, Lj, a2, transverse=False, blend=None) -> np.
     closest approach to segment ``j`` and each part is integrated with
     a Gauss–Legendre rule graded towards that point (touching and
     crossing wires have a peak of width ``a`` there); the inner
-    integral is the exact line potential.
+    integral is the exact line potential. An end of segment ``j`` close
+    beside segment ``i`` gets the same treatment at its foot
+    (:data:`_STEEP_END_REACH`).
     """
     s_star = _closest_parameter(Ai, Li[:, None] * ti, Aj, Lj[:, None] * tj)
     x_star = s_star * Li
@@ -586,10 +601,25 @@ def _skew_pairs(Ai, ti, Li, Aj, tj, Lj, a2, transverse=False, blend=None) -> np.
     along = np.clip(np.einsum("pk,pk->p", W, tj), 0.0, Lj)
     gap = W - along[:, None] * tj
     plain = np.einsum("pk,pk->p", gap, gap) >= (_PLAIN_RULE_SEPARATION * Li) ** 2
+    # Feet of both ends of segment j on the axis of segment i.
+    foot = np.empty((Ai.shape[0], 2))
+    steep = np.zeros(Ai.shape[0], dtype=bool)
+    for k, end in enumerate((Aj, Aj + Lj[:, None] * tj)):
+        w = end - Ai
+        foot[:, k] = np.einsum("pk,pk->p", w, ti)
+        beside = np.linalg.norm(w - foot[:, k, None] * ti, axis=1)
+        steep |= (
+            (beside < _STEEP_END_REACH * Li)
+            & (foot[:, k] > 0.0)
+            & (foot[:, k] < Li)
+            & (np.abs(foot[:, k] - x_star) > beside)
+        )
+    steep &= ~plain
     total = np.zeros(Ai.shape[0])
     for mask, nodes, weights in (
-        (~plain, _GRADED_NODES, _GRADED_WEIGHTS),
+        (~plain & ~steep, _GRADED_NODES, _GRADED_WEIGHTS),
         (plain, _PLAIN_NODES, _PLAIN_WEIGHTS),
+        (steep, _GRADED_NODES, _GRADED_WEIGHTS),
     ):
         if not mask.any():
             continue
@@ -598,9 +628,17 @@ def _skew_pairs(Ai, ti, Li, Aj, tj, Lj, a2, transverse=False, blend=None) -> np.
         A_j, t_j, L_j, a2_j = Aj[mask], tj[mask], Lj[mask], a2[mask]
         b_j = 0.0 if blend is None else blend[mask][:, None]
         part = np.zeros(xs.shape[0])
-        for side, extent in ((-1.0, xs), (+1.0, Lm - xs)):
-            # nodes x = x* + side·extent·u, u in [0, 1] (graded towards 0)
-            x = xs[:, None] + side * extent[:, None] * nodes[None, :]
+        # Stretches (origin, side, extent), graded towards their origin.
+        stretches = [(xs, -1.0, xs), (xs, +1.0, Lm - xs)]
+        if mask is steep:
+            stops = np.clip(np.column_stack([xs, foot[mask]]), 0.0, Lm[:, None])
+            stops = np.sort(np.column_stack([np.zeros_like(xs), stops, Lm]), axis=1)
+            halves = 0.5 * np.diff(stops, axis=1)
+            stretches = [(stops[:, k], +1.0, halves[:, k]) for k in range(4)]
+            stretches += [(stops[:, k + 1], -1.0, halves[:, k]) for k in range(4)]
+        for origin, side, extent in stretches:
+            # nodes x = origin + side·extent·u, u in [0, 1] (graded towards 0)
+            x = origin[:, None] + side * extent[:, None] * nodes[None, :]
             X = A_i[:, None, :] + x[:, :, None] * t_i[:, None, :]
             phi = line_potential_pairs(
                 X,

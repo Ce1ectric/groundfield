@@ -2,12 +2,13 @@
 
 On the cross-layer path of a two-layer soil (a wire reaches the interface
 h_1) the point form of the reaction matrix — ``kernel="point"`` of the image
-family and the whole ``mom`` family — averages the layered correction on the
-diagonal over three nodes per segment. Up to 2026.11.0 the nodes lay on a
-vertical line whatever the segment's orientation: beside a horizontal wire they
-left the soil or crossed h_1 (a rod through h_1 = 1.2 m with a 20 m strip at
-0.8 m, 300/50 Ohm m, ds = 2 m: -19.37 Ohm against 9.62 Ohm with the line
-kernel), and the solve refused such a wire. Since the solver comparison of
+and the ``mom`` family, the only form of ``mom`` up to 2026.11.0 — averages the
+layered correction on the diagonal over three nodes per segment. Up to
+2026.11.0 the nodes lay on a vertical line whatever the segment's
+orientation: beside a horizontal wire they left the soil or crossed h_1 (a rod
+through h_1 = 1.2 m with a 20 m strip at 0.8 m, 300/50 Ohm m, ds = 2 m:
+-19.37 Ohm against 9.62 Ohm with the line kernel), and the solve refused such a
+wire. Since the solver comparison of
 2026-12 the nodes lie on the segment. A wire closer to h_1 than 0.1 segment
 lengths raises :class:`BackendCapabilityError` naming the line kernel: its nodes
 stand too far apart for its own image in the interface. Rods, cut at h_1, are
@@ -61,29 +62,28 @@ def _solve(world: gf.World, **engine_kw):
 
 
 _ENGINES = [
-    ({"kernel": "point"}, "kernel=None or 'line'"),
-    ({"backend": "mom"}, "image_2layer"),
-    ({"backend": "mom_sommerfeld"}, "image_2layer"),
+    {"backend": backend, "kernel": "point"}
+    for backend in ("image", "mom", "mom_sommerfeld")
 ]
 
 
 @_FINDING
-@pytest.mark.parametrize(("engine_kw", "names"), _ENGINES)
+@pytest.mark.parametrize("engine_kw", _ENGINES)
 def test_point_form_rejects_a_horizontal_wire_beside_the_interface(
-    engine_kw: dict, names: str
+    engine_kw: dict,
 ) -> None:
     """A strip 5 cm above h_1 with 2 m segments (0.025 segment lengths)."""
     # docb item, audit round 2
     with pytest.raises(BackendCapabilityError, match="0.1 segment lengths") as info:
         _solve(_rod_and_strip(1.15), segment_length=2.0, **engine_kw)
-    assert names in str(info.value)
+    assert "kernel=None or 'line'" in str(info.value)
     assert "electrode 'strip', segment at z = 1.15 m" in str(info.value)
 
 
 @_FINDING
-@pytest.mark.parametrize(("engine_kw", "names"), _ENGINES)
+@pytest.mark.parametrize("engine_kw", _ENGINES)
 def test_point_form_solves_a_horizontal_wire_near_the_interface(
-    engine_kw: dict, names: str
+    engine_kw: dict,
 ) -> None:
     """The strip 0.4 m above h_1 (0.2 segment lengths): -19.37 instead of 9.62 Ohm.
 
@@ -98,7 +98,7 @@ def test_point_form_solves_a_horizontal_wire_near_the_interface(
 
 
 @_FINDING
-@pytest.mark.parametrize("engine_kw", [{"kernel": "point"}, {"backend": "mom"}])
+@pytest.mark.parametrize("engine_kw", _ENGINES[:2])
 def test_point_form_beyond_the_matrix_budget(monkeypatch, engine_kw: dict) -> None:
     """The evaluation in row blocks takes the nodes on the strip as well."""
     from groundfield.solver import _kernels
@@ -140,7 +140,7 @@ def test_rods_through_the_interface_are_unaffected() -> None:
     gf.create_electrode(w, "rod", name="g1", position=(6.0, 0.0, 0.0), length=1.005)
     gf.create_conductor(w, name="b", start="g0", end="g1")
     gf.create_source(w, attached_to="g0", magnitude=1.0)
-    for kw in ({"kernel": "point"}, {"backend": "mom"}):
+    for kw in _ENGINES[:2]:
         result, hits = _solve(w, segment_length=0.5, **kw)
         assert not hits
         assert np.isfinite(result.input_impedance()[0].real)
@@ -204,7 +204,8 @@ def test_no_physical_interface_nothing_to_check(kernel: str) -> None:
 # (ds = 0.5 m) 1 um / 1 mm / 1 cm / 5 cm above h_1 = 5 m read -1931 / -945 /
 # -57.9 / 21.2 Ohm (line kernel 4.18 / 4.77 / 15.4 / 28.0 Ohm) with the point
 # kernel, mom, mom_sommerfeld (two and three layers) and solve_mutual_matrix,
-# also in 0.15.0. The guard now applies on both sides of the interface.
+# also in 0.15.0; mom had no other kernel up to 2026.11.0. The guard now
+# applies on both sides of the interface.
 
 
 def _ring_above_interface(
@@ -229,10 +230,8 @@ def _ring_above_interface(
 
 
 _POINT_FORMS = [
-    ({"kernel": "point"}, "kernel=None or 'line'", False),
-    ({"backend": "mom"}, "image_2layer", False),
-    ({"backend": "mom_sommerfeld"}, "image_2layer", False),
-    ({"backend": "mom_sommerfeld"}, "backend='fem'", True),
+    *((engine_kw, "kernel=None or 'line'", False) for engine_kw in _ENGINES),
+    (_ENGINES[2], "kernel=None or 'line'", True),
 ]
 
 
@@ -290,16 +289,30 @@ def test_point_form_warns_for_a_horizontal_wire_above_the_interface(
 
 @_FINDING
 @pytest.mark.parametrize("dz", [1e-6, 1e-3, 1e-2, 0.05])
-def test_line_kernel_solves_wires_just_above_the_interface(dz: float) -> None:
-    """Continuous through h_1: 4.1826 Ohm 1 um above, 4.1805 Ohm at h_1 (A3S-01)."""
+@pytest.mark.parametrize(
+    ("backend", "three"),
+    [("image", False), ("mom", False), ("mom_sommerfeld", False)]
+    + [("mom_sommerfeld", True)],
+)
+def test_line_kernel_solves_wires_just_above_the_interface(
+    dz: float, backend: str, three: bool
+) -> None:
+    """Continuous through h_1: 4.1826 Ohm 1 um above, 4.1805 Ohm at h_1 (A3S-01).
+
+    The current of a ring is uniform, so every backend gives the same value;
+    the lower layer of the three-layer soil is 2 km thick.
+    """
     # audit A3S-02
-    result, hits = _ring_value(dz, {})
+    result, hits = _ring_value(dz, {"backend": backend}, three)
     assert not hits
-    assert result.cluster_impedance("e")[0].real > 4.0
+    value = result.cluster_impedance("e")[0].real
+    assert value > 4.0
+    image = _ring_value(dz, {})[0].cluster_impedance("e")[0].real
+    assert value == pytest.approx(image, rel=1e-4)
 
 
 @_FINDING
-@pytest.mark.parametrize("engine_kw", [{"kernel": "point"}, {"backend": "mom"}])
+@pytest.mark.parametrize("engine_kw", _ENGINES[:2])
 def test_rods_ending_just_above_the_interface_are_not_refused(engine_kw: dict) -> None:
     """A vertical segment keeps L/2 from h_1: the series-path guard never fires."""
     # audit A3S-02

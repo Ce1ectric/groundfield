@@ -134,7 +134,8 @@ def test_builtin_backends_are_registered_with_their_capabilities() -> None:
         assert getattr(caps["fem"], flag), flag
     # fem has no source kernel; every other backend uses one.
     assert caps["fem"].kernels == frozenset()
-    assert "point" in caps["mom"].kernels
+    for name in set(caps) - {"fem"}:
+        assert caps[name].kernels == {"line", "point"}, name
     # The point-matching family runs the shared inject / build_topology
     # steps (10.75): return_to and junction nodes are honoured.
     for name in ("mom", "mom_sommerfeld"):
@@ -495,11 +496,9 @@ def test_every_backend_reports_the_metadata_core(backend: str) -> None:
     assert md["earth_inductive_model"] == "sommerfeld"
     assert isinstance(md["n_segments"], int)
     assert md["n_segments"] == 4  # fem: the segments of its point sources
-    # The image family runs the line kernel by default since 10.28; fem's
-    # point sources take the default kernel too (user decision Q37).
-    image_family = backend in ("image", "image_2layer", "image_nlayer", "cim")
-    expected = "line" if image_family or backend == "fem" else "point"
-    assert md["kernel"] == expected
+    # The line kernel is the default (10.28; the mom family since the solver
+    # comparison of 2026-12); fem's point sources take it too (Q37).
+    assert md["kernel"] == "line"
     assert isinstance(md["solve_time_s"], float) and md["solve_time_s"] >= 0.0
     assert md["series"] == {"max_terms": 300, "tol": 1e-6, "far_field": "quadrupole"}
 

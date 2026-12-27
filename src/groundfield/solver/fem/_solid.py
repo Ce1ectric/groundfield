@@ -506,7 +506,7 @@ def _warn_short_ends(
     way_out = "Use the axisymmetric model where it applies (rods and rings on one axis)"
     if two_layers and worst.straddling > 0.0:
         way_out = (
-            "Use backend='image_2layer' with pieces of at most 0.5 m "
+            "Use backend='mom' or 'image_2layer' with pieces of at most 0.5 m "
             "(Conductor.discretize_segment_length)"
         )
     if advised is not None:

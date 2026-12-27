@@ -2,10 +2,10 @@
 
 This page explains how the integral engines turn the current of one wire
 segment into the potential at another — the *kernel* — and why the two
-kernels of `groundfield` differ by a systematic 1–2 % on grounding
-resistances. Read it when `kernel="point"` and `kernel="line"` disagree,
-when you compare `groundfield` with another program, or before you choose
-a segment length.
+kernels of `groundfield` differ by about 1–2 % on grounding resistances and
+by far more for wires close to each other. Read it when `kernel="point"`
+and `kernel="line"` disagree, when you compare `groundfield` with another
+program, or before you choose a segment length.
 
 !!! abstract "At a glance"
 
@@ -13,17 +13,20 @@ a segment length.
     |---|---|---|
     | Source of a segment | its current at the midpoint | its current spread uniformly along the axis |
     | Observation | at the midpoint of the other segment (collocation) | averaged over the other segment (Galerkin) |
-    | Used by | `mom`, `mom_sommerfeld`; `kernel="point"` of the image family | the image family by default since 2026.11 (ADR-0015) |
-    | Resistance of a straight wire | converges to a value about 1–2 % low | exact at any segment length |
-    | Cost | lowest | about 1.1 … 5.8 times the point kernel ([Cost](#cost)) |
+    | Used by | `kernel="point"` of every integral engine, for old results | every integral engine by default (ADR-0015) |
+    | Resistance of a straight wire | about 1–2 % low, whatever the segment length | exact for a uniform current at any segment length; converges with `mom` |
+    | Wires closer than a segment length | wrong, up to tens of per cent | integrated: closed form for parallel wires, quadrature otherwise |
+    | Cost | lowest | about 1.1 … 6 times the point kernel ([Cost](#cost)) |
 
 ## Mathematical and physical context
 
 An electrode is cut into straight segments. Segment $j$ has the length
 $L_j$, the wire radius $a_j$, the unit tangent $\mathbf t_j$, the midpoint
-$\mathbf P_j$ and the axis $\mathbf x_j(l')$, $0 \le l' \le L_j$. The image
-family assumes that it leaks its current $I_j$ uniformly along its axis,
-with the line density $I_j/L_j$ in A/m.
+$\mathbf P_j$ and the axis $\mathbf x_j(l')$, $0 \le l' \le L_j$. It leaks
+its current $I_j$ uniformly along its axis, with the line density $I_j/L_j$
+in A/m. The integral engines share this picture and the kernel; they differ
+in the currents: the image family gives all segments of a straight wire the
+same density, `mom` and `mom_sommerfeld` solve every $I_j$.
 
 In homogeneous soil of resistivity $\rho$ with an insulating surface, a
 point current $I$ at $\mathbf y$ produces at $\mathbf x$ the potential
@@ -63,8 +66,11 @@ evaluate it.
 
 ## The point kernel
 
-The point kernel (`kernel="point"`, the only kernel of 0.15.0 and of the
-`mom` family) replaces both integrals by values at the midpoints:
+The point kernel (`kernel="point"`) replaces both integrals by values at the
+midpoints. It was the only kernel of 0.15.0, and of `mom` and
+`mom_sommerfeld` up to 2026.11.0; use it to reproduce such results
+(horizontal and sloping wires in a two-layer world with a wire at the interface
+have moved since, changelog C5).
 
 - **off the diagonal** the current of segment $j$ sits at its midpoint and
   is observed at the midpoint of segment $i$: $K_{ij} \approx 1/r_{ij}$,
@@ -99,8 +105,17 @@ see it. The generated kernel check on the
 [validation page](validation.md#kernel-of-the-image-family) shows it for a
 rod, a ring and a strip at every segment length.
 
-Two further consequences of the point form:
+With one current per segment (`mom`) the point kernel does not settle: a 3 m
+rod reads +0.16 / −0.63 / −1.10 / −1.39 / −1.58 % against the thin-wire
+solution with segments of 1 / 0.5 / 0.25 / 0.125 / 0.0625 m, where the line
+kernel reads +0.55 / +0.39 / +0.27 / +0.19 / +0.12 %.
 
+Three further consequences of the point form:
+
+- **Wires beside each other.** A wire closer than half a segment length sees
+  the midpoints of its neighbour, not the wire: two bonded 10 m strips 5 cm
+  apart read 17 % high with 0.5 m segments in `mom`
+  (`PointKernelDistanceWarning`).
 - **Short segments.** The collocation self term vanishes at $L = a$ and is
   too small for short segments, so a short piece acts like a short
   circuit. The point kernel therefore takes the Galerkin self term below
@@ -122,8 +137,8 @@ Two further consequences of the point form:
 
 ## The exact line kernel
 
-The line kernel (`kernel="line"`, default of the image family) evaluates
-the double integral of $K_{ij}$. Its inner integral, the potential of a
+The line kernel (`kernel="line"`, the default) evaluates the double
+integral of $K_{ij}$. Its inner integral, the potential of a
 uniformly loaded segment from $A$ to $B$ at a point $X$ with the end-point
 distances $R_1 = \lvert X - A\rvert$ and $R_2 = \lvert X - B\rvert$, has the
 classical closed form
@@ -258,13 +273,13 @@ soil: within 2.1e-6), and a rod through the layer interface is within
 converges like the square of the segment length, because its chords
 approximate the circle.
 
-What remains against the true thin-wire solution is the uniform-current
-ansatz itself: for the 3 m rod of benchmark B2 the line kernel sits about
-+0.9 % above the thin-wire value at every segment length (generated
-numbers on the [validation page](validation.md#kernel-of-the-image-family)).
-The point kernel's −1 … −2 % kernel error partly cancels that ansatz error
-on impedances, which is why the old numbers looked closer to some
-references than they were.
+What remains against the true thin-wire solution is the model of the
+current. With one uniform current per wire (`image`) the 3 m rod of benchmark
+B2 lies 0.9 % above it at every segment length; with one current per segment
+(`mom`) it converges from above, +0.39 / +0.27 / +0.19 % at 0.5 / 0.25 /
+0.125 m. In the image family the point kernel's −1 … −2 % partly cancels the
+error of the uniform current on impedances, which is why old numbers can look
+closer to a reference than they are.
 
 ??? note "Measurements and audit trail"
 
@@ -283,10 +298,9 @@ sources), each as a line, on top of the spectral point kernel; up to
 2026.11.0 they were points. Every `PointSource` of a line-kernel result
 carries its unit tangent (`direction`), so a stored result is re-evaluated
 with line sources; results written by 0.15.0 have no direction and are
-evaluated with the point kernel. The point sources of a `mom` result carry
-the tangent as well, for the checks of the safety functions; their field
-stays that of points (the kernel of the solve,
-`metadata["kernel"] == "point"`).
+evaluated with the point kernel. The field of a `kernel="point"` result
+stays that of points, whatever its sources carry (`metadata["kernel"]`
+decides).
 
 Near a wire the difference is large: on the surface of a rod discretised
 at 0.5 m the point form spikes at every segment midpoint (16 … 177 V
@@ -304,9 +318,9 @@ need the line kernel.
 ### Cost
 
 The exact near pairs and the quadrupole far field over all $N^2$ pairs
-make the line kernel more expensive than the point kernel. A solve of 16
-house grids ($N$ = 1920 segments) takes 3.8 times as long as with the
-point kernel in homogeneous soil and 1.6 times in two-layer soil
+make the line kernel more expensive than the point kernel. With `image` a
+solve of 16 house grids ($N$ = 1920 segments) takes 3.8 times as long as with
+the point kernel in homogeneous soil and 1.6 times in two-layer soil
 ($h_1$ = 5 m) with numba installed (it is used automatically, extra
 `fast`), 5.8 and 1.4 times without; the extra time grows with $N^2$. The
 blended switch adds the integrals of the pairs between six and 7.5 segment
@@ -316,6 +330,12 @@ it and, in the reaction matrix, on its upper half, with one division per
 evaluation. A 40-house network in 1000 / 30 Ω·m with $h_1$ = 1.5 m
 (82 images within reach) takes 1.8 times the solve before wave 3 of the
 2026.11 work with numba and 3.6 times without.
+
+`mom` assembles the same matrix, so the extra time is the same, but the dense
+solve for one current per segment does not depend on the kernel. A grid of
+1440 segments takes 2.2 times as long as with the point kernel in homogeneous
+and 1.4 times in two-layer soil, one of 4200 segments 1.4 and 1.2 times
+([table](performance.md#the-line-kernel-in-mom)).
 
 `Engine.image_far_field = "point"` keeps far images as point sources and
 leaves out their far-field term; the near image pairs stay Galerkin
@@ -341,8 +361,8 @@ numbers of 0.15.0.
 
 | Component | Kernels | Default |
 |---|---|---|
-| `image`, `image_2layer` (and the deprecated names `cim`, `image_nlayer`) | line, point | line |
-| `mom`, `mom_sommerfeld` (and `bem`) | point | point |
+| `image`, `image_2layer`, `mom` (and the deprecated names `cim`, `image_nlayer`, `bem`) | line, point | line |
+| `mom_sommerfeld` | line, point; with three or more layers the images in the deeper interfaces stay points | line |
 | `solve_mutual_matrix`, `solve_mutual_field` | line, point | the engine's kernel |
 | `FieldResult.potential` | the kernel of the solve (`metadata["kernel"]`) | — |
 | `fem` | none (volume mesh; the 3-D model has its own smoothed line source) | — |

@@ -51,9 +51,9 @@ $Z_\text{in} = (\varphi_a - \varphi_r)/I = U/I - Z_q$ — without the
 source's own $Z_q$. The problem is linear: for a world with this one
 source the solution equals the 1 A solve of a current source at the same
 terminals scaled by $I = U / (Z_q + Z_\text{in})$, to round-off, in every
-engine that solves voltage sources (`image`, `image_2layer` including
-electrodes through the layer interface, `mom`, `mom_sommerfeld`;
-inductive conductors and several frequencies included). With several
+built-in engine (`image`, `image_2layer` including electrodes through the
+layer interface, `mom`, `mom_sommerfeld`, `fem`; inductive conductors and
+several frequencies included). With several
 sources the solve is the superposition of all of them — for one voltage
 source alone the other voltage sources are shorted (0 V behind their
 $Z_q$) and the current sources open — and each `input_impedance()` is an
@@ -84,8 +84,8 @@ sources without internal resistance that form a loop through ideal bonds
 cluster to remote earth, or a ring of two-terminal ones: the loop fixes
 one potential difference twice. One source of the loop with
 `internal_resistance_ohm > 0` opens it; an inductance alone does not,
-because its impedance vanishes at $f = 0$. `fem`, which lacks the registry
-capability `voltage_sources`, raises `BackendCapabilityError`. Up to
+because its impedance vanishes at $f = 0$. A registered backend without the
+capability `voltage_sources` raises `BackendCapabilityError`. Up to
 0.15.0 every backend dropped voltage sources with a warning and the world
 solved to zero potentials (finding 10.51).
 

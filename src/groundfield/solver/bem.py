@@ -1,4 +1,4 @@
-"""Deprecated backend name ``bem``: an alias of the point-matching ``mom``.
+"""Deprecated backend name ``bem``: an alias of ``mom``.
 
 Status (review pass 10, 10.76)
 ------------------------------
@@ -39,12 +39,11 @@ engines.
 
 Up to 0.15.0 this module described its matrix as a *collocation* of
 $G$ that differed from a *Galerkin* average in ``mom``. Neither half
-was true: both backends point-match at the segment midpoints with a
-point-source near field (10.31). A genuine collocation boundary-element
-method in the sense of Colominas, Navarrina & Casteleiro (2007, 2012)
-integrates the source exactly along each segment; that would raise the
-near-field coupling by about 1.6 % to 1.9 % on a 3 m rod and is not
-implemented.
+was true: both backends matched points at the segment midpoints
+(``kernel="point"``, 10.31). Since 2026.11.0 was released, ``mom``
+integrates source and potential along the segments (the line kernel, its
+default), as the boundary-element method of Colominas, Navarrina &
+Casteleiro (2007, 2012) does, and ``bem`` with it.
 
 References
 ----------
@@ -73,11 +72,11 @@ __all__ = ["solve_bem"]
 
 
 def solve_bem(world: World, engine: Engine) -> FieldResult:
-    """Run the point-matching ``mom`` solver under the deprecated name ``bem``.
+    """Run the ``mom`` solver under the deprecated name ``bem``.
 
     Runs :func:`groundfield.solver.mom.solve_mom` (review pass 10,
-    10.76); ``bem`` assembled the identical point-matching system, see
-    the module docstring.
+    10.76); ``bem`` assembled the identical system, see the module
+    docstring.
 
     Parameters
     ----------
@@ -104,7 +103,7 @@ def solve_bem(world: World, engine: Engine) -> FieldResult:
     warn_external(
         "Backend name 'bem' (groundfield.solver.bem.solve_bem) is deprecated; "
         "use 'mom' (solve_mom) instead — it assembles the identical "
-        "point-matching system. The alias will be removed no earlier than "
+        "system. The alias will be removed no earlier than "
         f"{DEPRECATION_REMOVAL}.",
         DeprecationWarning,
     )

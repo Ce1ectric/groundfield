@@ -155,6 +155,16 @@ def test_block_mode_beyond_the_budget(monkeypatch) -> None:
         )
 
 
+def test_two_layer_matrix_between_the_two_budgets(monkeypatch) -> None:
+    """``K0`` fits the budget, ``K0`` and the series do not: neither is kept."""
+    n = 200
+    points = np.random.default_rng(3).uniform(0.5, 3.0, size=(n, 3))
+    kernel = _k().TwoLayerSeriesKernel(100.0, _series(0.5, 5.0, 300, 1e-6))
+    monkeypatch.setattr(_k(), "MATRIX_BUDGET_BYTES", 12 * n * n)
+    kernel.matrix(points, np.full(n, 0.5), np.full(n, 0.005))
+    assert not kernel.half_space.materialised and not kernel.materialised
+
+
 @pytest.mark.finding("10.56")
 def test_reaction_matrix_entries_are_bit_identical_to_the_tensor_form() -> None:
     """Component-wise blocks reproduce ``np.linalg.norm`` over (N, N, 3)."""
@@ -205,6 +215,106 @@ def test_one_series_assembly_per_two_layer_solve(monkeypatch) -> None:
     w = _houses_world(gf.TwoLayerSoil(rho_1=500.0, rho_2=100.0, h_1=5.0), n_side=2)
     _solve(w)
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize(("layers", "expected"), [(1, 0), (2, 1), (3, 0)])
+def test_mom_sommerfeld_adds_the_line_terms_without_the_point_images(
+    monkeypatch, layers: int, expected: int
+) -> None:
+    """The point images cancel in line minus point (cost of the line kernel).
+
+    Both series were assembled for the difference: 11 instead of 0.6 s for 1440
+    segments in 1000 / 30 / 200 Ohm m. The one left in two layers is the diagonal.
+    """
+    calls = []
+    original = _k()._series_matrix
+
+    def spy(*args, **kwargs):
+        calls.append(1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(_k(), "_series_matrix", spy)
+    rhos = (500.0, 100.0, 300.0)[:layers]
+    soil = gf.MultiLayerSoil(
+        layers=[
+            gf.SoilLayer(rho=rho, h=5.0 if k < layers - 1 else None)
+            for k, rho in enumerate(rhos)
+        ]
+    )
+    _solve(_houses_world(soil, n_side=1), backend="mom_sommerfeld", kernel="line")
+    assert len(calls) == expected
+
+
+@pytest.mark.parametrize("blocks", [1, 5])
+@pytest.mark.parametrize("far_field", ["quadrupole", "point"])
+@pytest.mark.parametrize("h_1", [None, 1.5, 0.5])
+def test_line_terms_are_line_minus_point_matrix(
+    monkeypatch, h_1, far_field, blocks
+) -> None:
+    """In one layer, above and through ``h_1`` and with wires on both sides."""
+    from groundfield.solver._pipeline import SegmentArrays, discretise
+    from groundfield.solver.mom import _MomGreen
+
+    soil = (
+        gf.HomogeneousSoil(rho=100.0)
+        if h_1 is None
+        else gf.TwoLayerSoil(rho_1=1000.0, rho_2=30.0, h_1=h_1)
+    )
+    w = _houses_world(soil, n_side=1)
+    if h_1 == 0.5:
+        gf.create_electrode(w, "rod", name="r", position=(12, 0, 0.2), length=1.5)
+    engine = gf.create_engine(backend="mom", segment_length=0.5)
+    disc = discretise(w, engine, None if h_1 is None else (h_1,))
+    arrays = SegmentArrays.from_segments(disc.segments)
+
+    def operator(kernel):
+        green = _MomGreen(soil, 300, 1e-6, kernel=kernel, far_field=far_field)
+        return green.reaction_operator(arrays)
+
+    line, point = (
+        operator(kernel).matrix(arrays.points, arrays.lengths, arrays.radii)
+        for kernel in ("line", "point")
+    )
+    n = len(arrays.lengths)
+    monkeypatch.setattr(_k(), "BLOCK_BYTES", 8 * n * (n // blocks))
+    np.testing.assert_allclose(
+        operator("line").line_terms(), line - point, rtol=0, atol=1e-13 * line.max()
+    )
+
+
+@pytest.mark.parametrize("pen", [False, True], ids=["galvanic", "inductive_3f"])
+@pytest.mark.parametrize("two_layers", [False, True], ids=["1L", "2L"])
+def test_mom_assembles_once_beyond_the_budget(monkeypatch, two_layers, pen) -> None:
+    """The potentials come from the matrix at hand, not from rows built again.
+
+    They were built twice more for each frequency.
+    """
+    calls = []
+    original = _k()._half_space_block
+
+    def spy(*args, **kwargs):
+        calls.append(args[0][0].size)
+        return original(*args, **kwargs)
+
+    soil = (
+        gf.TwoLayerSoil(rho_1=500.0, rho_2=100.0, h_1=5.0)
+        if two_layers
+        else gf.HomogeneousSoil(rho=100.0)
+    )
+    w = _houses_world(soil, n_side=2, pen=pen)
+    options = {
+        "backend": "mom",
+        "kernel": "line",
+        "frequencies": [50.0, 250.0, 1000.0] if pen else [50.0],
+        "earth_inductive_model": "perfect_mirror",
+    }
+    expected = _solve(w, **options)
+    monkeypatch.setattr(_k(), "MATRIX_BUDGET_BYTES", 0)
+    monkeypatch.setattr(_k(), "_half_space_block", spy)
+    result = _solve(w, **options)
+    assert sum(calls) == result.metadata["n_segments"]
+    for name, u in expected.electrode_potentials.items():
+        np.testing.assert_allclose(result.electrode_potentials[name], u, rtol=1e-12)
 
 
 # ---------------------------------------------------------------------

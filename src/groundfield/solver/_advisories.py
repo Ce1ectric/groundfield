@@ -99,11 +99,10 @@ _ZERO_VOLTAGE = 1e-9
 class PointKernelDistanceWarning(UserWarning):
     """The point kernel is used too close to a wire for its segment length.
 
-    The point kernel (``mom``, ``mom_sommerfeld``, ``kernel="point"`` of the
-    image family) replaces every segment by one point source at its midpoint.
-    That is accurate from about one segment length on. Closer, it is not (wires
-    of 5 mm radius, 0.8 m deep in 100 Ω·m, against an independent thin-wire
-    solver):
+    The point kernel (``kernel="point"``) replaces every segment by one point
+    source at its midpoint. That is accurate from about one segment length on.
+    Closer, it is not (wires of 5 mm radius, 0.8 m deep in 100 Ω·m, against an
+    independent thin-wire solver):
 
     * **parallel wires**: two bonded 10 m strips with 0.5 m segments read an
       impedance 17 % / 5 % / 1 % too high at 5 / 10 / 20 cm distance, a passive
@@ -130,16 +129,13 @@ class PointKernelDistanceWarning(UserWarning):
     ones for that of the current split and of the potential next to them; the
     impedance of bonded wires is often less wrong and can be right.
 
-    Remedy: a segment length (for a conductor
-    ``Conductor.discretize_segment_length``) of at most twice the distance
-    between wires, better the distance itself, and of at most the distance of a
-    foot, a quarter of it above the end of a wire (a rod head). Without star
-    electrodes and passive wires the line kernel, which integrates close wires
-    exactly, does as well in up to two layers: ``backend="image"``, or
-    ``Engine.kernel="line"`` in the image family. It does not at the end of a
-    wire, where one uniform current reads the step voltage 4 % … 10 % too low,
-    nor where :class:`~groundfield.postprocess.safety.UniformCurrentFieldWarning`
-    applies.
+    Remedy: the line kernel (``Engine.kernel="line"``, the default), which
+    integrates close wires exactly. With the point kernel a segment length (for
+    a conductor ``Conductor.discretize_segment_length``) of at most twice the
+    distance between wires, better the distance itself, and of at most the
+    distance of a foot, a quarter of it above the end of a wire (a rod head).
+    Where a star or a wire without a source is close, the image family needs
+    ``backend="mom"``: its uniform current per wire is the larger error there.
     """
 
 
@@ -454,6 +450,43 @@ def point_kernel_change(result: "FieldResult") -> PointKernelChange | None:
     )
 
 
+def line_kernel_of(backend: str) -> str:
+    """How a user of ``backend`` gets the line kernel, for a message.
+
+    A registered backend may implement the point kernel only.
+    """
+    from groundfield.solver import registry
+
+    try:
+        spec = registry._implementation(registry.get_backend(backend))
+    except ValueError:  # a result of another program
+        return "the line kernel"
+    if registry.effective_kernel(spec, "line") == "line":
+        return "the line kernel (Engine.kernel='line', the default)"
+    return "a backend with the line kernel (backend='mom' or 'image')"
+
+
+def _current_varies(
+    world: "World", result: "FieldResult", names: tuple[str, ...]
+) -> bool:
+    """Whether one uniform current per wire misdescribes one of these wires.
+
+    So it does for the arms of a star, whose current crowds to the tips, and for a
+    wire bonded to no source, alone or with others: its current enters at one end
+    and leaves at the other.
+    """
+    currents = result.electrode_currents
+    total = max((abs(i) for v in currents.values() for i in v), default=0.0)
+    stars = {e.name for e in world.electrodes if e.kind == "star"}
+
+    def passive(name: str) -> bool:
+        bonded = [currents[n] for n in result.clusters.get(name, []) if n in currents]
+        sums = [abs(sum(at)) for at in zip(*bonded, strict=True)]
+        return bool(sums) and max(sums) <= 1e-9 * total
+
+    return any(name in stars or passive(name) for name in names)
+
+
 def _warn_close_segments(world: "World", result: "FieldResult") -> None:
     """Emit :class:`PointKernelDistanceWarning`."""
     from groundfield.solver.registry import warn_external
@@ -467,22 +500,30 @@ def _warn_close_segments(world: "World", result: "FieldResult") -> None:
     )
     at = f" at {change.frequency:g} Hz" if len(result.frequencies) > 1 else ""
     # Wires that meet or cross at one depth have no sensible segment length.
-    apart = (
-        f"{change.distance:.3g} m apart"
-        if change.distance >= 1e-3
-        else "which meet or cross"
-    )
+    meet = change.distance < 1e-3
+    apart = "which meet or cross" if meet else f"{change.distance:.3g} m apart"
     remedy = (
         f"segments of at most {2.0 * change.distance:.2g} m"
         if change.distance >= 0.01
         else "shorter segments"
     )
-    lines = line_kernel_option(result)
-    image = (
-        f" or the line kernel ({lines}), which integrates close wires exactly"
-        if lines and _suits_image(world, result, change.pair)
-        else ""
-    )
+    remedy += " (Engine.segment_length, Conductor.discretize_segment_length)"
+    # At the point where wires meet no kernel replaces short segments: the
+    # current crowds away from it along each of them.
+    if result.backend.startswith("image") and (
+        meet or _current_varies(world, result, change.pair)
+    ):
+        way_out = (
+            "backend='mom' with the line kernel (Engine.kernel='line', the default), "
+            "which integrates close wires exactly and lets the current vary along "
+            "them"
+        )
+        way_out += f", and {remedy}" if meet else ""
+    else:
+        way_out = (
+            f"{line_kernel_of(result.backend)}, which integrates close wires "
+            f"exactly, {'and' if meet else 'or'} {remedy}"
+        )
     warn_external(
         f"Backend '{result.backend}': the point kernel takes segments of "
         f"{change.length:.3g} m as single points, too coarse for {wires}, "
@@ -491,42 +532,8 @@ def _warn_close_segments(world: "World", result: "FieldResult") -> None:
         f"potential{at} (mean of the absolute change, first-order estimate). The "
         "potentials of separate wires, the current split between bonded ones and "
         "the potential next to them can be off by that order, the impedance of "
-        "bonded wires often by less. Use "
-        f"{remedy} (Engine.segment_length, Conductor.discretize_segment_length)"
-        f"{image}.",
+        f"bonded wires often by less. Use {way_out}.",
         PointKernelDistanceWarning,
-    )
-
-
-def line_kernel_option(result: "FieldResult") -> str | None:
-    """The setting that solves the world of ``result`` with the line kernel.
-
-    ``None`` where no backend does, in a soil of three or more layers.
-    """
-    from groundfield.solver._layered import as_layer_stack
-
-    if result.backend.startswith("image"):
-        return "Engine.kernel='line'"
-    if result.soil is None or as_layer_stack(result.soil).n_layers > 2:
-        return None
-    return "backend='image'"
-
-
-def _suits_image(world: "World", result: "FieldResult", names: tuple[str, ...]) -> bool:
-    """Whether one uniform current per wire describes these wires.
-
-    Not for the arms of a star, whose current crowds to the tips, nor for a
-    passive wire, which then carries none.
-    """
-    total = max(
-        (abs(i) for v in result.electrode_currents.values() for i in v), default=0.0
-    )
-    stars = {e.name for e in world.electrodes if e.kind == "star"}
-    return not any(
-        name in stars
-        or max((abs(i) for i in result.electrode_currents.get(name, [total])))
-        <= 1e-9 * total
-        for name in names
     )
 
 

@@ -15,12 +15,16 @@ solve function and fills the common metadata of the result.
 |---|---|---|---|---|---|---|---|
 | `image` | homogeneous (forwards two- and multi-layer) | line, point | yes | yes | yes | yes | default |
 | `image_2layer` | two-layer | line, point | yes | yes | yes | yes | |
-| `mom` | homogeneous, two-layer | point | yes (since 2026.11) | yes | yes | yes | |
-| `mom_sommerfeld` | any number of layers | point | yes (since 2026.11) | yes | yes | yes | options: `MomSommerfeldOptions` |
+| `mom` | homogeneous, two-layer | line, point | yes (since 2026.11) | yes | yes | yes | |
+| `mom_sommerfeld` | any number of layers | line, point | yes (since 2026.11) | yes | yes | yes | options: `MomSommerfeldOptions` |
 | `fem` | any number of layers | — | yes (since 2026.11) | yes (since 2026.11) | yes (since 2026.11) | yes (since 2026.11) | experimental; axisymmetric model for coaxial rods and rings, 3-D model otherwise (`fem3d` extra); options: `FemOptions` |
 | `cim` | → `image` | | | | | | deprecated alias |
 | `bem` | → `mom` | | | | | | deprecated alias |
 | `image_nlayer` | homogeneous, two-layer | line, point | yes | yes | yes | yes | deprecated name of the `image` dispatch |
+
+With both kernels listed the line kernel is the default
+([`Engine.kernel`](solver.md#engine-settings)); up to 2026.11.0 the `mom`
+family had the point kernel only.
 
 Every built-in backend honours every conductor model (lumped,
 distributed, inductive, skin effect). Since its conforming model of
@@ -43,7 +47,7 @@ assert set(gf.available_backends(include_deprecated=True)) - set(gf.available_ba
 }
 
 caps = {name: get_backend(name).capabilities for name in gf.available_backends()}
-assert caps["image"].kernels == {"line", "point"} and caps["mom"].kernels == {"point"}
+assert all(caps[n].kernels == {"line", "point"} for n in ("image", "mom", "mom_sommerfeld"))
 assert caps["mom_sommerfeld"].soils == {"homogeneous", "two_layer", "multi_layer"}
 assert caps["image"].concrete_shells and caps["mom"].concrete_shells
 assert caps["mom_sommerfeld"].concrete_shells and caps["fem"].concrete_shells

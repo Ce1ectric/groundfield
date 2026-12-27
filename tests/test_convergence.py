@@ -202,20 +202,24 @@ def test_top_level_exports_convergence_helpers() -> None:
 
 
 @pytest.mark.finding("A1-02")
-def test_convergence_study_shows_each_distinct_warning_once() -> None:
-    """The validating Engine.model_copy reset the 'shown once' registries.
+@pytest.mark.parametrize(
+    ("backend", "kernel"),
+    [("image", "point"), ("mom_sommerfeld", "point"), ("mom_sommerfeld", "line")],
+)
+def test_convergence_study_shows_each_distinct_warning_once(backend, kernel) -> None:
+    """Nothing on the way of a solve resets the 'shown once' registries.
 
-    Four steps of a shallow strip with the point kernel showed the same
-    ShallowSegmentWarning four times; a plain loop over the same engines
-    shows each distinct message once.
+    ``warnings.catch_warnings`` does: in the validating ``Engine.model_copy``
+    four steps of a shallow strip showed the same ShallowSegmentWarning four
+    times. A plain loop over the same engines shows each distinct message once.
     """
     # audit A2S-08
     import warnings
 
     w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
-    gf.create_electrode(
-        w, "strip", name="s", start=(0.0, 0.0, 0.1), end=(10.0, 0.0, 0.1)
-    )
+    for name, radius in (("s", 0.005), ("around it", 0.008)):
+        ends = {"start": (0.0, 0.0, 0.1), "end": (10.0, 0.0, 0.1)}
+        gf.create_electrode(w, "strip", name=name, wire_radius=radius, **ends)
     gf.create_source(w, attached_to="s")
     shown: list[str] = []
     original = warnings.showwarning
@@ -223,7 +227,7 @@ def test_convergence_study_shows_each_distinct_warning_once() -> None:
     def hook(message, category, filename, lineno, file=None, line=None):  # noqa: ANN001, ANN202
         shown.append(str(message))
 
-    engine = gf.Engine(segment_length=2.0, kernel="point")
+    engine = gf.Engine(backend=backend, segment_length=2.0, kernel=kernel)
     with warnings.catch_warnings():
         warnings.resetwarnings()
         warnings.simplefilter("default")

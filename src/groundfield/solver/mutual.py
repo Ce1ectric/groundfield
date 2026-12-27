@@ -54,7 +54,10 @@ from groundfield.soil.models import (
     TwoLayerSoil,
 )
 from groundfield.solver._discretize import _OwnerSplit
-from groundfield.solver._guards import _check_point_interface_diagonal
+from groundfield.solver._guards import (
+    _check_point_interface_diagonal,
+    _warn_nested_wires,
+)
 from groundfield.solver._kernels import (
     DEFAULT_KERNEL,
     HalfSpaceKernel,
@@ -408,6 +411,8 @@ def _prepare(
     # one (exact line sources) — for the reaction matrix and the field
     # evaluation alike.
     line = arrays.line_segments() if kernel_name == "line" else None
+    if line is not None:
+        _warn_nested_wires(disc.segments, line)
     kernel: HalfSpaceKernel | _TwoLayerKernel
     if soil_two_layer is not None:
         # 2-layer reaction operator: feed the engine's image-series

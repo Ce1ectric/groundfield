@@ -8,7 +8,7 @@ authority on names, capabilities and options
 (:func:`available_backends`): the image family (``image``, the
 closed-form image-charge sum for homogeneous soil, which forwards
 layered soils to ``image_2layer``, the Tagg/Sunde image series), the
-point-matching method of moments (``mom`` with the same kernels,
+method of moments with one current per segment (``mom`` with the same kernels,
 ``mom_sommerfeld`` with Sommerfeld quadrature of the layered Green's
 function for any number of layers) and the experimental finite-element
 backend ``fem`` (axisymmetric for coaxial rods and rings, three-dimensional
@@ -39,27 +39,27 @@ GalvanicFrequencyWarning
 InterfaceContactWarning
     Diagnostic warning category: a rod head or tip lies within one wire
     radius of a layer interface, where the thin-wire model (no end face)
-    deviates from the solid rod by up to +21 % (audit A3S-05).
+    deviates from the solid rod by up to +22 % (audit A3S-05).
 LongElectrodeWarning
     Diagnostic warning category: a strip or an open polyline of some 100 m is
     solved as one equipotential body, without the voltage drop along it.
 PointKernelDistanceWarning
-    Diagnostic warning category: the point kernel (``mom`` family,
-    ``kernel="point"``) meets parallel or crossing wires too close for their
-    segment length, or a foot within 1.25 segment lengths, and that changes the
-    result by some per cent.
+    Diagnostic warning category: the point kernel (``kernel="point"``) meets
+    parallel or crossing wires too close for their segment length, or a foot
+    within 1.25 segment lengths, and that changes the result by some per cent.
 PointKernelInterfaceWarning
     Diagnostic warning category: the point form of the reaction matrix
-    (``kernel="point"`` and the ``mom`` family) meets a wire that is not
-    vertical within 0.6 segment lengths above a layer interface, with every
-    wire of the world above it (-2.5 % measured in 1000/30 Ω·m; below 0.387
-    segment lengths the solve raises).
+    (``kernel="point"``, and ``mom_sommerfeld`` at the second interface of
+    three or more layers) meets a wire that is not vertical within 0.6
+    segment lengths above a layer interface, with every wire of the world
+    above it (-2.5 % measured in 1000/30 Ω·m; below 0.387 segment lengths the
+    solve raises).
 ShallowSegmentWarning
     Diagnostic warning category: a leakage segment is longer than four
     times its burial depth, so the point-image stand-in for the
     segment's image line biases the reaction-matrix diagonal high (point
-    kernel and the ``mom`` family; the exact line kernel has no such
-    bias). Re-exported here so callers can write
+    kernel only; the exact line kernel has no such bias). Re-exported here
+    so callers can write
     ``warnings.simplefilter("ignore", ShallowSegmentWarning)`` without
     importing from the backend module.
 

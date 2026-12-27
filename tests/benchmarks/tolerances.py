@@ -2,17 +2,15 @@
 
 One entry per benchmark and backend: the bound the benchmark test
 asserts, how the deviation is measured, the value measured when the
-entry was written (review pass 10, 2026-11-07, default engine settings
-with the point-source kernel) and a note (reference, target, finding).
+entry was written (default engine settings, so the line kernel) and a
+note (reference, target, finding).
 The tests in ``test_engine_benchmarks.py`` read the bounds from here, so
 this table is the single source the documentation quotes::
 
     python -m tests.benchmarks.tolerances     # prints the Markdown table
 
 A backend that is not a valid model for a benchmark is listed with
-``bound=None`` and the reason. An entry with ``xfail`` names the finding
-whose fix is expected to meet the bound; the test is a strict xfail, so
-the fix turns it into a failure that forces this table to be updated.
+``bound=None`` and the reason.
 """
 
 from __future__ import annotations
@@ -36,16 +34,12 @@ class Bound:
         Value(s) measured when the entry was written.
     note
         Reference details, target value or the finding that changes it.
-    xfail
-        Finding id whose fix is expected to meet ``bound`` (the test is
-        a strict xfail until then); empty when the bound holds.
     """
 
     bound: float | None
     measure: str
     measured: str
     note: str = ""
-    xfail: str = ""
 
 
 @dataclass(frozen=True)
@@ -84,13 +78,13 @@ BENCHMARKS: dict[str, Benchmark] = {
             "leaves ~0.2 % uncertainty); Sunde 33.4927 Ω for orientation"
         ),
         bounds={
-            "image": Bound(1.5e-2, _REL, "-0.30 / -0.63 / -0.79 %", "point kernel"),
+            "image": Bound(1.2e-2, _REL, "+0.92 %", "uniform-current ansatz"),
             "mom": Bound(
-                2.0e-2,
+                5e-3,
                 _REL,
-                "-0.63 / -1.10 / -1.39 %",
-                "point-source near field drifts under refinement (10.31); "
-                "target 0.5 % with an exact near field",
+                "+0.39 / +0.27 / +0.19 %",
+                "converges with the segments; point kernel -0.63 / -1.10 / "
+                "-1.39 % (10.31)",
             ),
             "fem": Bound(
                 1e-3,
@@ -110,8 +104,12 @@ BENCHMARKS: dict[str, Benchmark] = {
             "model by symmetry; Dwight 12.5429 Ω)"
         ),
         bounds={
-            "image": Bound(1.5e-2, _REL, "-1.18 %", "point kernel (10.28)"),
-            "mom": Bound(1.5e-2, _REL, "-1.18 %", "uniform current by symmetry"),
+            "image": Bound(
+                3e-3, _REL, "-0.24 / -0.061 / -0.015 %", "polygon against circle"
+            ),
+            "mom": Bound(
+                3e-3, _REL, "-0.24 / -0.061 / -0.015 %", "uniform current by symmetry"
+            ),
             "fem": Bound(5e-4, _REL, "-5.7e-5", "solid torus (user decision Q37)"),
         },
     ),
@@ -150,43 +148,64 @@ BENCHMARKS: dict[str, Benchmark] = {
             "ring r = 2 m at 0.8 m and rod 0–1.5 m; 2L(1000, 30, h₁ ∈ {5, 10, 30}), "
             "2L(30, 200, 5), 2L(100, 400, 2); ds = 0.25 m"
         ),
-        reference="mom on the same discretisation",
+        reference=(
+            "independent thin-wire Galerkin solver (tests/benchmarks/thin_wire.py), "
+            "ring 128 and rod 96 segments; mom_sommerfeld: mom on the same segments"
+        ),
         bounds={
             "image_2layer": Bound(
-                1e-2,
+                1.2e-2,
                 _REL,
-                "ring 0 (uniform by symmetry), rod 0.25 … 0.37 %",
+                "ring -0.05 … -0.08 %, rod +0.74 … +0.98 %",
                 "uniform-current ansatz",
             ),
-            "mom_sommerfeld": Bound(1e-7, _REL, "<= 1.2e-8", "kernel check"),
-            "fem": Bound(
-                3e-2,
+            "mom": Bound(
+                5e-3,
                 _REL,
-                "+0.57 … +1.34 %",
-                "conforming model (user decision Q37): the deficit of mom's point "
-                "kernel (10.28)",
+                "ring -0.05 … -0.08 %, rod +0.31 … +0.38 %",
+                "one current per segment",
+            ),
+            "mom_sommerfeld": Bound(
+                1e-7, "abs(Z/Z_mom - 1)", "<= 1.2e-8", "kernel check"
+            ),
+            "fem": Bound(
+                2e-3,
+                _REL,
+                "ring 0.008 … 0.012 %, rod 0.061 … 0.074 %",
+                "conforming model (user decision Q37)",
             ),
         },
     ),
     "B7": Benchmark(
         title="Rod through the layer interface",
         case="rod 0–3 m through h₁ = 2 m in 2L(1000, 30) and 2L(100, 1000); ds = 0.25 m",
-        reference="mom: 25.6913 Ω and 64.0749 Ω",
+        reference=(
+            "independent thin-wire Galerkin solver, 120 segments: 25.6429 Ω and "
+            "64.7995 Ω; mom_sommerfeld: mom on the same segments"
+        ),
         bounds={
-            "mom_sommerfeld": Bound(1e-7, _REL, "4.4e-11 / 1.4e-10", "kernel check"),
+            "mom_sommerfeld": Bound(
+                1e-7, "abs(Z/Z_mom - 1)", "4.4e-11 / 1.4e-10", "kernel check"
+            ),
             "image_2layer": Bound(
-                2e-2,
+                1.2e-2,
                 _REL,
-                "+648 % / +89 %",
-                "one uniform current across the interface (F02)",
-                xfail="10.15",
+                "+0.99 / +0.056 %",
+                "one uniform current per part of the rod, cut at h₁ (10.15; one "
+                "across the interface read +648 / +89 %)",
+            ),
+            "mom": Bound(
+                5e-3,
+                _REL,
+                "+0.45 / +0.022 %",
+                "point kernel +0.19 / -1.1 %",
             ),
             "fem": Bound(
-                3e-2,
+                3e-3,
                 _REL,
-                "+0.35 / +1.12 %",
+                "0.16 / 0.009 %",
                 "conforming model (user decision Q37; up to 2026.11 it raised, "
-                "v0.15.0: +1092 %, silent): the deficit of mom's point kernel",
+                "v0.15.0: +1092 %, silent)",
             ),
         },
     ),
@@ -197,8 +216,8 @@ BENCHMARKS: dict[str, Benchmark] = {
             "2L(1000, 30, 5) and the cross-layer 2L(1000, 30, 2); ds = 0.5 m"
         ),
         reference=(
-            "Z_AB = Z_BA; floating-port mom 17.28197 Ω (2L h₁ = 5) and "
-            "1.43970 Ω (h₁ = 2)"
+            "Z_AB = Z_BA; floating-port mom 17.23005 Ω (2L h₁ = 5) and "
+            "1.43217 Ω (h₁ = 2), 17.2001 and 1.4297 Ω at ds = 0.125 m"
         ),
         bounds={
             "image": Bound(1e-10, "abs(Z_AB/Z_BA - 1)", "3.6e-16"),
@@ -212,11 +231,9 @@ BENCHMARKS: dict[str, Benchmark] = {
                 "abs(Z_AB/Z_BA - 1)",
                 "3-D model, run once outside the suite (stream fw4int): 0 in all "
                 "three soils, its port matrix symmetric to 2.2e-16; Z_BA within "
-                "0.15 … 0.21 % of mom refined to ds = 1/32 m; mom at the "
-                "benchmark's 0.5 m reads 0.40 / 0.67 / 0.96 % higher, "
-                "not converged (on a coaxial rod and ring the axisymmetric model "
-                "confirms the 3-D transfer resistance to 1.3e-3 and shows mom at "
-                "0.5 m 0.3 … 1.3 % high; audit W4R2B-05)",
+                "0.15 … 0.21 % of mom (point kernel) refined to ds = 1/32 m; on a "
+                "coaxial rod and ring the axisymmetric model confirms the 3-D "
+                "transfer resistance to 1.3e-3 (audit W4R2B-05)",
                 "excluded from the benchmark run for its cost: rod and ring on "
                 "different axes are not axisymmetric, so fem solves them with its "
                 "3-D model (the fem3d extra; user decision Q37), 0.5 … 1.2 minutes "
@@ -246,7 +263,7 @@ BENCHMARKS: dict[str, Benchmark] = {
                 "the conforming model meshes the canonical stack (user decision Q37)",
             ),
             "layer_limit_integral": Bound(
-                1e-3, _REL, "5.1e-4 (4 mm) / 2.0e-4 (4 km)", "physical limit"
+                1e-3, _REL, "5.0e-4 (4 mm) / 2.0e-4 (4 km)", "physical limit"
             ),
             "layer_limit_fem": Bound(
                 1e-3,
@@ -259,20 +276,28 @@ BENCHMARKS: dict[str, Benchmark] = {
     "B10": Benchmark(
         title="Ring with three bonded rods",
         case="ring r = 2 m at 0.5 m + three 4 m rods; homogeneous 100 and 2L(1000, 30, 5); ds = 0.25 m",
-        reference="mom on the same discretisation",
+        reference=(
+            "independent thin-wire Galerkin solver, ring 48 and each rod 40 segments "
+            "(+0.04 / +0.06 % from twice as many)"
+        ),
         bounds={
             "image": Bound(
-                3e-2,
+                3.5e-2,
                 _REL,
-                "+1.43 % / +2.83 %",
+                "+1.52 % / +3.00 %",
                 "uniform current per straight wire (10.22); target 2 %",
+            ),
+            "mom": Bound(
+                2e-3,
+                _REL,
+                "-0.0001 % / +0.022 %",
+                "one current per segment; point kernel -0.79 / -1.02 %",
             ),
             "fem": Bound(
                 None,
                 _REL,
-                "3-D model, run once outside the suite (stream fw4int): +0.62 % / "
-                "+0.84 % against mom (error estimate 3.9e-3 / 4.3e-3; image / "
-                "image_2layer +0.81 / +1.97 % above fem)",
+                "3-D model, run once outside the suite (stream fw4int): -0.17 % / "
+                "-0.19 % (error estimate 3.9e-3 / 4.3e-3)",
                 "excluded from the benchmark run for its cost: rods off the ring's "
                 "axis are not axisymmetric, so fem solves the world with its 3-D "
                 "model (the fem3d extra; user decision Q37), 2 … 3.5 minutes and up "
@@ -285,19 +310,21 @@ BENCHMARKS: dict[str, Benchmark] = {
         case="grid 40 × 40 m, 4 × 4 meshes, z = 0.8 m, 2L(1000, 30, 5), ds ∈ {5, 2.5, 1.25} m",
         reference="the backend itself at ds / 2 (convergence contract)",
         bounds={
-            # user decision Q30: one owner per wire line moves the coarse
-            # step of the point kernel from 0.43 % to 0.54 % (evidence w1sol
-            # b11_refinement.out; the default line kernel 0.12 % / 0.09 %).
             "image_2layer": Bound(
+                1e-4,
+                "abs(Z(ds)/Z(ds/2) - 1)",
+                "2.3e-6 / 1.5e-6",
+                "the current of a wire is uniform at every segment length; "
+                "point kernel 0.54 / 0.35 %",
+            ),
+            "mom": Bound(
                 6e-3,
                 "abs(Z(ds)/Z(ds/2) - 1)",
-                "0.54 % / 0.35 %",
-                "not monotone (point kernel); 0.43 % / 0.39 % with one owner "
-                "for the grid before user decision Q30",
+                "0.45 % / 0.19 %",
+                "from above, monotone; point kernel 0.86 / 0.14 %",
             ),
-            "mom": Bound(1e-2, "abs(Z(ds)/Z(ds/2) - 1)", "0.86 % / 0.14 %"),
             "mom_sommerfeld": Bound(
-                1e-7, "abs(Z/Z_mom - 1) at ds = 5 m", "7.5e-10", "kernel check"
+                1e-7, "abs(Z/Z_mom - 1) at ds = 5 m", "7.4e-10", "kernel check"
             ),
         },
     ),
@@ -331,7 +358,7 @@ BENCHMARKS: dict[str, Benchmark] = {
             "image_vs_mom": Bound(
                 5e-2,
                 "compare_engines row deviation (Re and Im)",
-                "0.09 % (worst of 8 rows)",
+                "0.23 % (worst of 8 rows)",
                 "inductive branch shared; galvanic part differs by the ansatz",
             ),
             "pollaczek_x": Bound(
@@ -368,10 +395,9 @@ def markdown() -> str:
     for key, bench in BENCHMARKS.items():
         for backend, b in bench.bounds.items():
             value = "excluded" if b.bound is None else f"{b.bound:.2g}"
-            note = b.note + (f" (xfail until {b.xfail})" if b.xfail else "")
             lines.append(
                 f"| {key} | {bench.case} | {bench.reference} | `{backend}` | "
-                f"{value} | {b.measure} | {b.measured} | {note} |"
+                f"{value} | {b.measure} | {b.measured} | {b.note} |"
             )
     return "\n".join(lines)
 

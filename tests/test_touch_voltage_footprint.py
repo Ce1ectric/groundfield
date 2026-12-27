@@ -123,7 +123,7 @@ def test_grid_touch_voltage_stands_one_metre_outside_the_edge() -> None:
 def test_grid_touch_voltage_numbers_of_the_release_note() -> None:
     """The 20 m x 20 m grid of the 10.21 row (100 A, 100 Ohm m, ds 1 m):
     61.31 V at +x with the default line kernel, 59.95 V with the point
-    kernel, 61.58 V per segment with ``mom``. One current over the whole
+    kernel, 62.91 V per segment with ``mom``. One current over the whole
     grid, before user decision Q30, read 69.6 V (point kernel); the
     envelope 98.7 V (111.4 V before Q30)."""
     w = _grid_world()
@@ -135,7 +135,7 @@ def test_grid_touch_voltage_numbers_of_the_release_note() -> None:
     mom = abs(touch_voltage(_solve(w, "mom"), w, electrode="g1"))
     assert line == pytest.approx(61.31, abs=0.01)
     assert point == pytest.approx(59.95, abs=0.01)
-    assert mom == pytest.approx(61.58, abs=0.01)
+    assert mom == pytest.approx(62.91, abs=0.01)
     _, env = touch_voltage_envelope(point_res, w, electrode="g1", n_angles=24)
     assert float(np.abs(env).max()) == pytest.approx(98.72, abs=0.01)
 
@@ -641,11 +641,12 @@ def test_the_quoted_corner_deviations_are_those_of_the_default_kernel() -> None:
 
     20 m x 20 m grid, 4 x 4 meshes, at 0.5 m, 100 Ohm m, ds = 0.5 m, against
     the per-segment ``mom``: touch with the feet 1 m outside the corner
-    +6.4 %, step from 1 m to 2 m outside -7.6 %, step from the point above
-    the corner 1 m outwards -11.4 % with one owner per wire line (user
-    decision Q30; one owner for the grid gave +20.2 / -20.8 / -27.9 %; the
-    text used to quote the point kernel's +19 % / -21 % and the engine page
-    -28 % without saying which step each was; audit round 3, note of
+    +5.2 %, step from 1 m to 2 m outside -8.1 %, step from the point above
+    the corner 1 m outwards -11.2 % (against the point kernel of ``mom``
+    +6.4 / -7.6 / -11.4 %) with one owner per wire line (user decision
+    Q30; one owner for the grid gave +20.2 / -20.8 / -27.9 %; the text used
+    to quote the point kernel's +19 % / -21 % and the engine page -28 %
+    without saying which step each was; audit round 3, note of
     nbrefresh).
     """
     # audit round 3 (coordinator item): numbers of UniformCurrentFieldWarning

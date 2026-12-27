@@ -237,6 +237,26 @@ class _TwoLayerKernel:
             return phi_hom_matrix + delta_Z
         return self.in_layer.matrix(seg_points, seg_lengths, wire_radii)
 
+    def line_terms(self) -> np.ndarray:
+        """Line-kernel minus point-kernel reaction matrix in Ω, ``N × N``.
+
+        Without the point forms, which cancel
+        (:meth:`~groundfield.solver._kernels.HalfSpaceKernel.line_terms`).
+        """
+        line = self.line
+        assert line is not None  # called with the line kernel only
+        if not self._cross_layer(line.mid):
+            return self.in_layer.line_terms()
+        return _CrossLayerParts(
+            line.mid,
+            line.length,
+            line.radius,
+            soil=self.soil,
+            line=line,
+            far_field=self.far_field,
+            directions=self.directions,
+        ).line_terms()
+
     def __call__(
         self,
         seg_points: np.ndarray,
@@ -587,20 +607,47 @@ class _CrossLayerParts:
         _fill_layered_correction(
             delta_Z, self.seg_points, self.rho_per_segment, self.soil
         )
-        # Exact line sources (10.28): the layered correction in line form —
-        # the far-field terms of its images over all pairs and the Galerkin
-        # integrals of the near image pairs.
-        if self.families is not None and self.families.quadrupole:
-            # Symmetric (reciprocity): the upper half, mirrored (W3A-01).
-            add_symmetric(
-                delta_Z,
-                lambda i0, i1: self.families.rows(i0, i1, c0=i0),
-                _block_rows(n),
-            )
-        self.sparse().add_to_rows(delta_Z, 0)
+        self._add_line_terms(delta_Z)
         diag = np.arange(n)
         delta_Z[diag, diag] = self.diagonal()
         return phi_hom_matrix, delta_Z
+
+    def _add_line_terms(self, delta_Z: np.ndarray) -> None:
+        """Exact line sources (10.28): ``ΔZ`` from point to line form, in place.
+
+        The far-field terms of its images over all pairs and the Galerkin
+        integrals of the near image pairs; not the diagonal.
+        """
+        families = self.families
+        if families is not None and families.quadrupole:
+            # Symmetric (reciprocity): the upper half, mirrored (W3A-01).
+            add_symmetric(
+                delta_Z,
+                lambda i0, i1: families.rows(i0, i1, c0=i0),
+                _block_rows(delta_Z.shape[0]),
+            )
+        self.sparse().add_to_rows(delta_Z, 0)
+
+    def line_terms(self) -> np.ndarray:
+        """Line minus point form of ``Φ_hom + ΔZ`` in Ω, without either."""
+        n = self.seg_points.shape[0]
+        out = np.zeros((n, n))
+        self._add_line_terms(out)
+        diag = np.arange(n)
+        out[diag, diag] = self.diagonal() - _layered_diagonal(
+            self.seg_points,
+            self.seg_lengths,
+            self.wire_radii,
+            self.rho_per_segment,
+            self.lower,
+            self.soil,
+            None,
+            directions=self.directions,
+        )
+        rows = _block_rows(n)
+        for i0 in range(0, n, rows):
+            out[i0 : i0 + rows] += self.phi_rows().line_rows(i0, min(n, i0 + rows))
+        return out
 
     # ------------------------------------------------------------------
     # Blocked mode
@@ -1252,25 +1299,39 @@ class _PhiHomRows:
             # M[i, j] = rho_per_segment[j] / (4π) · kernel[i, j]
             blk *= self.scale
             return blk
-        # Far-field and near-pair corrections of the direct and surface-image
-        # terms, with the transmitted resistivity for pairs in different
-        # layers.
-        corr = reaction_quadrupole_rows(self.line, i0, i1)
-        assert self.corrections is not None  # built with the line kernel
-        self.corrections.add_to_rows(corr, i0)
+        corr = self._line_kernel_rows(i0, i1)
         blk += corr
         blk *= self.scale
-        if self.transmitted_rho is not None and self.lower is not None:
-            cross = self.lower[i0:i1, None] != self.lower[None, :]
-            blk += np.where(
-                cross,
-                corr
-                * (
-                    (self.transmitted_rho - self.rho_per_segment[None, :])
-                    / (4.0 * np.pi)
-                ),
-                0.0,
-            )
+        self._add_transmitted(blk, corr, i0, i1)
+        return blk
+
+    def _line_kernel_rows(self, i0: int, i1: int) -> np.ndarray:
+        """Line minus point form of the direct and surface-image terms in 1/m."""
+        assert self.line is not None  # called with the line kernel only
+        assert self.corrections is not None  # built with the line kernel
+        corr = reaction_quadrupole_rows(self.line, i0, i1)
+        self.corrections.add_to_rows(corr, i0)
+        return corr
+
+    def _add_transmitted(
+        self, blk: np.ndarray, corr: np.ndarray, i0: int, i1: int
+    ) -> None:
+        """Transmitted resistivity on the line terms of pairs in two layers."""
+        if self.transmitted_rho is None or self.lower is None:
+            return
+        cross = self.lower[i0:i1, None] != self.lower[None, :]
+        blk += np.where(
+            cross,
+            corr
+            * ((self.transmitted_rho - self.rho_per_segment[None, :]) / (4.0 * np.pi)),
+            0.0,
+        )
+
+    def line_rows(self, i0: int, i1: int) -> np.ndarray:
+        """Line minus point form of the rows ``i0:i1`` in Ω."""
+        corr = self._line_kernel_rows(i0, i1)
+        blk = corr * self.scale
+        self._add_transmitted(blk, corr, i0, i1)
         return blk
 
     def matrix(self) -> np.ndarray:

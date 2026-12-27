@@ -37,7 +37,7 @@ cut at the soil-layer interfaces so that each segment lies in one
 layer; every interface cut is kept, however short the piece beyond it,
 so a rod tip that reaches a few millimetres into a layer is in contact
 with it. (The thin wire has no end face, so a rod end within one wire
-radius of an interface is a limit of the model — up to +21 % against the
+radius of an interface is a limit of the model — up to +22 % against the
 solid rod — and warns with `InterfaceContactWarning`; see the
 [`image_2layer` page](../../explanation/engines/image_2layer.md#electrodes-that-reach-the-interface).)
 How the current is
