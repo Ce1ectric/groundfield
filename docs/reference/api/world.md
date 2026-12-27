@@ -35,7 +35,9 @@ suggests the closest names), the two terminals of a source must not be
 bonded into one cluster, voltage sources without internal resistance
 must not form a loop (through ideal bonds or remote earth; the message
 names the sources of the loop), magnitudes and internal impedances must be
-finite (the impedances ≥ 0), a current source must not be 0 A (a voltage
+finite (the impedances ≥ 0), a bare conductor between two nodes
+(`coupling_to_soil="galvanic"`) needs `discretize_segment_length`, a current
+source must not be 0 A (a voltage
 source of 0 V is a short through its internal impedance), and a world
 needs at least one electrode and one source of non-zero magnitude. Every
 solve calls the check; the solver pipeline

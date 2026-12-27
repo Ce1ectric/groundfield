@@ -4,7 +4,7 @@
 
 [![Python 3.12 | 3.13 | 3.14](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-blue)](https://www.python.org/)
 [![CalVer YYYY.M.MICRO](https://img.shields.io/badge/calver-YYYY.M.MICRO-22bfda)](https://calver.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/Ce1ectric/groundfield/blob/main/LICENSE)
 
 `groundfield` computes the electric field of grounding systems in
 layered soil: electrodes of any shape, the PEN conductors, cable screens
@@ -73,8 +73,8 @@ at least two releases and six months.
 ## Citing
 
 If you use `groundfield` in academic work, please cite it with the
-metadata in [`CITATION.cff`](CITATION.cff).
+metadata in [`CITATION.cff`](https://github.com/Ce1ectric/groundfield/blob/main/CITATION.cff).
 
 ## License
 
-`groundfield` is released under the [MIT license](LICENSE).
+`groundfield` is released under the [MIT license](https://github.com/Ce1ectric/groundfield/blob/main/LICENSE).

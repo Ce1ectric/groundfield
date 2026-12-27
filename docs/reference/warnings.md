@@ -90,8 +90,8 @@ so close to a layer interface that the point form cannot evaluate it
 `solve_mutual_matrix` and `solve_mutual_field` raise it for a backend
 outside the image family and for three or more layers. A backend
 registered by the user that declares no support for concrete shells,
-junctions, voltage sources or an explicitly requested `Engine.kernel` raises
-it for such worlds; every built-in backend supports them.
+junctions, voltage sources, an explicitly requested `Engine.kernel` or
+`earth_galvanic_model="frequency"` raises it for such worlds; every built-in backend supports them.
 
 **What it means:** nothing was computed. The message names the backends
 that can solve the world.
@@ -116,8 +116,8 @@ the return terminal matters.
 
 ??? note "Audit trail"
 
-    Up to 2026.11 `fem` also treated distributed and inductive conductors as
-    lumped resistive branches, with this warning.
+    Up to 0.15.0 `fem` treated distributed and inductive conductors as
+    lumped resistive branches and only logged it.
 
 ### `ExperimentalBackendWarning`
 
@@ -501,10 +501,11 @@ equivalent-hemisphere reduction.
 convenient. The conforming model and its guards are on the
 [fem engine page](../explanation/engines/fem.md#guards).
 
-??? note "Audit trail: the reduction up to 2026.11"
+??? note "Audit trail: the reduction up to 0.15.0"
 
-    Up to 2026.11 it was emitted once per `fem` solve, listing the reasons,
-    when the reduction did not represent the world: several electrodes in a
+    No release emitted it: it was added for the reduction of 0.15.0 during the
+    work on 2026.11 and dropped with that reduction. It listed, once per `fem`
+    solve, why the reduction did not represent the world: several electrodes in a
     cluster (mutual resistance neglected; −35 % for a ring with three rods,
     −55 … −75 % for two bonded rods of which one reaches into a conductive
     top layer), several clusters (no coupling between them), or a layer
@@ -952,7 +953,7 @@ result is a diagnostic baseline.
 | Exception | Raised when |
 |---|---|
 | `KeyError` | an electrode, junction, conductor or source name is unknown (the message suggests the closest names) |
-| `ValueError` | an invalid value: non-finite or non-positive physical input, a current source of 0 A, a short-circuited two-terminal source, a loop of voltage sources, a junction without soil contact, an empty world |
+| `ValueError` | an invalid value: non-finite or non-positive physical input, a current source of 0 A, a short-circuited two-terminal source, a loop of voltage sources, a junction without soil contact, a bare conductor between two nodes without `discretize_segment_length`, an empty world |
 | `TypeError` | an unknown keyword of a factory, or a soil that is not a soil model |
 | `NotImplementedError` | `FieldResult.potential` for three or more soil layers (`BackendCapabilityError`, a subclass, for a world a backend cannot represent, such as a strip with `FemOptions.model="axisymmetric"`) |
 | `ImportError` | a function of `groundfield.geo` without the `geo` extra, `fem`'s 3-D model without the `fem3d` extra, or `to_bustype` without `groundinsight` (the message gives the install command) |

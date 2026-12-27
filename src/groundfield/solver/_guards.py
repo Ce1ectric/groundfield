@@ -377,8 +377,11 @@ def _require_image_separation(
         "of the reaction matrix diverges (it was silently clamped at "
         f"{_MIN_DISTANCE * 1e3:.0f} mm before 0.15.0, which returned "
         "a mesh-dependent, far too large grounding impedance). Bury "
-        "the electrode (e.g. z = 0.7 m); note that z is a depth, "
-        "positive downwards."
+        "the wire (e.g. z = 0.7 m; z is a depth, positive downwards). "
+        "If it is a conductor that rises to the surface at a flat angle, "
+        "end it at least one wire radius below the surface, or take "
+        "longer pieces (Engine.segment_length and "
+        "Conductor.discretize_segment_length)."
     )
 
 

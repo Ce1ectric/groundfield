@@ -110,13 +110,13 @@ The checks guard the assumptions of the thin-wire model (see
   block of a result keeps both requests.
 
 The segment counts follow the discretisation of the image and MoM
-families; for `fem` they do not predict the cost. `fem` does not use those
-segments: its problem is the mesh of each driven cluster (2 400 nodes at
-the default resolution in homogeneous soil, growing with the depth of the
-layer stack to about 4 100 at 30 m and 6 200 at 1 km, independent of
-`segment_length`), so its
-`Engine.solve` still emits the notice from the segment count but does not
-refuse a world above `Engine.max_segments`.
+families; for `fem` they do not predict the cost. Its problem is the
+finite-element mesh, limited by `FemOptions.max_nodes` and
+`FemOptions.max_nodes_3d` (see the
+[fem page](../../explanation/engines/fem.md#guards)). The segments counted
+here are those that carry the field of its result, and
+`Engine.max_segments` applies to them as for every other backend: a world
+above it raises `ResourceLimitError`.
 
 ## Example
 

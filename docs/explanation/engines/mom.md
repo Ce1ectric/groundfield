@@ -265,7 +265,9 @@ the warnings: [warnings reference](../../reference/warnings.md).
 
 Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 [ADR-0002](../../adr/0002-engine-family.md),
-[ADR-0014](../../adr/0014-backend-registry-and-pipeline.md). API:
+[ADR-0014](../../adr/0014-backend-registry-and-pipeline.md),
+[ADR-0015](../../adr/0015-line-source-kernel-default.md) (line kernel),
+[ADR-0017](../../adr/0017-soil-kernel-at-frequency.md) (soil at frequency). API:
 `groundfield.solver.mom.solve_mom`.
 
 ## Audit trail
@@ -291,5 +293,5 @@ Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 
 ??? note "Concrete shells (since 2026.11)"
 
-    Up to 2026.11 `mom` rejected concrete-encased electrodes. Since then it
+    Up to 0.15.0 `mom` rejected concrete-encased electrodes. Since then it
     carries the per-segment shell term of ADR-0012.

@@ -42,8 +42,8 @@ limits a result, the reference documentation states the limit.
   decision Q30 every straight wire of an electrode carries one uniform
   current per unit length. The arms of a star carry equal currents by
   symmetry, so the split left a star alone as it was: +1.8 % (3 arms),
-  +3.4 % (4), +10.4 % (8 arms of 10 m) above one current per segment in
-  100 Ω·m, +12.3 % in 1000 over 100 Ω·m — the current crowds to the tips.
+  +3.5 % (4), +10.5 % (8 arms of 10 m) above one current per segment in
+  100 Ω·m, +12.6 % in 1000 over 100 Ω·m — the current crowds to the tips.
   Grids are within +0.36 … +0.70 %. A current varying along each wire
   (linear or per sub-piece, as `mom` solves it) would close the gap; until
   then `backend="mom"` gives the per-segment solution.

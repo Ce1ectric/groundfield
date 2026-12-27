@@ -238,7 +238,9 @@ the warnings: [warnings reference](../../reference/warnings.md).
 Architecture decisions: [ADR-0002](../../adr/0002-engine-family.md),
 [ADR-0006](../../adr/0006-sommerfeld-earth-return.md) (the inductive
 Sommerfeld kernel shares the quadrature ideas),
-[ADR-0007](../../adr/0007-cross-layer-electrodes.md). API:
+[ADR-0007](../../adr/0007-cross-layer-electrodes.md),
+[ADR-0015](../../adr/0015-line-source-kernel-default.md) (line kernel),
+[ADR-0017](../../adr/0017-soil-kernel-at-frequency.md) (soil at frequency). API:
 `groundfield.solver.mom_sommerfeld.solve_mom_sommerfeld`,
 `sommerfeld_kernel_value`.
 

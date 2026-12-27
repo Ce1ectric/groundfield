@@ -37,7 +37,9 @@ A world that a backend **cannot represent** raises
 * leakage-free junction nodes (``World.junctions``) on a backend that
   does not build its nodal system through the shared pipeline;
 * a source kernel requested explicitly that the backend does not
-  implement.
+  implement;
+* ``earth_galvanic_model="frequency"`` on a backend that does not declare
+  ``galvanic_frequency``.
 
 A world that a backend **solves with a documented simplification**
 emits :class:`BackendCapabilityWarning` and solves:
@@ -54,9 +56,9 @@ Backend options
 The validated options of the backend that runs are passed as keyword
 arguments. Settings that several backends and the post-solve layer
 share are common :class:`~groundfield.solver.engine.Engine` fields, not
-backend options: ``segment_length``, ``earth_inductive_model`` and the
-Tagg / Sunde image-series controls ``image_max_terms`` /
-``image_series_tol`` (consumed by ``image_2layer``, ``image_nlayer``,
+backend options: ``segment_length``, ``kernel``, ``earth_inductive_model``,
+``earth_galvanic_model``, ``sommerfeld_assembly`` and the Tagg / Sunde
+image-series controls ``image_max_terms`` / ``image_series_tol`` (consumed by ``image_2layer``, ``image_nlayer``,
 ``mom``, ``mom_sommerfeld`` in two layers and for the line kernel in more,
 ``solve_mutual_*``, and recorded in ``FieldResult.metadata["series"]``,
 from which :meth:`FieldResult.potential` takes them for the post-solve
@@ -1368,7 +1370,9 @@ def validate_options_entry(key: str, value: Any) -> tuple[str, BackendOptions]:
         raise ValueError(
             f"Backend '{canonical}' has no backend-specific options. Settings "
             "shared by several backends are Engine fields: segment_length, "
-            "earth_inductive_model, image_max_terms, image_series_tol."
+            "kernel, image_far_field, image_max_terms, image_series_tol, "
+            "earth_inductive_model, earth_galvanic_model, sommerfeld_assembly, "
+            "max_segments, warn_segments."
         )
     if isinstance(value, model):
         return canonical, value

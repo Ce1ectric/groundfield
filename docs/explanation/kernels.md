@@ -346,7 +346,8 @@ before wave 3 and 0.49 times the default with numba. Below thin top layers
 the near image pairs remain, 1.5 … 2.4 times the solve before wave 3
 (0.51 … 0.74 times the default). The [performance page](performance.md)
 has the table. `kernel="point"` remains available and reproduces the
-numbers of 0.15.0.
+numbers of 0.15.0, except for horizontal and sloping wires in two-layer soil
+once a wire reaches $h_1$ (changelog, C5).
 
 ??? note "Measurements and audit trail"
 

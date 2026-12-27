@@ -4323,4 +4323,4 @@ groundinsight = ["groundinsight"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<4.0"
-content-hash = "3f23628702d171d1384810bf8d2339bae9834d39f32f211e77a50121b6db1689"
+content-hash = "67143a15049cca568304eb3479d8565424b89a25f58dea94560126a8f0a1497a"

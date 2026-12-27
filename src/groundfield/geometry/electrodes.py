@@ -82,7 +82,7 @@ _MIN_EDGE_LENGTH_M = 1e-9
 # length (it tends to the potential of a sphere of the wire radius), so the
 # contact with the layer is never dropped. Up to 0.15.0 a part shorter than
 # the wire radius raised a ``ValueError`` and a slightly longer one acted
-# as a short in ``mom``; an intermediate rule of this release merged a part
+# as a short in ``mom``; an intermediate rule of the 2026.11 work merged a part
 # shorter than the wire diameter into its neighbour, which ignored the layer
 # beyond: a 4.5 m rod of radius 8 mm in 1000 over 30 Ω·m read 195.0 Ω with
 # its tip 15.9 mm into the lower layer and 128.6 Ω at 16.1 mm (+52 %). The

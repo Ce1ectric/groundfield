@@ -16,16 +16,17 @@ $$
 $$
 with the image $r_s' = (x_s, y_s, -z_s)$ mirrored at the soil
 surface. An extended electrode is discretised into $N$ segments;
-each segment carries one point current source at its midpoint. The
-total current $I_e$ of an electrode is distributed **uniformly
-per unit length** across its segments — a surprisingly good
-approximation for wire electrodes at low frequencies (cf. Sunde 1968,
-Tagg 1964).
+each segment carries a uniform line current (``kernel="line"``, the
+default) or one point current source at its midpoint
+(``kernel="point"``). The total current $I_e$ of an electrode is
+distributed **uniformly per unit length** across its segments — a
+surprisingly good approximation for wire electrodes at low frequencies
+(cf. Sunde 1968, Tagg 1964).
 
 The input impedance of an electrode is computed as the average of the
-potential on its own segment midpoints (average-potential method). For
-a single driven rod the backend reproduces the Sunde formula within a
-few per cent.
+potential along its own segments, with the point kernel on their
+midpoints (average-potential method). For a single driven rod the backend
+reproduces the Sunde formula within a few per cent.
 
 Further properties of this backend:
 

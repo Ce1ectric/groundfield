@@ -690,9 +690,10 @@ solve.
     thinner than 0.28 … 1.34 m, depending on the preset (0.78 m with the
     default), gives $\rho_2$. A preset holds for its class only (the AP1
     station with `"lv_group_4_p40"`: rms 39.9 %); even `"station"` leaves up
-    to 15.7 % at $h_1$ = 5 m. The presets are not yet re-derived for this
-    release, which changes LV-network results against 0.15.0 alone by up to
-    +13.6 % in the input impedance and +42 % in a house's $Z_G$ diagonal.
+    to 15.7 % at $h_1$ = 5 m. The presets have not been re-derived since:
+    release 2026.11.0 changed LV-network results against 0.15.0 alone by up to
+    +13.6 % in the input impedance and +42 % in a house's $Z_G$ diagonal, and
+    2026.12.0 changes networks with inductive conductors again (changelog, C1).
 
     **Instead:** name the preset of your bus (`rho_preset`) and check
     `max_relative` of a fit over $\rho_\text{eff}$ (see
@@ -704,8 +705,8 @@ solve.
         The weight presets per electrode class
         (`groundfield.soil.EFFECTIVE_RESISTIVITY_PRESETS`) are the q50
         values of the AP2 hand-over, derived from the catalogue computed with
-        groundfield 0.14.0 and not yet re-derived for this release, which
-        changes LV-network results against 0.15.0 alone by up to +13.6 % in
+        groundfield 0.14.0 and not re-derived since; release 2026.11.0
+        changed LV-network results against 0.15.0 alone by up to +13.6 % in
         the input impedance and +42 % in a house's $Z_G$ diagonal at
         $\rho_1$ = 30 Ω·m (concrete shell, line kernel; *Numbers that
         change* in the changelog). Even `"station"` leaves up to 15.7 % at
@@ -1376,11 +1377,14 @@ those at layer interfaces under [soil layers](#soil-layers).
         generated network reports an overlap in `diagnose()`, also with
         `jitter_m` 0 … 0.1 m (audit W3R2B-01). A drop of a row starts up to
         (n − 1)/2 touching distances off its tap (2 cm in a row of five).
-        With a bare PEN, `diagnose()` without an engine warns about those
-        starts as "interpenetrating" against the substation ring (the
-        10-house radial network: 9 pairs at 0.5 … 5.0 mm) and about the row
-        neighbours as "close"; with the default line kernel all of these are
-        information (audit W3R2B-07).
+        With a bare PEN, `diagnose()` lists those starts against the
+        substation ring (the 10-house radial network without an engine: 9
+        "interpenetrating" pairs at 0.5 … 5.0 mm; with an engine the ring is
+        the polygon of its segments, and most of them cross or touch it) and
+        the row neighbours as "close". With the default line kernel, and
+        without an engine, all of these are information; with
+        `kernel="point"` the "interpenetrating" and "close" pairs are
+        warnings (audit W3R2B-07).
 
 - **Ties of the star topology under placement jitter.** Two ties of the
   10-house star move its reactance by steps.

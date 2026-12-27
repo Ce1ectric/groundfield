@@ -871,9 +871,12 @@ def create_engine(
         bound ``|K|^(n+1)/(1-|K|)`` falls below this value.
     kernel
         Field / reaction-matrix kernel (:data:`KernelKind`):
-        ``"point"`` reproduces the results of earlier releases,
-        ``"line"`` integrates each segment as a uniform line source.
-        ``None`` keeps the engine default.
+        ``"line"`` integrates each segment as a uniform line source; it is
+        what ``None`` (the default) selects in every built-in backend with a
+        source kernel. ``"point"`` puts the current of a segment at its
+        midpoint, the only kernel of the image family up to 0.15.0 and of
+        ``mom`` / ``mom_sommerfeld`` up to 2026.11.0
+        (:attr:`Engine.kernel <groundfield.Engine.kernel>`).
     image_far_field
         Form of the far images of the line kernel in two-layer soil,
         ``"quadrupole"`` (engine default) or ``"point"`` (faster)

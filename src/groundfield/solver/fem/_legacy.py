@@ -32,8 +32,9 @@ __all__ = ["FemReductionWarning", "equivalent_hemisphere_radius"]
 class FemReductionWarning(UserWarning):
     """The equivalent-hemisphere reduction did not represent the world.
 
-    Emitted by ``fem`` up to 2026.11, when it reduced every cluster to an
-    equivalent hemisphere. Since the conforming model (user decision Q37)
+    Written during the work on 2026.11 for the ``fem`` of 0.15.0, which
+    reduced every cluster to an equivalent hemisphere. Since the conforming
+    model (user decision Q37)
     ``fem`` solves the electrodes as they are and never emits it; the class
     is kept so that filters and ``pytest.warns`` written against it still
     import.

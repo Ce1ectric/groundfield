@@ -770,7 +770,7 @@ def solve_mutual_matrix(
         ``(nG, 3)``, or if ``offdiag`` is unknown.
     BackendCapabilityError
         If the engine's backend is not the image family (a subclass of
-        ``ValueError``; up to 2026.11 the backend was ignored, 10.34).
+        ``ValueError``; up to 0.15.0 the backend was ignored, 10.34).
     ResourceLimitError
         If the problem exceeds ``engine.max_segments`` (default
         :data:`groundfield.diagnostics.HARD_LIMIT`).

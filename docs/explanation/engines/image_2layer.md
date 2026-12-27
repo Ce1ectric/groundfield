@@ -14,7 +14,7 @@ solve and the field-grade limits applies here too.
     | Soil | `TwoLayerSoil`, or a `MultiLayerSoil` whose canonical stack has two layers; `backend="image"` forwards here |
     | Green's function | Tagg / Sunde image series inside a layer; the two-layer Sommerfeld kernel of ADR-0007 once an electrode reaches the interface |
     | Current model | one uniform leakage current per straight wire and soil layer (user decision Q30) |
-    | Kernel | exact line source (default); `kernel="point"` reproduces 0.15.0 |
+    | Kernel | exact line source (default); `kernel="point"` reproduces 0.15.0, except for horizontal and sloping wires once a wire reaches $h_1$ (changelog, C5) |
     | Accuracy | exact for its model; the current-model error of [`image`](image.md#field-quantities-and-the-uniform-current-ansatz); thin-wire limits right at the interface |
     | Status | default for two-layer soil |
 

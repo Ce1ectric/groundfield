@@ -699,4 +699,6 @@ Architecture decisions: [ADR-0003](../adr/0003-distributed-conductor-model.md)
 (distributed conductors), [ADR-0004](../adr/0004-inductive-coupling.md)
 (inductive coupling), [ADR-0005](../adr/0005-carson-earth-return.md)
 (Carson), [ADR-0006](../adr/0006-sommerfeld-earth-return.md)
-(Sommerfeld), each with its 2026.11 amendment.
+(Sommerfeld), the last three with a 2026.11 amendment, and
+[ADR-0017](../adr/0017-soil-kernel-at-frequency.md) (the leakage part at
+frequency).

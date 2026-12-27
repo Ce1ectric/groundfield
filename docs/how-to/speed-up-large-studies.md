@@ -9,7 +9,7 @@ solves take more than a few seconds.
 The cost of a solve grows with the number of wire segments $N$ (the
 reaction matrix has $N^2$ entries and the solve is a dense $N \times N$
 system), with the number of inductive conductor segments, and with the
-earth-return model. Measured run times of this release are on the
+earth-return model. Measured run times are on the
 [performance page](../explanation/performance.md).
 
 **Prerequisites:** the basic workflow of tutorial
@@ -116,9 +116,8 @@ Below the limit, every `Engine.solve` at or above a second size emits a
 `UserWarning` that the solve time may run from seconds to minutes
 (`"budget: ..."`, an *info* finding of `gf.diagnose`); `solve_mutual_matrix`
 and `solve_mutual_field` do not emit it, and for the experimental `fem` the
-segment count is not its problem size (the mesh of each cluster is). That
-size belongs
-to the engine as well: `warn_segments=None` (the default) uses the module
+segment count is not its problem size (its finite-element mesh is). That
+size belongs to the engine as well: `warn_segments=None` (the default) uses the module
 constant `SOFT_LIMIT` (5 000), a positive integer sets it for this engine
 only and is counted like the limit (segments and nodal unknowns). On a
 workstation that solves 10 000 segments quickly, raise it together with
@@ -300,7 +299,7 @@ limit, reduce $N$ (segment length, fewer electrodes per solve) first.
 ## See also
 
 - [Performance and scaling](../explanation/performance.md): measured run
-  times and memory of this release.
+  times and memory.
 - Tutorial [T09](../tutorials/T09_choosing_an_engine_and_convergence.ipynb):
   the convergence study behind step 2.
 - [Run sweeps and Monte Carlo studies](sweeps-and-monte-carlo.md): parallel

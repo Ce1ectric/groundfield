@@ -989,7 +989,7 @@ errors are described in the [warnings reference](../../reference/warnings.md).
 | Conductors | lumped, inductive, skin effect, isolated distributed chains; galvanic distributed chains in the 3-D model | — | — |
 | Electrodes | every electrode in the soil, below the surface plane ($2z > a$) | `ValueError` | — |
 | `fem3d` extra | installed for the 3-D model | `ImportError` | install the extra |
-| Frequency | quasi-static soil; conductor branches per frequency | — | — |
+| Frequency | quasi-static soil; conductor branches per frequency and, with inductive conductors, the leakage part of the soil at frequency (ADR-0017) | — | — |
 
 **Accuracy.** The axisymmetric model reaches a port resistance within
 about 1e-4 at the default (within 5.1e-5 for a ring wire within 1.05 radii
@@ -1163,7 +1163,7 @@ provenance.
 
 ??? note "History of the model"
 
-    - Up to 2026.11 `fem` reduced every cluster to an equivalent
+    - Up to 0.15.0 `fem` reduced every cluster to an equivalent
       hemisphere; that reduction and its rules are gone
       ([ADR-0016](../../adr/0016-conforming-fem.md)). Since 2026.11 (user
       decision Q37) it has the two conforming models of this page: the

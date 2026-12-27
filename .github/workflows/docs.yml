@@ -78,6 +78,11 @@ jobs:
             echo "::error::tag $TAG is not a calendar version vYYYY.M.MICRO"
             exit 1
           fi
+          project="$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)"
+          if [[ "$version" != "$project" ]]; then
+            echo "::error::tag $TAG does not match pyproject.toml version $project"
+            exit 1
+          fi
           if [[ "$version" =~ (a|b|rc|\.dev)[0-9]+ ]]; then
             # pre-release: its own docs version, "latest" stays on the release
             poetry run mike deploy --push "$version"

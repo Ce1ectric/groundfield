@@ -622,7 +622,11 @@ class Engine(BaseModel):
           work with numba, 3.6 times without (``image_far_field="point"``:
           0.8 times).
         - ``"point"`` — each segment's current sits at its midpoint;
-          reproduces the results of releases up to 0.15.0. Its row sums
+          reproduces the results of releases up to 0.15.0 (of the ``mom``
+          family up to 2026.11.0), except for horizontal and sloping wires
+          in two-layer soil once a wire reaches :math:`h_1` (changelog,
+          C5); worlds with inductive conductors also need
+          ``earth_galvanic_model="dc"``. Its row sums
           carry an error of about :math:`-0.23/L`, so the grounding
           resistance converges to a value 0.9–1.9 % below the exact
           uniform-current solution (review pass 10, 10.28), and ``mom``
