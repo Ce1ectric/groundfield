@@ -20,14 +20,12 @@ Three sets of values that groundfield did not help to compute:
 
 from __future__ import annotations
 
-import math
+from typing import Literal
 
 import numpy as np
 import pytest
 
 import groundfield as gf
-from groundfield.solver._advisories import frequency_term
-from groundfield.solver._layered import as_layer_stack
 
 # ---------------------------------------------------------------------
 # IEEE Std 80-2013 Annex B
@@ -210,7 +208,9 @@ EMPYMOD_LINES = [
 ]
 
 
-def _line_impedance_change(soil: gf.TwoLayerSoil) -> np.ndarray:
+def _line_impedance_change(
+    soil: gf.TwoLayerSoil, model: Literal["frequency", "dc"]
+) -> np.ndarray:
     """``Z(f) - Z(0)`` in Ω of the two lines from the public API, 50 Hz and 1 kHz."""
     w = gf.create_world(soil=soil)
     corners = {"A": (0, 0), "B": (100, 0), "C": (0, 50), "D": (100, 50)}
@@ -227,29 +227,25 @@ def _line_impedance_change(soil: gf.TwoLayerSoil) -> np.ndarray:
         w, name="l2", start="C", end="D", lumped_series_resistance_ohm=ohm, **line
     )
     gf.create_source(w, attached_to="J", return_to="A", magnitude=1.0)
-    r = w.solve(gf.create_engine(frequencies=[1e-3, 50.0, 1000.0]))
+    r = w.solve(
+        gf.create_engine(frequencies=[1e-3, 50.0, 1000.0], earth_galvanic_model=model)
+    )
     z = -np.asarray(r.electrode_currents["D"]) / np.asarray(r.electrode_currents["B"])
     return ohm * (z[1:] - z[0].real)
 
 
 @pytest.mark.parametrize("case", EMPYMOD_LINES, ids=lambda c: f"{c[0]}")
 def test_lines_over_layered_soil_against_empymod(case) -> None:
-    """The per-length part and the term of the line ends add up to empymod.
+    """The change of the mutual impedance with frequency is that of empymod.
 
-    The solve holds the ends at direct current (finding 1 of the solver
-    comparison of 2026-12, :class:`~groundfield.solver.GalvanicFrequencyWarning`);
-    with ``frequency_term`` the change of the mutual impedance with frequency
-    agrees within 2 % (rings of 0.6 m radius stand for the point ends). Without
-    it the 1 kHz reactance over a conductive top layer is 1.8 to 2.7 times the
-    true one.
+    Within 2 %; rings of 0.6 m radius stand for the point ends. With the line
+    ends at direct current, the only form up to 2026.11.0, the 1 kHz reactance
+    over a conductive top layer is 1.8 to 2.7 times the true one.
     """
     rhos, h_1, direct, *at_frequency = case
     soil = gf.TwoLayerSoil(rho_1=rhos[0], rho_2=rhos[1], h_1=h_1)
-    solved = _line_impedance_change(soil)
-    stack = as_layer_stack(soil)
-    for k, (f, z) in enumerate(zip((50.0, 1000.0), at_frequency, strict=True)):
-        near, far = frequency_term([50.0, math.hypot(50.0, 100.0)], f, stack, 0.7)
-        true = z - direct
-        assert abs(solved[k] + 2.0 * (near - far) - true) <= 0.02 * abs(true)
-        if rhos[0] < rhos[1] and f == 1000.0:
-            assert solved[k].imag > 1.7 * true.imag
+    change = np.array(at_frequency) - direct
+    solved = _line_impedance_change(soil, "frequency")
+    assert np.all(np.abs(solved - change) <= 0.02 * np.abs(change))
+    if rhos[0] < rhos[1]:
+        assert _line_impedance_change(soil, "dc")[1].imag > 1.7 * change[1].imag

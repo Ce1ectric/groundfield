@@ -269,6 +269,14 @@ class BackendCapabilities:
         (:class:`~groundfield.sources.VoltageSource`, modified nodal
         analysis; 2026.11). A world with a voltage source is rejected by
         a backend without this capability.
+    galvanic_frequency
+        Whether the backend adds the leakage part of the soil kernel at
+        frequency (ADR-0017) and reports it in the metadata keys
+        ``earth_galvanic_model`` and ``earth_galvanic_depth``. An engine with
+        ``earth_galvanic_model="frequency"`` is rejected by a backend without
+        this capability. The keys count for every backend that hands its solve
+        to a built-in one: without them the potentials of the result are
+        evaluated with the direct-current kernel.
     kernels
         Source kernels the backend implements (``"point"``,
         ``"line"``). Empty for backends without a source kernel
@@ -284,6 +292,7 @@ class BackendCapabilities:
     kernels: AbstractSet[str] = frozenset({"point"})
     junctions: bool = False
     voltage_sources: bool = False
+    galvanic_frequency: bool = False
 
     def __post_init__(self) -> None:
         for name, allowed in (
@@ -992,7 +1001,11 @@ def _conductor_features(world: World) -> set[str]:
 
 
 def _hard_problems(
-    spec: BackendSpec, world: World, kernel: str | None, kernel_explicit: bool
+    spec: BackendSpec,
+    world: World,
+    kernel: str | None,
+    kernel_explicit: bool,
+    galvanic: str | None = None,
 ) -> list[str]:
     caps = _capabilities(spec)
     problems: list[str] = []
@@ -1020,11 +1033,16 @@ def _hard_problems(
             f"it does not implement kernel '{kernel}' (supported: "
             f"{', '.join(repr(k) for k in sorted(caps.kernels))})"
         )
+    if galvanic == "frequency" and not caps.galvanic_frequency:
+        problems.append("it does not implement earth_galvanic_model='frequency'")
     return problems
 
 
 def _capable_backends(
-    world: World, kernel: str | None, kernel_explicit: bool
+    world: World,
+    kernel: str | None,
+    kernel_explicit: bool,
+    galvanic: str | None = None,
 ) -> list[str]:
     names = []
     soil_kind = getattr(world.soil, "kind", None)
@@ -1032,7 +1050,7 @@ def _capable_backends(
         spec = _REGISTRY[name]
         target = spec.forward_target(soil_kind) if soil_kind else None
         run = _implementation(get_backend(target)) if target else spec
-        if not _hard_problems(run, world, kernel, kernel_explicit):
+        if not _hard_problems(run, world, kernel, kernel_explicit, galvanic):
             names.append(f"'{name}'" + (" (experimental)" if run.experimental else ""))
     return names
 
@@ -1055,6 +1073,7 @@ def check_capabilities(
     *,
     kernel: str | None = None,
     kernel_explicit: bool = False,
+    galvanic: str | None = None,
 ) -> None:
     """Check that the resolved backend can represent ``world``.
 
@@ -1069,6 +1088,8 @@ def check_capabilities(
     kernel_explicit
         Whether the kernel was set explicitly (a default kernel that the
         backend does not implement is replaced by the backend's own).
+    galvanic
+        ``Engine.earth_galvanic_model``.
 
     Raises
     ------
@@ -1087,9 +1108,9 @@ def check_capabilities(
     label = f"'{resolved.requested}'"
     if resolved.requested != spec.name:
         label += f" (running '{spec.name}')"
-    problems = _hard_problems(spec, world, kernel, kernel_explicit)
+    problems = _hard_problems(spec, world, kernel, kernel_explicit, galvanic)
     if problems:
-        capable = _capable_backends(world, kernel, kernel_explicit)
+        capable = _capable_backends(world, kernel, kernel_explicit, galvanic)
         alternatives = (
             f"Backends that can: {', '.join(capable)}."
             if capable
@@ -1203,6 +1224,7 @@ def _register_builtins() -> None:
             kernels=_ENGINE_KERNELS,
             junctions=True,
             voltage_sources=True,
+            galvanic_frequency=True,
         ),
         forward={"two_layer": "image_2layer", "multi_layer": "image_nlayer"},
         summary="Homogeneous soil, closed-form image-charge sum.",
@@ -1218,6 +1240,7 @@ def _register_builtins() -> None:
             kernels=_ENGINE_KERNELS,
             junctions=True,
             voltage_sources=True,
+            galvanic_frequency=True,
         ),
         summary="Two-layer soil, Tagg / Sunde image series.",
     )
@@ -1234,6 +1257,7 @@ def _register_builtins() -> None:
             kernels=_ENGINE_KERNELS,
             junctions=True,
             voltage_sources=True,
+            galvanic_frequency=True,
         ),
         deprecated_alias_of="image",
         summary="Layered soil routed to image (n = 1) or image_2layer (n = 2).",
@@ -1257,6 +1281,7 @@ def _register_builtins() -> None:
             kernels=_ENGINE_KERNELS,
             junctions=True,
             voltage_sources=True,
+            galvanic_frequency=True,
         ),
         summary="Method of moments, one current per segment.",
     )
@@ -1270,6 +1295,7 @@ def _register_builtins() -> None:
             kernels=_ENGINE_KERNELS,
             junctions=True,
             voltage_sources=True,
+            galvanic_frequency=True,
         ),
         options_model=MomSommerfeldOptions,
         summary="Method of moments with Sommerfeld quadrature, any n.",
@@ -1297,6 +1323,7 @@ def _register_builtins() -> None:
             kernels=frozenset(),
             junctions=True,
             voltage_sources=True,
+            galvanic_frequency=True,
         ),
         options_model=FemOptions,
         experimental=True,

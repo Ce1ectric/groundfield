@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "environment": {
-  "date": "2026-12-26",
+  "date": "2026-12-27",
   "groundfield": "2026.11.0",
   "python": "3.12.16",
   "numpy": "2.4.4",
@@ -861,21 +861,21 @@
    "benchmark": "B13",
    "backend": "image_vs_mom",
    "case": "worst row",
-   "value": 0.0023111101324221226,
+   "value": 0.0022897897266559862,
    "bound": 0.05
   },
   {
    "benchmark": "B13",
    "backend": "pollaczek_x",
    "case": "X' 1 kHz",
-   "value": 9.033850316919612e-06,
+   "value": 9.033850318695968e-06,
    "bound": 0.005
   },
   {
    "benchmark": "B13",
    "backend": "pollaczek_r",
    "case": "R' 1 kHz",
-   "value": 0.010556953248378687,
+   "value": 0.010556953248394452,
    "bound": 0.02
   }
  ],

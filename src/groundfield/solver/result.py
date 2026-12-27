@@ -88,6 +88,7 @@ from groundfield.sources import _internal_impedance, _with_ideal_internal_impeda
 if TYPE_CHECKING:  # pragma: no cover - type-hint imports only
     import pandas as pd
 
+    from groundfield.solver._frequency_term import FrequencyTerm
     from groundfield.solver.engine import Engine
     from groundfield.sources import Source
     from groundfield.world import World
@@ -693,6 +694,16 @@ class FieldResult(BaseModel):
     #: ``((point_sources, world), {(loops, frequency_index): value})`` of the
     #: safety helpers, see :func:`groundfield.postprocess._loops._cached_change`.
     _loop_cache: tuple | None = PrivateAttr(default=None)
+    #: ``(positions, (*resistivities, *thicknesses, depth), term)`` of :meth:`_frequency_term`.
+    _term_cache: tuple | None = PrivateAttr(default=None)
+
+    def __eq__(self, other: object) -> bool:
+        """Whether all fields agree; what an evaluation has cached does not count."""
+        if type(other) is not type(self):
+            return NotImplemented
+        return all(
+            getattr(self, k) == getattr(other, k) for k in type(self).model_fields
+        )
 
     @field_validator("metadata", mode="before")
     @classmethod
@@ -1060,6 +1071,11 @@ class FieldResult(BaseModel):
     ) -> np.ndarray:
         """Evaluate the potential at field points (image-charge sum).
 
+        With ``metadata["earth_galvanic_model"] == "frequency"`` the leakage
+        part of the soil kernel is that of the solve, at the frequency of
+        ``frequency_index`` (ADR-0017). Voltages that the magnetic field
+        induces along a measuring lead are not part of the potential.
+
         Picks the appropriate Green's-function kernel automatically:
 
         - **homogeneous** (:class:`HomogeneousSoil` or no ``self.soil``
@@ -1150,7 +1166,30 @@ class FieldResult(BaseModel):
         # have the stride the BLAS calls of v0.15.0 saw.
         currents = np.ascontiguousarray(all_currents[:, frequency_index])
         line = self._line_sources()
-        return self._field(pts, sources, currents, min_distance, line=line)
+        phi = self._field(pts, sources, currents, min_distance, line=line)
+        omega = 2.0 * np.pi * float(self.frequencies[frequency_index])
+        term = self._frequency_term(sources) if omega else None
+        if term is not None:
+            phi = phi + term.potentials_at(omega, currents, pts)
+        return phi
+
+    def _frequency_term(self, sources: np.ndarray) -> FrequencyTerm | None:
+        """The part of the soil kernel at frequency that the solve added, if any."""
+        if self.metadata.get("earth_galvanic_model") != "frequency":
+            return None
+        from groundfield.solver._frequency_term import FrequencyTerm
+        from groundfield.solver._layered import as_layer_stack
+
+        depth = float(self.metadata["earth_galvanic_depth"])
+        assert self.soil is not None  # a solve with the term stores the soil
+        # By value: the soil of a result can be changed in place.
+        stack = as_layer_stack(self.soil)
+        key = (*stack.rhos.tolist(), *stack.h.tolist(), depth)
+        cache = self._term_cache
+        if cache is None or cache[0] is not sources or cache[1] != key:
+            term = FrequencyTerm.of(sources, self.soil, depth)
+            cache = self._term_cache = (sources, key, term)
+        return cache[2]
 
     # -- private helpers per Green's-function kind --------------------
 

@@ -9,9 +9,8 @@ the error and warns with that number and the way out:
   point kernel takes a segment as one point, which is wrong for a wire close
   to it (:func:`point_kernel_change` is the size with the solved currents);
 * :func:`_warn_galvanic_frequency` — :class:`GalvanicFrequencyWarning`: the
-  galvanic kernel of a layered soil is the direct-current one at every
-  frequency (:func:`galvanic_frequency_changes` is the size,
-  :func:`frequency_term` the missing part);
+  default takes the soil at direct current in worlds without an inductive
+  conductor (:func:`warn_soil_at_direct_current`, also for ``solve_mutual_*``);
 * :func:`_warn_long_electrodes` — :class:`LongElectrodeWarning`: a strip, an
   open polyline or a star is one equipotential electrode, without the voltage
   drop along it.
@@ -23,13 +22,13 @@ change no number.
 from __future__ import annotations
 
 import math
-from functools import lru_cache
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
 if TYPE_CHECKING:  # pragma: no cover
-    from groundfield.solver._layered import LayerStack
+    from groundfield.solver._frequency_term import FrequencyTerm
     from groundfield.solver.result import FieldResult
     from groundfield.world import World
 
@@ -75,12 +74,12 @@ _PAIR_REACH = 0.9
 #: raises :class:`PointKernelDistanceWarning`.
 POINT_KERNEL_TOLERANCE = 0.03
 
-#: Estimated change of the impedance from which
-#: :class:`GalvanicFrequencyWarning` is raised.
+#: Change of the potential of a fed electrode, or of any potential over the
+#: largest one, from which :class:`GalvanicFrequencyWarning` is raised.
 GALVANIC_FREQUENCY_TOLERANCE = 0.05
 
-#: Most frequencies at which :func:`galvanic_frequency_changes` evaluates it.
-_CHECKED_FREQUENCIES = 6
+#: About how many segments the check of the soil at direct current looks at.
+_TERM_OBSERVERS = 250
 
 #: Estimated error of the impedance from which :class:`LongElectrodeWarning`
 #: is raised.
@@ -140,38 +139,27 @@ class PointKernelDistanceWarning(UserWarning):
 
 
 class GalvanicFrequencyWarning(UserWarning):
-    r"""The direct-current galvanic kernel is too coarse at this frequency.
+    r"""The soil is taken at direct current where its frequency matters.
 
-    The impedance between two earthed points of a line has a part per length
-    (Carson, Pollaczek, Sommerfeld), which the solve evaluates at every
-    frequency, and a part of the line ends, $K(r; \omega)$. The solve takes the
-    ends at direct current, $K(r; 0)$. Over a more resistive lower layer that
-    is too much at frequency: the current keeps to the top layer instead of
-    spreading below it, and the more so the thicker the top layer. A station
-    with four lines of five houses, 30 m apart, reads a magnitude too high by
-    (full solve with the term, 50 Hz / 250 Hz / 1 kHz) 0.21 / 1.1 / 5.0 % in
-    30/1000 Ω·m with $h_1$ = 2 m, 0.75 / 3.9 / 16 % with 5 m and
-    3.5 / 16 / 54 % with 15 m. The change does not always grow with the
-    frequency: five 3 m rods 400 m apart in 10/1000 Ω·m with $h_1$ = 40 m read
-    7.2 % too much at 50 Hz and 4.9 % at 1 kHz.
+    Without an inductive conductor, and with
+    ``earth_inductive_model="perfect_mirror"``, the default
+    (``Engine.earth_galvanic_model=None``) keeps the leakage part of the soil
+    kernel at direct current, $K(r; 0)$, at every frequency (ADR-0017). Over a
+    more resistive lower layer that reads the impedance too high, the more so
+    the larger the electrode and the thicker the conductive top layer: a grid
+    of 100 m x 100 m in 30/1000 Ω·m with $h_1$ = 10 m by 1.6 % at 50 Hz and 23 %
+    at 1 kHz.
 
-    Over a more conductive lower layer it reads too low by less than 1 % at
-    1 kHz (0.28 % in 1000/30 Ω·m with $h_1$ = 15 m, 0.8 % in 100/10 Ω·m with
-    5 m), in homogeneous soil too high by less than 0.5 % (0.2 % in 100 Ω·m,
-    0.4 % in 30 Ω·m).
+    Over a more conductive lower layer it reads too low, the same grid in
+    50/10 Ω·m with $h_1$ = 30 m by 10 % at 1 kHz.
 
-    The warning is raised from a change of the complex impedance by 5 % on
-    (magnitude and angle), only with an ``inductance_model``. It gives the
-    largest change at the solved frequencies, of more than six at six of them
-    spread over the range (always the lowest above zero and the highest), and
-    the highest of these up to which the change stays below 5 %.
-    The size is a perturbation estimate of first order with the solved leakage
-    currents, in the networks above within 0.2 percentage points of the full
-    solve. With several sources it is the change of voltage over current at
-    the source where that is largest.
+    Raised once per call when that changes the potential of a fed electrode by
+    5 % or more, or any potential by 5 % of the largest one, at the highest
+    frequency of the solve or at the one where the kernel changes most against the
+    potentials. The change is the complex one for the same currents, in first order.
 
-    Remedy: restrict ``Engine.frequencies`` to the frequencies with a small
-    change, or read the others with the stated error.
+    Remedy: ``earth_galvanic_model="frequency"``; ``"dc"`` keeps the values and
+    silences the warning.
     """
 
 
@@ -538,141 +526,8 @@ def _warn_close_segments(world: "World", result: "FieldResult") -> None:
 
 
 # ---------------------------------------------------------------------
-# Galvanic kernel of a layered soil at frequency
+# Long strips as equipotential electrodes
 # ---------------------------------------------------------------------
-
-
-def _layer_voltage(
-    lam: np.ndarray,
-    omega: float,
-    stack: "LayerStack",
-    z: float,
-    *,
-    magnetic: bool,
-) -> np.ndarray:
-    r"""Voltage of the transmission line in depth for a unit shunt current.
-
-    Source and observer lie at depth ``z`` in the first layer. The line has
-    the propagation constant $u_k = \sqrt{\lambda^2 + j\omega\mu_0/\rho_k}$
-    and, for the TM part (``magnetic=False``), the impedance $\rho_k u_k$ with
-    an open end at the surface; for the TE part (``magnetic=True``)
-    $j\omega\mu_0/u_k$ with the air, $j\omega\mu_0/\lambda$, at the surface.
-    """
-    gamma2 = 1j * omega * _MU_0 / np.asarray(stack.rhos, dtype=float)
-    u = np.sqrt(lam[None, :] ** 2 + gamma2[:, None])
-    if magnetic:
-        line = 1j * omega * _MU_0 / u
-        air = 1j * omega * _MU_0 / lam
-        top = (air - line[0]) / (air + line[0])
-    else:
-        line = u * np.asarray(stack.rhos, dtype=float)[:, None]
-        top = np.ones_like(lam)
-    below = line[-1]
-    for k in range(stack.n_layers - 2, 0, -1):
-        t = np.tanh(u[k] * stack.h[k])
-        below = line[k] * (below + line[k] * t) / (line[k] + below * t)
-    bottom = (below - line[0]) / (below + line[0])
-    h = float(stack.h[0])
-    down = bottom * np.exp(-2.0 * u[0] * (h - z))
-    up = top * np.exp(-2.0 * u[0] * z)
-    return 0.5 * line[0] * (1.0 + down) * (1.0 + up) / (1.0 - down * up)
-
-
-@lru_cache(maxsize=1)
-def _hankel_rule() -> tuple[np.ndarray, np.ndarray]:
-    r"""Nodes and weights of $\int_0^\infty g(x)\,J_0(x)\,\mathrm dx$.
-
-    For functions $g$ that vary slowly on a logarithmic scale: Gauss panels,
-    two per decade, up to the first zero of $J_0$ and one between consecutive
-    zeros after it. The tail alternates, so the last partial sums are averaged
-    with binomial weights (Euler transformation).
-    """
-    from scipy.special import j0, jn_zeros
-
-    n_periods, n_averaged = 20, 12
-    zeros = jn_zeros(0, n_periods + 1)
-    edges = np.concatenate([[0.0], np.geomspace(1e-9, zeros[0], 19), zeros[1:]])
-    node, weight = np.polynomial.legendre.leggauss(8)
-    half = 0.5 * np.diff(edges)[:, None]
-    x = 0.5 * (edges[:-1] + edges[1:])[:, None] + half * node
-    share = np.ones(half.size)
-    binomial = [math.comb(n_averaged, k) / 2.0**n_averaged for k in range(n_averaged)]
-    share[-n_averaged:] = 1.0 - np.cumsum(binomial)
-    return x.ravel(), (share[:, None] * half * weight * j0(x)).ravel()
-
-
-def frequency_term(
-    r: np.ndarray, frequency: float, stack: "LayerStack", z: float
-) -> np.ndarray:
-    r"""$K(r; \omega) - K(r; 0)$ of a point in the first layer in Ω.
-
-    The galvanic kernel in the gauge of the per-length impedance of the
-    Pollaczek and Sommerfeld models: with the transmission-line voltages
-    $V^{TM}$, $V^{TE}$ of :func:`_layer_voltage`
-
-    .. math::
-        K(r; \omega) = \frac{1}{2\pi} \int_0^\infty
-            \frac{V^{TM}(\lambda, \omega) - V^{TE}(\lambda, \omega)}{\lambda}
-            \,J_0(\lambda r)\,\mathrm d\lambda .
-
-    The integral is taken over $x = \lambda r$ (:func:`_hankel_rule`): the
-    integrand without $J_0$ is smooth on a logarithmic scale, so that 312
-    nodes per distance do for every extent and layer thickness.
-
-    Parameters
-    ----------
-    r
-        Horizontal distances in m, shape ``(n,)``; below 1 cm taken as 1 cm.
-    frequency
-        Frequency in Hz.
-    stack
-        Layers of the soil, two or more.
-    z
-        Depth of source and observer in m, inside the first layer.
-
-    Returns
-    -------
-    numpy.ndarray
-        Complex kernel difference in Ω, shape ``(n,)``. For a line between
-        earthed points $a$, $b$ and one between $c$, $d$ the impedance changes
-        by $\Delta K_{ac} - \Delta K_{ad} - \Delta K_{bc} + \Delta K_{bd}$.
-    """
-    r = np.maximum(np.atleast_1d(np.asarray(r, dtype=float)), 0.01)
-    omega = 2.0 * math.pi * float(frequency)
-    x, weight = _hankel_rule()
-    lam = (x / r[:, None]).ravel()
-    integrand = (
-        _layer_voltage(lam, omega, stack, z, magnetic=False)
-        - _layer_voltage(lam, 0.0, stack, z, magnetic=False)
-        - _layer_voltage(lam, omega, stack, z, magnetic=True)
-    ) / lam
-    return integrand.reshape(r.size, x.size) @ weight / (2.0 * math.pi * r)
-
-
-def _cells(points: np.ndarray, n_cells: int = 16) -> tuple[np.ndarray, np.ndarray]:
-    """Square cells of the footprint for points ``(n, 2)``.
-
-    Returns the mean position ``(m, 2)`` of the points in every occupied cell
-    and the index of the cell of every point.
-    """
-    low = points.min(axis=0)
-    cell = max(float((points.max(axis=0) - low).max()) / n_cells, 1e-9)
-    key = np.floor((points - low) / cell * (1.0 - 1e-12)).astype(int)
-    _, index = np.unique(key, axis=0, return_inverse=True)
-    index = index.ravel()
-    count = np.bincount(index).astype(float)
-    centre = np.stack(
-        [np.bincount(index, weights=points[:, k]) / count for k in range(2)], axis=1
-    )
-    return centre, index
-
-
-def _node_potentials(result: "FieldResult", name: str) -> np.ndarray | None:
-    """Potentials of an electrode or a junction in V, one per frequency."""
-    values = result.electrode_potentials.get(name)
-    if values is None:
-        values = (result.metadata.get("junction_potentials") or {}).get(name)
-    return None if values is None else np.asarray(values, dtype=complex)
 
 
 def _largest_potentials(result: "FieldResult") -> np.ndarray:
@@ -681,165 +536,175 @@ def _largest_potentials(result: "FieldResult") -> np.ndarray:
     return np.max(np.abs(values), axis=0, initial=0.0)
 
 
-def _checked_frequencies(frequencies: np.ndarray) -> np.ndarray:
-    """Indices of the solved frequencies above 0 Hz to look at, ascending.
-
-    All of them up to :data:`_CHECKED_FREQUENCIES`; of more the lowest, the
-    highest and others spread over the range in logarithmic scale.
-    """
-    values, index = np.unique(frequencies, return_index=True)
-    index, scale = index[values > 0.0], np.log(values[values > 0.0])
-    if index.size <= _CHECKED_FREQUENCIES:
-        return index
-    wanted = np.linspace(scale[0], scale[-1], _CHECKED_FREQUENCIES)
-    return index[np.unique(np.abs(scale[:, None] - wanted).argmin(axis=0))]
+# ---------------------------------------------------------------------
+# Soil at direct current
+# ---------------------------------------------------------------------
 
 
-def _place_of_node(
-    world: "World",
-    name: str,
-    owners: list[str],
+def largest_shifts(
+    term: "FrequencyTerm",
     points: np.ndarray,
-    lengths: np.ndarray,
-) -> np.ndarray | None:
-    """Share of every segment in the place of an electrode or a junction.
+    omega: float,
+    currents: np.ndarray,
+    parts: Sequence[np.ndarray],
+) -> np.ndarray:
+    """Largest change of the potential in V that ``term`` makes in parts of a solve.
 
-    The segments of the electrode by their length, for a junction the nearest.
-    """
-    own = np.where([owner == name for owner in owners], lengths, 0.0)
-    if not own.any():
-        position = next((j.position for j in world.junctions if j.name == name), None)
-        if position is None:
-            return None
-        own[np.argmin(np.linalg.norm(points - np.array(position), axis=1))] = 1.0
-    return own / own.sum()
-
-
-def galvanic_frequency_changes(
-    world: "World", result: "FieldResult"
-) -> list[tuple[float, complex, str]]:
-    r"""Relative change of the impedances of a solved world by the frequency term.
-
-    First order. With one source the change is the power that the term adds
-    with the solved leakage currents, over the power of the source,
-    $\Delta Z/Z = \sum_{ij} I_i I_j \Delta K(r_{ij}) / (I U)$. With several
-    sources these powers cancel or average, so every source gets the change of
-    its own voltage, $\sum_j \Delta K(r_{sj}) I_j / U_s$ (without the
-    redistribution of the currents), and the largest one counts.
+    Parameters
+    ----------
+    term
+        The term that the solve left out.
+    points
+        Midpoints ``(n, 3)`` of the segments in m.
+    omega
+        Angular frequency in rad/s.
+    currents
+        Leakage of the segments in A, shape ``(n, k)``.
+    parts
+        Indices of the segments of each part.
 
     Returns
     -------
-    list of tuple
-        ``(frequency in Hz, relative change, name of the fed node)`` for at
-        most :data:`_CHECKED_FREQUENCIES` solved frequencies, ascending. Empty
-        for a homogeneous soil, without a frequency above 0 Hz and for results
-        without a source that feeds current or without segments.
+    np.ndarray
+        Shape ``(len(parts), k)``.
     """
-    from groundfield.solver._layered import as_layer_stack
-
-    if result.soil is None or not result.point_sources:
-        return []
-    stack = as_layer_stack(result.soil)
-    frequencies = np.asarray(result.frequencies, dtype=float)
-    checked = _checked_frequencies(frequencies)
-    if stack.n_layers < 2 or not checked.size:
-        return []
-    points = np.array([s.position for s in result.point_sources], dtype=float)
-    lengths = np.array([s.length for s in result.point_sources], dtype=float)
-    owners = [s.electrode_name for s in result.point_sources]
-    currents = np.array([s.current for s in result.point_sources], dtype=complex)
-    if not np.all(np.isfinite(currents)) or not np.any(currents[:, checked]):
-        return []
-
-    centre, index = _cells(points[:, :2])
-    leaked = np.zeros((len(centre), frequencies.size), dtype=complex)
-    np.add.at(leaked, index, currents)
-    feeds = []
-    for source in result.sources:
-        current = np.asarray(source.current, dtype=complex)
-        if current.size != frequencies.size:
-            return []
-        voltage = np.zeros(frequencies.size, dtype=complex)
-        cells = np.zeros(len(centre))
-        for name, sign in ((source.attached_to, 1.0), (source.return_to, -1.0)):
-            if name is None:
-                continue
-            potential = _node_potentials(result, name)
-            place = _place_of_node(world, name, owners, points, lengths)
-            if potential is None or place is None:
-                return []
-            voltage += sign * potential
-            cells += sign * np.bincount(index, weights=place, minlength=len(centre))
-        feeds.append((source.attached_to, current, voltage, cells))
-
-    depth = float(np.average(points[:, 2], weights=np.abs(currents).sum(axis=1)))
-    h_1 = float(stack.h[0])
-    depth = min(max(depth, 0.02 * h_1), 0.98 * h_1)
-    distance = np.linalg.norm(centre[:, None, :] - centre[None, :, :], axis=2)
-    extent = max(float(distance.max()), 1.0)
-    grid = np.concatenate([[0.0], np.geomspace(1e-3 * extent, extent, 40)])
-    out = []
-    zero = _ZERO_VOLTAGE * _largest_potentials(result)
-    for k in checked:
-        fed = [f for f in feeds if f[1][k] != 0.0 and zero[k] < abs(f[2][k]) < np.inf]
-        if not fed:
-            continue
-        term = frequency_term(grid, frequencies[k], stack, depth)
-        matrix = np.interp(distance, grid, term.real) + 1j * np.interp(
-            distance, grid, term.imag
-        )
-        shift = matrix @ leaked[:, k]
-        if len(fed) == 1:
-            name, current, voltage, _ = fed[0]
-            change = leaked[:, k] @ shift / (current[k] * voltage[k])
-        else:
-            change, name = max(
-                ((cells @ shift / voltage[k], name) for name, _, voltage, cells in fed),
-                key=lambda item: abs(item[0]),
-            )
-        out.append((float(frequencies[k]), complex(change), name))
-    return out
+    # The term is smooth: some of the segments show its largest value.
+    wanted = max(_TERM_OBSERVERS // len(parts), 1)
+    seen = [part[:: max(len(part) // wanted, 1)] for part in parts]
+    shifts = np.abs(term.potentials_at(omega, currents, points[np.concatenate(seen)]))
+    first = np.cumsum([0, *(len(part) for part in seen)])[:-1]
+    return np.maximum.reduceat(shifts, first)
 
 
-def _warn_galvanic_frequency(world: "World", result: "FieldResult") -> None:
-    """Emit :class:`GalvanicFrequencyWarning`."""
+def warn_soil_at_direct_current(
+    change: float, electrode: str | None, frequency: float, where: str
+) -> None:
+    """Emit :class:`GalvanicFrequencyWarning` for a solve without the term.
+
+    Parameters
+    ----------
+    change
+        Relative change of the potential; below
+        :data:`GALVANIC_FREQUENCY_TOLERANCE` nothing is emitted.
+    electrode
+        Electrode whose potential changes, ``None`` for a change of any potential
+        relative to the largest one.
+    frequency
+        Frequency of the change in Hz.
+    where
+        Name of the call, the subject of the message.
+    """
     from groundfield.solver.registry import warn_external
 
-    if "penetration_depth" not in result.metadata:  # no inductive conductor
+    if change < GALVANIC_FREQUENCY_TOLERANCE:
         return
-    changes = galvanic_frequency_changes(world, result)
-    if not changes:
-        return
-    f, change, name = max(changes, key=lambda item: abs(item[1]))
-    if not abs(change) >= GALVANIC_FREQUENCY_TOLERANCE:
-        return
-    magnitude = 100.0 * (1.0 / abs(1.0 + change) - 1.0)
-    angle = -math.degrees(np.angle(1.0 + change))
-    above = [abs(c) >= GALVANIC_FREQUENCY_TOLERANCE for _, c, _ in changes].index(True)
-    tolerance = f"{100.0 * GALVANIC_FREQUENCY_TOLERANCE:g} %"
-    advice = (
-        f"it stays below {tolerance} up to {changes[above - 1][0]:g} Hz: restrict "
-        "Engine.frequencies to that, or read the values above it with this error."
-        if above
-        else f"it reaches {tolerance} already at the lowest one: read the values "
-        "with this error."
-    )
+    changed, share = f"the potential of '{electrode}'", "%"
+    if electrode is None:
+        changed, share = "the potentials", "% of the largest one"
     warn_external(
-        f"Backend '{result.backend}': the galvanic kernel of a layered soil is "
-        "taken at direct current. In this world that changes the impedance at "
-        f"'{name}' by about {100.0 * abs(change):.2g} % at {f:g} Hz "
-        f"(magnitude {magnitude:+.2g} %, angle {angle:+.2g} degrees; first-order "
-        "estimate), because at higher frequencies the current keeps to the more "
-        "conductive layers instead of spreading into the resistive ones. Of the "
-        f"frequencies checked ({', '.join(f'{c[0]:g}' for c in changes)} Hz) this is "
-        f"the largest change; {advice}",
+        f"{where}: the soil is taken at direct current, the default without an "
+        "inductive conductor (and with earth_inductive_model='perfect_mirror'). "
+        f"At {frequency:g} Hz that changes {changed} for the same currents by about "
+        f"{100.0 * change:.2g} {share} (magnitude and angle, first-order estimate). "
+        "Pass earth_galvanic_model='frequency' to take it at the frequency of the "
+        "solve, also for the grounding matrix of a network whose branches are "
+        "inductive, or 'dc' to keep these values.",
         GalvanicFrequencyWarning,
     )
 
 
-# ---------------------------------------------------------------------
-# Long strips as equipotential electrodes
-# ---------------------------------------------------------------------
+def _fed_electrodes(world: "World", result: "FieldResult") -> dict[str, list[str]]:
+    """Electrodes at the ends of the sources, one per cluster, with their cluster.
+
+    For a source at a junction those that the conductors reach first from there.
+    """
+    neighbours: dict[str, list[str]] = {}
+    for conductor in world.conductors:
+        start, end = conductor.start_electrode, conductor.end_electrode
+        if start and end:
+            neighbours.setdefault(start, []).append(end)
+            neighbours.setdefault(end, []).append(start)
+    terminals = [
+        name
+        for source in result.sources
+        for name in (source.attached_to, source.return_to)
+        if name
+    ]
+    fed: dict[str, list[str]] = {}
+    for name in terminals:  # grows by the neighbours of the junctions
+        if name in result.electrode_potentials:
+            cluster = result.clusters.get(name)
+            if cluster not in fed.values():
+                fed[name] = cluster or [name]
+        else:
+            terminals += [n for n in neighbours.get(name, ()) if n not in terminals]
+    return fed
+
+
+def _warn_galvanic_frequency(world: "World", result: "FieldResult") -> None:
+    """:func:`warn_soil_at_direct_current` for a solve that took the default.
+
+    The potential of every fed electrode over its own value, which is its
+    impedance to remote earth whatever the return electrode reads, and all
+    potentials over the largest one. Not that of a passive electrode over its own:
+    far from the source it changes a lot and means little.
+
+    Two frequencies are checked. The highest one, where the term is mostly largest,
+    and the one where the term at $r = 0$ is largest against the potentials: in
+    three or more layers it falls again above about 1 kHz, and with
+    ``"perfect_mirror"`` the induction can raise the potentials faster.
+    Backends without the term (``galvanic_frequency``) are not asked to add it.
+    """
+    from groundfield.solver import registry
+    from groundfield.solver._frequency_term import FrequencyTerm, shallowest_point
+
+    md = result.metadata
+    spec = registry.get_backend(md["effective_backend"])
+    if (
+        md["provenance"]["engine"]["earth_galvanic_model"] is not None
+        or md["earth_galvanic_model"] != "dc"
+        or not registry._capabilities(spec).galvanic_frequency
+        or world.soil is None
+        or not result.point_sources
+        or not result.electrode_potentials
+    ):
+        return
+    points, currents = result._point_source_arrays()
+    omegas = 2.0 * math.pi * np.asarray(result.frequencies, dtype=float)
+    largest = _largest_potentials(result)
+    if not currents.shape[1] == len(omegas) == len(largest):
+        return  # an incomplete result of a registered backend
+    term = FrequencyTerm.of(points, world.soil, shallowest_point(world))
+    share = [
+        abs(term.at_one_place(omega)) / potential if omega and potential else 0.0
+        for omega, potential in zip(omegas.tolist(), largest, strict=True)
+    ]
+
+    owner = np.array([source.electrode_name for source in result.point_sources])
+    fed = {
+        name: np.flatnonzero(np.isin(owner, cluster))
+        for name, cluster in _fed_electrodes(world, result).items()
+    }
+    names: list[str | None]
+    worst: tuple[float, str | None, int] = (0.0, None, 0)
+    for k in {int(np.argmax(share)), int(np.argmax(omegas))}:
+        if not share[k] > 0.0:
+            continue  # 0 Hz, or NaN of a registered backend
+        names, parts, potentials = [None], [np.arange(len(points))], [largest[k]]
+        for electrode, part in fed.items():
+            potential = abs(result.electrode_potentials[electrode][k])
+            if part.size and potential > _ZERO_VOLTAGE * largest[k]:
+                names.append(electrode)
+                parts.append(part)
+                potentials.append(potential)
+        shifts = largest_shifts(term, points, omegas[k], currents[:, [k]], parts)[:, 0]
+        for name, change in zip(names, shifts / np.array(potentials), strict=True):
+            if change >= worst[0]:  # of equal ones the electrode, it has a name
+                worst = (float(change), name, k)
+    change, name, k = worst
+    warn_soil_at_direct_current(
+        change, name, float(result.frequencies[k]), f"Backend '{result.backend}'"
+    )
 
 
 def longitudinal_impedance(

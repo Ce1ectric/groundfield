@@ -14,7 +14,7 @@ no pickle) with an envelope:
 ```json
 {
   "format": "groundfield.result",
-  "schema_version": 1,
+  "schema_version": 2,
   "written_by": "groundfield <version>",
   "provenance": {"groundfield_version": "...", "engine": {...}, "world_fingerprint": "...", "solved_at_utc": "..."},
   "result": {...}
@@ -31,8 +31,13 @@ time stamp) so it can be read without parsing the result.
 
 **Compatibility.** `load_result` reads every schema version up to
 `RESULT_SCHEMA_VERSION` and raises `ResultFormatError` for a newer one
-instead of guessing. The loader reads only what the writer writes
-(plain numeric and string arrays with bounded size and nesting), so a
+instead of guessing. Version 2 marks results whose soil kernel was taken
+at frequency (`metadata["earth_galvanic_model"] == "frequency"` and at least
+one frequency above 0 Hz, see
+[ADR-0017](../../adr/0017-soil-kernel-at-frequency.md)): groundfield
+2026.11.0 would leave that part out of the potentials and touch voltages,
+so it refuses the file. All other results are written as version 1. The
+loader reads only what the writer writes (plain numeric and string arrays with bounded size and nesting), so a
 file from an untrusted source cannot make it allocate arbitrary memory
 or construct objects. Files are written atomically; `overwrite=False`
 (default) refuses to replace an existing file.

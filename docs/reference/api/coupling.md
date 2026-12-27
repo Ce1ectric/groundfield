@@ -72,6 +72,10 @@ $R' \approx \omega\mu_0/8$.
 | `"carson_series"` | fast scoping of long parallel conductors over homogeneous soil | per-metre approximation; layered soil uses $\rho_1$ (warning); rejects segments in the surface plane |
 | `"perfect_mirror"` | diagnostic baseline only | frequency-independent image, far from the physics of buried conductors below 1 kHz |
 
+With the first two an inductive conductor also takes the leakage part of the soil
+kernel to the frequency of the solve
+([`Engine.earth_galvanic_model`](solver.md)).
+
 The theory, the validation against Carson's and Pollaczek's line
 impedances, and the history of these models are on the
 [earth return](../../explanation/earth-return.md) page.

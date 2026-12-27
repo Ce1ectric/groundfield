@@ -45,7 +45,7 @@ meaning.
 | [`PointKernelInterfaceWarning`](#pointkernelinterfacewarning) | warning | point kernel, wire next above the layer interface; three or more layers, wire next to the second interface |
 | [`PointKernelDistanceWarning`](#pointkerneldistancewarning) | warning | point kernel closer to a wire or a foot than about a segment |
 | [`InterfaceContactWarning`](#interfacecontactwarning) | warning | wire end or horizontal wire at a layer interface |
-| [`GalvanicFrequencyWarning`](#galvanicfrequencywarning) | warning | high frequency over a conductive top layer |
+| [`GalvanicFrequencyWarning`](#galvanicfrequencywarning) | warning | soil at direct current where its frequency matters |
 | [`LongElectrodeWarning`](#longelectrodewarning) | warning | long strip without its voltage drop |
 | [`SeriesTruncationWarning`](#seriestruncationwarning) | warning | image series cut at its cap |
 | [`SommerfeldConvergenceWarning`](#sommerfeldconvergencewarning) | warning | layered quadrature not converged |
@@ -576,42 +576,33 @@ needed) or reduce the horizontal distance range of the group.
 
 `groundfield.solver.GalvanicFrequencyWarning`.
 
-**When:** emitted once per solve in layered soil with inductive conductors
-when the missing frequency dependence of the soil kernel changes the
-impedance by an estimated 5 % or more at one of the solved frequencies (of more
-than six, at six of them spread over the range, always the lowest above zero
-and the highest).
-`solve_mutual_matrix` and `solve_mutual_field` use the same direct-current
-soil kernel but emit neither this warning nor the others with which a solve
-reports the limits of its result.
+**When:** emitted once per solve, `solve_mutual_matrix` or `solve_mutual_field`
+when the default (`earth_galvanic_model=None`) keeps the soil at direct current and
+that changes the potential of a fed electrode for the same currents by 5 % or
+more, or any other potential by 5 % of the largest one. Fed are the electrodes at
+both ends of a source, and for an end at a junction those that its conductors reach
+first. Checked are the highest frequency and the one where the kernel changes most
+against the potentials. `solve_mutual_*` check the frequency of `frequency_index`,
+with 1 A into every anchor by itself and with 1 A over all of them. The default
+takes direct current in worlds without an inductive conductor and with
+`earth_inductive_model="perfect_mirror"`.
 
-**What it means:** the solve keeps the leakage part of the soil at direct
-current. Over a more conductive top layer the current stops spreading in the
-resistive soil below as the frequency rises, so the true impedance is lower:
-$|Z|$ of a station with four lines of five houses in 30 / 1000 Ω·m reads
-5 / 16 / 54 % too high at 1 kHz with $h_1$ = 2 / 5 / 15 m
-([table](../explanation/earth-return.md#line-ends-in-layered-soil)). The
-message gives the largest change of magnitude and angle for the solved world,
-the frequencies checked and the highest of them up to which the change stays
-below 5 %. The change is a first-order estimate from the solved leakage
-currents, within 0.2 percentage points of a full solve in the networks of the
-table. With several sources it is the change of voltage over current at the
-source where that is largest.
+**What it means:** over a more resistive lower layer the impedance reads too
+high, a grid of 100 m × 100 m with 10 × 10 meshes in 30 / 1000 Ω·m with $h_1$ = 10 m
+by 1.6 % at 50 Hz and 23 % at 1 kHz; over a more conductive one it reads too low,
+the same grid in 50 / 10 Ω·m with $h_1$ = 30 m by 0.7 and 10 %
+([the leakage part at frequency](../explanation/earth-return.md#the-leakage-part-at-frequency)).
+The message names the fed electrode with the largest change, if it is one. The
+change is that of the complex potential for the same currents, in first order, so
+also that of the impedance to remote earth; that of the magnitude can be smaller.
+With source and return in one network of resistive conductors the voltage drop along
+the conductors sets the potentials, which then change much less. The leakage
+currents, the touch voltages and `cluster_impedance` change by about the stated size.
 
-The change does not always grow with the frequency: five 3 m rods 400 m apart
-in 10 / 1000 Ω·m with $h_1$ = 40 m read 7.2 % too high at 50 Hz and 4.9 % at
-1 kHz.
-
-**What to do:** restrict `Engine.frequencies` to those up to the one the
-message names, or read the values with the stated error. The term and
-its check against `empymod` are under
-[earth return](../explanation/earth-return.md#line-ends-in-layered-soil).
-
-In a parameter sweep every message holds the numbers of its own world, so
-Python's default filter (once per text and place) does not merge them. Filter
-by category around the sweep, for example
-`warnings.simplefilter("ignore", gf.solver.GalvanicFrequencyWarning)`, not by
-module: with `n_jobs > 1` the warnings carry the file of the worker process.
+**What to do:** pass `earth_galvanic_model="frequency"`. For the grounding matrix
+of a network whose branches are inductive do so in any case, with one matrix per
+frequency: below 5 % there is no warning. `"dc"` keeps the values and silences the
+warning.
 
 ### `LongElectrodeWarning`
 
@@ -943,7 +934,7 @@ stored answer.
 | `solver` (inductive assembly) | `earth_inductive_model="perfect_mirror"` with inductive segments on both sides of the soil surface (an overhead lead and a buried PEN); once per solve, naming the pairs and conductors | use `"sommerfeld"` (the default) for numbers |
 | `solver` (`image_2layer`, `kernel="point"`) | the deepest segment ends less than two segment lengths above the layer interface | refine `segment_length` near the interface, or use the default line kernel |
 | `solver` (kernels, `kernel="point"`) | two segments of different wires closer than the 1 mm singularity clamp | merge the wires or move them apart |
-| `solver` (line kernel) | wires of different radius that lie inside one another over at least a quarter of the shorter one, such as a strip on the axis of a thicker rod: the split of the current between them means nothing and the resistance comes out up to about 10 % too low, most for almost equal radii and short wires | draw them as one wire, or side by side |
+| `solver` (line kernel) | wires of different radius that lie inside one another over at least a quarter of the shorter one, such as a strip on the axis of a thicker rod: the split of the current between them means nothing and the resistance comes out too low, by 4 … 10 % for wires of 5 … 10 mm radius and almost equal radii, more for thicker or shorter ones | draw them as one wire, or side by side |
 | `solver` (pipeline) | a source looks like the hand-made counter-source of another one | use one source with `return_to` |
 | `solver` (pipeline) | conductors could not be matched to the branch network; their inductance is not applied | check the conductor end points |
 | `World.set_boundary_conditions` | a boundary field set to (or back from) a non-default value | none needed; the fields are not read |

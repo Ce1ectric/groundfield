@@ -216,6 +216,7 @@ nav:
           - "ADR-0014 Backend registry and pipeline": adr/0014-backend-registry-and-pipeline.md
           - "ADR-0015 Line-source kernel default": adr/0015-line-source-kernel-default.md
           - "ADR-0016 Conforming fem": adr/0016-conforming-fem.md
+          - "ADR-0017 Soil kernel at frequency": adr/0017-soil-kernel-at-frequency.md
   - Reference:
       - reference/index.md
       - API:

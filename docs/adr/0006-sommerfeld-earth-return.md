@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | **Status** | Accepted — kernel corrected to the genuine Pollaczek form 2026-07-09 (audit 2026-07-08, WP-C1; see the amendment at the end of this document); amended 2026.11 (review pass 10: image-free baseline, exact layered kernel, λ grid) |
+| **Amended by** | [ADR-0017](0017-soil-kernel-at-frequency.md) (2026-12-26): in worlds with inductive conductors the leakage part of the soil kernel depends on frequency too |
 | **Date** | 2026-05-07 |
 | **Deciders** | Project maintainers |
 | **Scope** | `groundfield` |

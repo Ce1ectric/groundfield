@@ -67,7 +67,7 @@ __all__ = [
 
 #: Default floor of the component reference, as a fraction of the
 #: smallest compared magnitude (see :func:`compare_engines`).
-DEFAULT_COMPONENT_FLOOR = 1e-3
+DEFAULT_COMPONENT_FLOOR = 1e-2
 
 _COMPONENTS = (("Re", np.real), ("Im", np.imag))
 
@@ -338,11 +338,12 @@ def compare_engines(
     component_floor
         Dimensionless floor :math:`\\eta` of the component reference,
         as a fraction of the smallest compared magnitude (default
-        1e-3). A real or imaginary part that is smaller than
+        1e-2). A real or imaginary part that is smaller than
         :math:`\\eta |Z|` for every engine is compared on that absolute
         scale instead of relative to itself, so a reactance that is
-        numerically zero (galvanic worlds) or negligible against the
-        resistance does not turn round-off into a large relative
+        numerically zero (galvanic worlds), passes through zero (networks
+        over a resistive lower layer, ADR-0017) or is negligible against the
+        resistance does not turn small differences into a large relative
         deviation.
 
     Returns

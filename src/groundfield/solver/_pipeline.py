@@ -67,6 +67,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
@@ -76,6 +77,11 @@ from groundfield.solver._discretize import (
     _discretize_electrode,
     _OwnerSplit,
     _split_segment,
+)
+from groundfield.solver._frequency_term import (
+    FrequencyTerm,
+    galvanic_metadata,
+    term_of_solve,
 )
 from groundfield.solver._guards import _check_segment_depths, _warn_nested_wires
 from groundfield.solver._inductive import _assemble_inductance_matrix
@@ -96,6 +102,7 @@ if TYPE_CHECKING:  # pragma: no cover
 
     from groundfield.coupling.sommerfeld_inductance import LayeredEarth
     from groundfield.solver._discretize import _DistributedBranch, _Segment
+    from groundfield.solver._inductive import BranchGeometry
     from groundfield.solver.engine import Engine
     from groundfield.world import World
 
@@ -225,12 +232,17 @@ class BranchModel:
     sigma_earth
         Earth conductivity in S/m used by ``carson_series``, else
         ``None``.
+    inductive_depth
+        Depth in m above which half of the horizontal length of the inductive
+        branches lies, 0 for wires in the air; ``None`` without an inductive
+        branch.
     """
 
     earth_inductive_model: str
     inductance_matrix: np.ndarray | None
     earth_correction: Callable[[float], np.ndarray] | None
     sigma_earth: float | None
+    inductive_depth: float | None = None
 
     @property
     def has_inductance(self) -> bool:
@@ -756,7 +768,29 @@ def assemble_branches(world: World, engine: Engine, topo: Topology) -> BranchMod
         inductance_matrix=L_full if has_inductance else None,
         earth_correction=correction if has_inductance else None,
         sigma_earth=sigma_earth,
+        inductive_depth=_median_depth(
+            [b for b in (*lumped, *topo.distributed_branches) if b and b.inductive]
+        ),
     )
+
+
+def _median_depth(
+    branches: Sequence[BranchGeometry | _DistributedBranch],
+) -> float | None:
+    """Median depth in m of branches by horizontal length, 0 in the air.
+
+    Not the mean: a cable deep below the network would shift it. Where such wires
+    make up more than half of the length, the depth is theirs.
+    """
+    if not branches:
+        return None
+    ends = np.array([(b.p_a, b.p_b) for b in branches], dtype=float)
+    span = np.linalg.norm(ends[:, 1, :2] - ends[:, 0, :2], axis=1)
+    depth = np.maximum(ends[:, :, 2], 0.0).mean(axis=1)
+    order = np.argsort(depth)
+    above = np.cumsum(span[order] if span.any() else np.ones(len(span)))
+    # Of two equal halves the upper one, whatever the rounding of the lengths.
+    return float(depth[order][np.searchsorted(above, (0.5 - 1e-9) * above[-1])])
 
 
 def _segment_currents(
@@ -843,14 +877,16 @@ def solve(
     arrays: SegmentArrays,
     kernel: SelfKernel,
     voltages: Sequence[ImpressedVoltage] = (),
+    term: FrequencyTerm | None = None,
 ) -> Solution:
     """Step 5: owner currents, segment currents and segment potentials.
 
-    The multi-port matrix ``Z`` is frequency-independent and shared by
-    the per-frequency solves (ADR-0010 Tier 1). Without inductive
-    branches (and without a voltage source with an internal inductance)
-    the whole system is frequency-independent: it is solved once and
-    replicated.
+    The multi-port matrix ``Z`` at direct current is shared by the
+    per-frequency solves (ADR-0010 Tier 1); ``term`` adds its part at
+    every frequency above 0 Hz, to the segment potentials too. Without
+    inductive branches, ``term`` and a voltage source with an internal
+    inductance the whole system is frequency-independent: it is solved
+    once and replicated.
 
     Every voltage source of ``voltages`` adds one unknown, its current,
     and one constraint row $\\varphi_a - \\varphi_r + Z_q I = U$
@@ -870,7 +906,9 @@ def solve(
     n_freq = len(engine.frequencies)
     mp_cache: dict = {}
     v_currents: list[dict[str, complex]] = []
-    per_frequency = branches.has_inductance or any(v.reactive for v in voltages)
+    per_frequency = (
+        branches.has_inductance or term is not None or any(v.reactive for v in voltages)
+    )
 
     def _solve_at(
         omega: float,
@@ -899,6 +937,9 @@ def solve(
             carson_correction=correction,
             shell_coefficients=arrays.shell_coefficients,
             multiport_cache=mp_cache,
+            soil_term=partial(term.reduced, omega)
+            if term is not None and omega
+            else None,
             floating=True,
             node_potentials=node_pots,
             voltage_sources=terminals or None,
@@ -927,12 +968,18 @@ def solve(
         owner_per_freq: list[dict[str, complex]] = []
         sc_per_freq: list[np.ndarray] = []
         nodes_per_freq: list[dict[str, complex]] = []
-        for f in engine.frequencies:
-            et, sc, nodes = _solve_at(2.0 * np.pi * float(f))
+        soil_terms: dict[int, np.ndarray] = {}
+        for k, f in enumerate(engine.frequencies):
+            omega = 2.0 * np.pi * float(f)
+            et, sc, nodes = _solve_at(omega)
             owner_per_freq.append(et)
             sc_per_freq.append(sc)
             nodes_per_freq.append(nodes)
+            if term is not None and omega:
+                soil_terms[k] = term.potentials(omega, sc)
         phi_per_freq = _potentials(owner_per_freq, sc_per_freq)
+        for k, phi in soil_terms.items():
+            phi_per_freq[k] = phi_per_freq[k] + phi
     else:
         et, sc, nodes = _solve_at(0.0)
         ph = _potentials([et], [sc])[0]
@@ -1176,6 +1223,7 @@ def _solve_image_family(
     if engine.kernel == "line":
         _warn_nested_wires(disc.segments, arrays.line_segments())
     kernel = green.prepare(disc.segments, arrays, stacklevel=stacklevel + 1)
+    term = term_of_solve(world, engine, branches, arrays.points)
     solution = solve(
         world,
         engine,
@@ -1186,6 +1234,7 @@ def _solve_image_family(
         arrays=arrays,
         kernel=kernel,
         voltages=voltages,
+        term=term,
     )
     if owners:
         owners.merge(
@@ -1202,6 +1251,7 @@ def _solve_image_family(
         **green.metadata(solution, stacklevel=stacklevel + 1),
         "stub": False,
         "earth_inductive_model": branches.earth_inductive_model,
+        **galvanic_metadata(term),
         "kernel": engine.kernel,
     }
     if owner_interfaces is not None:

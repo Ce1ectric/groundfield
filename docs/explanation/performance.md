@@ -42,8 +42,15 @@ A solve of the image family has three parts:
    straight wire, and its part in each soil layer for a wire through the
    interface), one potential per node and one current per finite branch —
    a small dense system. A purely galvanic world is solved once and reused
-   for every frequency; with inductive conductors one complex solve per
-   frequency follows, which is cheap against the assembly.
+   for every frequency; with inductive conductors (or
+   `earth_galvanic_model="frequency"`) one complex solve per frequency follows,
+   which is cheap against the assembly. The frequency term of the soil adds a
+   matrix between the horizontal positions of the segments, evaluated anew at
+   every frequency: 0.1 s with 1700 positions, 0.3 s with 3000. In homogeneous
+   soil, where the assembly is quick, that dominates a sweep (3280 segments and
+   20 frequencies: 12 s instead of 5 s). It never takes more than 3000 positions:
+   of more, those in one cell share their mean position (over 10 km × 10 km
+   cells of 13 m with 1000 rings of 12 segments, of 150 m with 5000 separate rods).
 3. **Earth-return assembly** of inductive conductors: one integral per
    pair of conductor sub-segments, the dominant cost of inductive worlds
    with the default `sommerfeld` model.
@@ -73,7 +80,8 @@ budget the image family works in row blocks of 4 MiB with
 $O(N\cdot\text{block})$ memory; results then differ at round-off (about
 $10^{-15}$). The `mom` family always holds its matrix, because it solves for
 every segment: 25 … 41 bytes per segment pair at the peak, 9 … 15 GiB at the
-default limit of 20 000 segments. Field evaluation (`FieldResult.potential`) runs in pieces of
+default limit of 20 000 segments, and with inductive conductors in two-layer soil
+77 bytes (70 with `earth_galvanic_model="dc"`), 29 GiB. Field evaluation (`FieldResult.potential`) runs in pieces of
 at most 16 MiB, so a 200 × 200 grid of field points costs memory
 proportional to the grid, not to grid times sources. With sources or field
 points in the lower layer of a two-layer soil the spectral kernel works on

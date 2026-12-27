@@ -154,8 +154,13 @@ In a TN network the station's cluster leaks only a part of the current —
 the rest flows through the PEN conductors into the house foundations — so
 $s < 1$ and the cluster impedance can exceed the input impedance by a
 large factor. For an engineer the input impedance is the quantity of
-interest: it is what a fall-of-potential measurement approaches and what a
-fault sees. It is the default (`quantity="input"`) of `sweep`,
+interest: it is what a fall-of-potential measurement approaches (with the
+voltage lead at right angles to the current lead and to the conductors of the
+network; any other reading also holds the voltage induced along the lead) and
+what a fault sees. Its reactance can be negative over a more
+resistive lower layer, because the loop of the return current is not part of it
+([the leakage part at frequency](earth-return.md#the-leakage-part-at-frequency)).
+It is the default (`quantity="input"`) of `sweep`,
 `convergence_study` and the rho-f exporters (`rho_f_from_field_result`,
 `rho_f_standard_from_results`); `quantity="cluster"` and
 `quantity="electrode"` give the other two. Every fit records the quantity

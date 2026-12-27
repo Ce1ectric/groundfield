@@ -5,7 +5,7 @@ A result file is one UTF-8 JSON document (standard JSON, no ``NaN`` /
 
     {
       "format": "groundfield.result",
-      "schema_version": 1,
+      "schema_version": 2,
       "written_by": "groundfield <version>",
       "provenance": {...},        # FieldResult.metadata["provenance"] or null
       "result": {...}             # FieldResult JSON (lossless, see below)
@@ -29,7 +29,13 @@ Schema versions
 ``schema_version`` increases whenever a reader of the previous version
 could misread a file. :func:`load_result` reads every version up to
 :data:`RESULT_SCHEMA_VERSION` and raises :class:`ResultFormatError` for
-a newer one, instead of guessing.
+a newer one, instead of guessing. A result is written in the lowest version
+whose readers evaluate it correctly:
+
+- 1: the soil kernel is that of direct current at every frequency.
+- 2: ``metadata["earth_galvanic_model"]`` is ``"frequency"`` and at least one
+  frequency is above 0 Hz. A reader of version 1 would leave that part out of :meth:`FieldResult.potential
+  <groundfield.solver.result.FieldResult.potential>`.
 
 The world itself is not part of the file; save it alongside with
 ``world.model_dump_json()`` (exact round trip) and compare it with
@@ -59,8 +65,9 @@ __all__ = [
 RESULT_FORMAT = "groundfield.result"
 """Value of the ``format`` key of a result file."""
 
-RESULT_SCHEMA_VERSION = 1
-"""Schema version written by :func:`save_result`."""
+RESULT_SCHEMA_VERSION = 2
+"""Newest schema version that :func:`save_result` writes and
+:func:`load_result` reads."""
 
 
 class ResultFormatError(ValueError):
@@ -146,9 +153,12 @@ def save_result(
     from groundfield import __version__
 
     body: dict[str, Any] = json.loads(result.model_dump_json())
+    at_frequency = result.metadata.get("earth_galvanic_model") == "frequency"
     envelope = {
         "format": RESULT_FORMAT,
-        "schema_version": RESULT_SCHEMA_VERSION,
+        "schema_version": RESULT_SCHEMA_VERSION
+        if at_frequency and any(result.frequencies)
+        else 1,
         "written_by": f"groundfield {__version__}",
         "provenance": body.get("metadata", {}).get("provenance"),
         "result": body,

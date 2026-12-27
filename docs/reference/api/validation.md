@@ -31,8 +31,9 @@ $$
 
 the worst pairwise spread of the part $c_k$ over the engines, relative
 to the smallest value; the floor $\epsilon$ (`component_floor`,
-default 10⁻³ of the smallest magnitude) keeps a part that is nearly zero
-for every engine (the reactance at 50 Hz) from dominating. A row passes
+default 10⁻² of the smallest magnitude) keeps a part that is nearly zero
+for every engine (a reactance at 50 Hz, or where it changes its sign) from
+dominating. A row passes
 when $\mathrm{dev} \le$ `rel_tolerance`. A value that is non-finite or
 zero for some engines only fails its row.
 

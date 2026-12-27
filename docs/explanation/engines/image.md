@@ -273,7 +273,7 @@ with `mom` (or compare both); for impedances, rho-f samples and far-field
 potentials the image family is the right tool.
 
 <!-- generated:begin image -->
-Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
+Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.11.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).
 
 | Benchmark | Measure | Bound | Worst measured | Cases | Status | Note |
 |---|---|---|---|---|---|---|
@@ -322,8 +322,10 @@ Kernel check — signed deviation from the exact uniform-current resistance:
 
 Notes on the rows:
 
-- **Frequency.** The galvanic kernel is frequency independent, so the
-  limit is not checked; above about 1 kHz the quasi-static model itself
+- **Frequency.** The kernel of this page is that of direct current; with
+  inductive conductors the solve adds
+  [the leakage part at frequency](../earth-return.md#the-leakage-part-at-frequency).
+  The limit is not checked; above about 1 kHz the quasi-static model itself
   no longer holds.
 - **Burial.** The mirror image of a wire must not touch the wire itself,
   so a wire at depth $z$ needs $2z > a$.

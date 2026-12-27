@@ -94,14 +94,13 @@ the axisymmetric `fem` model answers.
 Two parallel lines of 100 m, 50 m apart and 0.7 m deep, earthed at both ends.
 Reference: `empymod` 2.7.0 (Werthmüller 2017), which evaluates the full
 electromagnetic field of the layered half-space. Compared is the change of
-the mutual impedance between direct current and 50 Hz or 1 kHz. The solve
-evaluates the part per length at every frequency and keeps the part of the
-line ends at direct current; with the missing term added the change agrees
-within 2 % in all four soils. Without it the reactance reads 1.7 to 2.7 times
-too high over a conductive top layer and 15 … 18 % too low over the
-conductive lower layer (1000 / 30 Ω·m). The term, its size in
-networks and the warning are described under
-[line ends in layered soil](earth-return.md#line-ends-in-layered-soil).
+the mutual impedance between direct current and 50 Hz or 1 kHz. It agrees
+within 2 % in all four soils. With the leakage part of the soil kernel at direct
+current (`earth_galvanic_model="dc"`, as up to 2026.11.0) the reactance reads 1.7
+to 2.7 times too high over a conductive top layer and 15 … 18 % too low over the
+conductive lower layer (1000 / 30 Ω·m). The size of that part in networks is
+given under
+[the leakage part at frequency](earth-return.md#the-leakage-part-at-frequency).
 
 ## Literature
 

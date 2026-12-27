@@ -1,0 +1,30 @@
+# Leakage part of the soil kernel at frequency (ADR-0017). It acts in the cases
+# with inductive conductors; `earth_galvanic_model="dc"` gives the stored values.
+
+[[change]]
+cases = ["cond_isolated_pen_sommerfeld_two_layer"]
+quantities = ["*"]
+findings = ["solver comparison 2026-12, finding 1"]
+reason = """
+Two rods 60 m apart in 100 / 1000 Ohm m with h_1 = 5 m: potentials and cluster
+impedances change by 0.5 % at 1 kHz (magnitude 0.2 % lower).
+"""
+max_rel_change = 1e-2
+min_rel_change = 5e-5
+
+[[change]]
+cases = [
+    "cond_galvanic_neumann_carson_series",
+    "cond_galvanic_neumann_sommerfeld",
+    "defaults_mixed_cluster_inductive",
+    "cond_lumped_long_pen_sommerfeld",
+]
+quantities = ["*"]
+findings = ["solver comparison 2026-12, finding 1"]
+reason = """
+Homogeneous soil of 100 Ohm m, 50 Hz and 1 kHz: below 0.1 %. The term vanishes
+at the surface of homogeneous soil, so a network that is mostly overhead
+(cond_overhead_lead_over_pen_carson_series) keeps its numbers.
+"""
+max_rel_change = 1e-3
+min_rel_change = 1e-7

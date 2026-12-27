@@ -28,11 +28,9 @@ corrections are in the *Unreleased* section of the [changelog](changelog.md).
   The line kernel is to become the default, the point kernel stays
   selectable; impedances then move by up to 0.8 % and touch voltages by about
   2 %.
-- **The frequency term of the soil kernel.** In layered soil the leakage part
-  stays at direct current
-  ([`GalvanicFrequencyWarning`](reference/warnings.md#galvanicfrequencywarning)).
-  The missing term is known and checked against `empymod`; so far it only
-  serves the estimate of the warning.
+- **The frequency term of the soil kernel.** Done: worlds with inductive
+  conductors take the leakage part of the soil kernel at frequency
+  ([the leakage part at frequency](explanation/earth-return.md#the-leakage-part-at-frequency)).
 
 ## Planned after that
 

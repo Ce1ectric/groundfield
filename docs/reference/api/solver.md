@@ -54,6 +54,7 @@ what ran.
 | `segment_length` | `0.5` | maximum segment length in m; in the `mom` family with the line kernel also of the leaking pieces of bare conductors |
 | `kernel` | `None` | `None`: the backend's preferred kernel (`"line"` for the image and the `mom` family); `"line"` or `"point"` explicitly; `"point"` reproduces the numbers of releases up to 0.15.0, for the `mom` family up to 2026.11.0, except for horizontal and sloping wires once a wire reaches the first interface (changelog, C5) |
 | `earth_inductive_model` | `"sommerfeld"` | earth return of inductive conductors: `"sommerfeld"`, `"carson_series"`, `"perfect_mirror"` (see [Coupling](coupling.md)) |
+| `earth_galvanic_model` | `None` | leakage part of the soil kernel: `"frequency"`, `"dc"` (as up to 2026.11.0), `None`: `"frequency"` in worlds with inductive conductors unless the earth return is `"perfect_mirror"` (see [Earth return](../../explanation/earth-return.md#the-leakage-part-at-frequency)) |
 | `sommerfeld_assembly` | `"tabulated"` | assembly of the Sommerfeld correction of inductive conductors: `"tabulated"` (one table of the spectral integral per pair of depth groups and frequency; default since 2026.11) or `"exact"` (one quadrature per segment pair, the default up to 0.15.0) |
 | `max_segments` | `None` | resource limit of this engine: the largest number of leakage segments and of nodal unknowns it solves, `ResourceLimitError` above it before anything is allocated; `None` takes `groundfield.diagnostics.HARD_LIMIT` (20 000); recorded in `metadata["max_segments"]` |
 | `warn_segments` | `None` | size of the soft notice of this engine, counted like `max_segments`: at or above it the solve warns that it may take minutes (an *info* finding of `diagnose`); `None` takes `groundfield.diagnostics.SOFT_LIMIT` (5 000); not checked against `max_segments` (a notice above the hard limit never appears) |
@@ -91,7 +92,10 @@ the leakage distributions: reciprocal, and the matrix that reproduces a
 solve of the clusters joined by branches) for every call since 2026.11.
 `offdiag="probe"` with `probe_points` samples the potential at one point
 per cluster instead, the definition up to 0.15.0; probe points passed
-without it are ignored with a `ProbePointsIgnoredWarning`.
+without it are ignored with a `ProbePointsIgnoredWarning`. For branches with an
+inductance, compute the matrix per frequency with
+`earth_galvanic_model="frequency"`
+([the leakage part at frequency](../../explanation/earth-return.md#the-leakage-part-at-frequency)).
 
 `FieldResult.potential(points, frequency_index=0)` evaluates the
 potential in V at arbitrary points of shape `(M, 3)` (homogeneous and

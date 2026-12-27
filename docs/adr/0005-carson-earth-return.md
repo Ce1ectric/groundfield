@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | **Status** | Accepted — amended 2026.11 (review pass 10: Carson on its anti-parallel baseline, F32); see the amendment at the end of this document |
+| **Amended by** | [ADR-0017](0017-soil-kernel-at-frequency.md) (2026-12-26): in worlds with inductive conductors the leakage part of the soil kernel depends on frequency too |
 | **Date** | 2026-05-06 |
 | **Deciders** | Project maintainers |
 | **Scope** | `groundfield` |
@@ -596,8 +597,9 @@ Findings 10.20 (F32), 10.46 and 10.63.
    +9.3 … +14.9 % and R +5.5 … +10.9 % high at 1 kHz under
    `carson_series`; over the generated star, radial and grid networks of
    5 … 100 houses (100 Ω·m and 30 … 200 Ω·m) X is 4 … 21 % and R up to 11 %
-   high at 1 kHz and X 21 … 50 % and R up to 0.9 % high at 50 Hz (audits
-   W3B-02, W3R2B-03; at 1 kHz / 50 Hz the 5-house radial network
+   high at 1 kHz and X 21 … 50 % and R up to 0.9 % high at 50 Hz (values of
+   2026.11.0 with the leakage part of the soil at direct current, for today's see
+   [earth return](../explanation/earth-return.md); audits W3B-02, W3R2B-03; at 1 kHz / 50 Hz the 5-house radial network
    +13 % / +31 %, the 10-house radial network +20 % / +41 %, the 30-house
    star +17 % / +44 %, the 80-house radial network +19 % / +50 %; R of the
    100-house radial network +11 % / +0.9 %). `perfect_mirror` reads

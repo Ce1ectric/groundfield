@@ -357,10 +357,10 @@ _CAUSES: dict[str, tuple[str, tuple[str, str], str, str]] = {
         ("pair of wires lies", "pairs of wires lie"),
         "inside one another",
         "every wire is a line on its own axis, and both leak; with different radii "
-        "the resistance comes out up to about 10 % too low, most for almost equal "
-        "radii and short wires; with one radius it is right, only the split of the "
-        "current between the two means nothing; draw them as one wire, or side by "
-        "side",
+        "the resistance comes out too low, by 4 … 10 % for wires of 5 … 10 mm "
+        "radius and almost equal radii, more for thicker or shorter ones; with one "
+        "radius it is right, only the split of the current between the two means "
+        "nothing; draw them as one wire, or side by side",
     ),
     "passive": (
         "passive",
@@ -1182,10 +1182,11 @@ def _resolution_findings(world: "World", engine: "Engine") -> list[Diagnostic]:
     limit = int(est["limit"])
     label = _limit_label(engine, limit)
     if n_total > limit:
-        # With the line kernel of mom the pieces do not set the number of segments.
+        # mom with the line kernel cuts the pieces at segment_length: a sparser
+        # discretisation then helps only where the pieces alone are too many.
         sparser = (
             " or a sparser distributed-conductor discretisation"
-            if _piece_segment_length(world, engine) is None
+            if n_nodal > limit or _piece_segment_length(world, engine) is None
             else ""
         )
         out.append(
@@ -1950,8 +1951,8 @@ def diagnose(
     ``nested``
         Two wires of different names, one inside the other over at least a
         quarter of the shorter one, with the line kernel: the resistance comes
-        out up to about 10 % too low (warning; the solve warns too). Wires of one radius
-        on one axis are right together (info).
+        out too low, by 4 … 10 % for wires of 5 … 10 mm radius (warning; the solve
+        warns too). Wires of one radius on one axis are right together (info).
     ``passive``
         A strip, a ring or another single wire without a source and without
         another wire bonded to it, solved by a backend of the image family

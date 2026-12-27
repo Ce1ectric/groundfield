@@ -54,7 +54,7 @@ give the details.
 
 | Release | What moved | Size of the change, or of the error it removed | Who is affected |
 |---|---|---|---|
-| unreleased | every result of `mom` and `mom_sommerfeld` (line instead of point kernel), potentials of sources in the lower soil layer, bare conductors through a layer interface, horizontal and sloping wires with the point kernel once a wire reaches $h_1$, bare conductors without a piece length (now an error), the 3-D `fem` for encased wires, rods and sloping conductors at an interface, `references.pollaczek` for close wires | potentials beside bare conductors up to 131 % off with 10 m pieces, 9 % with 2 m, 1.5 % with 1 m; `mom`: impedance up to 2 %, networks with bare conductors in pieces of 20 / 10 m up to 19 / 7 %, a rod that ends 5 … 50 cm below $h_1$ up to 6 %, touch voltage up to 3 %, wires closer than a segment length or shallower than a quarter of one much more; impedances of worlds with a sloping or vertical bare conductor in one piece −17 … +556 %, in 2 … 6 pieces up to 12 %; point kernel up to 22 %; 3-D `fem` below 0.1 %, short rod ends up to 3 %, short ends of sloping conductors up to 23 %, surface potentials beside bare down-leads up to 7 % | every study with `mom`, `mom_sommerfeld` or `bem`, two-layer studies with conductors or electrodes below $h_1$, sloping or steep bare conductors, 3-D `fem` in layered or resistive soil |
+| unreleased | every result of `mom` and `mom_sommerfeld` (line instead of point kernel), impedances and potentials above 0 Hz of worlds with inductive conductors, potentials of sources in the lower soil layer, bare conductors through a layer interface, horizontal and sloping wires with the point kernel once a wire reaches $h_1$, bare conductors without a piece length (now an error), the 3-D `fem` for encased wires, rods and sloping conductors at an interface, `references.pollaczek` for close wires | potentials beside bare conductors up to 131 % off with 10 m pieces, 9 % with 2 m, 1.5 % with 1 m; `mom`: impedance up to 2 %, networks with bare conductors in pieces of 20 / 10 m up to 19 / 7 %, a rod that ends 5 … 50 cm below $h_1$ up to 6 %, touch voltage up to 3 %, wires closer than a segment length or shallower than a quarter of one much more; networks with inductive conductors over a more resistive lower layer: a network of 21 rings over 1000 Ω·m 0.1 … 46 % too high at 50 Hz and 1 … 111 % at 1 kHz, the more the more conductive and the thicker the top layer; impedances of worlds with a sloping or vertical bare conductor in one piece −17 … +556 %, in 2 … 6 pieces up to 12 %; point kernel up to 22 %; 3-D `fem` below 0.1 %, short rod ends up to 3 %, short ends of sloping conductors up to 23 %, surface potentials beside bare down-leads up to 7 % | every study with `mom`, `mom_sommerfeld` or `bem`, studies of $Z(f)$ in layered soil with the rho-f and vector fits, BusTypes and reduced networks made from them, touch voltages above 50 Hz, two-layer studies with conductors or electrodes below $h_1$, sloping or steep bare conductors, 3-D `fem` in layered or resistive soil |
 | 2026.11.0 | default line-source kernel, return currents and measurement loop, electrodes through and at a layer interface, concrete shells, floating passive clusters, `solve_mutual_matrix` (galerkin off-diagonal), touch voltages and the permissible touch voltage beyond 10 s, rho-f fits and exports, `carson_series` and other inductive kernels, the tabulated Sommerfeld assembly, `fem`, generator geometry and PEN routing | from round-off to a complete change of simulated measurement readings (see *Numbers that change* below) | nearly every study: AP1 catalogue, touch-voltage assessments, rho-f exports, inductive and measurement studies |
 | 0.15.0 | `fem`, layered `mom_sommerfeld`, `coupling.layered_green`, the `image` family for unequal segment lengths, `references.pollaczek`, two `references.dwight1936` formulas, `rho_f_standard` with dead frequencies | `fem` errors up to −79 % removed; image family up to +12 %; `mom_sommerfeld` kernels of the wrong sign removed | layered and `fem` studies, mixed-length geometries, reference comparisons |
 | 0.14.1 | exported groundinsight formulas of vector fits | 28 % at 16.7 Hz in the test case | BusTypes exported from fits with a negative imaginary residue |
@@ -65,17 +65,19 @@ give the details.
 ## [Unreleased]
 
 Corrections and benchmarks from a comparison of the solvers with independent
-calculations and other open-source engines (December 2026), and the line kernel
-in `mom` and `mom_sommerfeld`. Finding numbers
+calculations and other open-source engines (December 2026), the line kernel
+in `mom` and `mom_sommerfeld`, and a soil kernel that depends on frequency. Finding numbers
 *C1*–*C12* refer to that comparison; `tests/test_solver_comparison_2026_12.py`
 lists them.
 
 ### Numbers that change
 
-⚠ Sizes are relative to 2026.11.0. Four golden cases move, declared in
+⚠ Sizes are relative to 2026.11.0. Nine golden cases move, declared in
 `tests/golden/expected_changes/`: the potentials of a rod through the interface,
-up to 8.2e-4 (`step1.toml`), and the three that solve with the defaults of `mom`
-(`step2.toml`). `mom` and `mom_sommerfeld` move in every world (C3, C7, C8). With
+up to 8.2e-4 (`step1.toml`), the three that solve with the defaults of `mom`
+(`step2.toml`) and five worlds with inductive conductors, up to 5.5e-3
+(`frequency_term.toml`). `mom` and `mom_sommerfeld` move in every world (C3, C7,
+C8), worlds with inductive conductors above 0 Hz (C1). Apart from that, with
 the image family and its default line kernel the impedances of electrodes alone,
 of insulated conductors and of worlds in homogeneous soil are unchanged, except
 for the refusals under C2, shifts below 1e-6 under C9 and close wires at a very
@@ -84,6 +86,7 @@ named under C5.
 
 | Finding | What moves | Size | Who is affected | Old numbers |
 |---|---|---|---|---|
+| C1 | every result above 0 Hz of worlds with an inductive conductor and `earth_inductive_model` `"sommerfeld"` or `"carson_series"`: the leakage part of the soil kernel is taken at frequency | $\lvert Z\rvert$ of a network of 21 rings at 50 Hz / 1 kHz: 30 / 1000 Ω·m with $h_1$ = 2 m −0.2 / −4.8 %, 5 m −0.7 / −14 %, 15 m −3.4 / −35 %, 30 m −7.9 / −46 %; 10 / 1000 Ω·m with 15 m −15 / −53 %; 100 / 1000 Ω·m with 5 m −0.1 / −2.8 %; 1000 / 30 Ω·m below 0.1 / +0.3 %, 100 / 10 Ω·m with 15 m +2.3 % at 1 kHz; homogeneous soil below 0.1 / −0.4 %. Over a thick conductive top layer the change can be largest at a low frequency (10 / 1000 Ω·m with 40 m: 250 Hz). The reactance changes more and can become negative over a more resistive lower layer (generated networks of 30 houses at 50 Hz / 1 kHz: 30 / 1000 Ω·m with 15 m −324 / −95 %, 30 / 200 Ω·m with 5 m −37 / −22 %). Touch voltages per ampere of earth current at most +0.1 % at 50 Hz (+0.9 % in 10 / 1000 Ω·m), +1 … +9 % at 1 kHz where they change most; in a line of ten houses up to +13 % in 30 / 1000 Ω·m and +28 % in 10 / 1000 Ω·m with 15 m: the old ones were too low nearly everywhere, the unsafe side. Rho-f and vector fits and the BusTypes made from them move with $Z(f)$: $k_3$ by up to an order of magnitude, $k_2$ can become negative | studies of $Z(f)$, above all over a conductive top layer and above 50 Hz; fits and exports made from them must be made again; grounding matrices for networks with inductive branches (see *Changed*) | `earth_galvanic_model="dc"` |
 | C3, C7, C8 | every result of `mom` and `mom_sommerfeld` (and of the alias `bem`): the line kernel is their default, as in the image family | wires farther apart than a segment length, with 1 m and 0.5 m segments: rod of 3 m, ring, strip of 20 m and grid of 20 m × 20 m in 100 Ω·m impedance +0.4 … +1.0 %, touch voltage +0.5 … +2.2 %; in 30 / 1000 Ω·m +0.1 … +0.9 % and 0.0 … +1.7 %; in 1000 / 30 Ω·m ($h_1$ = 2 m) +1.1 … +2.1 % and +0.9 … +2.8 %, a rod of 8 mm radius that ends 5 … 50 cm below $h_1$ −3 … −5 % and −2 … −5 % (0.5 m segments; in 3000 / 30 Ω·m up to −6 %), one that ends 0.75 m or more below it −1.3 and −1.1 %. Wires shallower than a quarter of a segment length (`ShallowSegmentWarning` before): strip of 20 m and ring of 3 m radius, 0.05 … 0.1 m deep, with 1 m segments impedance −5 … −21 %, touch voltage 1 m beside them −7 … −26 % and right above them −53 … −79 %; with 0.5 m segments impedance up to −9 %, right above them −30 … −64 %. Closer wires: two bonded strips 5 cm apart −14 % with 0.5 m segments, −31 % with 1 m; the potential of a passive one −28 and −51 %. A bare PEN of 60 … 1000 m at a rod or a ring, in pieces of 20 / 10 / 5 / 2 m: impedance −12 … −19 / −4 … −7 / −0.8 / +0.5 … +0.8 %, touch voltage 1 m outside the ring −17 … −21 / −5 … −7 / −0.1 … +0.1 / +1.6 … +1.8 %. Touch voltage above a bare 60 m PEN: the points were −140 … +83 % off with 10 m pieces, ± 50 % with 5 m, 8 % with 2 m, 3 % with 1 m; the lines stay within 0.2 %, at the end of the PEN 0.4 % | every study with `mom`, `mom_sommerfeld` or `bem` | `kernel="point"` |
 | C4 | `FieldResult.potential`, `solve_mutual_field` and everything built on them (touch, step, plots, exports) with sources or field points in the lower layer, line kernel | potential at the surface above a bare PEN 0.3 m below $h_1$ = 0.5 m in 500 / 100 Ω·m: up to 131 / 51 / 9 / 1.5 % off with 10 / 5 / 2 / 1 m pieces. The touch voltage above the middle of a piece was too low, the unsafe side (PEN of 20 or 60 m from a 2 m rod on): a tenth of the right value with 5 m pieces, 13 % too low with 2 m pieces, of the wrong sign with 10 m pieces; above the joints it was up to 47 % (5 m) and 83 % (10 m) too high. Potentials above rods, strips and rings with 0.5 m segments up to 2 % ($h_1$ = 0.5 m, 500 / 100 Ω·m) and 6 % ($h_1$ = 0.2 m, 1000 / 30 Ω·m) | two-layer worlds with metal below $h_1$ | no switch; `kernel="point"` keeps points for the whole solve |
 | C5 | impedance and potentials of worlds with a bare distributed conductor that crosses $h_1$ between two of its pieces' ends | 30 m sloping from 0.8 m to 2 m through $h_1$ = 1.5 m: in one piece −17 % (30 / 300 Ω·m), +69 … +86 % (300 / 50 Ω·m) and +442 … +556 % (1000 / 30 Ω·m), in 2 … 6 pieces up to 12 %, in 12 … 30 pieces up to 2.2 %; a vertical lead from 0.8 m to 4 m through $h_1$ = 3 m in one piece +132 … +303 % (1000 / 30 Ω·m) and +13 … +35 % (300 / 50 Ω·m), the more the smaller the electrode at it, in 4 pieces up to 11 %; 3-D `fem`: surface potential beside a 3.2 m down-lead in one piece −6.7 … +5.1 % | bare down-leads and sloping PENs in two-layer soil | no switch |
@@ -120,11 +123,34 @@ and a way out in the message:
 
 ### Added
 
+- **`Engine.earth_galvanic_model` (C1)** selects the leakage part of the soil
+  kernel: `"frequency"`, `"dc"` (every release up to 2026.11.0) or `None`, the
+  default, which takes the first in worlds with inductive conductors and
+  `earth_inductive_model` `"sommerfeld"` or `"carson_series"`. A world
+  without an inductive conductor stays at direct current; there `"frequency"`
+  corrects electrodes and networks of resistive conductors too (ring of 10 m
+  radius in 30 / 1000 Ω·m with $h_1$ = 10 m: 10 % too high at 1 kHz, a grid of
+  100 m × 100 m 23 %). `metadata["earth_galvanic_model"]` and
+  `["earth_galvanic_depth"]` record what was applied. ADR-0017. Tests:
+  `tests/test_frequency_term.py::test_term_applies_with_inductive_conductors`,
+  `::test_single_ring_at_frequency`.
+- **Custom backends declare `galvanic_frequency` (C1)**, a field of
+  `BackendCapabilities`, `False` by default. An engine with
+  `earth_galvanic_model="frequency"` is refused by a backend without it
+  (`BackendCapabilityError`). A backend that wraps a built-in one passes on
+  `metadata["earth_galvanic_model"]` and `["earth_galvanic_depth"]`. Test:
+  `tests/test_frequency_term.py::test_backend_without_the_term_refuses_the_request`.
 - **Warnings with a size and a way out (C1, C3, C12).** Three limits of the
   model that gave no sign now warn once per solve, with the size for the
-  solved world. The checks change no number and take at most about 0.05 s per
-  solve (21 rods and 50 frequencies in two layers, or 5040 segments). Tests:
-  `tests/test_solver_comparison_2026_12.py`, findings 1, 3, 7 and 12.
+  solved world. The checks change no number and take about 0.1 s per
+  solve at most (21 rods and 50 frequencies in two layers, or 5040 segments). Tests:
+  `tests/test_solver_comparison_2026_12.py`, findings 3, 7 and 12, and
+  `tests/test_frequency_term.py::test_soil_at_direct_current_is_reported`.
+    - `solver.GalvanicFrequencyWarning` (C1): the default keeps the soil of a
+      world without inductive conductors at direct current although that
+      changes the potential of a fed electrode for the same currents by 5 % or
+      more; also from `solve_mutual_matrix` and `solve_mutual_field`, there for the anchors at the
+      solved frequency.
     - `solver.PointKernelDistanceWarning` (`kernel="point"`, C3): parallel or
       crossing wires too close for their segment length, from a mean change of
       the potential along a wire by 3 % of the largest potential on (two bonded
@@ -134,12 +160,6 @@ and a way out in the message:
       apart: −2.4 instead of 13.8 Ω). The safety functions raise it for a foot
       within 1.25 segment lengths of a segment, where line sources change the
       largest voltage by 5 % or more.
-    - `solver.GalvanicFrequencyWarning` (layered soil, C1): the leakage part
-      stays at direct current, which reads $|Z|$ of a network over a
-      conductive top layer too high (30 / 1000 Ω·m with $h_1$ = 2 / 5 / 15 m:
-      5 / 16 / 54 % at 1 kHz). It checks up to six of the solved frequencies
-      and names the largest change and the highest checked frequency up to which
-      the change stays below 5 %.
     - `solver.LongElectrodeWarning` (C12): a 300 m strip in 100 Ω·m is one
       equipotential body and reads 18 % too low at 50 Hz, a star with four
       such arms 15 % (resistivity of steel, non-magnetic; real steel drops
@@ -224,9 +244,15 @@ and a way out in the message:
 - A solve with the line kernel warns once (`UserWarning`) when wires of different
   radius lie inside one another over a quarter of the shorter one, such as a
   strip on the axis of a thicker rod, and `diagnose()` lists them (`nested`). The
-  resistance comes out up to about 10 % too low; draw them as one wire. Tests:
+  resistance comes out too low, by 4 … 10 % for wires of 5 … 10 mm radius; draw
+  them as one wire. Tests:
   `tests/test_mom_line_kernel.py::test_wires_inside_one_another_warn_once`,
   `::test_wires_inside_one_another_read_too_little`.
+- `compare_engines` compares a real or imaginary part below 1 % of the magnitude
+  on that scale (`component_floor`, 0.1 % before): the reactance of a network over a
+  resistive lower layer can pass through zero now (C1), where two engines that
+  agree within 0.04 % of $\lvert Z\rvert$ failed. Test:
+  `tests/test_frequency_term.py::test_engines_agree_where_the_reactance_is_zero`.
 - `diagnose()` without an engine assumes the default (line) kernel: close wires
   are information, not a warning.
 - `mom` and `mom_sommerfeld` solve bare conductors through a layer interface at
@@ -246,6 +272,21 @@ and a way out in the message:
 - The sources of `mom` and `mom_sommerfeld` results carry the direction of their
   segment (`PointSource.direction`), as those of the image family; their field
   is that of lines (of points with `kernel="point"`).
+- `solve_mutual_matrix` and `solve_mutual_field` take the soil kernel at
+  frequency as `Engine.solve` does (C1). ⚠ A grounding matrix $Z_G$ of the
+  electrodes alone, joined by **inductive** branches afterwards, needs
+  `earth_galvanic_model="frequency"` and one matrix per `frequency_index` to
+  reproduce the solve of the whole network: the electrodes alone stay at direct
+  current by default (21 rings in 30 / 1000 Ω·m with $h_1$ = 5 m: 0.75 % too high
+  at 50 Hz, 16 % at 1 kHz). Tests:
+  `tests/test_frequency_term.py::test_mutual_impedance_is_that_of_the_solve`,
+  `::test_reduced_network_needs_the_same_soil`.
+- Result files of solves with the soil at frequency carry schema version 2, which
+  2026.11.0 refuses to read instead of evaluating their potentials at direct
+  current; all others keep version 1, and files of either version are read. An
+  `Engine` pickled by an older version gets the defaults of the settings it does
+  not hold. Tests: `tests/test_result_persistence.py`,
+  `tests/test_frequency_term.py::test_engine_pickled_before_the_setting_solves`.
 - The benchmarks compare `image`, `mom` and `fem` with the independent
   thin-wire solver instead of with each other.
 - Maps with metal in the lower layer work in small blocks: 14 400 points over
@@ -261,6 +302,9 @@ and a way out in the message:
   voltages +0.1 … +3 %; no verdict changes. In E01 the station with its network
   keeps 0.7 % to the permissible touch voltage (2 % before). `image` and `mom`
   now agree on single rings and within 0.6 % in the impedance of the examples.
+- T04, T05 and E01 also move with the soil kernel at frequency (C1): $\lvert Z\rvert$
+  of the network of T04 and T05 at 1 kHz below 0.1 %, that of E01 (200 / 30 Ω·m)
+  +1.2 % with 30 and +1.8 % with 80 houses.
 - `references.pollaczek` takes 120 values of the integrand for wires far apart
   (millions before) (C11).
 - `mypy` reports no errors any more (430 before); it now also checks the bodies
@@ -279,6 +323,20 @@ and a way out in the message:
 
 ### Fixed
 
+- ⚠ **Networks in layered soil at frequency (C1).** The impedance between earthed
+  conductors has a part per length and a part of the ends. The first was
+  taken at frequency, the second at direct current. Every backend, the
+  potential of a result and `solve_mutual_*` now have both at the same frequency.
+  Input impedances and touch voltages of a network of 21 rings at 1 kHz are within
+  0.4 and 2 % of an independent solver, mutual impedances of earthed lines
+  within 2 % of `empymod`. Tests:
+  `tests/test_frequency_term.py::test_network_against_an_independent_solver`,
+  `::test_line_impedance_against_empymod`,
+  `::test_potential_follows_the_solve`,
+  `tests/benchmarks/test_published_networks.py::test_lines_over_layered_soil_against_empymod`.
+- Two results with equal fields compare equal, whether or not a potential was
+  evaluated on one of them (`False`, or an error if on both, before). Test:
+  `tests/test_result_persistence.py::test_results_compare_by_their_fields`.
 - ⚠ **`mom` with close or crossing wires (C3).** A segment met its neighbour as a
   point at its midpoint. Two bonded strips 5 cm apart are within 0.35 % of the
   independent solver now (+17 / +45 % before with 0.5 / 1 m segments), strips
