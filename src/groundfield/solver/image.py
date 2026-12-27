@@ -29,10 +29,9 @@ few per cent.
 
 Further properties of this backend:
 
-* Frequency-independent: in the quasi-static range
-  $f < 1\\,\\mathrm{kHz}$ the backend returns the same real
-  solution per frequency. Complex extensions (Carson,
-  frequency-dependent soil) come in later backends.
+* Quasi-static, $f < 1\\,\\mathrm{kHz}$: without inductive conductors the
+  backend returns the same real solution for every frequency, with them the
+  branches and the leakage part of the soil depend on it (ADR-0006, ADR-0017).
 * Multiple electrodes: each electrode has its own total current.
   Sources inject at the node they are attached to and, with
   ``return_to``, take the current back at a second node (two-terminal

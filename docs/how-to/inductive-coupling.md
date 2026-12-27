@@ -95,12 +95,18 @@ The earth-return model is the engine option `earth_inductive_model`:
   through the field transmitted into the soil. Every other pair and every
   inclined segment gets the Sommerfeld correction of the same earth, so
   the result steps at 8.1°. Do not use it for layered soil, nor for
-  networks of short cables: on generated LV networks at 1 kHz it gives a
-  reactance X 9 … 15 % above `"sommerfeld"`.
+  networks of short cables: on generated LV networks in 100 Ω·m at 1 kHz it
+  gives a reactance X 4 … 21 % above `"sommerfeld"`.
 - **`"perfect_mirror"`** treats the earth as a perfect magnetic mirror,
   independent of frequency. With conductors on both sides of the soil
   surface the solve warns: its additive image has no basis for such
   pairs.
+
+An inductive conductor also takes the leakage part of the soil kernel to the
+frequency of the solve (`earth_galvanic_model`, not with `"perfect_mirror"`): over
+a more resistive lower layer the impedance of a network can fall with
+frequency, and its reactance can be negative
+([the leakage part at frequency](../explanation/earth-return.md#the-leakage-part-at-frequency)).
 
 With `"sommerfeld"` the correction is assembled from shared tables
 (`sommerfeld_assembly="tabulated"`, the default; the examples on this page

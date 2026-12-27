@@ -78,7 +78,8 @@ def test_w3r2b_03_the_stated_50_hz_error_covers_the_80_house_radial_network() ->
     """Base 06580ea: the explanation stated "the reactance 21 … 44 % high at
     50 Hz" for the generated networks of 5 … 100 houses; the 80-house radial
     network reads +49.7 % (against the default and a refined sommerfeld,
-    which agree to 4e-5 there). The stated range now ends at 50 %."""
+    which agree to 4e-5 there), +50.3 % with the leakage part of the soil
+    kernel at frequency (ADR-0017). The stated range now ends at 51 %."""
     text = (ROOT / "docs/explanation/earth-return.md").read_text(encoding="utf-8")
     flat = " ".join(text.split())
     m = re.search(r"the reactance 21 … (\d+) %", flat)
@@ -99,5 +100,5 @@ def test_w3r2b_03_the_stated_50_hz_error_covers_the_80_house_radial_network() ->
             )
             x[model] = eng.solve(world).input_impedance()[0].imag
     error = 100.0 * (x["carson_series"] / x["sommerfeld"] - 1.0)
-    assert error == pytest.approx(49.7, abs=0.5)
+    assert error == pytest.approx(50.3, abs=0.5)
     assert error <= float(m.group(1))

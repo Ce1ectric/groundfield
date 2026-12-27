@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | **Status** | Accepted — amended 2026.11 (review pass 10: image conventions, touching pairs, lumped conductors, skin effect); see the amendment at the end of this document |
+| **Amended by** | [ADR-0017](0017-soil-kernel-at-frequency.md) (2026-12-26): in worlds with inductive conductors the leakage part of the soil kernel depends on frequency too |
 | **Date** | 2026-05-04 |
 | **Deciders** | Project maintainers |
 | **Scope** | `groundfield` |

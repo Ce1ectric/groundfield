@@ -69,11 +69,14 @@ shell at the junctions of a foundation
 
 The physical model and its assumptions:
 
-- **Quasi-static soil.** The soil carries a stationary conduction current;
-  the earth part of the solve is the same at every frequency of the
+- **Quasi-static soil.** The soil carries a stationary conduction current:
+  the finite-element solve is the same at every frequency of the
   engine. The conductor branches of the network (resistance, inductance,
   skin effect, earth return) are evaluated per frequency, as in the
-  integral engines.
+  integral engines, and with inductive conductors the matrix of the ports takes
+  the same term for
+  [the leakage part at frequency](../earth-return.md#the-leakage-part-at-frequency),
+  averaged over the length of each port.
 - **Horizontally layered soil.** Any number of layers, each with a constant
   resistivity, an insulating soil surface, and the potential zero far away.
 - **Electrodes are perfect conductors**, each at its own potential. The
@@ -245,9 +248,9 @@ with $Z = G^{-1}$ as the multi-port matrix. Lumped and isolated distributed
 conductors, inductive branches with their earth-return models
 (`earth_inductive_model`), the skin effect, junctions, `return_to` and
 voltage sources with their internal impedance are honoured exactly as
-there, at every frequency of the engine; the soil part is quasi-static and
-the same at every frequency. Floating electrodes take their transfer
-potential.
+there, at every frequency of the engine; $Z$ is that of direct current, to which
+the network solve adds the leakage part at frequency as there. Floating
+electrodes take their transfer potential.
 
 The result reports every electrode's potential and current, the port
 resistance matrix (`metadata["fem_port_resistance"]`, ports in world order

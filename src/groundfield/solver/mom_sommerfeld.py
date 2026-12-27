@@ -1772,7 +1772,7 @@ class _SommerfeldGreen(_PointMatchingGreen):
             "epsabs": float(self.epsabs),
             "epsrel": float(self.epsrel),
             "max_osc_panels": int(self.max_osc_panels),
-            # The reaction matrix is frequency-independent, so one flag
+            # The quadrature is that of direct current, so one flag
             # holds for every frequency; the per-frequency list is aligned
             # with ``frequencies`` for callers that tabulate per frequency.
             "converged": bool(converged),

@@ -412,7 +412,7 @@ def test_wires_inside_one_another_read_too_little() -> None:
         w, "rod", name="B", position=(0, 0, 0.5), length=3.0, wire_radius=0.008
     )
     gf.create_conductor(w, start="A", end="B")
-    with pytest.warns(UserWarning, match="up to about 10 % too low"):
+    with pytest.warns(UserWarning, match="too low, by 4 … 10 % for wires"):
         both = w.solve(_mom(0.25)).input_impedance()[0].real
     assert both / alone == pytest.approx(0.931, abs=0.005)
 

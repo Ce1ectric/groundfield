@@ -65,8 +65,9 @@ A world that a backend **cannot represent** raises
 `BackendCapabilityError` (a subclass of `ValueError` and
 `NotImplementedError`) naming the backends that can: an unsupported
 layer count, electrodes with a concrete-shell coefficient, junction
-nodes, voltage sources, or an explicitly requested kernel the backend
-does not have.
+nodes, voltage sources, an explicitly requested kernel the backend
+does not have, or `earth_galvanic_model="frequency"` with a backend that takes
+the soil at direct current only.
 Adjacent layers of equal resistivity count as one layer.
 
 A world that a backend **solves with a documented simplification**
@@ -85,7 +86,11 @@ warn with `BackendOptionsWarning`.
 adds a backend without changing `Engine.solve`; the solve function has
 the signature `solve_fn(world, engine, **options) -> FieldResult`. A
 registered name is accepted by `Engine(backend=...)` and listed by
-`available_backends()`.
+`available_backends()`. A backend that adds the leakage part of the soil kernel
+at frequency declares it, `BackendCapabilities(..., galvanic_frequency=True)`, and
+records it in `metadata["earth_galvanic_model"]` and
+`metadata["earth_galvanic_depth"]` (the depth in m; `FieldResult.potential` needs
+both).
 
 ## API reference
 

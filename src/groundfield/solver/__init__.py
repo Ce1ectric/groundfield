@@ -33,9 +33,9 @@ solve_mutual_matrix, solve_mutual_field
 register_backend, get_backend, available_backends, BackendCapabilities
     The backend registry, with its error, warning and options classes.
 GalvanicFrequencyWarning
-    Diagnostic warning category: over a more conductive top layer the
-    galvanic kernel, taken at direct current, makes the impedance too high
-    at some 100 Hz and more; the message gives the size.
+    Diagnostic warning category: the default takes the soil at direct current
+    in a world where that changes the potential of a fed electrode for the same
+    currents by 5 % or more; the message gives the size.
 InterfaceContactWarning
     Diagnostic warning category: a rod head or tip lies within one wire
     radius of a layer interface, where the thin-wire model (no end face)

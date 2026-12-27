@@ -150,7 +150,7 @@ which integrates near pairs, all of them are information.
 | `UserWarning` "image_2layer: deepest segment ends … above the layer interface" | point kernel: the deepest segment ends less than two segment lengths above the interface | refine near the interface, or use the line kernel |
 | `ShallowSegmentWarning` | `kernel="point"`: segments longer than four times their depth | the default line kernel, or shorter segments |
 | `PointKernelDistanceWarning` | `kernel="point"`: a parallel or crossing wire is too close for the segment length, which changes the potential along a wire by 3 % or more, or a foot is within 1.25 segment lengths, which changes a touch or step voltage by 5 % or more | the default line kernel, or shorter segments |
-| `GalvanicFrequencyWarning` | high frequency over a conductive top layer: the impedance reads too high by the stated amount | frequencies up to the one it names |
+| `GalvanicFrequencyWarning` | without inductive conductors the soil is taken at direct current, which changes the potential of a fed electrode for the same currents by 5 % or more | `earth_galvanic_model="frequency"` |
 | `LongElectrodeWarning` | a strip or a star so long that its own voltage drop matters | galvanic conductors instead of the electrode |
 | `SeriesTruncationWarning` | the two-layer image series stopped at `image_max_terms` | raise `Engine(image_max_terms=...)` |
 | `UniformCurrentFieldWarning` | touch or step voltages of the image family near grids, stars, strips, bonded clusters, passive rings, rings and closed polylines near other wires, long foundations | `backend="mom"` for field quantities |

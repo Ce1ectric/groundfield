@@ -69,6 +69,7 @@ from groundfield.solver._kernels import (
 from groundfield.solver._layered import interface_depths
 from groundfield.solver._line_kernel import LineSegments
 from groundfield.solver._frame import LocalFrame
+from groundfield.solver._frequency_term import FrequencyTerm, term_of_solve
 from groundfield.solver._pipeline import (
     BranchModel,
     Discretisation,
@@ -264,6 +265,8 @@ class _MutualProblem:
     Z_seg_full: np.ndarray
     omega: float
     carson_dz: np.ndarray | None
+    #: What the soil adds to ``Z_seg_full`` at ``omega``, ``None`` for nothing.
+    term: FrequencyTerm | None
     line: LineSegments | None
     max_terms: int
     tol: float
@@ -451,9 +454,10 @@ def _prepare(
     #    matvecs instead of nG full kernel calls.
     Z_seg_full = kernel.matrix(arrays.points, arrays.lengths, arrays.radii)
 
+    term = term_of_solve(world, engine, branches, arrays.points)
     omega = (
         2.0 * np.pi * float(engine.frequencies[frequency_index])
-        if branches.has_inductance
+        if branches.has_inductance or term is not None
         else 0.0
     )
     carson_dz = (
@@ -471,6 +475,7 @@ def _prepare(
         Z_seg_full=Z_seg_full,
         omega=omega,
         carson_dz=carson_dz,
+        term=term if omega else None,
         line=line,
         max_terms=int(engine.image_max_terms),
         tol=float(engine.image_series_tol),
@@ -503,14 +508,16 @@ def _unit_excitations(
     for anchor in anchors:
         if anchor not in disc.owner_segments:
             raise KeyError(f"Anchor '{anchor}' is not an electrode in world.")
-    Z_seg_full = problem.Z_seg_full
 
     # A linear ``self_kernel``-equivalent backed by the precomputed
     # matrix. The shell augmentation is applied on top by the solver
     # (bulk kernel, then ``phi += shell_diag · currents``), so the kernel
     # is *bulk-only* — the same operation order as the live solver.
     def _cached_bulk_self_kernel(seg_pts, seg_lens, wr, currents):  # noqa: ANN001
-        return Z_seg_full @ currents
+        phi = problem.Z_seg_full @ currents
+        if problem.term is not None:
+            phi = phi + problem.term.potentials(problem.omega, currents)
+        return phi
 
     has_inductance = problem.branches.has_inductance
     totals = _solve_unit_excitations(
@@ -535,6 +542,79 @@ def _unit_excitations(
     ]
 
 
+def _shell_resistances(arrays: SegmentArrays) -> np.ndarray | None:
+    """Resistance in Ω of the concrete shell of each segment, ``None`` without any.
+
+    ADR-0012 V2: it stands on the diagonal of the reaction matrix, exactly as in
+    ``_solve_cluster_currents`` and the post-solve ``ph`` step.
+    """
+    if not np.any(arrays.shell_coefficients > 0.0):
+        return None
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(
+            arrays.lengths > 0.0, arrays.shell_coefficients / arrays.lengths, 0.0
+        )
+
+
+def _warn_galvanic_frequency(
+    world: "World",
+    engine: "Engine",
+    frequency_index: int,
+    problem: _MutualProblem,
+    anchors: list[str],
+    T: np.ndarray,
+) -> None:
+    """Report a soil that the default takes at direct current.
+
+    For 1 A into each of the ``anchors`` by itself, whose leakage the columns ``T``
+    hold, and for 1 A over all of them, shared as if each had its impedance to
+    itself. The first finds a station grid beside many small electrodes, the second
+    a network of small electrodes, each of which changes little by itself. In equal
+    parts of 1 A the potential of one short rod would hide the change of the network.
+    """
+    n_freq = len(engine.frequencies)
+    if (
+        engine.earth_galvanic_model is not None
+        or problem.term is not None
+        or not -n_freq <= frequency_index < n_freq
+        or not engine.frequencies[frequency_index]
+    ):
+        return
+    from groundfield.solver._advisories import (
+        largest_shifts,
+        warn_soil_at_direct_current,
+    )
+    from groundfield.solver._frequency_term import shallowest_point
+
+    assert world.soil is not None  # checked by both entry points
+    points = problem.arrays.points
+    frequency = float(engine.frequencies[frequency_index])
+    term = FrequencyTerm.of(points, world.soil, shallowest_point(world))
+    potentials = problem.Z_seg_full @ T.real + 1j * (problem.Z_seg_full @ T.imag)
+    shell = _shell_resistances(problem.arrays)
+    if shell is not None:
+        potentials += shell[:, None] * T
+    lengths, owned = problem.arrays.lengths, problem.disc.owner_segments
+    impedances = np.abs(
+        [
+            np.average(potentials[owned[name], j], weights=lengths[owned[name]])
+            for j, name in enumerate(anchors)
+        ]
+    )
+    joint = 1.0 / impedances / np.sum(1.0 / impedances)
+    currents = np.column_stack([T, T @ joint])
+    parts = [np.arange(len(points))]
+    shifts = largest_shifts(term, points, 2.0 * np.pi * frequency, currents, parts)[0]
+    change = shifts / np.append(impedances, np.abs(potentials @ joint).max())
+    worst = int(np.argmax(change))
+    warn_soil_at_direct_current(
+        float(change[worst]),
+        [*anchors, None][worst],
+        frequency,
+        "solve_mutual_*",
+    )
+
+
 def _field_of_columns(
     problem: _MutualProblem,
     field_points: np.ndarray,
@@ -552,7 +632,7 @@ def _field_of_columns(
     seg_points = problem.arrays.points
     field_points = problem.frame.local_points(field_points)
     if problem.soil_two_layer is not None:
-        return _probe_potential_two_layer(
+        Phi = _probe_potential_two_layer(
             field_points,
             seg_points,
             T,
@@ -563,17 +643,20 @@ def _field_of_columns(
             line=problem.line,
             far_field=problem.far_field,
         )
-    assert problem.rho_homog is not None  # one of the two soils is set
-    K_probe = _probe_kernel_homogeneous(
-        field_points, seg_points, float(problem.rho_homog), min_distance
-    )
-    Phi = K_probe @ T.real + 1j * (K_probe @ T.imag)
-    if problem.line is not None:
-        # Line sources (10.28): far-field and near-source corrections.
-        re, im = _line_field_correction(
-            field_points, problem.line, [T.real, T.imag], min_distance
+    else:
+        assert problem.rho_homog is not None  # one of the two soils is set
+        K_probe = _probe_kernel_homogeneous(
+            field_points, seg_points, float(problem.rho_homog), min_distance
         )
-        Phi = Phi + (float(problem.rho_homog) / (4.0 * np.pi)) * (re + 1j * im)
+        Phi = K_probe @ T.real + 1j * (K_probe @ T.imag)
+        if problem.line is not None:
+            # Line sources (10.28): far-field and near-source corrections.
+            re, im = _line_field_correction(
+                field_points, problem.line, [T.real, T.imag], min_distance
+            )
+            Phi = Phi + (float(problem.rho_homog) / (4.0 * np.pi)) * (re + 1j * im)
+    if problem.term is not None:
+        Phi = Phi + problem.term.potentials_at(problem.omega, T, field_points)
     return Phi
 
 
@@ -618,7 +701,8 @@ def solve_mutual_matrix(
       It is the current-weighted potential of cluster ``i`` under
       excitation ``j`` — the off-diagonal counterpart of the diagonal,
       reciprocal to round-off, and the matrix that reproduces a solve
-      of the clusters joined by branches (see Notes).
+      of the clusters joined by branches (see Notes; for inductive
+      branches with ``earth_galvanic_model="frequency"``).
     * **Off-diagonal**, ``offdiag="probe"``: the potential at
       ``probe_points[i]`` under excitation ``j``, as
       :meth:`FieldResult.potential` returns it after a per-excitation
@@ -698,6 +782,9 @@ def solve_mutual_matrix(
     ProbePointsIgnoredWarning
         If ``probe_points`` are given with ``offdiag="galerkin"`` (the
         default), the call of releases up to 0.15.0.
+    GalvanicFrequencyWarning
+        If the default takes the soil at direct current and that changes the
+        potential of an anchor by 5 % or more at the solved frequency.
 
     Notes
     -----
@@ -709,12 +796,15 @@ def solve_mutual_matrix(
     bonded groups and rods through the layer interface included, and
     ``(Y_L + Z_G⁻¹) u = i`` reproduces the solve of the clusters joined
     by the branches ``Y_L``. With probe off-diagonals it does not
-    (evidence in the 2026.11 changelog).
+    (evidence in the 2026.11 changelog). Inductive branches are not part of
+    ``world`` then: pass ``earth_galvanic_model="frequency"`` and compute one
+    ``Z_G`` per ``frequency_index``, because the solve of the joined network
+    takes the soil at frequency.
 
-    The soil kernel is the direct-current one at every frequency, as in
-    :meth:`Engine.solve`, but this call emits none of the warnings with which
-    a solve reports the limits of its result, such as
-    :class:`~groundfield.solver.GalvanicFrequencyWarning`.
+    The soil kernel is that of :meth:`Engine.solve`: at frequency with
+    ``Engine.earth_galvanic_model="frequency"`` and, by default, in worlds
+    with inductive conductors (not with
+    ``earth_inductive_model="perfect_mirror"``), else at direct current.
     """
     if world.soil is None:
         raise ValueError("World has no soil model.")
@@ -753,20 +843,9 @@ def solve_mutual_matrix(
     problem = _prepare(world, engine, frequency_index, where="solve_mutual_matrix")
     disc, topo, arrays = problem.disc, problem.topo, problem.arrays
     n_segments = len(disc.segments)
-    seg_lengths = arrays.lengths
     Z_seg_full = problem.Z_seg_full
 
-    # ADR-0012 V2 shell augmentation (added to the *diagonal* of the
-    # reaction matrix exactly as in ``_solve_cluster_currents`` and the
-    # post-solve ``ph`` step).
-    shell_diag: np.ndarray | None = None
-    if np.any(arrays.shell_coefficients > 0.0):
-        with np.errstate(divide="ignore", invalid="ignore"):
-            shell_diag = np.where(
-                seg_lengths > 0.0,
-                arrays.shell_coefficients / seg_lengths,
-                0.0,
-            )
+    shell_diag = _shell_resistances(arrays)
 
     # Cluster members per real electrode (== FieldResult.clusters).
     real_set = {e.name for e in world.electrodes}
@@ -796,8 +875,11 @@ def solve_mutual_matrix(
                 phi_re = phi_re + shell_diag * sc.real
                 phi_im = phi_im + shell_diag * sc.imag
             PH[:, j] = phi_re + 1j * phi_im
+            if problem.term is not None:
+                PH[:, j] += problem.term.potentials(problem.omega, sc)
         members = cluster_members.get(anchor_j, [anchor_j])
         Z[j, j] = _cluster_impedance(problem, members, elec_total, PH[:, j])
+    _warn_galvanic_frequency(world, engine, frequency_index, problem, anchors, T)
 
     if offdiag == "galerkin":
         # Reaction of every pair of leakage columns (bilinear, no
@@ -903,9 +985,9 @@ def solve_mutual_field(
     with ``I_leak(f) = Y_G @ u(f)`` from the reduced network
     ``(Y_L(f) + Y_G) u = i``. Uses the same one-shot assembly as
     :func:`solve_mutual_matrix` (reaction matrix and per-excitation leakage
-    columns built once); only the field-point evaluation is generalised. The
-    expensive 3D part is therefore frequency-independent and computed once, so
-    a frequency sweep over ``I_leak(f)`` is cheap.
+    columns built once); only the field-point evaluation is generalised. While
+    the soil kernel is that of direct current (see Notes), ``R`` holds for
+    every frequency, so a sweep over ``I_leak(f)`` is cheap.
 
     ``world`` must already carry **all** ``nG`` grounding clusters (every
     anchor in ``anchors`` must be a real electrode in ``world``) and the soil
@@ -934,8 +1016,8 @@ def solve_mutual_field(
         arbitrary (surface or buried). Row ``i`` becomes row ``i`` of ``R``.
     frequency_index
         Index into ``engine.frequencies``. Default 0. Only relevant when
-        distributed conductors make the assembled system
-        frequency-dependent.
+        distributed conductors or ``Engine.earth_galvanic_model`` make the
+        assembled system frequency-dependent.
     matrix_min_distance, matrix_max_terms, matrix_tol
         Clamp distance in m and series controls of the field evaluation.
         ``None`` (default) for the series controls takes
@@ -963,12 +1045,18 @@ def solve_mutual_field(
     TypeError
         If the soil model type is not supported.
 
+    Warns
+    -----
+    GalvanicFrequencyWarning
+        If the default takes the soil at direct current and that changes the
+        potential of an anchor by 5 % or more at the solved frequency.
+
     Notes
     -----
-    The soil kernel is the direct-current one at every frequency, as in
-    :meth:`Engine.solve`, but this call emits none of the warnings with which
-    a solve reports the limits of its result, such as
-    :class:`~groundfield.solver.GalvanicFrequencyWarning`.
+    The soil kernel is that of :meth:`Engine.solve`: at frequency with
+    ``Engine.earth_galvanic_model="frequency"`` and, by default, in worlds
+    with inductive conductors (not with
+    ``earth_inductive_model="perfect_mirror"``), else at direct current.
 
     See Also
     --------
@@ -993,6 +1081,7 @@ def solve_mutual_field(
     T = np.zeros((n_segments, nG), dtype=complex)
     for j, (_, sc) in enumerate(_unit_excitations(world, problem, list(anchors))):
         T[:, j] = sc
+    _warn_galvanic_frequency(world, engine, frequency_index, problem, anchors, T)
 
     # Potential at the M field points per excitation (nG) — one kernel pass.
     return _field_of_columns(

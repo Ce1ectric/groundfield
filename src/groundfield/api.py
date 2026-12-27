@@ -39,6 +39,7 @@ string options are ``Literal`` types (:data:`ElectrodeKind`,
 :data:`SourceKind`, :data:`KernelKind`, and
 :data:`~groundfield.solver.engine.Backend`,
 :data:`~groundfield.solver.engine.EarthInductiveModel`,
+:data:`~groundfield.solver.engine.EarthGalvanicModel`,
 :data:`~groundfield.conductors.conductor.ConductorType`,
 :data:`~groundfield.conductors.conductor.SoilCoupling`,
 :data:`~groundfield.conductors.conductor.InductanceModel` where they are
@@ -77,7 +78,12 @@ from groundfield.geometry.electrodes import (
     _ElectrodeBase,
 )
 from groundfield.geometry.junction import Junction
-from groundfield.solver.engine import Backend, EarthInductiveModel, Engine
+from groundfield.solver.engine import (
+    Backend,
+    EarthGalvanicModel,
+    EarthInductiveModel,
+    Engine,
+)
 from groundfield.solver.result import FieldResult
 from groundfield.soil.models import SoilModel
 from groundfield.sources import CurrentSource, Source, VoltageSource
@@ -796,6 +802,7 @@ def create_engine(
     tolerance: float | None = None,
     max_iterations: int | None = None,
     earth_inductive_model: EarthInductiveModel | None = None,
+    earth_galvanic_model: EarthGalvanicModel | None = None,
     image_max_terms: int | None = None,
     image_series_tol: float | None = None,
     kernel: KernelKind | None = None,
@@ -848,6 +855,13 @@ def create_engine(
         (Carson 1926 per-metre correction × length on the anti-parallel
         image baseline) or ``"perfect_mirror"`` (frequency-independent
         Neumann baseline with an additive image).
+    earth_galvanic_model
+        Leakage part of the soil kernel
+        (:data:`~groundfield.solver.engine.EarthGalvanicModel`):
+        ``"frequency"`` takes it at the frequency of the solve, ``"dc"`` at
+        direct current; the engine default ``None`` takes the first in worlds
+        with an inductive conductor and ``earth_inductive_model``
+        ``"sommerfeld"`` or ``"carson_series"``, the second in all others.
     image_max_terms
         Maximum number of image-charge series terms of the layered
         backends; a truncated series emits a
@@ -914,6 +928,7 @@ def create_engine(
         "tolerance": tolerance,
         "max_iterations": max_iterations,
         "earth_inductive_model": earth_inductive_model,
+        "earth_galvanic_model": earth_galvanic_model,
         "image_max_terms": image_max_terms,
         "image_series_tol": image_series_tol,
         "image_far_field": image_far_field,

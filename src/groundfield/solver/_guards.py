@@ -232,8 +232,9 @@ def _warn_nested_wires(segments: "Sequence[_Segment]", line: "LineSegments") -> 
         f"radius lie inside one another (e.g. {first} and {second}: axes "
         f"{distance * 1e3:.3g} mm apart, radii of {thin * 1e3:.3g} and "
         f"{thick * 1e3:.3g} mm). The split of the current between them means "
-        "nothing, and the resistance comes out up to about 10 % too low, most for "
-        "almost equal radii and short wires. Draw them as one wire, or side by side.",
+        "nothing, and the resistance comes out too low, by 4 … 10 % for wires of "
+        "5 … 10 mm radius and almost equal radii, more for thicker or shorter ones. "
+        "Draw them as one wire, or side by side.",
         UserWarning,
     )
 

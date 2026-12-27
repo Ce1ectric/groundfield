@@ -27,11 +27,14 @@ potentials, voltage-source currents).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import numpy as np
+from scipy.sparse import csr_matrix
 
 from groundfield.solver._discretize import _Segment
+from groundfield.solver._frequency_term import galvanic_metadata, term_of_solve
 from groundfield.solver._layered import interface_depths
 from groundfield.solver._pipeline import (
     Discretisation,
@@ -157,6 +160,14 @@ def solve_network(
         radii=np.array([s.wire_radius for s in segments]),
         shell_coefficients=np.zeros(n_ports),
     )
+    term = term_of_solve(world, engine, branches, earth.segment_points)
+    if term is not None:
+        # A port is the mean over its display segments.
+        owner, length = earth.segment_owner, earth.segment_lengths
+        share = length / np.bincount(owner, weights=length)[owner]
+        ports = csr_matrix((share, (owner, np.arange(owner.size))))
+        term = replace(term, weights=ports @ term.weights)
+    resistance = earth.resistance
     solution = solve(
         world,
         engine,
@@ -165,8 +176,9 @@ def solve_network(
         topo=topo,
         branches=branches,
         arrays=arrays,
-        kernel=_PortKernel(earth.resistance),
+        kernel=_PortKernel(resistance),
         voltages=voltages,
+        term=term,
     )
     n_freq = len(engine.frequencies)
     potentials = {
@@ -179,8 +191,14 @@ def solve_network(
     }
     per_freq = []
     for f in range(n_freq):
-        u = np.array([potentials[n][f] for n in names], dtype=complex)
         i = np.array([currents[n][f] for n in names], dtype=complex)
+        # The leakage along the ports follows from their potentials in the soil at
+        # direct current; the term shifts those of a port nearly as one.
+        u = (
+            np.array([potentials[n][f] for n in names], dtype=complex)
+            if term is None
+            else resistance @ i
+        )
         per_freq.append(earth.segment_currents(u, i))
     point_sources = [
         PointSource(
@@ -208,6 +226,7 @@ def solve_network(
     md["kernel"] = kernel
     md["n_segments"] = int(earth.segment_lengths.size)
     md["earth_inductive_model"] = branches.earth_inductive_model
+    md.update(galvanic_metadata(term))
     if branches.has_inductance:
         from groundfield.coupling.carson import skin_depth
 

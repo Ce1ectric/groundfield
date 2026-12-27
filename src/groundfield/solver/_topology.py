@@ -17,7 +17,7 @@ Moved out of :mod:`groundfield.solver.image` (review pass 10, 10.75 /
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
@@ -774,7 +774,7 @@ def _reduce_rows(
     N_a = len(active_elecs)
     # Square for the multi-port matrix; rectangular for the coupling of
     # the floating core to outside anchors (_solve_unit_excitations).
-    Z = np.empty((N_a, phi_all.shape[1]))
+    Z = np.empty((N_a, phi_all.shape[1]), dtype=phi_all.dtype)
     for i, name_i in enumerate(active_elecs):
         idxs_i = elec_to_segidx[name_i]
         w_i = seg_lengths[idxs_i]
@@ -792,6 +792,7 @@ def _multiport_matrix(
     self_kernel,
     shell_diag: np.ndarray | None,
     multiport_cache: dict | None,
+    soil_term: Callable[[np.ndarray], np.ndarray] | None = None,
 ) -> np.ndarray:
     """Multi-port grounding matrix ``Z`` of the active owners.
 
@@ -802,38 +803,41 @@ def _multiport_matrix(
     columns are passed to the kernel in ONE call as an
     ``(n_segments, N_a)`` matrix, so the kernel's O(N²) geometry work
     is done once instead of once per column. With ``multiport_cache``
-    the assembled ``Z`` is reused across the per-frequency calls (``Z``
-    is frequency-independent; only the branch block of the augmented
-    system changes with ω). The cache also keeps the excitation ``E``
-    and the segment potentials ``K·E`` of the active owners (keys
-    ``"excitation"`` and ``"phi_all"``).
+    the assembled ``Z`` at direct current is reused across the
+    per-frequency calls. The cache also keeps the excitation ``E`` and
+    the segment potentials ``K·E`` of the active owners (keys
+    ``"excitation"`` and ``"phi_all"``). ``soil_term`` maps ``E`` to the
+    part of ``Z`` at the frequency of the call
+    (:meth:`FrequencyTerm.reduced
+    <groundfield.solver._frequency_term.FrequencyTerm.reduced>`), which
+    makes the returned matrix complex.
     """
     active_elecs = system.active_elecs
     if (
         multiport_cache is not None
         and multiport_cache.get("active_elecs") == active_elecs
     ):
-        return multiport_cache["Z"]
-    n_segments = seg_points.shape[0]
-    excitation = _uniform_excitation(
-        active_elecs, elec_to_segidx, seg_lengths, n_segments
-    )
-    phi_all = self_kernel(seg_points, seg_lengths, wire_radii, excitation)
-    if shell_diag is not None:
-        phi_all = phi_all + shell_diag[:, None] * excitation
-    Z = _reduce_rows(active_elecs, elec_to_segidx, seg_lengths, phi_all)
-    if multiport_cache is not None:
-        multiport_cache["active_elecs"] = list(active_elecs)
-        multiport_cache["Z"] = Z
-        multiport_cache["excitation"] = excitation
-        multiport_cache["phi_all"] = phi_all
-    return Z
+        Z, excitation = multiport_cache["Z"], multiport_cache["excitation"]
+    else:
+        excitation = _uniform_excitation(
+            active_elecs, elec_to_segidx, seg_lengths, seg_points.shape[0]
+        )
+        phi_all = self_kernel(seg_points, seg_lengths, wire_radii, excitation)
+        if shell_diag is not None:
+            phi_all = phi_all + shell_diag[:, None] * excitation
+        Z = _reduce_rows(active_elecs, elec_to_segidx, seg_lengths, phi_all)
+        if multiport_cache is not None:
+            multiport_cache["active_elecs"] = list(active_elecs)
+            multiport_cache["Z"] = Z
+            multiport_cache["excitation"] = excitation
+            multiport_cache["phi_all"] = phi_all
+    return Z if soil_term is None else Z + soil_term(excitation)
 
 
 def _augmented_matrix(
     Z: np.ndarray, system: _ActiveSystem, cluster_id: dict[str, str]
 ) -> np.ndarray:
-    """Real augmented matrix of the nodal system (see ``_solve_cluster_currents``).
+    """Augmented matrix of the nodal system (see ``_solve_cluster_currents``).
 
     ::
 
@@ -846,13 +850,14 @@ def _augmented_matrix(
     (:func:`_voltage_source_entries`); without them the matrix is the
     one of the releases before 2026.11, entry for entry. ``Z_q`` is the
     diagonal of the internal impedances of the voltage sources; this
-    real matrix carries its real part, the reactance enters the complex
-    copy of the solve (:func:`_complex_matrix`).
+    matrix carries its real part, the reactance enters the complex
+    copy of the solve (:func:`_complex_matrix`). It is real unless ``Z``
+    holds the frequency term of the soil.
     """
     N_a, K_a, M_a = system.n_owners, system.n_nodes, system.n_branches
     cluster_idx = system.cluster_idx
     n_unknowns = N_a + K_a + M_a + system.n_voltage_sources
-    A = np.zeros((n_unknowns, n_unknowns))
+    A = np.zeros((n_unknowns, n_unknowns), dtype=Z.dtype)
 
     # Block 1: Z · I_e − C · phi_n = 0
     A[:N_a, :N_a] = Z
@@ -993,8 +998,9 @@ def _augmented_solution(
 
     Two paths:
 
-    (a) DC / no inductive coupling — ``Z`` and ``R_b`` are real, so the
-        real and imaginary parts of a complex source are solved with one
+    (a) DC / no inductive coupling — ``R_b`` is real and the matrix real, or
+        complex through the frequency term in ``Z`` (ADR-0017); the real and
+        imaginary parts of a complex source are solved with one
         factorisation and two right-hand sides (ADR-0010 Tier 1).
     (b) Inductive coupling active (``inductance_matrix is not None``
         and ``omega != 0``) — the branch block becomes complex
@@ -1028,8 +1034,8 @@ def _complex_matrix(
 ) -> np.ndarray | None:
     """Complex augmented matrix of path (b) of :func:`_augmented_solution`.
 
-    ``None`` when the system is real (path (a)): no inductive branch
-    block at this frequency and no reactive voltage-source impedance.
+    ``None`` for path (a): no inductive branch block at this frequency and
+    no reactive voltage-source impedance.
     Otherwise the branch block carries ``jωL`` (+ ``ΔZ``,
     :func:`_branch_impedance_matrix`) where inductive coupling is active,
     and the constraint rows of the voltage sources their reactance
@@ -1104,6 +1110,7 @@ def _solve_cluster_currents(
     carson_correction: np.ndarray | None = None,
     shell_coefficients: np.ndarray | None = None,
     multiport_cache: dict | None = None,
+    soil_term: Callable[[np.ndarray], np.ndarray] | None = None,
     floating: bool = False,
     node_potentials: dict[str, complex] | None = None,
     voltage_sources: list[VoltageTerminals] | None = None,
@@ -1237,6 +1244,9 @@ def _solve_cluster_currents(
         per-frequency calls; the first call fills it, subsequent
         calls skip the kernel assembly entirely. ``None`` (default)
         disables caching.
+    soil_term
+        Part of ``Z`` at this frequency for an excitation (see
+        :func:`_multiport_matrix`). Default ``None``: direct current.
     floating
         Let source-free components float (see *Active set*). Default
         ``False`` keeps the behaviour of 0.15.0 for the other callers
@@ -1286,6 +1296,7 @@ def _solve_cluster_currents(
         self_kernel=self_kernel,
         shell_diag=shell_diag,
         multiport_cache=multiport_cache,
+        soil_term=soil_term,
     )
     A = _augmented_matrix(Z, system, cluster_id)
     b_re, b_im = _augmented_rhs(system)
@@ -1299,14 +1310,13 @@ def _solve_cluster_currents(
         carson_correction=carson_correction,
         n_finite_branches=len(finite_branches),
     )
-    N_a = system.n_owners
     for i, name in enumerate(system.active_elecs):
         elec_total[name] = complex(sol[i])
     if floating:
         _zero_net_current(elec_total, system, cluster_id, finite_branches)
     if node_potentials is not None:
         for k, root in enumerate(system.active_clusters):
-            node_potentials[root] = complex(sol[N_a + k])
+            node_potentials[root] = complex(sol[system.n_owners + k])
     if source_currents is not None:
         source_currents[:] = system.voltage_source_currents(sol)
     return elec_total
@@ -1467,7 +1477,7 @@ def _solve_unit_excitations(
             phi = phi + shell_diag[:, None] * excitation
         Z_out = _reduce_rows(core.active_elecs, elec_to_segidx, seg_lengths, phi)
         coupling = {a: Z_out[:, k] for k, a in enumerate(outside)}
-    B_re = np.zeros((n, len(anchors)))
+    B_re = np.zeros((n, len(anchors)), dtype=Z.dtype)
     B_im = np.zeros((n, len(anchors)))
     for k, anchor in enumerate(anchors):
         if anchor in coupling:

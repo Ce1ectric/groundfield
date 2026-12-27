@@ -207,7 +207,7 @@ def test_save_and_load_result_round_trip(tmp_path: Path) -> None:
     assert path == tmp_path / "result.json"
     payload = _strict_json(path.read_text(encoding="utf-8"))
     assert payload["format"] == "groundfield.result"
-    assert payload["schema_version"] == 1
+    assert payload["schema_version"] == 2  # with the soil kernel at frequency
     assert payload["provenance"]["world_fingerprint"].startswith("sha256:")
     assert payload["provenance"]["groundfield_version"] == gf.__version__
     assert {"format", "schema_version", "provenance", "result"} <= set(payload)
@@ -222,11 +222,16 @@ def test_save_and_load_result_round_trip(tmp_path: Path) -> None:
 
 @pytest.mark.finding("10.77")
 def test_load_result_rejects_a_newer_schema(tmp_path: Path) -> None:
-    from groundfield.io import ResultFormatError, load_result, save_result
+    from groundfield.io import (
+        RESULT_SCHEMA_VERSION,
+        ResultFormatError,
+        load_result,
+        save_result,
+    )
 
     path = save_result(_solve(_rod_world()), tmp_path / "r.json")
     payload = json.loads(path.read_text(encoding="utf-8"))
-    payload["schema_version"] = 2
+    payload["schema_version"] = RESULT_SCHEMA_VERSION + 1
     path.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ResultFormatError, match="newer"):
         load_result(path)
@@ -254,6 +259,19 @@ def test_save_result_refuses_to_overwrite(tmp_path: Path) -> None:
         save_result(res, path)
     save_result(res, path, overwrite=True)
     assert load_result(path) == res
+
+
+def test_results_compare_by_their_fields() -> None:
+    """An evaluated potential leaves arrays behind; up to 2026.11.0 they counted."""
+    one = _solve(_rod_world())
+    other = one.model_validate(one.model_dump())
+    one.potential([(1.0, 0.0, 0.0)])
+    assert one == other
+    other.potential([(1.0, 0.0, 0.0)])
+    assert one == other
+    other.electrode_potentials["rod"][0] += 1.0
+    assert one != other
+    assert one != "rod"
 
 
 def test_save_result_writes_one_plain_json_file(tmp_path: Path) -> None:

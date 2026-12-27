@@ -56,9 +56,9 @@ The checks guard the assumptions of the thin-wire model (see
   geometry only; the solve estimates the size with its currents and warns
   with `PointKernelDistanceWarning` from 3 % on.
 - **Wires inside one another.** With the line kernel a wire on the axis of a
-  thicker one makes the resistance up to about 10 % too low. Category `nested`, a
-  warning, from a quarter of the shorter wire on; information for two wires of
-  one radius, which are right together.
+  thicker one makes the resistance too low, by 4 … 10 % for wires of 5 … 10 mm
+  radius. Category `nested`, a warning, from a quarter of the shorter wire on;
+  information for two wires of one radius, which are right together.
 - **Passive wires.** An electrode without a source carries no net current,
   and one uniform current per wire is then no current at all. Category
   `passive`, a warning, for strips, rings and other single wires that the

@@ -196,7 +196,12 @@ off-diagonal is the Galerkin reaction of the leakage distributions,
 which is reciprocal and reproduces a solve of the clusters joined by
 branches; probe points are not needed (`offdiag="probe"` samples the
 potential at points instead). It expects a world with the earth electrodes
-only (no cables between them):
+only (no cables between them). If the branches you add later are inductive,
+create the engine with `earth_galvanic_model="frequency"` and compute one matrix
+per `frequency_index`: a solve of the whole network takes the soil at the
+frequency then
+([the leakage part at frequency](../explanation/earth-return.md#the-leakage-part-at-frequency)),
+a world without inductive conductors by default does not.
 
 ```python
 electrodes_only = network()

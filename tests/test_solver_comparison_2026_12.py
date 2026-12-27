@@ -1,14 +1,14 @@
 """Findings of the solver comparison of 2026-12: one test per finding.
 
 The comparison set groundfield 2026.11.0 against independent calculations and
-against other open-source engines. For every finding at least one test here
+against other open-source engines. For every finding at least one test
 fails on 2026.11.0 (commit ``1ef00e8``). Reference values come
 from :mod:`tests.benchmarks.thin_wire`, a Galerkin solver that shares no code
 with groundfield, from closed forms or from ``empymod``
 (:mod:`tests.benchmarks.test_published_networks`).
 
 Some cases pass on 2026.11.0 as well, on purpose: those that
-expect no warning and no entry of ``diagnose`` (findings 1, 3, 6, 7, 12), the
+expect no warning and no entry of ``diagnose`` (findings 3, 6, 7, 12), the
 measured sizes and the result without node potentials (3), the conductors with a
 free end (2), four down-leads that ``image`` had right within the tolerance, the
 two leads that dip below the interface, three flat wires at it and the sloping
@@ -16,7 +16,8 @@ leads that keep the source radius of 6 cm (5), the conductor in pieces in
 300 / 100 Ω·m (9), the 1000 Ω·m case of close wires (11), and an encased ring
 and the 27 mm wire that keep that radius too (10).
 
-Numbers of the findings: 1 galvanic kernel at frequency, 2 bare conductors
+Numbers of the findings: 1 galvanic kernel at frequency
+(:mod:`tests.test_frequency_term`), 2 bare conductors
 without a piece length, 3 close parallel wires with the point kernel,
 4 potential of sources in the lower layer, 5 bare conductors through a layer
 interface, 6 passive wires, 7 touch voltage at a bare PEN, 9 run time of a
@@ -28,7 +29,6 @@ from __future__ import annotations
 
 import math
 import re
-import time
 import warnings
 from functools import partial
 
@@ -319,7 +319,8 @@ def test_finding_4_complex_currents_at_1_khz() -> None:
         inductance_model="neumann",
     )
     gf.create_source(w, attached_to="a", magnitude=1.0)
-    result = w.solve(gf.create_engine(frequencies=[1000.0]))
+    engine = gf.create_engine(frequencies=[1000.0], earth_galvanic_model="dc")
+    result = w.solve(engine)
     middle = np.array([s.position for s in result.point_sources])
     half = np.array(
         [0.5 * s.length * np.array(s.direction) for s in result.point_sources]
@@ -1266,7 +1267,8 @@ def test_finding_9_conductor_at_the_interface_needs_no_fine_spectrum(
         inductance_model="neumann",
     )
     gf.create_source(w, attached_to="A", magnitude=1.0, return_to="B")
-    z = w.solve(gf.create_engine(frequencies=[50.0, 1000.0])).input_impedance()
+    engine = gf.create_engine(frequencies=[50.0, 1000.0], earth_galvanic_model="dc")
+    z = w.solve(engine).input_impedance()
     assert max(limits) <= 1000.0
     assert np.asarray(z) == pytest.approx(np.array(Z_AT_INTERFACE), rel=1e-9)
 
@@ -3497,286 +3499,6 @@ def test_finding_3_the_line_kernel_solves_where_it_is_named(backend, layers) -> 
 
 
 # ---------------------------------------------------------------------
-# Finding 1: the galvanic kernel at frequency
-# ---------------------------------------------------------------------
-
-
-def _network(soil) -> gf.World:
-    """A station and four lines of five earthed houses, 30 m apart."""
-    w = gf.create_world(soil=soil)
-    gf.create_electrode(
-        w, "ring", name="S", center=(0, 0, 0.8), radius=3.0, wire_radius=0.005
-    )
-    for k in range(4):
-        before = "S"
-        for i in range(5):
-            r, t = 30.0 * (i + 1), 0.5 * math.pi * k
-            name = f"H{k}_{i}"
-            gf.create_electrode(
-                w,
-                "ring",
-                name=name,
-                center=(r * math.cos(t), r * math.sin(t), 0.8),
-                radius=4.0,
-                wire_radius=0.005,
-            )
-            gf.create_conductor(
-                w,
-                start=before,
-                end=name,
-                cross_section=95e-6,
-                wire_radius=0.0055,
-                inductance_model="neumann",
-            )
-            before = name
-    gf.create_source(w, attached_to="S", magnitude=1.0)
-    return w
-
-
-@pytest.mark.parametrize(
-    ("soil", "frequencies", "expected"),
-    [
-        (gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0), [50.0, 250.0, 1e3], True),
-        (gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0), [50.0], False),
-        (gf.TwoLayerSoil(rho_1=1000.0, rho_2=30.0, h_1=10.0), [1e3], False),
-        (gf.HomogeneousSoil(rho=100.0), [1e3], False),
-    ],
-)
-def test_finding_1_galvanic_kernel_at_frequency_warns(
-    soil, frequencies, expected
-) -> None:
-    """Over a conductive top layer the message gives the size of the error.
-
-    30/1000 Ω·m at 1 kHz: the impedance is 16 % too high (first order, with the
-    kernel that agrees with ``empymod``).
-    """
-    _, record = _recorded(
-        lambda: _network(soil).solve(gf.create_engine(frequencies=frequencies))
-    )
-    hits = _of(record, "GalvanicFrequencyWarning")
-    assert len(hits) == expected
-    if expected:
-        assert "at 1000 Hz (magnitude +16 %" in hits[0]
-
-
-@pytest.mark.parametrize(
-    ("frequencies", "named"),
-    [
-        ([50.0, 1000.0], "stays below 5 % up to 50 Hz"),
-        ([50.0, 100.0, 250.0, 1000.0], "stays below 5 % up to 100 Hz"),
-        ([500.0, 1000.0], "at the lowest one: read the values with this error."),
-    ],
-)
-def test_finding_1_the_message_names_what_was_solved(frequencies, named) -> None:
-    """The change is 5 % at 124 Hz (solve with 32 frequencies, 5 Hz … 2 kHz).
-
-    2026.11.0 said nothing; an interpolated limit was up to 7 times too high in
-    other networks.
-    """
-    world = _network(gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
-    engine = gf.create_engine(frequencies=frequencies, segment_length=2.0)
-    (hit,) = _of(_recorded(lambda: world.solve(engine))[1], "GalvanicFrequencyWarning")
-    assert named in hit
-
-
-def _five_rods() -> gf.World:
-    """1 A into the first of five rods 400 m apart, 10/1000 Ω·m, ``h_1`` = 40 m."""
-    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=10.0, rho_2=1000.0, h_1=40.0))
-    for k in range(5):
-        gf.create_electrode(
-            w,
-            "rod",
-            name=f"E{k}",
-            position=(400.0 * k, 0, 0.8),
-            length=3.0,
-            wire_radius=0.01,
-        )
-        if k:
-            gf.create_conductor(
-                w,
-                start=f"E{k - 1}",
-                end=f"E{k}",
-                cross_section=95e-6,
-                wire_radius=0.0055,
-                inductance_model="neumann",
-            )
-    gf.create_source(w, attached_to="E0", magnitude=1.0)
-    return w
-
-
-def _frequency_warnings(w: gf.World, frequencies: list[float]) -> list[str]:
-    """Messages of a solve; Carson's series saves 15 s here."""
-    engine = gf.create_engine(
-        frequencies=frequencies,
-        segment_length=4.0,
-        earth_inductive_model="carson_series",
-    )
-    return _of(_recorded(lambda: w.solve(engine))[1], "GalvanicFrequencyWarning")
-
-
-def test_finding_1_largest_change_below_the_highest_frequency() -> None:
-    """Five rods 400 m apart: 7.2 % at 50 Hz, 4.9 % at 1 kHz.
-
-    By a full solve with the frequency term: a check of the highest frequency
-    alone says nothing.
-    """
-    (hit,) = _frequency_warnings(_five_rods(), [50.0, 250.0, 1000.0])
-    named = re.search(r"at (\S+) Hz \(magnitude \+(\S+) %", hit)
-    assert named[1] == "50"
-    assert float(named[2]) == pytest.approx(7.2, abs=0.4)
-
-
-@pytest.mark.parametrize("at", ["electrode", "junction"])
-def test_finding_1_sources_of_opposite_sign_warn(at) -> None:
-    """+1 A at the station, -0.9 A at a house: voltage over current changes by 8.8 %.
-
-    At the station and 1 kHz, by a solve with the frequency term. The estimate
-    was 1.1 %, of the powers of both sources, which nearly cancel; with the
-    second source at a junction bonded to the house it stayed so.
-    """
-    world = _network(gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
-    if at == "junction":
-        gf.create_junction(world, name="J", position=(90.0, 4.0, 0.8))
-        gf.create_conductor(world, start="J", end="H0_2")
-    gf.create_source(
-        world, attached_to="J" if at == "junction" else "H0_2", magnitude=-0.9
-    )
-    engine = gf.create_engine(frequencies=[1000.0], segment_length=2.0)
-    (hit,) = _of(_recorded(lambda: world.solve(engine))[1], "GalvanicFrequencyWarning")
-    named = re.search(r"at '(\w+)' by about (\S+) %", hit)
-    assert named[1] == "S"
-    assert float(named[2]) == pytest.approx(8.8, abs=0.5)
-
-
-def test_finding_1_source_on_a_junction_counts_where_it_lies() -> None:
-    """+1 A at the first, -0.5 A at a junction at the last of five rods, 1 kHz.
-
-    A solve with the frequency term changes voltage over current by 3.8 % and
-    2.9 %: no warning. At the place of the first rod the estimate is 8.9 %.
-    """
-    w = _five_rods()
-    gf.create_junction(w, name="J", position=(1600.0, 1.0, 0.8))
-    gf.create_conductor(w, start="J", end="E4")
-    gf.create_source(w, attached_to="J", magnitude=-0.5)
-    assert not _frequency_warnings(w, [1000.0])
-
-
-def test_finding_1_source_with_a_return_electrode_beside_another() -> None:
-    """1 A from the station to a house, 0.3 A into another one, at 1 kHz.
-
-    A solve with the frequency term changes voltage over current by 1.5 % and
-    11.9 %.
-    """
-    world = _network(gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
-    world.sources.clear()
-    gf.create_source(world, attached_to="S", return_to="H0_4", magnitude=1.0)
-    gf.create_source(world, attached_to="H1_0", magnitude=0.3)
-    engine = gf.create_engine(frequencies=[1000.0], segment_length=2.0)
-    (hit,) = _of(_recorded(lambda: world.solve(engine))[1], "GalvanicFrequencyWarning")
-    named = re.search(r"at '(\w+)' by about (\S+) %", hit)
-    assert named[1] == "H1_0"
-    assert float(named[2]) == pytest.approx(11.9, abs=1.2)
-
-
-def test_finding_1_a_source_of_0_volt_is_a_short() -> None:
-    """An ammeter (0 V source) between station and PEN changes no estimate.
-
-    Its voltage is round-off, 4e-16 V: the estimate over it was random, 27 %
-    with the wrong sign here, and a strip read 1e+02 % too low.
-    """
-    from groundfield.solver._advisories import (
-        galvanic_frequency_changes,
-        long_electrode_errors,
-    )
-
-    found = []
-    for ammeter in (False, True):
-        w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
-        gf.create_electrode(w, "ring", name="A", center=(0, 0, 0.8), radius=2.0)
-        gf.create_electrode(w, "strip", name="S", start=(3, 0, 0.8), end=(13, 0, 0.8))
-        previous = "S"
-        for k in range(4):
-            name = f"H{k}"
-            center = (40.0 + 30.0 * k, 4.0, 0.8)
-            gf.create_electrode(w, "ring", name=name, center=center, radius=4.0)
-            gf.create_conductor(w, start=previous, end=name, cross_section=50e-6)
-            previous = name
-        if ammeter:
-            gf.create_source(
-                w, attached_to="A", return_to="S", kind="voltage", magnitude=0.0
-            )
-        else:
-            gf.create_conductor(w, start="A", end="S")
-        gf.create_source(w, attached_to="A", magnitude=1.0)
-        result = w.solve(gf.create_engine(frequencies=[50.0, 1000.0]))
-        changes = galvanic_frequency_changes(w, result)
-        found.append([change for _, change, _ in changes])
-        assert not long_electrode_errors(w, result)
-    assert np.abs(found[1]) == pytest.approx(np.abs(found[0]), rel=1e-6)
-    assert abs(found[0][1]) > 0.05
-
-
-def test_finding_1_the_check_costs_a_few_evaluations(monkeypatch) -> None:
-    """Six evaluations for 16 frequencies, the lowest and the highest among them.
-
-    It was one per frequency.
-    """
-    from groundfield.solver import _advisories
-
-    calls = []
-    original = _advisories.frequency_term
-    monkeypatch.setattr(
-        _advisories,
-        "frequency_term",
-        lambda *args: calls.append(args[1]) or original(*args),
-    )
-    world = _network(gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
-    frequencies = [0.0, *np.geomspace(50.0, 1000.0, 16)]
-    engine = gf.create_engine(frequencies=frequencies, segment_length=2.0)
-    _, record = _recorded(lambda: world.solve(engine))
-    assert len(_of(record, "GalvanicFrequencyWarning")) == 1
-    assert len(calls) == 6 and set(calls) <= set(frequencies)
-    assert (calls[0], calls[-1]) == pytest.approx((50.0, 1000.0))
-
-
-@pytest.mark.parametrize(
-    "soil", [(30.0, 1000.0, 5.0), (100.0, 10.0, 5.0), (30.0, 1000.0, 0.1)]
-)
-def test_finding_1_quadrature_of_the_frequency_term(soil) -> None:
-    """1 m … 5 km in one call against fine panels, at most 1e-4 apart.
-
-    The number of nodes grew with extent over ``h_1``: 5.9 s for the last soil.
-    """
-    from scipy.special import j0
-
-    from groundfield.solver._advisories import _layer_voltage, frequency_term
-    from groundfield.solver._layered import as_layer_stack
-
-    rho_1, rho_2, h_1 = soil
-    stack = as_layer_stack(gf.TwoLayerSoil(rho_1=rho_1, rho_2=rho_2, h_1=h_1))
-    z = 0.5 * h_1
-    start = time.perf_counter()
-    values = frequency_term(np.geomspace(1.0, 5000.0, 41), 1000.0, stack, z)
-    assert time.perf_counter() - start < 1.0
-    omega = 2000.0 * math.pi
-    node, weight = np.polynomial.legendre.leggauss(8)
-    for r, value in ((1.0, values[0]), (5000.0**0.5, values[20])):
-        top = 400.0 / r + 20.0 / h_1
-        edges = np.concatenate(
-            [[0.0], np.geomspace(1e-8, 1.0 / r, 60), np.arange(2.0 / r, top, 1.0 / r)]
-        )
-        half = 0.5 * np.diff(edges)[:, None]
-        lam = (0.5 * (edges[:-1] + edges[1:])[:, None] + half * node).ravel()
-        voltage = (
-            _layer_voltage(lam, omega, stack, z, magnetic=False)
-            - _layer_voltage(lam, 0.0, stack, z, magnetic=False)
-            - _layer_voltage(lam, omega, stack, z, magnetic=True)
-        )
-        integral = np.dot((half * weight).ravel() * j0(lam * r), voltage / lam)
-        assert abs(value / (integral / (2.0 * math.pi)) - 1.0) < 1e-4
-
-
-# ---------------------------------------------------------------------
 # Finding 12: long strips as one equipotential electrode
 # ---------------------------------------------------------------------
 
@@ -3854,6 +3576,25 @@ def test_finding_12_the_limit_is_10_percent(length, expected) -> None:
     gf.create_source(w, attached_to="S", magnitude=1.0)
     _, record = _recorded(lambda: w.solve(gf.create_engine(frequencies=[50.0])))
     assert len(_of(record, "LongElectrodeWarning")) == expected
+
+
+def test_finding_12_a_strip_behind_a_source_of_0_volt() -> None:
+    """A 0 V source holds the 10 m strip at remote earth: no estimate for it.
+
+    The estimate divides by the potential of the strip, which is round-off then:
+    the strip read 1e+02 % too low. The test sets that value, because its sign
+    differs between machines.
+    """
+    from groundfield.solver._advisories import long_electrode_errors
+
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=30.0, rho_2=1000.0, h_1=5.0))
+    gf.create_electrode(w, "ring", name="A", center=(0, 0, 0.8), radius=2.0)
+    gf.create_electrode(w, "strip", name="S", start=(3, 0, 0.8), end=(13, 0, 0.8))
+    gf.create_source(w, attached_to="S", kind="voltage", magnitude=0.0)
+    gf.create_source(w, attached_to="A", magnitude=1.0)
+    result = w.solve(gf.create_engine(frequencies=[50.0, 1000.0]))
+    result.electrode_potentials["S"] = [-1e-16 + 0j, -1e-16 + 0j]
+    assert not long_electrode_errors(w, result)
 
 
 def test_finding_12_closed_polyline_is_not_checked() -> None:

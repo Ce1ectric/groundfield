@@ -955,31 +955,67 @@ those at layer interfaces under [soil layers](#soil-layers).
 
 ## Earth return and conductors
 
-- **Galvanic kernel of layered soil at frequency.** The impedance of an
-  earthed line has a part per length, evaluated at every frequency, and a
-  part of its ends, which the solve keeps at direct current. The difference
-  is small in homogeneous soil and over a more conductive lower layer. Below
-  a conductive top layer the current stops spreading in the resistive soil
-  underneath as the frequency rises, and the more so the thicker the top
-  layer is.
+- **Voltages along a lead.** Touch, step and probe voltages are differences of
+  the potential $\varphi$. The voltage that the magnetic field of the conductors
+  induces along the lead, or in the loop of the person, is not included.
 
-    **How large:** a station with four lines of five houses reads $|Z|$ too
-    high by 5 / 16 / 54 % at 1 kHz in 30 / 1000 Ω·m with $h_1$ = 2 / 5 / 15 m
-    and by 0.2 / 0.8 / 3.5 % at 50 Hz; in 30 / 200 and 100 / 1000 Ω·m it is
-    roughly half of that or less
-    ([table](../explanation/earth-return.md#line-ends-in-layered-soil)). Over
-    a more conductive lower layer it reads too low by less than 1 % at 1 kHz,
-    in homogeneous soil too high by less than 0.5 %.
+    **How large:** for 1 m directly above a cable about 0.5 mV per ampere of
+    cable current at 50 Hz and 6 … 8 mV at 1 kHz. In networks of 21 rings that
+    is at most 0.3 % of the largest touch voltage at 50 Hz and 3 % at 1 kHz,
+    and up to 11 % of the largest step voltage at 1 kHz. It is zero for a lead
+    at right angles to all conductors.
 
-    **Instead:** read results at power frequency, or subtract the estimate.
-    From 5 % on the solve warns with
-    [`GalvanicFrequencyWarning`](warnings.md#galvanicfrequencywarning), which
-    names the largest change, its frequency and the highest checked frequency
-    up to which it stays below 5 %. Over a thick conductive layer the change can
-    be largest at a low frequency: five 3 m rods 400 m apart in 10 / 1000 Ω·m
-    with $h_1$ = 40 m read 7.2 % too high at 50 Hz and 4.9 % at 1 kHz.
-    `solve_mutual_matrix` and `solve_mutual_field` take the same kernel
-    and do not warn.
+    **Instead:** model a long measuring lead as an inductive conductor between
+    junctions; its reading then contains the induced part.
+
+- **Worlds without an inductive conductor stay at direct current.** The leakage
+  part of the soil kernel is taken at frequency
+  ([earth return](../explanation/earth-return.md#the-leakage-part-at-frequency))
+  where an inductive conductor is present. One such conductor switches the kernel
+  for the whole world.
+
+    **How large:** the more, the larger the earthing system and the thicker the
+    conductive top layer. $|Z|$ reads too high at 50 Hz / 1 kHz in
+    30 / 1000 Ω·m by 0.7 / 10 % for a ring of 10 m radius ($h_1$ = 10 m), by
+    1.6 / 23 % for a grid of 100 m × 100 m with 10 × 10 meshes ($h_1$ = 10 m), by
+    3.8 / 42 % for a ring
+    of 50 m radius ($h_1$ = 20 m) and by 3.4 / 45 % for a network of 21 rings with
+    resistive conductors ($h_1$ = 15 m; 13 % at 1 kHz with 5 m). The grid in
+    10 / 1000 Ω·m reads 8 / 84 %. Over a more conductive lower layer $|Z|$ reads too
+    low, for the same grid by 0.3 / 4.6 % in 100 / 10 Ω·m ($h_1$ = 15 m) and by
+    0.7 / 10 % in 50 / 10 Ω·m ($h_1$ = 30 m). In homogeneous soil of 10 … 100 Ω·m it is
+    at most 1.3 % too high.
+
+    **Instead:** `Engine(earth_galvanic_model="frequency")`, also for the
+    grounding matrix of a network whose branches are inductive. From a change of
+    5 % on the solve warns with
+    [`GalvanicFrequencyWarning`](warnings.md#galvanicfrequencywarning).
+
+- **One depth for the leakage part at frequency.** The difference between $K$ at
+  frequency and at direct current is taken at the depth of the inductive wires
+  (median by horizontal length) for every source and observer.
+
+    **How large:** a network with 6 m rods is within 0.6 % of a solution with the
+    induction of the rods at 1 kHz. Wires 10 … 30 m below most of the others keep
+    an error of up to 5 % at 1 kHz; if the deep ones are the longer half, the
+    shallow network has it (0.5 % at 50 Hz). Where two depths share the length of the wires
+    equally, a few centimetres of wire change the depth: the impedance then jumps
+    by up to 0.4 % with wires at up to 4 m and by up to 2.5 % with wires at 30 m.
+
+    **Instead:** no switch; a second solve with `earth_galvanic_model="dc"` shows
+    how much the whole term changes.
+
+- **Coupling of short lines on poles.** The mutual reactance of two parallel lines
+  reads too low if one or both are on poles: the voltage that the current of one
+  induces along the risers of the other is only partly in the model.
+
+    **How large** (100 Ω·m, 6 m high, 5 … 50 m apart, 1 kHz): 12 … 13 % too low for
+    two lines of 100 m on poles, 4 … 5 % for 300 m and 2 % for 1 km; beside a buried
+    line 6 … 7 %, 2 … 3 % and 1 %. The magnitude of the mutual impedance is within
+    2 %.
+
+    **Instead:** no switch. `inductance_model="neumann"` on the risers corrects the
+    reactance of the line itself, of the coupling at most a quarter of the error.
 
 - **Long electrodes are equipotential.** Every electrode is one
   equipotential body. The voltage drop along a strip, an open polyline, the
@@ -1026,9 +1062,11 @@ those at layer interfaces under [soil layers](#soil-layers).
     two 300 m leads at 50 Hz; [earth return](../explanation/earth-return.md)).
     It overstates the earth return of LV networks of short service drops
     (shorter than the skin depth): the generated star, radial and grid
-    networks of 5 … 100 houses read X 4 … 21 % and R up to 11 % high at
-    1 kHz and X 21 … 50 % and R up to 0.9 % high at 50 Hz against
-    `sommerfeld`.
+    networks of 5 … 100 houses in 100 Ω·m read X 4 … 21 % and R up to 11 % high
+    at 1 kHz and X 21 … 51 % and R up to 0.9 % high at 50 Hz against
+    `sommerfeld`. $\lvert Z\rvert$ is within 1 % at 50 Hz and 8 % at 1 kHz. Over a more
+    resistive lower layer X passes near zero and a percentage says little
+    (30 / 200 Ω·m at 50 Hz: +72 and −150 %, 0.5 and 0.7 % of $\lvert Z\rvert$).
 
     **Instead:** use the default `sommerfeld` for numbers and for networks.
 

@@ -33,7 +33,7 @@ def test_the_limitations_state_the_carson_series_error_of_networks_at_both_frequ
     assert "X 9 … 15 %" not in kl
     assert "X 21 … 44 %" not in kl
     assert (
-        "X 4 … 21 % and R up to 11 % high at 1 kHz and X 21 … 50 % and R up to 0.9 % high at 50 Hz"
+        "X 4 … 21 % and R up to 11 % high at 1 kHz and X 21 … 51 % and R up to 0.9 % high at 50 Hz"
         in kl
     )
 

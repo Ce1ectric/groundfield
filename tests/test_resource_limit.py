@@ -118,9 +118,10 @@ def test_the_refusal_of_long_bare_conductors_names_the_way_out() -> None:
     engine = gf.create_engine(backend="mom", segment_length=0.5)
     with pytest.raises(ResourceLimitError, match="Of these, 30000 are parts of bare"):
         w.solve(engine)
-    # Sparser pieces would not help here, as they do in image with too many.
-    many = gf.create_engine(backend="image", max_segments=300)
-    for e, sparser in ((engine, False), (many, True)):
+    # Sparser pieces would not help here, as they do where they alone are too many.
+    few = gf.create_engine(backend="image", max_segments=300)
+    few_in_mom = engine.model_copy(update={"max_segments": 300})
+    for e, sparser in ((engine, False), (few, True), (few_in_mom, True)):
         (found,) = [d for d in gf.diagnose(w, e) if d.category == "budget"]
         assert ("sparser distributed-conductor" in found.message) is sparser
     for lifted in ({"segment_length": 25.0}, {"backend": "image"}):

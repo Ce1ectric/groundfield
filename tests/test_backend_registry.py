@@ -42,6 +42,7 @@ CORE_KEYS = {
     "n_segments",
     "soil_kind",
     "earth_inductive_model",
+    "earth_galvanic_model",
     "solve_time_s",
     "series",
     "max_segments",  # user decision Q17 (10.06)
@@ -494,6 +495,7 @@ def test_every_backend_reports_the_metadata_core(backend: str) -> None:
     assert md["frequencies"] == [0.0, 50.0]
     assert md["soil_kind"] == "two_layer"
     assert md["earth_inductive_model"] == "sommerfeld"
+    assert md["earth_galvanic_model"] == "dc"  # no inductive conductor
     assert isinstance(md["n_segments"], int)
     assert md["n_segments"] == 4  # fem: the segments of its point sources
     # The line kernel is the default (10.28; the mom family since the solver

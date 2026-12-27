@@ -65,15 +65,17 @@ world.solve(engine)
                  point sources for the field, metadata
 ```
 
-Below 1 kHz the soil behaves as a pure conductor: no displacement current,
-and a skin depth large against a low-voltage network. Step 3 is therefore
-the stationary current field of the electrodes in a horizontally layered
-half-space; it does not depend on frequency and is computed once per world.
-Frequency enters in step 4 through the conductors: their resistance
-(optionally with skin effect), partial inductances and the earth-return
-impedance make the network equations complex. A purely galvanic world is
-solved once and reused for every frequency; a world with inductive
-conductors is solved once per frequency, which is cheap against step 3.
+Below 1 kHz the soil behaves as a pure conductor without displacement
+current. Step 3 is the stationary current field of the electrodes in a
+horizontally layered half-space, computed once per world.
+Frequency enters in step 4: the resistance of the conductors (optionally with
+skin effect), their partial inductances and the earth-return impedance make
+the network equations complex, and the soil matrix takes a term for the change
+of the soil's response with frequency
+([the leakage part at frequency](earth-return.md#the-leakage-part-at-frequency)).
+A purely galvanic world is solved once at direct current and reused for every
+frequency; a world with inductive conductors is solved once per frequency,
+which is cheap against step 3.
 The [engines page](engines/index.md#network-equations) gives the equations,
 the [earth-return page](earth-return.md) the conductor impedance.
 
@@ -143,7 +145,9 @@ $$
 with the resistance $k_0$ that does not scale with $\rho$ (the share of a
 lower soil layer, or the series resistance of conductors), the spreading
 resistance $k_1\rho$, the soil-independent loop terms $k_2 f$, $k_3 f$
-and Carson-type earth-return terms $k_4 f\rho$, $k_5 f\rho$. It is fitted
+and Carson-type earth-return terms $k_4 f\rho$, $k_5 f\rho$. In layered soil the
+leakage part at frequency enters $k_2 \ldots k_5$ as well; $k_2$ can be negative
+then, and $k_3$ is no longer the inductance of the loop. The form is fitted
 by weighted linear least squares to a family of solves that spans both
 $\rho$ and $f$, with relative weights by default; `max_relative` reports
 the worst pointwise error and a fit above 5 % warns. Where the six-term
@@ -155,7 +159,9 @@ per ampere leaking from cluster $j$. Together with the branch admittances
 $\mathbf{Y}_L$ of the network and $\mathbf{Y}_G = \mathbf{Z}^{-1}$ it forms
 the nodal system $(\mathbf{Y}_L + \mathbf{Y}_G)\,\mathbf{u} = \mathbf{i}$
 of the AP1 catalogue, with the node voltages $\mathbf{u}$ and the injected
-currents $\mathbf{i}$.
+currents $\mathbf{i}$. With inductive branches it takes one $\mathbf{Z}$ per
+frequency, computed with `earth_galvanic_model="frequency"`
+([the leakage part at frequency](earth-return.md#the-leakage-part-at-frequency)).
 
 ## Typical questions
 

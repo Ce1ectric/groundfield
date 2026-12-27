@@ -93,6 +93,7 @@ __all__ = [
     "DEFAULT_KERNEL",
     "Engine",
     "Backend",
+    "EarthGalvanicModel",
     "EarthInductiveModel",
     "EngineFrequencyOrderWarning",
 ]
@@ -106,6 +107,7 @@ CORE_METADATA_KEYS: tuple[str, ...] = (
     "n_segments",
     "soil_kind",
     "earth_inductive_model",
+    "earth_galvanic_model",
     "solve_time_s",
     "series",
     "max_segments",
@@ -126,6 +128,10 @@ CORE_METADATA_KEYS: tuple[str, ...] = (
 - ``soil_kind``: ``kind`` of the soil model (``"homogeneous"``, ``"two_layer"``,
   ``"multi_layer"``).
 - ``earth_inductive_model``: Earth model of the inductive coupling.
+- ``earth_galvanic_model``: Leakage part of the soil kernel that was applied,
+  ``"dc"`` or ``"frequency"``. :meth:`FieldResult.potential` evaluates by it; with
+  ``"frequency"`` it needs ``earth_galvanic_depth``, the depth in m of the
+  difference to direct current.
 - ``solve_time_s``: Wall time of the backend call in s.
 - ``series``: Image-series controls of the engine, ``{"max_terms", "tol",
   "far_field"}``, for the post-solve field evaluation.
@@ -204,6 +210,14 @@ The registry is the authority at runtime and also accepts registered
 third-party names (:func:`~groundfield.solver.registry.available_backends`).
 ``"cim"``, ``"bem"`` and ``"image_nlayer"`` are deprecated aliases of
 ``"image"`` and ``"mom"``.
+"""
+
+# ADR-0017: the leakage part of the soil kernel at frequency.
+EarthGalvanicModel = Literal["frequency", "dc"]
+"""Leakage part of the soil kernel, the values of ``Engine.earth_galvanic_model``.
+
+``"frequency"`` takes $K(r; \\omega)$ at the frequency of the solve,
+``"dc"`` $K(r; 0)$ at every frequency.
 """
 
 # ADR-0005 / ADR-0006: how the earth contributes to the inductive coupling.
@@ -440,6 +454,31 @@ class Engine(BaseModel):
           (``tests/test_earth_return_benchmark.py``). **The default
           since 0.13.0** — the rigorous choice whenever a quantitative
           ``Z(f)`` matters.
+    earth_galvanic_model
+        Leakage part of the soil kernel (ADR-0017). The impedance between
+        two earthed points of a line is a part per length, which
+        :attr:`earth_inductive_model` describes, and a part of the points
+        where the current enters the soil, $K(r; \\omega)$:
+
+        - ``None`` (default) — ``"frequency"`` in worlds with an inductive
+          conductor and a model of the earth return (``"sommerfeld"``, which
+          it completes exactly for horizontal wires in the soil, or
+          ``"carson_series"``), else ``"dc"`` (with a
+          :class:`~groundfield.solver.GalvanicFrequencyWarning` where that
+          changes the potential of a fed electrode for the same currents by 5 %
+          or more).
+        - ``"frequency"`` — $K(r; \\omega)$ in every world, in the reaction
+          matrix, the potentials of the result and ``solve_mutual_*``.
+        - ``"dc"`` — $K(r; 0)$ at every frequency, the only form up to
+          2026.11.0. Over a more resistive lower layer that reads $|Z|$ of a
+          network too high: a station with four lines of five houses in
+          30/1000 Ω·m with $h_1$ = 5 m by 0.75 % at 50 Hz and 16 % at 1 kHz.
+
+        ``FieldResult.metadata["earth_galvanic_model"]`` records what was
+        applied, ``["earth_galvanic_depth"]`` the depth in m at which the
+        difference to direct current was taken: the median depth of the
+        inductive wires by horizontal length, without such wires that of the
+        shallowest point of the electrodes.
     image_max_terms, image_series_tol
         Controls of the Tagg / Sunde image-charge series (maximum
         number of terms; stop tolerance on the geometric tail bound
@@ -639,6 +678,15 @@ class Engine(BaseModel):
         deprecated=_inert_message("max_iterations"),
     )
     earth_inductive_model: EarthInductiveModel = Field(default="sommerfeld")
+    earth_galvanic_model: EarthGalvanicModel | None = Field(
+        default=None,
+        description=(
+            "Leakage part of the soil kernel: 'frequency' K(r; omega), 'dc' "
+            "K(r; 0) at every frequency, None (default) 'frequency' in worlds "
+            "with an inductive conductor and earth_inductive_model 'sommerfeld' "
+            "or 'carson_series', 'dc' in all others."
+        ),
+    )
     image_max_terms: int = Field(
         default=DEFAULT_IMAGE_MAX_TERMS,
         gt=0,
@@ -1012,6 +1060,18 @@ class Engine(BaseModel):
                 warn_external(str(w.message), w.category)
         return super(Engine, copy).model_copy(deep=True) if deep else copy
 
+    def __setstate__(self, state: Any) -> None:
+        """Restore a pickled engine; a field added since then gets its default.
+
+        Pydantic restores ``__dict__`` without a validator, so an engine
+        pickled before the field existed would lack the attribute.
+        """
+        defaults = {
+            name: field.get_default(call_default_factory=True)
+            for name, field in type(self).model_fields.items()
+        }
+        super().__setstate__({**state, "__dict__": {**defaults, **state["__dict__"]}})
+
     def _with(self, **changes: Any) -> Self:
         """Unvalidated copy with trusted values set by the solver itself.
 
@@ -1227,8 +1287,9 @@ class Engine(BaseModel):
             ``world`` (:meth:`World.check <groundfield.world.World.check>`).
         BackendCapabilityError
             If the backend cannot represent the world (soil layer count,
-            concrete-shell electrodes, explicitly requested kernel). The
-            message names the registered backends that can.
+            concrete-shell electrodes, explicitly requested kernel or
+            ``earth_galvanic_model="frequency"``). The message names the
+            registered backends that can.
         ResourceLimitError
             If the predicted number of segments or of nodal unknowns
             exceeds :attr:`max_segments` (default
@@ -1285,6 +1346,7 @@ class Engine(BaseModel):
             world,
             kernel=requested,
             kernel_explicit=requested is not None,
+            galvanic=self.earth_galvanic_model,
         )
 
         # Pre-flight discretisation check (advisory, never raises).
@@ -1334,6 +1396,7 @@ class Engine(BaseModel):
         md["n_segments"] = int(md.get("n_segments", len(result.point_sources)))
         md["soil_kind"] = str(world.soil.kind)
         md.setdefault("earth_inductive_model", self.earth_inductive_model)
+        md.setdefault("earth_galvanic_model", "dc")
         md["solve_time_s"] = float(solve_time_s)
         # A backend that reports the series controls it ran with wins.
         md.setdefault(

@@ -132,12 +132,18 @@ Limitations
 from __future__ import annotations
 
 import warnings
+from functools import partial
 from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 import numpy as np
 
 from groundfield.soil.models import HomogeneousSoil, MultiLayerSoil, TwoLayerSoil
 from groundfield.solver import _frame, _pipeline
+from groundfield.solver._frequency_term import (
+    FrequencyTerm,
+    galvanic_metadata,
+    term_of_solve,
+)
 from groundfield.solver._guards import (
     _check_point_interface_diagonal,
     _check_segment_depths,
@@ -429,8 +435,11 @@ def _point_matching_system(
     elec_to_segidx: dict[str, list[int]],
     finite_branches: list[tuple[str, str, float]],
     voltage_sources: list[VoltageTerminals],
+    soil_term: Callable[[np.ndarray, np.ndarray], None] | None = None,
 ) -> _PointMatchingSystem | None:
-    """Assemble the real system of :func:`_point_matching_solve`.
+    """Assemble the system of :func:`_point_matching_solve`.
+
+    It is real unless ``soil_term`` adds to the block of the segments.
 
     Returns ``None`` when the solution is zero: no source at all, or no
     node with galvanic contact to the soil.
@@ -492,15 +501,14 @@ def _point_matching_system(
             active_branches.append((a, b, R))
     M_a = len(active_branches)
 
-    # Reduced reaction matrix on the active segments.
-    Z_active = Z[np.ix_(active_seg_indices_arr, active_seg_indices_arr)]
-
     # Build the augmented system A · x = b (voltage sources last).
     n_volt = len(voltage_sources)
     n_unknowns = N_a + K_a + M_a + n_volt
-    A = np.zeros((n_unknowns, n_unknowns))
+    A = np.zeros((n_unknowns, n_unknowns), dtype=complex if soil_term else float)
     # Block 1: Z_seg · I_seg − C_s · phi_n = 0
-    A[:N_a, :N_a] = Z_active
+    A[:N_a, :N_a] = Z[np.ix_(active_seg_indices_arr, active_seg_indices_arr)]
+    if soil_term is not None:
+        soil_term(A[:N_a, :N_a], active_seg_indices_arr)
     for i, k in enumerate(seg_to_active_cluster):
         A[i, N_a + k] = -1.0
     # Block 2: KCL per cluster:  C_s^T · I_seg + B^T · I_b = I_in
@@ -561,6 +569,7 @@ def _point_matching_solve(
     carson_correction: np.ndarray | None = None,
     voltage_sources: list[VoltageTerminals] | None = None,
     source_currents: list[complex] | None = None,
+    soil_term: Callable[[np.ndarray, np.ndarray], None] | None = None,
 ) -> tuple[np.ndarray, dict[str, complex]]:
     """Solve the linear system with one current per segment.
 
@@ -608,6 +617,11 @@ def _point_matching_solve(
     currents in A. A reactive $Z_q$ takes the complex path also without
     inductive branches.
 
+    ``soil_term(block, segments)`` adds the part of $Z_\\text{seg}$ at
+    ``omega`` between ``segments`` to the complex ``block`` in place
+    (:meth:`FrequencyTerm.add_to
+    <groundfield.solver._frequency_term.FrequencyTerm.add_to>`).
+
     Unknown set (review pass 10, 10.29): *every* node of a component
     (nodes joined by finite branches) that has galvanic contact to the
     soil, also when the component carries no source. A source-free
@@ -640,6 +654,7 @@ def _point_matching_solve(
         elec_to_segidx,
         finite_branches,
         voltage_sources,
+        soil_term,
     )
     if system is None:
         return seg_currents, cluster_potential
@@ -666,7 +681,7 @@ def _point_matching_solve(
     elif not use_inductive:
         # A reactive internal impedance of a voltage source (D1) in a
         # system without inductive branches: complex constraint rows.
-        A_c = A.astype(complex)
+        A_c = A.astype(complex, copy=False)
         _source_reactance_entries(A_c, voltage_sources, first=N_a + K_a + M_a)
         sol = np.linalg.solve(A_c, b_re + 1j * b_im)
         I_active = sol[:N_a]
@@ -701,7 +716,7 @@ def _point_matching_solve(
             dZ_carson_active = carson_correction[
                 np.ix_(active_branch_indices, active_branch_indices)
             ]
-        A_c = A.astype(complex)
+        A_c = A.astype(complex, copy=False)
         for m in range(M_a):
             row = N_a + K_a + m
             for m_prime in range(M_a):
@@ -1182,6 +1197,7 @@ def _point_matching_step(
     Z: np.ndarray,
     potentials: Callable[[np.ndarray], np.ndarray],
     voltages: Sequence[ImpressedVoltage] = (),
+    term: FrequencyTerm | None = None,
 ) -> tuple[Solution, list[dict[str, complex]]]:
     """Solve step of the ``mom`` family (replaces pipeline step 5).
 
@@ -1207,6 +1223,8 @@ def _point_matching_step(
         Voltage sources of the world
         (:func:`~groundfield.solver._pipeline.impressed_voltages`); their
         currents are returned in :attr:`Solution.voltage_source_currents`.
+    term
+        Part of the reaction matrix at frequencies above 0 Hz.
 
     Returns
     -------
@@ -1225,10 +1243,11 @@ def _point_matching_step(
     # frequency (audit W2R2-02). At f = 0 alone it is the R-only system.
     reactive_sweep = (
         not branches.has_inductance
+        and term is None
         and any(v.reactive for v in voltages)
         and any(float(f) != 0.0 for f in engine.frequencies)
     )
-    per_frequency = branches.has_inductance or reactive_sweep
+    per_frequency = branches.has_inductance or term is not None or reactive_sweep
 
     def _solve_at(omega: float) -> tuple[np.ndarray, np.ndarray, dict[str, complex]]:
         correction = (
@@ -1240,6 +1259,9 @@ def _point_matching_step(
         source_currents: list[complex] = []
         sc, node_phi = _point_matching_solve(
             Z=Z,
+            soil_term=partial(term.add_to, omega)
+            if term is not None and omega
+            else None,
             elec_input_current=node_currents,
             cluster_id=topo.cluster_id,
             elec_to_segidx=disc.owner_segments,
@@ -1258,6 +1280,8 @@ def _point_matching_step(
         ph = np.zeros(n_segments, dtype=complex)
         if sc.any():
             ph = potentials(sc)
+            if term is not None and omega:
+                ph = ph + term.potentials(omega, sc)
         return sc, ph, node_phi
 
     swept = None
@@ -1520,6 +1544,7 @@ def _solve_point_matching(
         arrays,
         lambda sc: green.segment_potentials(kernel, Z_soil, arrays, sc),
     )
+    term = term_of_solve(world, engine, branches, arrays.points)
     solution, node_potentials = _point_matching_step(
         engine,
         disc=disc,
@@ -1529,6 +1554,7 @@ def _solve_point_matching(
         Z=Z,
         potentials=potentials,
         voltages=voltages,
+        term=term,
     )
     metadata = {
         "world_name": world.name,
@@ -1538,6 +1564,7 @@ def _solve_point_matching(
         "kernel": green.kernel,
         "stub": False,
         "earth_inductive_model": branches.earth_inductive_model,
+        **galvanic_metadata(term),
         **green.metadata(solution, stacklevel=stacklevel + 1),
     }
     return _point_matching_result(

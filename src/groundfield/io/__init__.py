@@ -11,8 +11,8 @@ rest of the software family:
   ``docs/adr/0008-groundinsight-bridge.md``.
 * ``io.results``: versioned JSON file of a :class:`FieldResult`
   (``save_result`` / ``load_result``, format ``groundfield.result``,
-  ``schema_version`` 1) and the ``world_fingerprint`` used in the
-  provenance block of every solve.
+  ``schema_version`` 2 with the soil kernel at frequency, else 1) and the
+  ``world_fingerprint`` used in the provenance block of every solve.
 * ``io.vtk``: export of 3-D field results to VTK / ParaView.
 * ``io.csv``: lightweight export of path and point results.
 

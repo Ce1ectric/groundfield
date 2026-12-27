@@ -32,6 +32,11 @@ interpretation:
   with both frequency and soil resistivity.
 - $k_5\\,f\\,\\rho$   — Carson-type earth-return reactance.
 
+In layered soil the leakage part of the soil kernel depends on frequency
+too (ADR-0017) and enters $k_2 \\ldots k_5$: over a more resistive lower
+layer $k_2$ can be negative, and $k_3 / (2\\pi)$ is no longer the
+inductance of the metallic path.
+
 This is **not** a general rational function — it is a fixed
 parametric ansatz that captures the leading orders for production-grade
 grounding-cluster impedances. It is fitted from a *parametric
