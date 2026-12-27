@@ -27,7 +27,7 @@ where each one must not be used.
 
 The architecture decision records (ADRs) document why the code is built
 the way it is; each carries dated amendments where later releases changed
-a decision. Release 2026.11 amended ADR-0002, 0004, 0005, 0006, 0007,
+a decision. Release 2026.11 amended ADR-0001, 0002, 0004, 0005, 0006, 0007,
 0008, 0009 and 0012 and added
 [ADR-0013](../adr/0013-calendar-versioning.md) (calendar versioning),
 [ADR-0014](../adr/0014-backend-registry-and-pipeline.md) (backend registry

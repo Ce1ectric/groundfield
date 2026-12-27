@@ -14,7 +14,7 @@ solve and the field-grade limits applies here too.
     | Soil | `TwoLayerSoil`, or a `MultiLayerSoil` whose canonical stack has two layers; `backend="image"` forwards here |
     | Green's function | Tagg / Sunde image series inside a layer; the two-layer Sommerfeld kernel of ADR-0007 once an electrode reaches the interface |
     | Current model | one uniform leakage current per straight wire and soil layer (user decision Q30) |
-    | Kernel | exact line source (default); `kernel="point"` reproduces 0.15.0, except for horizontal and sloping wires once a wire reaches $h_1$ (changelog, C5) |
+    | Kernel | exact line source (default); `kernel="point"` is the kernel of 0.15.0, but not its current model (2026.11: grids, stars, polylines and wires through $h_1$ moved), and horizontal and sloping wires moved again in 2026.12 once a wire reaches $h_1$ (changelog, C5) |
     | Accuracy | exact for its model; the current-model error of [`image`](image.md#field-quantities-and-the-uniform-current-ansatz); thin-wire limits right at the interface |
     | Status | default for two-layer soil |
 
@@ -400,7 +400,8 @@ default line kernel takes every distance and every angle.
 
 Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 [ADR-0007](../../adr/0007-cross-layer-electrodes.md),
-[ADR-0015](../../adr/0015-line-source-kernel-default.md). API:
+[ADR-0015](../../adr/0015-line-source-kernel-default.md) (line kernel),
+[ADR-0017](../../adr/0017-soil-kernel-at-frequency.md) (soil at frequency). API:
 `groundfield.solver.image_2layer.solve_image_2layer`.
 
 ## Audit trail

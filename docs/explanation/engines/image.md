@@ -359,7 +359,8 @@ the warnings: [warnings reference](../../reference/warnings.md).
   (mesh and step voltage of grids; `groundfield.references.ieee80`).
 
 Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
-[ADR-0015](../../adr/0015-line-source-kernel-default.md). API:
+[ADR-0015](../../adr/0015-line-source-kernel-default.md) (line kernel),
+[ADR-0017](../../adr/0017-soil-kernel-at-frequency.md) (soil at frequency). API:
 `groundfield.solver.image.solve_image` (called through `Engine.solve`).
 
 ## Audit trail
@@ -378,4 +379,6 @@ Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 
     The exact line kernel is the default of the image family since 2026.11;
     `mom` had the point kernel only up to 2026.11.0. The point kernel was the
-    only kernel up to 0.15.0 and reproduces its numbers (`kernel="point"`).
+    only kernel up to 0.15.0. `kernel="point"` reproduces its numbers for rods,
+    rings and straight strips, not for grids and polylines, which have one
+    current per straight wire now (note above).

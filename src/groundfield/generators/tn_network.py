@@ -283,7 +283,7 @@ def _default_building_placement() -> PlacementSpec:
 
 
 def _default_cabinet_placement() -> PlacementSpec:
-    """The cabinet placement of the default configuration up to 2026.11.
+    """The cabinet placement of the default configuration up to 0.15.0.
 
     A wide Manhattan strip along the substation row; since user decisions
     Q22 and Q35 the default places one cabinet per building group instead

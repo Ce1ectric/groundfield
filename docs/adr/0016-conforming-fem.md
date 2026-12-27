@@ -9,7 +9,7 @@
 
 ## Context
 
-Up to 2026.11 `fem` replaced every galvanic cluster by one *equivalent
+Up to 0.15.0 `fem` replaced every galvanic cluster by one *equivalent
 hemisphere* — the hemisphere with the closed-form resistance of the
 electrodes in homogeneous soil of the top-layer resistivity — and solved
 the volume problem of that hemisphere. In homogeneous soil that reproduces

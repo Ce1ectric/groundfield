@@ -42,7 +42,7 @@ solid rod — and warns with `InterfaceContactWarning`; see the
 [`image_2layer` page](../../explanation/engines/image_2layer.md#electrodes-that-reach-the-interface).)
 How the current is
 distributed over the segments — uniform per unit length on each
-electrode (image family) or one unknown per segment (`mom` family) — is
+straight wire (image family) or one unknown per segment (`mom` family) — is
 a property of the backend, see [Solver](solver.md) and
 [source kernels](../../explanation/kernels.md).
 

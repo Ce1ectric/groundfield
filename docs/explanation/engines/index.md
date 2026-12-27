@@ -475,8 +475,9 @@ removed no earlier than 2027.5.
   integral into a finite sum of complex images. For one and two layers the
   closed forms are exact and no fit was ever used on a solve path; the
   three-layer kernel was structurally incomplete and has raised since
-  0.11.0. `cim` now runs the `image` auto-dispatch, which gives the numbers
-  `cim` gave on every world it accepted. The fit itself,
+  0.11.0. `cim` now runs the `image` auto-dispatch, so its numbers of 0.15.0
+  moved like those of `image` (line kernel, one current per straight wire and
+  soil layer; changelog). The fit itself,
   `groundfield.solver.cim.fit_complex_images`, remains available for
   studies of the spectral reflection coefficient; it reports convergence
   only when the maximum error on an independent grid meets the tolerance.

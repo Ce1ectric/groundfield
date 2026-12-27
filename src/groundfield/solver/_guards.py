@@ -379,9 +379,11 @@ def _require_image_separation(
         "a mesh-dependent, far too large grounding impedance). Bury "
         "the wire (e.g. z = 0.7 m; z is a depth, positive downwards). "
         "If it is a conductor that rises to the surface at a flat angle, "
-        "end it at least one wire radius below the surface, or take "
-        "longer pieces (Engine.segment_length and "
-        "Conductor.discretize_segment_length)."
+        "end it at least one wire radius below the surface (lower the head "
+        "of the rod it ends on, or end it on a junction at that depth; "
+        "bare coordinates are no node), or take longer pieces "
+        "(Conductor.discretize_segment_length, with mom and mom_sommerfeld "
+        "Engine.segment_length as well)."
     )
 
 

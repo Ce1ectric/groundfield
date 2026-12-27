@@ -622,11 +622,14 @@ class Engine(BaseModel):
           work with numba, 3.6 times without (``image_far_field="point"``:
           0.8 times).
         - ``"point"`` — each segment's current sits at its midpoint;
-          reproduces the results of releases up to 0.15.0 (of the ``mom``
-          family up to 2026.11.0), except for horizontal and sloping wires
-          in two-layer soil once a wire reaches :math:`h_1` (changelog,
-          C5); worlds with inductive conductors also need
-          ``earth_galvanic_model="dc"``. Its row sums
+          the kernel of the image family up to 0.15.0 and of the ``mom``
+          family up to 2026.11.0. It does not take back what else changed
+          since (changelog): in the image family one current per straight
+          wire and soil layer (2026.11: grids, stars, polylines, wires
+          through :math:`h_1`), and in two-layer soil horizontal and sloping
+          wires once a wire reaches :math:`h_1` and bare conductors with a
+          piece across it (2026.12, C5); worlds with inductive conductors
+          also need ``earth_galvanic_model="dc"``. Its row sums
           carry an error of about :math:`-0.23/L`, so the grounding
           resistance converges to a value 0.9–1.9 % below the exact
           uniform-current solution (review pass 10, 10.28), and ``mom``
@@ -713,8 +716,9 @@ class Engine(BaseModel):
             "Green's-function kernel: None (default) lets the backend choose "
             "its preferred kernel ('line' for the built-in backends); "
             "'line' (exact uniform line sources, Galerkin "
-            "form) or 'point' (midpoint point sources, the kernel of releases "
-            "up to 0.15.0) request one explicitly."
+            "form) or 'point' (midpoint point sources, the kernel of the image "
+            "family up to 0.15.0 and of the mom family up to 2026.11.0) request "
+            "one explicitly."
         ),
     )
     image_series_tol: float = Field(

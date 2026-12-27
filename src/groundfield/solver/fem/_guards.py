@@ -32,7 +32,7 @@ def reject_electrodes_out_of_the_soil(world: "World") -> None:
     or above the surface, in the surface plane (``2 z <= wire_radius``: the
     mirror image lies inside the wire) or with a part in the air
     (:func:`groundfield.solver._guards._check_segment_depths`). The
-    equivalent-hemisphere reduction of ``fem`` (up to 2026.11) solved such
+    equivalent-hemisphere reduction of ``fem`` (up to 0.15.0) solved such
     worlds: its formulas clamped the depth at 1 mm, so a ring 0.5 m in the
     air read like a ring 1 mm deep (audit D2A-06). The conforming model
     refuses them as well, with the same three conditions, on the

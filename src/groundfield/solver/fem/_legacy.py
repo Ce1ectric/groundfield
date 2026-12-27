@@ -1,10 +1,11 @@
 """Names of the equivalent-hemisphere reduction, kept for compatibility (private).
 
-Up to 2026.11 ``fem`` replaced every cluster by an equivalent hemisphere
-(:func:`equivalent_hemisphere_radius`) and warned with
-:class:`FemReductionWarning` where the reduction did not represent the
-world. The conforming model replaced it (user decision Q37); both names
-stay importable from :mod:`groundfield.solver.fem`.
+Up to 0.15.0 ``fem`` replaced every cluster by an equivalent hemisphere
+(:func:`equivalent_hemisphere_radius`). :class:`FemReductionWarning` was
+written during the work on 2026.11 for worlds the reduction did not
+represent; no release emitted it. The conforming model of 2026.11 replaced
+the reduction (user decision Q37); both names stay importable from
+:mod:`groundfield.solver.fem`.
 """
 
 from __future__ import annotations

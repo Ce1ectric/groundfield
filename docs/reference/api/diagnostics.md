@@ -95,7 +95,7 @@ The checks guard the assumptions of the thin-wire model (see
   backend, emits it as a `UserWarning` — `solve_mutual_matrix` and
   `solve_mutual_field` do not); above the engine's limit the solver
   refuses to start with `ResourceLimitError`, before anything of that
-  size is allocated (every segment backend and `solve_mutual_*`).
+  size is allocated (every backend and `solve_mutual_*`).
   Both are set per engine and count both sizes: the limit with
   `Engine(max_segments=...)`, the notice with
   `Engine(warn_segments=...)` (positive integers; user decisions Q17 and

@@ -292,9 +292,8 @@ limit, reduce $N$ (segment length, fewer electrodes per solve) first.
       potential at probe points, was the definition up to 0.15.0.
     - The default kernel is the exact line source (ADR-0015), in the image
       family since 2026.11 and in the `mom` family since 2026.12;
-      `kernel="point"` reproduces the older numbers, except for horizontal
-      and sloping wires in a two-layer world with a wire at the interface
-      (changelog, C5).
+      `kernel="point"` brings back the older kernel, not every older number
+      ([the point kernel](../explanation/kernels.md#the-point-kernel)).
 
 ## See also
 

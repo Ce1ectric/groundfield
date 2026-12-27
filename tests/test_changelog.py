@@ -60,7 +60,7 @@ def _calendar_releases() -> list[str]:
     return [
         v
         for v, _ in _HEADING_RE.findall(_text(CHANGELOG))
-        if re.fullmatch(r"20\d\d\.\d+\.\d+", v)
+        if re.fullmatch(r"20\d\d\.\d+\.\d+\S*", v)
     ]
 
 

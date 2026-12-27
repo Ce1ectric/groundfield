@@ -281,7 +281,8 @@ solve.
 
 - **Point kernel** (`kernel="point"`). It places the current of a segment at its
   midpoint. It is there to reproduce old results: those of 0.15.0, and those of
-  `mom` and `mom_sommerfeld` up to 2026.11.0, which had no other kernel.
+  `mom` and `mom_sommerfeld` up to 2026.11.0, which had no other kernel
+  ([what moved for other reasons](../explanation/kernels.md#the-point-kernel)).
 
     **How large:** with fine segments grounding resistances of rods, rings and
     strips come out 0.9–1.9 % below those of the line kernel; no refinement
@@ -690,8 +691,8 @@ solve.
     thinner than 0.28 … 1.34 m, depending on the preset (0.78 m with the
     default), gives $\rho_2$. A preset holds for its class only (the AP1
     station with `"lv_group_4_p40"`: rms 39.9 %); even `"station"` leaves up
-    to 15.7 % at $h_1$ = 5 m. The presets have not been re-derived since:
-    release 2026.11.0 changed LV-network results against 0.15.0 alone by up to
+    to 15.7 % at $h_1$ = 5 m. The presets were derived with groundfield 0.14.0
+    and have not been re-derived since: release 2026.11.0 changed LV-network results against 0.15.0 alone by up to
     +13.6 % in the input impedance and +42 % in a house's $Z_G$ diagonal, and
     2026.12.0 changes networks with inductive conductors again (changelog, C1).
 

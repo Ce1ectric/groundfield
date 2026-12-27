@@ -30,9 +30,10 @@ Schema versions
 could misread a file. :func:`load_result` reads every version up to
 :data:`RESULT_SCHEMA_VERSION` and raises :class:`ResultFormatError` for
 a newer one, instead of guessing. A result is written in the lowest version
-whose readers know its soil kernel (for metal below $h_1$, groundfield 2026.11.0
-still takes line sources as points in the potential, finding C4 of the changelog
-of 2026.12.0):
+whose readers know its soil kernel. Groundfield 2026.11.0 reads version 1, but
+with metal or a field point below $h_1$ its :meth:`FieldResult.potential
+<groundfield.solver.result.FieldResult.potential>` takes the line sources as
+points (finding C4 in the changelog of 2026.12.0). The versions:
 
 - 1: the soil kernel is that of direct current at every frequency.
 - 2: ``metadata["earth_galvanic_model"]`` is ``"frequency"`` and at least one

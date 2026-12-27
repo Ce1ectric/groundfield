@@ -152,13 +152,14 @@ The work-streams of release 2026.11.0 ran v0.15.0 and its release candidate
 back to back in separate processes, one BLAS thread, on a shared machine with
 two cores; times are wall-clock (best of two for the short ones), memory is
 the `tracemalloc` peak, which is deterministic. Wall-clock ratios vary
-with the machine load; memory ratios do not. For 2026.12.0 only the times of
-the line kernel in [`mom`](#the-line-kernel-in-mom) and `mom_sommerfeld` were
-measured again. The scripts belong to the release evidence; the memory gates are part of the test suite
+with the machine load; memory ratios do not. For 2026.12.0 the times of
+the line kernel in [`mom`](#the-line-kernel-in-mom) and `mom_sommerfeld`, of the
+frequency term and of field maps below $h_1$ were measured; the other times are
+those of 2026.11.0. The scripts belong to the release evidence; the memory gates are part of the test suite
 (`tests/test_kernel_performance.py`), the timing gates run with
 `--run-benchmark`.
 
-### Galvanic solves (point kernel, in 2026.11.0 bit-identical to v0.15.0)
+### Galvanic solves (point kernel)
 
 | Workload | $N$ | v0.15.0 time / memory | 2026.11 time / memory |
 |---|---:|---|---|
@@ -199,8 +200,8 @@ relative to the point kernel, measured on the state of 2026.11.0:
 
 The rows are `image`; `mom` has [its own table](#the-line-kernel-in-mom).
 Install the extra `fast` (numba) for the compiled far field;
-`kernel="point"` has the old cost and, apart from horizontal and sloping
-wires in two-layer soil once a wire reaches $h_1$, the old numbers.
+`kernel="point"` has the old cost; which old numbers it gives is described
+under [the point kernel](kernels.md#the-point-kernel).
 
 ??? note "Measurements and audit trail"
 

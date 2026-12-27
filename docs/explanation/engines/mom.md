@@ -89,7 +89,9 @@ selects how the equation is tested:
 
     with $L_i$ the length and $a_i$ the wire radius of segment $i$. It
     reproduces the results up to 2026.11.0, except for horizontal and sloping
-    wires once a wire of the world reaches $h_1$
+    wires once a wire of the world reaches $h_1$, bare conductors with a piece
+    across $h_1$, and worlds with inductive conductors, which also need
+    `earth_galvanic_model="dc"`
     ([point kernel](../../reference/known-limitations.md#current-ansatz-and-source-kernels)).
 
 `metadata["solver"]` says which ran (`"galerkin"` or `"point_matching"`),

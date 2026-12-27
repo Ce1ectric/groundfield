@@ -291,7 +291,7 @@ _IMAGE_FAMILY = frozenset({"image", "image_2layer", "image_nlayer"})
 def _check_backend(world: "World", engine: "Engine", where: str) -> str:
     """Check the engine's backend and return the kernel it runs (10.34).
 
-    ``solve_mutual_*`` assemble the image-family multi-port. Up to 2026.11
+    ``solve_mutual_*`` assemble the image-family multi-port. Up to 0.15.0
     they ignored ``Engine.backend``: an engine for ``mom`` returned image
     numbers (an 8-arm star 7.854 Ω instead of mom's 7.128 Ω). The backend
     is resolved and checked like :meth:`Engine.solve` does (aliases, soil

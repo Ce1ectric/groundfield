@@ -36,6 +36,8 @@ A world that a backend **cannot represent** raises
 * electrodes with a concrete-shell correction (ADR-0012);
 * leakage-free junction nodes (``World.junctions``) on a backend that
   does not build its nodal system through the shared pipeline;
+* impressed voltage sources on a backend that does not declare
+  ``voltage_sources``;
 * a source kernel requested explicitly that the backend does not
   implement;
 * ``earth_galvanic_model="frequency"`` on a backend that does not declare
