@@ -131,21 +131,6 @@ def test_line_kernel_is_the_default_and_point_is_unchanged() -> None:
 
 
 @pytest.mark.finding("10.28")
-def test_line_kernel_is_rejected_by_other_backends() -> None:
-    """Backends outside the image family refuse ``kernel="line"``.
-
-    The refusal may come from the engine (construction) or from a backend
-    capability check at solve time; both raise a ``ValueError`` naming
-    the kernel.
-    """
-    w = gf.create_world(soil=gf.HomogeneousSoil(resistivity=RHO))
-    gf.create_electrode(w, "rod", name="g", position=(0.0, 0.0, 0.5), length=2.0)
-    gf.create_source(w, attached_to="g", magnitude=1.0)
-    with pytest.raises(ValueError, match="line"):
-        w.solve(gf.Engine(backend="mom", kernel="line"))
-
-
-@pytest.mark.finding("10.28")
 def test_result_records_kernel_and_segment_directions() -> None:
     w = gf.create_world(soil=gf.HomogeneousSoil(resistivity=RHO))
     gf.create_electrode(w, "rod", name="g", position=(0.0, 0.0, 0.5), length=2.0)
@@ -387,3 +372,32 @@ def test_numba_far_field_block_is_bit_identical(monkeypatch) -> None:
     )
     np.testing.assert_array_equal(compiled[0], plain[0])
     np.testing.assert_array_equal(compiled[1], plain[1])
+
+
+@pytest.mark.parametrize("backend", ["image", "image_2layer", "mom", "mom_sommerfeld"])
+@pytest.mark.parametrize("beyond_the_budget", [False, True])
+def test_only_the_point_kernel_warns_of_its_clamp(
+    monkeypatch, backend, beyond_the_budget
+) -> None:
+    """Bonded strips 0.4 mm apart: the line kernel replaces the clamped entries."""
+    from groundfield.solver import _kernels
+
+    if beyond_the_budget:
+        monkeypatch.setattr(_kernels, "MATRIX_BUDGET_BYTES", 0)
+    layered = backend in ("image_2layer", "mom_sommerfeld")
+    w = gf.create_world(
+        soil=gf.TwoLayerSoil(rho_1=100.0, rho_2=300.0, h_1=2.0)
+        if layered
+        else gf.HomogeneousSoil(rho=100.0)
+    )
+    for name, y in (("A", 0.0), ("B", 4e-4)):
+        gf.create_electrode(w, "strip", name=name, start=(0, y, 0.8), end=(6, y, 0.8))
+    gf.create_conductor(w, start="A", end="B")
+    gf.create_source(w, attached_to="A", magnitude=1.0)
+    for kernel in ("line", "point"):
+        engine = gf.create_engine(backend=backend, kernel=kernel, segment_length=0.5)
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            w.solve(engine)
+        clamped = [r for r in record if "_self_corrected_kernel" in str(r.message)]
+        assert len(clamped) == (kernel == "point")

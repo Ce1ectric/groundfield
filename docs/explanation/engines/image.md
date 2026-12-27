@@ -226,10 +226,10 @@ second engine on the same world: `compare_engines` with `mom`, or
 
 Two effects make up the accuracy of `image`, and they differ in size:
 
-- **Impedances** are accurate to about a per cent on grids and a few per
-  cent on stars against `mom` on the same discretisation (one current per
-  segment, same point kernel). Rings and single rods are exact by symmetry
-  or nearly so.
+- **Impedances.** Against `mom` on the same segments (one current per
+  segment, same line kernel) grids read 0.4 … 0.7 % high and stars 2 % (three
+  arms) to 11 % (eight arms). A ring is exact by symmetry; a 3 m rod lies
+  0.9 % above the thin-wire solution.
 - **Field quantities next to the electrode** (touch, step and mesh
   voltages within a few metres of a grid corner or a star tip) can be off
   by about ten per cent next to a grid corner and by tens of per cent next
@@ -257,9 +257,9 @@ In the near-field table below the touch voltage has its feet 1 m outside
 the corner or tip, and the step starts at the surface point **above** the
 corner or tip and reaches 1 m outwards. The warning text and
 `groundfield.postprocess.safety` quote the step from 1 m to 2 m outside
-instead, next to the touch voltage at 1 m: at the grid corner the image
-family reads +6 % / −8 % with the default line kernel (+5 % / −8 % with
-the point kernel).
+instead, next to the touch voltage at 1 m: at the corner of the 20 m grid of
+the table the image family reads +5 % / −8 % against `mom`, beyond the tip of
+the star +9 % / −17 %.
 
 The safety helpers therefore warn: `touch_voltage`, `step_voltage`,
 `touch_voltage_envelope` and `touch_voltage_at_part` emit
@@ -277,27 +277,24 @@ Generated from the benchmark run measured on 2026-12-26 with groundfield 2026.11
 
 | Benchmark | Measure | Bound | Worst measured | Cases | Status | Note |
 |---|---|---|---|---|---|---|
-| B2 Rod, homogeneous soil | abs(Z/Z_ref - 1) | 1.5 % | 0.79 % | 3 | pass | point kernel |
-| B3 Ring, homogeneous soil | abs(Z/Z_ref - 1) | 1.5 % | 1.2 % | 3 | pass | point kernel (10.28) |
+| B2 Rod, homogeneous soil | abs(Z/Z_ref - 1) | 1.2 % | 0.92 % | 3 | pass | uniform-current ansatz |
+| B3 Ring, homogeneous soil | abs(Z/Z_ref - 1) | 0.3 % | 0.24 % | 3 | pass | polygon against circle |
 | B8 Two-port reciprocity | abs(Z_AB/Z_BA - 1) | 1e-10 | 0 | 1 | pass |  |
-| B10 Ring with three bonded rods | abs(Z/Z_ref - 1) | 3 % | 2.8 % | 2 | pass | uniform current per straight wire (10.22); target 2 % |
-| B13 Ring with an inductive 400 m line (`image_vs_mom`) | compare_engines row deviation (Re and Im) | 5 % | 1.0 % | 1 | pass | inductive branch shared; galvanic part differs by the ansatz |
+| B10 Ring with three bonded rods | abs(Z/Z_ref - 1) | 3.5 % | 3.0 % | 2 | pass | uniform current per straight wire (10.22); target 2 % |
+| B13 Ring with an inductive 400 m line (`image_vs_mom`) | compare_engines row deviation (Re and Im) | 5 % | 0.23 % | 1 | pass | inductive branch shared; galvanic part differs by the ansatz |
 | B13 Ring with an inductive 400 m line (`pollaczek_x`) | abs(X'/X'_P - 1), X' = Im(Z_1600 m - Z_800 m) / 800 m at 1 kHz | 0.5 % | 9.0e-6 | 1 | pass | the two-length difference cancels the end effects; the 400 m line itself is 3.7 % (1 kHz) and 10.8 % (50 Hz) below l X'_P (finite length, l / delta = 2.5 and 0.56) |
 | B13 Ring with an inductive 400 m line (`pollaczek_r`) | abs(R'/R'_P - 1), same difference | 2 % | 1.1 % | 1 | pass | converges from below with the length (-4.5 % for 400/800 m); the 400 m line is 34 % (1 kHz) and 17 % (50 Hz) below l R'_P |
 
 Near-field quantities against `mom` on the same discretisation (uniform-current ansatz; homogeneous 100 Ω·m, ds = 0.5 m):
 
-| Case | Backend (kernel) | Impedance | Touch voltage, 1 m outside | Step voltage, 1 m | Mesh voltage |
+| Case | Backend | Impedance | Touch voltage, 1 m outside | Step voltage, 1 m | Mesh voltage |
 |---|---|---|---|---|---|
-| grid 20 m × 20 m, 4 × 4 meshes, at 0.5 m; corner | `mom` (reference) | 2.3473 Ω | 0.9377 V/A | 0.3664 V/A | 0.5305 V/A |
-| | `image` (`point`) | +0.57 % | +5.1 % | −11 % | +6.1 % |
-| | `image` (`line`) | +1.1 % | +6.4 % | −11 % | +8.6 % |
-| star, 4 arms of 10 m, at 0.5 m; arm tip | `mom` (reference) | 5.3784 Ω | 3.4271 V/A | 0.7858 V/A | — |
-| | `image` (`point`) | +3.4 % | +8.8 % | −22 % | — |
-| | `image` (`line`) | +4.3 % | +10 % | −23 % | — |
-| ring r = 5 m at 0.5 m | `mom` (reference) | 6.3596 Ω | 2.9730 V/A | 1.0493 V/A | — |
-| | `image` (`point`) | +4.4e-16 | +6.7e-16 | −1.2e-15 | — |
-| | `image` (`line`) | +0.88 % | +1.8 % | +5.3e-5 | — |
+| grid 20 m × 20 m, 4 × 4 meshes, at 0.5 m; corner | `mom` (reference) | 2.3590 Ω | 0.9482 V/A | 0.3656 V/A | 0.5424 V/A |
+| | `image` | +0.61 % | +5.2 % | −11 % | +6.2 % |
+| star, 4 arms of 10 m, at 0.5 m; arm tip | `mom` (reference) | 5.4165 Ω | 3.4559 V/A | 0.7916 V/A | — |
+| | `image` | +3.6 % | +9.2 % | −23 % | — |
+| ring r = 5 m at 0.5 m | `mom` (reference) | 6.4156 Ω | 3.0278 V/A | 1.0493 V/A | — |
+| | `image` | +4.4e-16 | +1.1e-15 | +4.4e-16 | — |
 
 Kernel check — signed deviation from the exact uniform-current resistance:
 
@@ -371,12 +368,12 @@ Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
     user decisions Q30 and Q44 it belongs to every straight wire of an
     electrode. With one current for the whole grid, the 20 m grid with
     4 × 4 meshes read +3.9 % against `mom`, and the touch and step voltages
-    1 m and 1 m … 2 m outside its corner read +20 % / −21 % (now +6 % / −8 %
-    with the line kernel, +5 % / −8 % with the point kernel). The generated
-    tables are measured with one current per straight wire.
+    1 m and 1 m … 2 m outside its corner read +20 % / −21 % (now +5 % /
+    −8 %). The generated tables are measured with one current per straight
+    wire.
 
 ??? note "Kernel default (ADR-0015)"
 
-    The exact line kernel is the default of the image family since 2026.11.
-    The point kernel was the only kernel up to 0.15.0 and reproduces its
-    numbers (`kernel="point"`).
+    The exact line kernel is the default of the image family since 2026.11;
+    `mom` had the point kernel only up to 2026.11.0. The point kernel was the
+    only kernel up to 0.15.0 and reproduces its numbers (`kernel="point"`).

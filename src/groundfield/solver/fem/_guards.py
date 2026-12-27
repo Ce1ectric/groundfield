@@ -184,10 +184,11 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
     anything that depends on the engine's settings, audit R2A-04), the
     discretisation with its resource limit, the burial-depth guard of every
     segment (galvanic conductor segments included) and the point form of
-    the reaction matrix at the first interface (``mom``, ``mom_sommerfeld``,
-    ``image_2layer`` with ``kernel='point'``). It mirrors ``prepare`` of
-    those backends (``solver/mom.py``, ``solver/mom_sommerfeld.py``,
-    ``solver/image_2layer.py``) and resolves the kernel like
+    the reaction matrix at the first interface with point images
+    (:func:`~groundfield.solver._guards._point_image_interface`). It mirrors
+    ``prepare`` of those backends (``solver/mom.py``,
+    ``solver/mom_sommerfeld.py``, ``solver/image_2layer.py``) and resolves the
+    kernel like
     :meth:`Engine.solve <groundfield.solver.engine.Engine.solve>`.
 
     A refusal by the resource limit is a setting of the engine (kind
@@ -197,11 +198,12 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
     is checked by :func:`remedy`. The reason is
     the backend's own (the first clause of its message).
     """
-    from groundfield.diagnostics import ResourceLimitError
+    from groundfield.diagnostics import ResourceLimitError, _piece_segment_length
     from groundfield.solver._guards import (
         _check_point_interface_diagonal,
         _check_segment_depths,
         _close_to_interface,
+        _point_image_interface,
     )
     from groundfield.solver._kernels import DEFAULT_KERNEL
     from groundfield.solver._pipeline import (
@@ -240,18 +242,26 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
                     "layers only with every segment in the top layer",
                 )
         try:
-            disc = discretise(world, engine, None if h_1 is None else (h_1,))
+            disc = discretise(
+                world,
+                engine,
+                None if h_1 is None else (h_1,),
+                piece_segment_length=_piece_segment_length(
+                    world, engine.model_copy(update={"backend": backend})
+                ),
+            )
             build_topology(world, disc)  # adds the galvanic conductor segments
             _check_segment_depths(disc.segments, where=backend, kernel=kernel)
         except ResourceLimitError as exc:
             return _Refusal("limit", _first_clause(str(exc), backend))
         except (ValueError, NotImplementedError) as exc:
             return _Refusal("world", _first_clause(str(exc), backend))
-        if h_1 is None or (backend == "image_2layer" and kernel == "line"):
+        interface = _point_image_interface(stack, str(kernel))
+        if interface is None:
             return None
         arrays = SegmentArrays.from_segments(disc.segments)
         z = arrays.points[:, 2]
-        cross_layer = bool(z.max() >= h_1)
+        cross_layer = bool(z.max() >= interface)
         tangents = arrays.tangents()
         try:
             _check_point_interface_diagonal(
@@ -259,7 +269,7 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
                 arrays.points,
                 arrays.lengths,
                 tangents,
-                h_1,
+                interface,
                 backend=f"'{backend}'",
                 remedy="Use another backend",
                 cross_layer=cross_layer,
@@ -267,7 +277,7 @@ def _backend_refusal(world: "World", engine: "Engine", backend: str) -> _Refusal
         except (ValueError, NotImplementedError) as exc:
             slope = np.abs(tangents[:, 2])
             _, _, finer = _close_to_interface(
-                z, arrays.lengths, slope, arrays.radii, h_1, cross_layer
+                z, arrays.lengths, slope, arrays.radii, interface, cross_layer
             )
             return _Refusal("segment_length", _first_clause(str(exc), backend), finer)
     return None
@@ -324,6 +334,16 @@ def remedy(world: "World", engine: "Engine") -> str:
         f"world: {reason}."
         for reason, names in by_reason.items()
     )
+    if not named and engine.kernel == "point":
+        default = engine.model_copy(update={"kernel": None})
+        accepting = [
+            f"'{b}'" for b in candidates if _backend_refusal(world, default, b) is None
+        ]
+        if accepting:
+            return (
+                f"Use backend={' or '.join(accepting)} with the line kernel "
+                f"(Engine.kernel='line', the default). With kernel='point' {refused}"
+            )
     if not named:
         return f"No backend solves this world yet. {refused}"
     if named == ["mom_sommerfeld"]:

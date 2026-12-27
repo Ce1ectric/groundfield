@@ -122,10 +122,13 @@ def test_multi_layer_soils_are_routed_to_mom_sommerfeld() -> None:
 
 
 @pytest.mark.finding("10.83", "10.31")
-def test_mom_is_described_as_point_matching_not_galerkin() -> None:
+def test_mom_names_the_scheme_of_each_kernel() -> None:
+    """Galerkin with the line kernel, point matching with ``kernel="point"``."""
     text = _engine("mom")
-    assert "point matching" in text
-    assert "This is **not** a Galerkin scheme" in text
+    assert (
+        '`"line"`** (default) tests with the basis functions, the **Galerkin**' in text
+    )
+    assert 'point (`kernel="point"`: point matching' in text
     for page in (*ENGINE_PAGES, "index"):
         body = _engine(page)
         assert "Galerkin MoM" not in body

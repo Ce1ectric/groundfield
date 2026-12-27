@@ -278,9 +278,9 @@ def _strip_world():
     return w
 
 
-def test_a_strip_lies_between_mom_and_the_uniform_current_image() -> None:
-    """The equipotential strip: below the image family's uniform current,
-    within about a per cent of mom (whose point kernel lies low)."""
+def test_a_strip_lies_below_mom_and_the_uniform_current_image() -> None:
+    """The equipotential strip: fewer degrees of freedom of the current read
+    high, one per segment (``mom``) less than one per strip (``image``)."""
     # user decision Q37 (part B)
     w = _strip_world()
     z3 = _z(w)
@@ -298,8 +298,8 @@ def test_a_strip_lies_between_mom_and_the_uniform_current_image() -> None:
             .cluster_impedance("g1")[0]
             .real
         )
-    assert zm < z3 < zi
-    assert abs(z3 / zm - 1.0) < 0.02
+    assert z3 < zm < zi
+    assert zm / z3 - 1.0 < 4e-3
 
 
 def test_two_clusters_have_a_symmetric_port_matrix_and_a_transfer_resistance() -> None:

@@ -112,12 +112,14 @@ def test_w4r2b_03_the_texts_give_the_distance_from_which_2e_3_holds() -> None:
 def test_w4r2b_05_the_b8_note_does_not_read_moms_coarse_transfer_impedance_as_fems_error() -> (
     None
 ):
-    # audit W4R2B-05 (test of auditor W4R2B): mom's floating-port Z_BA at
-    # ds = 0.5 m is not converged; fem's transfer resistance is right
+    # audit W4R2B-05 (test of auditor W4R2B): the floating-port Z_BA of mom's
+    # point kernel at ds = 0.5 m is not converged; fem's transfer resistance is
+    # right (the line kernel lies between the two)
     page, tol = _text(FEM_PAGE), _text(TOLERANCES)
     for text in (page, tol):
         assert "0.96 % below the floating-port" not in text
-        assert "1/32 m" in text and "not converged" in text
+        assert "1/32 m" in text
+    assert "not converged" in page and "mom (point kernel) refined" in tol
 
 
 def test_w4r2b_05_the_transfer_estimate_is_documented() -> None:

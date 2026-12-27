@@ -133,14 +133,15 @@ $\rho_\text{eff} = \rho$.
 |---|---|
 | Green's function | the potential of a unit point current in the layered soil; the engines differ in how they evaluate it |
 | image family | the engines `image` and `image_2layer`: closed-form Green's functions (air image, Tagg/Sunde series) and one uniform current per straight wire |
-| `mom` family | the engines `mom` and `mom_sommerfeld`: one current per segment, point matching |
+| `mom` family | the engines `mom` and `mom_sommerfeld`: one current per segment |
 | image series, Tagg/Sunde series | the two-layer Green's function as a sum of mirror images whose strengths are powers of the reflection coefficient $K$ |
 | Sommerfeld integral | the layered Green's function as an integral over the horizontal wavenumber; evaluated by quadrature in `mom_sommerfeld` and for electrodes through a layer interface |
 | cross-layer path | the Sommerfeld kernel that `image_2layer` and `mom` use as soon as an electrode reaches the layer interface (ADR-0007) |
 | canonical layer stack | the soil after dropping zero-thickness layers and merging equal neighbours; a `TwoLayerSoil(ρ, ρ, h)` is solved as homogeneous |
 | uniform-current ansatz | the current model of the image family: one leakage current per unit length per straight wire; impedance-grade, not field-grade next to grids and stars |
-| point matching | the testing of the `mom` family: one pulse current per segment, the potential matched at every segment midpoint (collocation) |
-| source kernel | how a segment's current enters the Green's function: `"line"` (exact uniform line source, the default of the image family) or `"point"` (midpoint point source, always in the `mom` family) |
+| Galerkin | the testing of the line kernel: the potential is averaged along every segment, with the same weights that distribute its current; with one pulse current per segment the scheme of the `mom` family |
+| point matching | the testing of the point kernel: the potential is matched at every segment midpoint (collocation) |
+| source kernel | how a segment's current enters the Green's function: `"line"` (exact uniform line source, the default of the image and the `mom` family) or `"point"` (midpoint point source, the kernel of 0.15.0 and of the `mom` family up to 2026.11.0) |
 | reaction matrix, multiport matrix | the matrix that turns the leakage currents of segments or wires into their potentials; reduced per cluster it is the mutual grounding-impedance matrix |
 | transfer impedance | the mutual grounding impedance $Z_{ij}$ of two different clusters: the off-diagonal entries of the multiport matrix |
 | earth-return model | how the soil enters the inductance of conductors: `sommerfeld` (default), `carson_series` (long parallel lines), `perfect_mirror` (diagnostic baseline) |

@@ -212,15 +212,16 @@ def test_a_rod_matches_the_solid_rod_finite_volume_model() -> None:
     assert abs(z / limit - 1.0) < 1e-4, (z, fv)
 
 
-def test_a_rod_lies_below_the_uniform_current_value_and_above_point_matching() -> None:
-    """Equipotential solid rod: below the uniform current of the line kernel
-    (an upper bound), above mom's point kernel (biased low, 10.28)."""
+def test_a_rod_lies_below_the_integral_engines() -> None:
+    """Equipotential solid rod: fewer degrees of freedom of the current read
+    high, one per segment (``mom``) less than one per rod (``image``)."""
     # user decision Q37
     w = _rod_world(H100, top=0.5)
     z = _z(w)
     image = _z(w, "image", segment_length=0.1)
     mom = _z(w, "mom", segment_length=0.25)
-    assert mom < z < image
+    assert z < mom < image
+    assert mom / z - 1.0 < 6e-3  # +0.49 %; the point kernel reads -0.59 %
     assert 0.005 < image / z - 1.0 < 0.015  # +1.0 %
     dwight = 100.0 / (2 * math.pi * 3.0) * (math.log(4 * 3.0 / 0.008) - 1.0)
     assert dwight > z  # Dwight ignores the depth of the head
@@ -319,9 +320,9 @@ def test_rings_in_three_layer_soil_match_the_hankel_ring(
     z = _z(w)
     hankel = ref.ring_layered_hankel(rhos, thicknesses, 2.0, depth, 0.008)
     assert abs(z / hankel - 1.0) < 2e-4, (z, hankel)
-    if depth < thicknesses[0]:  # mom_sommerfeld: top layer, point kernel low
+    if depth < thicknesses[0]:  # mom_sommerfeld: top layer only
         msf = _z(w, "mom_sommerfeld", segment_length=0.25)
-        assert 0.0 < z / msf - 1.0 < 0.03
+        assert abs(z / msf - 1.0) < 2e-3
 
 
 @pytest.mark.slow
@@ -338,11 +339,13 @@ def test_a_rod_through_the_interface_matches_the_solid_rod_finite_volume_model(
     w = _rod_world(_two(*rhos, 2.0), top=0.5)
     z = _z(w)
     assert abs(z / limit - 1.0) < 2e-4, (z, fv)
-    # the integral engines: one uniform current per layer above, mom below
+    # the integral engines lie above, with one current per layer more than with
+    # one per segment
     assert (
-        _z(w, "mom", segment_length=0.25)
-        < z
+        z
+        < _z(w, "mom", segment_length=0.25)
         < _z(w, "image_2layer", segment_length=0.1)
+        < 1.015 * z
     )
 
 
@@ -821,19 +824,65 @@ def test_the_remedy_names_only_backends_that_solve_the_world(soil, named) -> Non
         assert f"Use backend='{named}'" in text, text
 
 
+def test_the_remedy_names_the_line_kernel_where_only_points_are_refused() -> None:
+    """A strip 1 mm above ``h_1``: every backend refuses it with points."""
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=100.0, rho_2=500.0, h_1=1.5))
+    gf.create_electrode(w, "strip", name="A", start=(0, 0, 1.499), end=(4, 0, 1.499))
+    gf.create_source(w, attached_to="A", magnitude=1.0)
+    text = _fem_error(w, kernel="point")
+    assert "Use backend='mom' or 'image_2layer' with the line kernel" in text, text
+    assert "With kernel='point' 'mom' and 'image_2layer' refuse this world" in text
+
+
+def test_the_remedy_counts_the_parts_of_bare_conductors() -> None:
+    """``mom`` cuts a PEN in one piece of 60 m into 120 parts, ``image`` does not."""
+    w = gf.create_world(soil=H100)
+    for name, x in (("a", 0.0), ("b", 60.0)):
+        gf.create_electrode(w, "rod", name=name, position=(x, 0, 0.8), length=2.0)
+    gf.create_conductor(
+        w,
+        name="pen",
+        start="a",
+        end="b",
+        cross_section=50e-6,
+        coupling_to_soil="galvanic",
+        discretize_segment_length=60.0,
+    )
+    gf.create_source(w, attached_to="a", magnitude=1.0)
+    text = _fem_error(w, segment_length=0.5, max_segments=100)
+    assert "resource limit refuses the world for 'mom' (World" in text, text
+    assert "GiB)): raise Engine.max_segments" in text, text
+
+
 def test_the_remedy_names_a_finer_segment_length_where_it_lifts_a_refusal() -> None:
-    """A strip 5 cm above h_1: mom's point form refuses 0.5 m segments
-    (audit R2A-04)."""
+    """A strip 5 cm above the second interface: ``mom_sommerfeld``, whose images
+    in it are points, refuses 0.5 m segments (audit R2A-04)."""
     # audit R2A-04
-    w = gf.create_world(soil=_two(1000.0, 30.0, 0.85))
+    w = gf.create_world(soil=_three((1000.0, 30.0, 300.0), (0.82, 0.03)))
     gf.create_electrode(w, "strip", name="g1", start=(0, 0, 0.8), end=(10, 0, 0.8))
     gf.create_source(w, attached_to="g1", magnitude=1.0)
     text = _fem_error(w, segment_length=0.5)
     found = re.search(
-        r"'mom' refuses this world at segment_length = 0.5 m .* below ([0-9.]+) m", text
+        r"'mom_sommerfeld' refuses this world at segment_length = 0.5 m "
+        r".* below ([0-9.]+) m",
+        text,
     )
     assert found, text
-    assert "image_2layer" in text
+    assert "z = 0.85 m" in text, text
+    finer = 0.99 * float(found.group(1))
+    assert _z(w, "mom_sommerfeld", segment_length=finer) > 0.0
+
+
+def test_the_remedy_does_not_refuse_what_the_line_kernel_solves() -> None:
+    """2 cm above ``h_1`` only the point kernel needs shorter segments."""
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=1000.0, rho_2=30.0, h_1=0.82))
+    gf.create_electrode(
+        w, "polyline", name="g1", vertices=[(0, 0, 0.8), (10, 0, 0.8), (10, 10, 0.8)]
+    )
+    gf.create_source(w, attached_to="g1", magnitude=1.0)
+    text = _fem_error(w, segment_length=0.5)
+    assert "'mom'" in text and "refuses this world" not in text, text
+    assert _z(w, "mom", segment_length=0.5) > 0.0
 
 
 def test_fem_is_marked_experimental() -> None:
@@ -1267,10 +1316,9 @@ def test_w4r2a_07_a_ring_of_radius_1_2_a_is_solved_as_the_torus_it_is() -> None:
 
 
 def test_w4r2a_07_tutorial_t09_says_that_fem_has_no_source_kernel() -> None:
-    """T09 cell 11 lists ``fem`` among the backends that accept
-    ``kernel='line'``, which read as if ``fem`` implemented the line kernel;
-    it has no source kernel (the capability table of cell 3 shows none), the
-    engine's kernel only selects the field evaluation of its result."""
+    """The capability table of T09 lists no kernel for ``fem``, and the text
+    below it says why; the engine's kernel only selects the field evaluation of
+    its result."""
     # audit W4R2A-07
     import json
     from pathlib import Path
@@ -1280,12 +1328,14 @@ def test_w4r2a_07_tutorial_t09_says_that_fem_has_no_source_kernel() -> None:
         / "docs/tutorials/T09_choosing_an_engine_and_convergence.ipynb"
     )
     cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
-    i = next(k for k, c in enumerate(cells) if 'kernel="line"' in "".join(c["source"]))
-    before = "".join(cells[i - 1]["source"])
-    assert "that can do it" not in before
-    assert "no source kernel of its own" in before
-    out = "".join("".join(o.get("text", "")) for o in cells[i].get("outputs", []))
-    assert "'fem' (experimental)" in out  # the registry's list, explained above
+    i = next(
+        k
+        for k, c in enumerate(cells)
+        if "no source kernel of its own" in "".join(c["source"])
+    )
+    out = "".join("".join(o.get("text", "")) for o in cells[i - 1]["outputs"])
+    (row,) = [line.split() for line in out.splitlines() if line.startswith("fem ")]
+    assert row[-3] == "-"  # soils, kernels, junctions, experimental
 
 
 # Solid-torus BEM of a ring (r0 = 2 m, a = 5 mm, axis at 2 m) in 1000 Ohm m

@@ -274,6 +274,18 @@ Pieces that cross a layer interface are cut there
 The last sentence of the decision above, "midpoint-only leakage" for
 `None`, no longer applies.
 
+## Amendment 2026-12-26 — the leakage is resolved more finely in `mom`
+
+With the line kernel `mom` and `mom_sommerfeld` cut every leaking piece at
+`Engine.segment_length`. The parts have their own currents $I_\text{leak}$ and
+share the midpoint node of the piece in $C_s$, so $K$, $M$, $B$ and $Z_b$ stay as
+they are: `discretize_segment_length` sets the resolution of the current and the
+potential **along** the conductor, the engine that of the leakage. Before, the
+leakage of a piece was uniform, which read the touch voltage beside a ring up to
+65 % too low with the PEN in one 60 m piece
+([ADR-0015](0015-line-source-kernel-default.md), amendment of the same day).
+The image family and `kernel="point"` keep one leakage current per piece.
+
 ## References
 
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission

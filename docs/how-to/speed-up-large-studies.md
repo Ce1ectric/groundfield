@@ -162,9 +162,9 @@ input impedance; the hidden check of this page asserts that it is below
 
 ## 3. Kernel and compiled extension
 
-The exact line-source kernel (default of the image family) costs a few
-times the point kernel per solve, but it is converged at much coarser
-segments, so it is usually the faster way to a given accuracy. Install the
+The exact line-source kernel (the default) costs a few times the point
+kernel per solve, but it is converged at much coarser segments, so it is
+usually the faster way to a given accuracy. Install the
 `fast` extra (`numba`) for compiled kernels with identical results.
 Measure both kernels on your machine:
 
@@ -286,9 +286,11 @@ limit, reduce $N$ (segment length, fewer electrodes per solve) first.
     - `solve_mutual_matrix` takes the Galerkin reaction as its
       off-diagonal since 2026.11; `offdiag="probe"`, which samples the
       potential at probe points, was the definition up to 0.15.0.
-    - The default kernel of the image family is the exact line source
-      since 2026.11 (ADR-0015); `kernel="point"` reproduces the numbers
-      of 0.15.0.
+    - The default kernel is the exact line source (ADR-0015), in the image
+      family since 2026.11 and in the `mom` family after 2026.11.0;
+      `kernel="point"` reproduces the older numbers, except for horizontal
+      and sloping wires in a two-layer world with a wire at the interface
+      (changelog, C5).
 
 ## See also
 

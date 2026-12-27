@@ -68,8 +68,8 @@ a single earthing system, not a tool for networks.
 | Electrodes | thin wires anywhere in the soil | thin wires anywhere in the soil | thin wires; with 3 or more layers in the top layer only | rods on one vertical axis, rings centred on it | any thin wires; at most 100 ports |
 | Current model | one uniform current per straight wire (and soil layer) | one current per segment | one current per segment | solid electrodes; the current follows from the field | smoothed line sources; the current follows from the field |
 | Green's function | closed form: air image, Tagg/Sunde series | that of the image family | Sommerfeld integral by quadrature | none (finite elements) | none (finite elements) |
-| Source kernel | exact line source (default) or point | point | point | — | — |
-| Impedance error | about 1 % (the ansatz); stars more | 0.6 … 1.9 % low | as `mom` | about 1e-4 | about 2e-3 |
+| Source kernel | exact line source (default) or point | as `image` | as `image` | — | — |
+| Impedance error | about 1 % (the ansatz); stars more | below 1 % at 0.5 m segments (1 … 4 % for a rod into a more conductive layer), converging | as `mom` | about 1e-4 | about 2e-3 |
 | Touch and step voltages | impedance-grade near grids and stars (warns) | the reference | as `mom`; none for 3 or more layers | 1 or 2 layers | 1 or 2 layers |
 | Status | default | current | current | experimental | experimental; `fem3d` extra |
 
@@ -87,14 +87,14 @@ the sign is known:
 
 | Case and reference | `image`, line kernel | `mom` | `fem` |
 |---|---|---|---|
-| Rod 3 m, 100 Ω·m; thin-wire solution 33.1957 Ω (B2) | +0.92 % | −0.63 … −1.4 % (ds 0.5 … 0.125 m) | 7.3e-5 (solid rod) |
-| Ring r = 2 m at 0.8 m; closed form 12.4816 Ω (B3) | −0.24 % (ds 0.5 m), −1.5e-4 (ds 0.125 m) | −1.2 % | 5.7e-5 (solid torus) |
-| Ring with three bonded 4 m rods; 3-D `fem` (B10), homogeneous / two-layer | +0.81 % / +1.97 % (point kernel) | −0.6 % / −0.8 % | reference (estimate 3.9e-3 / 4.3e-3) |
-| Rods and rings in the top layer of two-layer soil; `mom` (B6) | within 0.37 % (point kernel) | reference | +0.57 … +1.3 % |
+| Rod 3 m, 100 Ω·m; thin-wire solution 33.1957 Ω (B2) | +0.92 % | +0.39 … +0.19 % (ds 0.5 … 0.125 m) | 7.3e-5 (solid rod) |
+| Ring r = 2 m at 0.8 m; closed form 12.4816 Ω (B3) | −0.24 % (ds 0.5 m), −1.5e-4 (ds 0.125 m) | as `image` (uniform current by symmetry) | 5.7e-5 (solid torus) |
+| Ring with three bonded 4 m rods; thin-wire solution (B10), homogeneous / two-layer | +1.5 % / +3.0 % | below 0.01 % / +0.02 % | −0.17 % / −0.19 % (error estimate 0.39 / 0.43 %) |
+| Rods and rings in the top layer of two-layer soil; thin-wire solution (B6) | rings −0.08 %, rods +0.74 … +0.98 % | rings −0.08 %, rods +0.31 … +0.38 % | rings 0.01 %, rods 0.06 … 0.07 % |
 | Grids 10 m 2 × 2 … 40 m 8 × 8; one current per segment | +0.36 … +0.70 % | — | — |
 | Stars of 3 / 4 / 8 arms of 10 m; one current per segment | +1.8 / +3.5 / +10.5 % | — | — |
-| Touch / step voltage at a grid corner, 20 m 4 × 4; `mom` | +6.4 % / −11 % | reference | — |
-| Touch / step voltage at a star tip, 4 arms of 10 m; `mom` | +10 % / −23 % | reference | — |
+| Touch / step voltage at a grid corner, 20 m 4 × 4; `mom` | +5.2 % / −11 % | reference | — |
+| Touch / step voltage at a star tip, 4 arms of 10 m; `mom` | +9.2 % / −23 % | reference | — |
 
 How to read it:
 
@@ -107,11 +107,15 @@ How to read it:
   surface potentials next to grid corners and star tips — with the step
   voltage *under*-estimated, the non-conservative direction
   ([field quantities](../validation.md#field-quantities-near-the-electrode)).
-- **`mom` resolves the current distribution but not the absolute value.**
-  Its point-source near field leaves impedances 0.6 … 1.9 % low and drifts
-  as the segments get shorter. Its strength is the *shape* of the current
-  and of the surface potential, which is why it is the reference for field
-  quantities and for the current model of the image family.
+- **`mom` converges to the thin-wire solution.** It resolves the current
+  along the wires with the same line kernel, so what is left is the
+  discretisation: at 0.5 m segments +0.2 % for a 10 m strip, +0.4 … +0.7 %
+  for a 3 m rod and +1.0 % for a rod through a layer interface
+  (1000 / 30 Ω·m), less with shorter ones. That makes it the reference for
+  field quantities and for the current model of the image family. Up to
+  2026.11.0 it had the point kernel only (`kernel="point"`), which does not
+  converge: impedances read 0.6 … 1.1 % low at 0.25 m segments and lower with
+  shorter ones.
 - **`mom_sommerfeld` checks the kernel.** It reproduces the Tagg/Sunde
   series of `mom` to 1.2e-8 on the two-layer worlds of B6 and the
   three-layer kernel to 2.3e-13 of a 30-digit quadrature (B5); its tables
@@ -125,50 +129,52 @@ How to read it:
 
 ### Cost
 
-Wall-clock time of one `world.solve` at 50 Hz with 0.5 m segments and the
-default options, after a warm-up solve; peak memory of the process where
-it matters. Measured for this page with the code of this release on a
-shared Apple-silicon machine (macOS arm64, numba installed, one BLAS thread,
-load 8 … 15); the times vary with the machine's load, the ratios between
-the engines less so. The networks are those of the how-to
+CPU time of one `world.solve` at 50 Hz with 0.5 m segments and the default
+options, after a warm-up solve; peak memory of the process where it matters.
+Measured for this page on a shared Linux machine (Intel Xeon, 2.1 GHz, one
+thread, numba installed); a faster machine shortens every time, the ratios
+between the engines change less. The networks are those of the how-to
 [speed up large studies](../../how-to/speed-up-large-studies.md): a
 station ring and *n* houses with 10 m × 10 m mesh foundations on a PEN
 chain.
 
 | World | Segments | `image` | `mom` | `mom_sommerfeld` | `fem` |
 |---|---:|---|---|---|---|
-| rod 3 m, 100 Ω·m | 6 | 1 ms | < 1 ms | < 1 ms | 0.64 s (axisymmetric) |
-| ring r = 2 m, 100 Ω·m | 26 | 3 ms | < 1 ms | < 1 ms | 0.23 s (axisymmetric) |
-| grid 20 m 4 × 4, 100 Ω·m | 400 | 0.03 s | 5 ms | 4 ms | — |
-| the same grid, 300 / 100 Ω·m, $h_1$ = 2 m | 400 | 0.08 s | 0.03 s | 0.25 s | — |
-| the same grid, 300 / 100 / 1000 Ω·m | 400 | — | — | 0.05 s | — |
-| 30 houses, 100 Ω·m | 2426 | 0.19 s | 0.17 s | — | — |
-| 30 houses, 300 / 100 Ω·m, $h_1$ = 2 m | 2426 | 0.71 s | 0.47 s | — | — |
-| 80 houses, 100 Ω·m | 6426 | 1.5 s, 0.6 GiB | 2.0 s, 1.7 GiB | — | — |
-| 120 houses, 100 Ω·m | 9626 | 2.6 s, 1.0 GiB | 5.8 s, 3.6 GiB | — | — |
-| 30 houses, inductive PEN, 11 frequencies | 2426 | 4.9 s | 9.5 s | — | — |
+| rod 3 m, 100 Ω·m | 6 | 3 ms | 2 ms | 2 ms | 1.2 s (axisymmetric) |
+| ring r = 2 m, 100 Ω·m | 26 | 8 ms | 5 ms | 6 ms | 0.39 s (axisymmetric) |
+| grid 20 m 4 × 4, 100 Ω·m | 400 | 0.08 s | 0.11 s | 0.09 s | — |
+| the same grid, 300 / 100 Ω·m, $h_1$ = 2 m | 400 | 0.18 s | 0.17 s | 0.67 s | — |
+| the same grid, 300 / 100 / 1000 Ω·m | 400 | — | — | 0.30 s | — |
+| 30 houses, 100 Ω·m | 2426 | 0.40 s | 0.71 s | — | — |
+| 30 houses, 300 / 100 Ω·m, $h_1$ = 2 m | 2426 | 1.7 s | 2.1 s | — | — |
+| 80 houses, 100 Ω·m | 6426 | 2.4 s, 0.6 GiB | 6.2 s, 1.6 GiB | — | — |
+| 120 houses, 100 Ω·m | 9626 | 6.3 s, 1.1 GiB | 20 s, 3.1 GiB | — | — |
+| 30 houses, inductive PEN, 11 frequencies | 2426 | 12 s | 27 s | — | — |
 
 What the table and the [performance page](../performance.md) show:
 
-- **Up to a few thousand segments `image` and `mom` take a second or
-  less.** The line kernel of the image family integrates near pairs
-  exactly, which costs about what the dense LU of `mom` costs.
+- **Up to a few thousand segments `image` and `mom` take a few seconds at
+  most** in homogeneous soil and at moderate contrast. Both assemble the same
+  reaction matrix with the same line kernel; up to about 400 segments they cost
+  about the same.
 - **`mom` grows faster.** Its LU is $O(N^3)$ and it holds more of the
-  dense system in memory (3.6 GiB against 1.0 GiB at 9 626 segments); with
-  inductive conductors it factorises once per frequency (twice the time of
-  `image` for 11 frequencies above).
+  dense system in memory: three times the time and the memory of `image` at
+  9 626 segments. With inductive conductors it factorises once per frequency
+  (twice the time of `image` for 11 frequencies above).
 - **`image_2layer` pays for contrast and thin top layers.** The image
   series needs 20 terms at $\lvert K\rvert$ = 0.5 and 277 at 0.94; a
-  40-house network takes 3.2 s in 500 / 100 Ω·m with $h_1$ = 5 m and
-  4.0 s in 1000 / 30 Ω·m with $h_1$ = 1.5 m, where
-  `Engine.image_far_field = "point"` brings it to 2.0 s for catalogue
-  sweeps.
+  40-house network of the [performance page](../performance.md) takes 3.2 s
+  in 500 / 100 Ω·m with $h_1$ = 5 m and 4.0 s in 1000 / 30 Ω·m with
+  $h_1$ = 1.5 m, where `Engine.image_far_field = "point"` brings it to 2.0 s
+  for catalogue sweeps. A network whose wires all stay in the top layer pays more:
+  the 30 houses above take 15 s in 1000 / 30 Ω·m with $h_1$ = 2 m, in `mom` as in
+  `image`, and minutes without numba.
 - **`mom_sommerfeld` integrates every distinct pair.** In two-layer soil
-  it costs several times `mom` (0.25 s against 0.03 s above); for three
+  it costs several times `mom` (0.67 s against 0.17 s above); for three
   layers its depth-group tables make it fast (a 40 m grid at 1.25 m
-  segments in 0.30 s instead of 66.6 s).
+  segments in 0.3 s, more than a minute without them).
 - **`fem` is a reference, not a production engine.** The axisymmetric
-  model takes a fraction of a second for a rod or a ring and about 17 s for
+  model takes about a second or less for a rod or a ring and about 17 s for
   eight rings with a central rod (a million nodes). The 3-D model takes
   26 s and 1.8 GB for a ring of 12.6 m, 75 … 140 s and 4.3 GB for the AP1
   station (28 m of wire), and 2 … 3.5 minutes and up to 3.8 GB for the ring
@@ -203,31 +209,26 @@ at 1 kHz, by 5 / 16 / 54 % in 30 / 1000 Ω·m with a top layer of 2 / 5 / 15 m,
 
 | Do not use it for | Error | Signal | Instead |
 |---|---|---|---|
-| touch, step and mesh voltages within 5 m of grids, stars, strip ends, open polylines, bonded clusters | grid corner +6.4 % / −11 %, star tip +10 % / −23 % (touch / step) | `UniformCurrentFieldWarning` | `mom` |
+| touch, step and mesh voltages within 5 m of grids, stars, strip ends, open polylines, bonded clusters | grid corner +5.2 % / −11 %, star tip +9.2 % / −23 % (touch / step) | `UniformCurrentFieldWarning` | `mom` |
 | potentials near passive rings and strips | surface potential −73 … +17 % (ring), −90 … +62 % (strip), touch voltage up to twice the true value | `UniformCurrentFieldWarning`, `diagnose()` `passive` | `mom` |
-| touch voltage at a ring or closed polyline near a bare PEN or another electrode, and at a long foundation over a resistive layer | −5 … −67 %, between two rings down to −124 % | `UniformCurrentFieldWarning` | `mom`, pieces of at most 1 m |
+| touch voltage at a ring or closed polyline near a bare PEN or another electrode, and at a long foundation over a resistive layer | −5 … −67 %, between two rings down to −124 % | `UniformCurrentFieldWarning` | `mom` |
 | impedances of stars with many arms | +3.5 % (4 arms), +10.5 % (8 arms) | none | `mom` |
 | three or more distinct layers | not supported | `BackendCapabilityError` | `mom_sommerfeld` |
 | a layer contrast with $\lvert K\rvert$ > 0.94 (2000 / 30 Ω·m) | series truncated at 300 terms | `SeriesTruncationWarning` | raise `image_max_terms` |
-| rod ends within one wire radius of a layer interface | +22 % with the tip at the interface | `InterfaceContactWarning` | axisymmetric `fem` (solid rod) |
+| ends of rods and bare conductors within one wire radius of a layer interface | +22 % with the tip at the interface | `InterfaceContactWarning` | axisymmetric `fem` (solid rod) |
 | horizontal wires within a few wire radii of an interface | +3.6 % at 2 radii over a layer 33 times more conductive | `InterfaceContactWarning` | axisymmetric `fem` for rings |
 
 **`mom`**
-([point kernel](../../reference/known-limitations.md#current-ansatz-and-source-kernels)):
+([current ansatz and kernels](../../reference/known-limitations.md#current-ansatz-and-source-kernels)):
 
 | Do not use it for | Error | Signal | Instead |
 |---|---|---|---|
-| absolute impedances at the 1 % level | 0.6 … 1.9 % low, drifting with the segment length | none | `image` where the ansatz holds, `fem`, or a convergence study |
-| wires within 0.1 segment lengths of a layer interface (0.387 with every wire above it) | not supported | `BackendCapabilityError` | shorter segments or `image_2layer` |
-| parallel wires closer than half a segment length, crossing wires | impedance +16.8 % at 0.1, +5 % at 0.2 segment lengths; crossing 5 cm apart −2.4 instead of 13.8 Ω | `PointKernelDistanceWarning` | shorter segments, `image` |
-| touch voltage above bare conductors with long pieces | 0.8 m above 5 / 2 / 1 m pieces up to 50 / 8 / 3 % off | `PointKernelDistanceWarning` | pieces of at most 1 m |
-| bare conductors through a layer interface at less than about 12° to the horizontal | not supported | `BackendCapabilityError` | `image_2layer` |
-| bare leads in one long piece | +4 % at a ring of 2 m radius, +5 % at a 0.4 m rod (0.8 m to 4 m, 1000 / 30 Ω·m) | none | pieces of 0.5 m, `image_2layer` |
-| segments longer than four times their depth | point self image biased high | `ShallowSegmentWarning` | shorter segments |
+| bare leads and rods that end a few centimetres inside a more conductive layer | impedance up to +3.7 % 5 cm beyond $h_1$, +2.0 % 50 cm (1000 / 30 Ω·m, 0.5 m segments), up to +6.5 % in 10000 / 100 Ω·m | none | an end above the interface or at least 0.5 m beyond it; segments shorter than half of the part beyond it; axisymmetric `fem` for a rod |
+| `kernel="point"` for anything but old results | impedances 0.6 … 1.1 % low at 0.25 m segments, lower with shorter ones; parallel wires at 0.1 segment lengths +17 %; touch voltage 0.8 m above 5 / 2 / 1 m pieces up to 50 / 8 / 3 % off; wires close along a layer interface refused | `PointKernelDistanceWarning`, `PointKernelInterfaceWarning`, `ShallowSegmentWarning`, `BackendCapabilityError` | the default line kernel |
 | three or more distinct layers | not supported | `BackendCapabilityError` | `mom_sommerfeld` |
-| very large networks | 3.6 GiB at 9 626 segments, growing like $N^2$ | `ResourceLimitError` above `max_segments` | `image` |
+| very large networks | 3.1 GiB at 9 626 segments, growing like $N^2$ | `ResourceLimitError` above `max_segments` | `image` |
 
-Rod ends and horizontal wires at a layer interface have the thin-wire
+Wire ends and horizontal wires at a layer interface have the thin-wire
 limits of the image family (`InterfaceContactWarning`).
 
 **`mom_sommerfeld`**
@@ -238,9 +239,8 @@ limits of the image family (`InterfaceContactWarning`).
 | touch and step voltages, potential plots with three or more layers | not implemented | `NotImplementedError` | — (impedances only) |
 | wires below the top layer with three or more layers | not supported | `BackendCapabilityError` | 3-D `fem` |
 | two layers of extreme contrast or a top layer thinner than 0.2 m | the quadrature may not converge | `SommerfeldConvergenceWarning`, `metadata["converged"]` | `image_2layer` |
-| segment midpoints within about 1 mm of an interface | interface term saturated | none | — |
 
-The point-kernel limits of `mom` apply as well.
+The limits of `mom` apply as well.
 
 **`fem`**
 ([backends](../../reference/known-limitations.md#backends)):
@@ -259,8 +259,8 @@ The point-kernel limits of `mom` apply as well.
 
 Before a long run, `gf.diagnose(world, engine)` collects the checks that
 need no solve: resolution, segment budget, thin wires, close and
-interpenetrating wires, passive wires, rod ends and wires at a layer interface, mixed
-coordinates and overlapping cables
+interpenetrating wires, passive wires, wire ends and wires at a layer
+interface, mixed coordinates and overlapping cables
 ([read and act on warnings](../../how-to/warnings-and-diagnostics.md)).
 After it, `gf.compare_engines` runs the world through a second engine and
 `gf.convergence_study` refines the segment length:
@@ -274,7 +274,7 @@ gf.create_source(world, attached_to="grid", magnitude=1.0)
 
 print(gf.diagnose(world, gf.create_engine()) or "no findings")
 report = gf.compare_engines(world, engines={"image": gf.create_engine(), "mom": gf.create_engine(backend="mom")})
-print(f"image against mom: {report.deviations['grid']:.2%}")   # 0.92%
+print(f"image against mom: {report.deviations['grid']:.2%}")   # 0.65%
 study = gf.convergence_study(world, gf.create_engine(), segment_lengths=[1.0, 0.5, 0.25])
 print(study[["segment_length_m", "abs_Z"]])                     # 4.8005 Ω at every length
 ```
@@ -286,8 +286,8 @@ assert abs(study["abs_Z"].max() / study["abs_Z"].min() - 1.0) < 1e-5
 -->
 
 The grid's wires are straight, so the line kernel of `image` gives the same
-impedance at every segment length; `mom` reads 0.9 % lower, the size of its
-point-kernel bias. Which pair checks what:
+impedance at every segment length; `mom` lets the current vary along them and
+reads 0.7 % lower. Which pair checks what:
 
 - `image` against `mom` checks the current model (the same kernels).
 - `mom` against `mom_sommerfeld` checks the Green's function (the same
@@ -366,16 +366,15 @@ interfaces). They then differ in the unknowns:
   handful per electrode, the reaction matrix is reduced with length
   weights to a wire-by-wire multiport matrix, and the solve is cheap. The
   ansatz is exact for a ring by symmetry and good for impedances of
-  compact electrodes (grids about 1 % above one current per segment); it
+  compact electrodes (grids 0.4 … 0.7 % above one current per segment); it
   misplaces current along each wire — towards the tips of a star and the
   ends of a strip — which matters for surface potentials near the
   electrode (touch and step voltages) more than for impedances.
-- **One current per segment** (`mom`, `mom_sommerfeld`). Point matching
-  (collocation): one pulse current per segment, the potential matched at
-  every segment midpoint. This resolves how the current distributes along
-  and between electrodes; it uses a point-source near field, which leaves
-  it 1–2 % below the exact thin-wire solution and drifting under
-  refinement (see [`mom`](mom.md)).
+- **One current per segment** (`mom`, `mom_sommerfeld`). One pulse current
+  per segment, the potential averaged over every segment (Galerkin, line
+  kernel). This resolves how the current distributes along and between
+  electrodes and converges from above to the thin-wire solution (a 3 m rod:
+  +0.4 % with 0.5 m, +0.2 % with 0.125 m segments; see [`mom`](mom.md)).
 
 `fem` is not a third current model of the same problem: it solves the
 field in the soil by finite elements, the electrodes as the solid bodies
@@ -451,9 +450,9 @@ provenance) into every result. The table is generated from the registry:
 | `image_2layer` | current | Two-layer soil, Tagg / Sunde image series | 2 | `line`, `point` | yes, yes, yes | yes | distributed, inductive, lumped, skin | — |
 | `image_nlayer` | deprecated name of `image` | Layered soil routed to image (n = 1) or image_2layer (n = 2) | 1, 2 | `line`, `point` | yes, yes, yes | yes | distributed, inductive, lumped, skin | — |
 | `cim` | deprecated name of `image` | Deprecated name of the image auto-dispatch (10.76) | 1, 2 | `line`, `point` | yes, yes, yes | yes | distributed, inductive, lumped, skin | — |
-| `mom` | current | Method of moments, point-matching collocation | 1, 2 | `point` | yes, yes, yes | yes | distributed, inductive, lumped, skin | — |
-| `mom_sommerfeld` | current | Method of moments with Sommerfeld quadrature, any n | 1, 2, ≥ 3 | `point` | yes, yes, yes | yes | distributed, inductive, lumped, skin | `MomSommerfeldOptions` |
-| `bem` | deprecated name of `mom` | Deprecated name of 'mom' (10.76) | 1, 2 | `point` | yes, yes, yes | yes | distributed, inductive, lumped, skin | — |
+| `mom` | current | Method of moments, one current per segment | 1, 2 | `line`, `point` | yes, yes, yes | yes | distributed, inductive, lumped, skin | — |
+| `mom_sommerfeld` | current | Method of moments with Sommerfeld quadrature, any n | 1, 2, ≥ 3 | `line`, `point` | yes, yes, yes | yes | distributed, inductive, lumped, skin | `MomSommerfeldOptions` |
+| `bem` | deprecated name of `mom` | Deprecated name of 'mom' (10.76) | 1, 2 | `line`, `point` | yes, yes, yes | yes | distributed, inductive, lumped, skin | — |
 | `fem` | experimental | Conforming finite elements: axisymmetric (rods and rings on one axis) or three-dimensional (any electrodes; fem3d extra) | 1, 2, ≥ 3 | none (volume mesh) | yes, yes, yes | yes | distributed, inductive, lumped, skin | `FemOptions` |
 <!-- generated:end registry -->
 

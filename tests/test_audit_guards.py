@@ -359,16 +359,23 @@ def test_cross_layer_n2_bem_consistent_with_image_2layer() -> None:
 # ---------------------------------------------------------------------
 
 
-def test_overlapping_electrodes_warn() -> None:
-    """Two coincident rods trip the clamp warning during assembly."""
+@pytest.mark.parametrize(
+    ("kernel", "radius", "message"),
+    [
+        ("line", 0.008, "of different radius lie inside one another"),
+        ("point", 0.005, "saturated at the clamp"),
+    ],
+)
+def test_overlapping_electrodes_warn(kernel, radius, message) -> None:
+    """Two rods on one axis: the split of the current between them means nothing."""
     w = gf.create_world(soil=SOIL)
     gf.create_electrode(
         w, "rod", name="g1", position=(0.0, 0.0, 0.0), length=3.0, wire_radius=0.005
     )
     gf.create_electrode(
-        w, "rod", name="g2", position=(0.0, 0.0, 0.0), length=3.0, wire_radius=0.005
+        w, "rod", name="g2", position=(0.0, 0.0, 0.0), length=3.0, wire_radius=radius
     )
     gf.create_source(w, attached_to="g1", magnitude=1.0)
-    eng = gf.create_engine(backend="image", segment_length=0.5)
-    with pytest.warns(UserWarning, match="clamp"):
+    eng = gf.create_engine(backend="image", kernel=kernel, segment_length=0.5)
+    with pytest.warns(UserWarning, match=message):
         eng.solve(w)

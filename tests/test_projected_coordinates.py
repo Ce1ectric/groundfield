@@ -27,8 +27,7 @@ that whole number at any position (audit W2B-03,
 ``test_w2b_03_local_counterpoise_gets_whole_pieces``).
 
 The yardstick is the round-off of local coordinates: the same world moved
-by local offsets of 0.1 m to 8.8 km. With the point kernel (``image``
-with ``kernel="point"``, ``mom``, ``mom_sommerfeld``) it is 1e-14, and the
+by local offsets of 0.1 m to 8.8 km. With the point kernel it is 1e-14, and the
 UTM solve now lies 3e-11 from the local one (the rounding of the input
 vertices themselves, about 1e-9 m). The line kernel switched from the exact
 Galerkin integral to its far form at a midpoint distance of six segment
@@ -326,6 +325,32 @@ def test_distributed_conductor_pieces_do_not_depend_on_the_position() -> None:
     assert utm.conductors[2].length > 60.0 == local.conductors[2].length
 
 
+def test_parts_of_a_bare_conductor_piece_do_not_depend_on_the_position() -> None:
+    """``mom`` cuts a piece of 10 m into parts of 0.5 m, 20 at any position."""
+
+    def parts(origin: tuple[float, float], degrees: float) -> int:
+        a = math.radians(degrees)
+        end = (origin[0] + 10.0 * math.cos(a), origin[1] + 10.0 * math.sin(a), 0.8)
+        w = gf.create_world(soil=HOM)
+        gf.create_electrode(w, "rod", name="a", position=(*origin, 0.8), length=2.0)
+        gf.create_electrode(w, "rod", name="b", position=end, length=2.0)
+        gf.create_conductor(
+            w,
+            name="pen",
+            start="a",
+            end="b",
+            cross_section=50e-6,
+            coupling_to_soil="galvanic",
+            discretize_segment_length=10.5,
+        )
+        gf.create_source(w, attached_to="a", magnitude=1.0)
+        result = w.solve(gf.create_engine(backend="mom", segment_length=0.5))
+        return sum("pen" in s.electrode_name for s in result.point_sources)
+
+    for origin in ((0.0, 0.0), ORIGIN, (32_500_123.45, 5_400_012.3)):
+        assert {parts(origin, degrees) for degrees in range(0, 90, 10)} == {20}
+
+
 def test_counts_at_local_coordinates_are_unchanged() -> None:
     """Near the origin the count rule is the historic one (tolerance 1e-9 ds)."""
     from groundfield.geometry.primitives import SEGMENT_COUNT_TOL, _segment_count
@@ -381,7 +406,7 @@ def test_solves_are_translation_invariant(name, build, soil, backend, kw) -> Non
             touch_voltage(res, world, electrode=anchor, direction=(0.3, 1.0, 0.0)),
         )
     local, utm = out[(0.0, 0.0)], out[ORIGIN]
-    line = backend == "image" and kw.get("kernel") != "point"
+    line = kw.get("kernel") != "point"
     bound, touch_bound = LINE_BOUND if line else POINT_BOUND
     assert _rel(utm[0], local[0]) < bound
     assert _rel(utm[1], local[1]) < bound

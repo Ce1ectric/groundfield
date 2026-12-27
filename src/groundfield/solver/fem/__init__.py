@@ -474,10 +474,9 @@ def _solve(
     topology = None
     if three_d:
         from groundfield.solver._guards import (
-            _warn_rod_ends_near_interfaces,
+            _warn_wire_ends_near_interfaces,
             _warn_wires_near_interfaces,
         )
-        from groundfield.solver._layered import interface_depths
         from groundfield.solver.fem._solid import require_extra, solid_earth
 
         require_extra()
@@ -487,9 +486,7 @@ def _solve(
         # read +43 % against the solid rod with an estimate of 6e-3) and a
         # horizontal wire within the reach (audits W4A-07, W4B-02). Its own
         # guards do not see rod ends (they skip vertical pieces).
-        _warn_rod_ends_near_interfaces(
-            world.electrodes, interface_depths(world.soil) or None
-        )
+        _warn_wire_ends_near_interfaces(world)
         _warn_wires_near_interfaces(world)
         disc, topo = port_topology(world)
         topology = (disc, topo)

@@ -68,11 +68,9 @@ The image
 family solves one uniform current per straight wire (since user decision
 Q30 also inside a grid, so a mesh electrode built by hand and the
 generated foundation of bonded wires are the same model). Against the
-per-segment `mom` solution (100 Ω·m, 1 m segments; `mom` uses the point
-kernel), one current per wire is +1.1 % with the default line kernel
-and +0.3 … +0.5 % with `kernel="point"` for 10 m 2 × 2 to 30 m 4 × 4
-meshes; one current for the whole mesh was +2.4 … +3.7 % (point kernel
-+1.5 … +3.1 %) and depended on the orientation.
+per-segment `mom` solution (100 Ω·m, 1 m segments), one current per wire
+is +0.3 … +0.6 % for 10 m 2 × 2 to 30 m 4 × 4 meshes; one current for the
+whole mesh was +1.6 … +3.2 % and depended on the orientation.
 A rectangle without cross-braces (`style="ring"`, or `"mesh"` with
 `n_x = n_y = 1`) is one strip per side at every orientation (user
 decision Q38); up to that decision an axis-aligned one was one

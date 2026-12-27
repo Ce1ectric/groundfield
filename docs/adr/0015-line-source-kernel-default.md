@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | **Status** | Accepted |
+| **Amended** | 2026.11 (wave 3 and audit W3A); 2026-12-26 (the line kernel is the default of the `mom` family too, which replaces decision 5); see the amendments at the end of this document |
 | **Date** | 2026-11-07 |
 | **Deciders** | Project maintainers |
 | **Scope** | `Engine.kernel`; the reaction matrix and the field evaluation of `image`, `image_2layer` (and the deprecated names that run them), `solve_mutual_matrix`, `solve_mutual_field`, `FieldResult.potential`; `PointSource.direction` |
@@ -69,6 +70,7 @@ release, with `kernel="point"` reproducing the old numbers.
 5. **The `mom` family keeps the point kernel.** Its point-matching scheme
    is defined with point sources; cross-checks between `image` and `mom`
    pin `kernel="point"` so that they compare current models on one kernel.
+   *Replaced by the [amendment of 2026-12-26](#amendment-2026-12-26-the-line-kernel-is-the-default-of-the-mom-family-too).*
 6. **Cost control.** The far-field term over all pairs is the expensive
    part. It is compiled with numba when available (optional extra `fast`,
    bit-identical blocks) and runs in NumPy otherwise; `kernel="point"`
@@ -225,6 +227,94 @@ The author's decision of 2026-11-15 and audit W3A (stream fw3xl).
    moves through $\pm a$ of the interface with wiggles of at most 0.17 %
    against its direction (strips and rings in 1000 / 30 and 30 / 1000 Ω·m;
    before up to 24 %).
+
+## Amendment 2026-12-26 — the line kernel is the default of the `mom` family too
+
+Replaces decision 5 and, for `mom` and `mom_sommerfeld`, the sentence of
+decision 1 on the kernel of the other backends. Findings 3, 7 and 8 of the
+solver comparison of December 2026.
+
+**Reason.** Up to 2026.11.0 `mom` and `mom_sommerfeld` had the point kernel
+only. Three errors came from it and not from the current model:
+
+- They did not converge. The impedance of a 3 m rod ($a$ = 8 mm, 100 Ω·m) read
+  +0.16 / −0.63 / −1.10 / −1.39 / −1.58 % with segments of
+  1 / 0.5 / 0.25 / 0.125 / 0.0625 m, although `mom` is the reference for the
+  current model of the image family.
+- A wire closer than about a segment length saw the midpoints of its
+  neighbour: two bonded strips 5 cm apart with 0.5 m segments +16.8 %.
+- Above a bare conductor in long pieces the touch voltage followed the
+  midpoints: −140 … +83 % off with 10 m pieces, ± 50 % with 5 m.
+
+A cross-check of `image` and `mom` with `kernel="point"` on both sides compared
+the current models, but both sides carried the error of the point kernel.
+
+**Decision.**
+
+1. `mom` and `mom_sommerfeld` offer `"line"` and `"point"` like the image
+   family, and `Engine.kernel = None` selects `"line"`. No built-in backend
+   prefers the point kernel any more.
+2. The line kernel of `mom` is the reaction matrix of decisions 2 and 3 with one
+   unknown per segment: the Galerkin scheme with pulse functions. With
+   `kernel="point"` the scheme stays point matching. `metadata["solver"]` is
+   `"galerkin"` or `"point_matching"`, `metadata["kernel"]` as before, and
+   `Engine.image_far_field` acts on both backends.
+3. `mom_sommerfeld` keeps its quadrature and adds the difference of the two
+   closed forms of the first two layers,
+   $Z = Z_\text{quadrature} + (Z_\text{line} - Z_\text{point})_{\rho_1,\rho_2,h_1}$.
+   In three or more layers the images in the deeper interfaces stay points, so
+   the limits of the point form
+   ([ADR-0007](0007-cross-layer-electrodes.md)) hold there at the **second**
+   interface.
+4. The field evaluation of decision 4 applies to `mom` results as well.
+5. Cross-checks between `image` and `mom` run on the default kernel. The
+   benchmarks compare each engine with an independent thin-wire solver
+   (`tests/benchmarks/thin_wire.py`).
+6. With the line kernel the two backends cut the leaking pieces of bare
+   conductors at `Engine.segment_length`, each part with its own current. All
+   parts of a piece leak into the node of the piece, so the current **along** the
+   conductor keeps the resolution of `discretize_segment_length`
+   ([ADR-0003](0003-distributed-conductor-model.md)). One current per piece read the
+   touch voltage 1 m outside a ring of 3 m radius up to 65 % too low when the
+   PEN at it had one piece of 60 m, without a warning. `kernel="point"` keeps
+   one segment per piece, because it exists to repeat old numbers.
+
+**Consequences.**
+
+- *Numbers change* in every `mom` and `mom_sommerfeld` solve: impedances of
+  rods, rings, strips and grids up to about 2 % and touch voltages up to about
+  3 % at 1 m and 0.5 m segments; close wires, wires shallower than a quarter of
+  a segment length (impedance −5 … −21 % with 1 m segments) and networks with
+  bare conductors in pieces of 10 … 20 m (−4 … −19 %) much more (changelog,
+  findings C3, C7 and C8).
+  `kernel="point"` gives the numbers of 2026.11.0, except for the wires that
+  the amendment of 2026-12 to ADR-0007 names.
+- *`mom` converges to the thin-wire solution:* the rod above +0.55 / +0.39 /
+  +0.27 / +0.19 / +0.12 %, the two strips +0.40 % with 1 m and +0.26 % with
+  0.5 m segments, two wires that cross 5 cm apart within 0.7 %, the touch
+  voltage above the bare conductor within 0.2 %, at its end 0.4 %, with pieces up
+  to about 10 m.
+- *The difference between `image` and `mom` is the current model alone.* A ring
+  is the same in both to round-off. Grids of 10 … 40 m are +0.4 … +0.7 % high in
+  `image`, the touch voltage 1 m outside the corner of a 20 m grid +5.2 %.
+- *What stays:* one uniform current per segment; in the image family one per
+  piece of a bare conductor. A bare lead that ends a few centimetres inside a more
+  conductive layer reads high
+  ([known limitations](../reference/known-limitations.md#current-ansatz-and-source-kernels)).
+- *Warnings:* `PointKernelDistanceWarning`, `ShallowSegmentWarning` and the
+  refusal of wires along $h_1$ appear with `kernel="point"` only.
+- *Cost:* the assembly costs about what that of `image` costs, the dense solve
+  does not depend on the kernel: grids of 1440 … 4200 segments take
+  1.2 … 2.2 times the time of the point kernel with numba
+  ([table](../explanation/performance.md#the-line-kernel-in-mom)). Long bare
+  conductors add segments. `mom_sommerfeld` adds the line terms only, without the
+  point images that they replace (`line_terms`): 1.2 … 1.6 times the
+  time of the point kernel in two layers, 2.5 … 5 times in three.
+
+**Alternative.** Keeping the point kernel as the default of `mom` with the line
+kernel as an option would leave the reference engine with the bias that this ADR
+removed from the image family, and every comparison of the two would need a
+kernel setting. Rejected.
 
 ## References
 

@@ -289,7 +289,7 @@ class Diagnostic:
     category
         Cause: ``"coordinates"``, ``"thin_wire"``, ``"resolution"``,
         ``"budget"``, ``"proximity"``, ``"segment_spacing"``,
-        ``"passive"``, ``"overlap"``,
+        ``"nested"``, ``"passive"``, ``"overlap"``,
         ``"interface_contact"``, ``"inert"`` or ``"series"``.
     severity
         ``"warning"`` (the result is likely biased or the setting has no
@@ -336,11 +336,10 @@ _CAUSES: dict[str, tuple[str, tuple[str, str], str, str]] = {
             "pairs of leakage wires of different owners are",
         ),
         "closer than {rel:g}x the sum of their radii",
-        "the point-source kernel assumes separated wires (two bonded 3 m "
-        "rods 2 mm apart solve to 5.7 times the impedance of one rod, "
-        "finding 10.44); use Engine(kernel='line'), whose exact near-pair "
-        "integrals stay physical (0.998 times), or merge such wires into "
-        "one electrode",
+        "the line kernel, the default, integrates such pairs exactly; the "
+        "point kernel assumes separated wires (two bonded 3 m rods 2 mm apart "
+        "solve to 5.7 times the impedance of one rod, with lines to 0.998 "
+        "times, finding 10.44)",
     ),
     "segment_spacing": (
         "segment spacing",
@@ -350,9 +349,18 @@ _CAUSES: dict[str, tuple[str, tuple[str, str], str, str]] = {
         "strips 5 cm apart in 100 Ohm m read +17 % impedance with 0.5 m "
         "segments, and two strips that cross 5 cm apart can read a negative "
         "one; the solve estimates the size with its currents and warns from "
-        "3 % on; use a segment length of at most twice the distance, or, but "
-        "for stars and passive wires, in up to two layers the line kernel of "
-        "backend 'image'",
+        "3 % on; use the line kernel (Engine(kernel='line'), the default) or a "
+        "segment length of at most twice the distance",
+    ),
+    "nested": (
+        "nested wires",
+        ("pair of wires lies", "pairs of wires lie"),
+        "inside one another",
+        "every wire is a line on its own axis, and both leak; with different radii "
+        "the resistance comes out up to about 10 % too low, most for almost equal "
+        "radii and short wires; with one radius it is right, only the split of the "
+        "current between the two means nothing; draw them as one wire, or side by "
+        "side",
     ),
     "passive": (
         "passive",
@@ -391,7 +399,7 @@ _CAUSES: dict[str, tuple[str, tuple[str, str], str, str]] = {
         "too close to a layer interface for the thin-wire model",
         "a rod end within one wire radius has no end face, so the contact with "
         "the layer beyond is all or nothing there (a solid 4.5 m rod, a = 8 mm, "
-        "in 1000/30 Ohm m: +21 % with the tip at the interface, -4.6 % 1 mm "
+        "in 1000/30 Ohm m: +22 % with the tip at the interface, -4.4 % 1 mm "
         "past it, audit A3S-05); next to a more conductive layer the current "
         "of a horizontal wire crowds to its near side (a ring over a layer 33 "
         "times more conductive: +3.6 % at 2 wire radii, +8.6 % at 1.5, audit "
@@ -607,14 +615,13 @@ def _electrode_segment_count(
     return int(e.segment_count(ds, layer_interfaces))
 
 
-def _conductor_segment_count(c, layer_interfaces=None) -> int:
-    """Point-source segments contributed by a conductor.
+def _conductor_segment_count(c, layer_interfaces=None, longest=None) -> int:
+    """Leakage segments contributed by a conductor.
 
     Lumped conductors (``discretize_segment_length is None``)
-    contribute zero point-source segments — they are pure
-    nodal-analysis branches.
+    contribute zero segments — they are pure nodal-analysis branches.
 
-    Distributed conductors contribute one midpoint per sub-piece
+    Distributed conductors contribute one segment per sub-piece
     (``conductor.n_segments``, also a single one) **only** when
     ``coupling_to_soil == "galvanic"``. With
     ``coupling_to_soil == "isolated"`` (typical jacketed cable —
@@ -624,15 +631,48 @@ def _conductor_segment_count(c, layer_interfaces=None) -> int:
     current to the soil.
 
     A sub-piece through one of the ``layer_interfaces`` (depths in m) is
-    cut there and counts twice.
+    cut there and counts twice. ``longest`` is the longest segment in m of a
+    sub-piece (:func:`_piece_segment_length`); ``None`` counts sub-pieces.
     """
-    from groundfield.solver._discretize import _conductor_interface_cuts
+    from groundfield.geometry.primitives import (
+        _coordinate_scale,
+        _split_interval_at_interfaces,
+    )
+    from groundfield.solver._discretize import _conductor_interface_cuts, _part_count
 
     if not c.is_distributed:
         return 0
     if c.coupling_to_soil != "galvanic":
         return 0
-    return int(c.n_segments) + len(_conductor_interface_cuts(c, layer_interfaces))
+    n = int(c.n_segments)
+    cuts = _conductor_interface_cuts(c, layer_interfaces)
+    if longest is None:
+        return n + len(cuts)
+    piece = float(c.length) / n
+    cut = {int(t // piece) for t in cuts}
+    parts = [
+        b - a
+        for k in cut
+        for a, b in _split_interval_at_interfaces(k * piece, (k + 1) * piece, cuts)
+    ]
+    radius, scale = float(c.wire_radius), _coordinate_scale(c.start, c.end)
+    return (n - len(cut)) * _part_count(piece, longest, radius, scale) + sum(
+        _part_count(part, longest, radius, scale) for part in parts
+    )
+
+
+def _piece_segment_length(world: "World", engine: "Engine | None") -> float | None:
+    """Longest segment in m of a leaking conductor piece, ``None`` for whole pieces.
+
+    ``mom`` and ``mom_sommerfeld`` give every segment its own current. With the
+    line kernel they cut the sub-pieces of a bare conductor like the electrodes,
+    at ``Engine.segment_length``; the point kernel and the image family take one
+    current per sub-piece.
+    """
+    name, kernel = _solves_with(world, engine)
+    if engine is None or kernel != "line" or name not in ("mom", "mom_sommerfeld"):
+        return None
+    return _check_ds(engine)
 
 
 def _conductor_unknowns(c, layer_interfaces=None) -> int:
@@ -913,10 +953,11 @@ def expected_segments(
         per_kind[e.kind] += n
         e_total += n
 
+    longest = _piece_segment_length(world, engine)
     per_conductor: dict[str, int] = {}
     c_total = 0
     for c in world.conductors:
-        n = _conductor_segment_count(c, layer_interfaces)
+        n = _conductor_segment_count(c, layer_interfaces, longest)
         if n > 0:
             per_conductor[c.name] = n
         c_total += n
@@ -974,6 +1015,21 @@ def check_segment_budget(
     ResourceLimitError
         If either size exceeds the limit.
     """
+    longest = _piece_segment_length(world, engine)
+    return _check_segment_budget(world, engine, layer_interfaces, longest)
+
+
+def _check_segment_budget(
+    world: "World",
+    engine: "Engine",
+    layer_interfaces: Sequence[float] | None,
+    longest: float | None,
+) -> int:
+    """:func:`check_segment_budget` for a given longest segment of a piece in m.
+
+    The pipeline knows how the running backend cuts the leaking conductor
+    pieces, whatever ``engine.backend`` says (a direct call of a solver).
+    """
     ds = _check_ds(engine)
     limit = _hard_limit(engine)
     label = _limit_label(engine, limit)
@@ -989,7 +1045,7 @@ def check_segment_budget(
             f"{_RAISE_THE_LIMIT}."
         )
     conductors = sum(
-        _conductor_segment_count(c, layer_interfaces) for c in world.conductors
+        _conductor_segment_count(c, layer_interfaces, longest) for c in world.conductors
     )
     lower = conductors + sum(_segment_lower_bound(e, ds) for e in world.electrodes)
     if lower > limit:
@@ -1001,11 +1057,17 @@ def check_segment_budget(
         exact = True
     if n > limit:
         what = "" if exact else "at least "
+        bare = (
+            f" Of these, {conductors} are parts of bare conductors, which this "
+            "backend cuts at Engine.segment_length: a larger one takes them back."
+            if longest is not None and 2 * conductors > n
+            else ""
+        )
         raise ResourceLimitError(
             f"World {world.name!r} discretises into {what}{n} segments at "
             f"segment_length = {ds:g} m, more than {label} "
             f"(a dense reaction matrix of {n} segments has {n * n:.3g} "
-            f"entries, {8.0 * n * n / 2**30:.3g} GiB). Check the units of the "
+            f"entries, {8.0 * n * n / 2**30:.3g} GiB).{bare} Check the units of the "
             f"geometry (metres) and Engine.segment_length; {_RAISE_THE_LIMIT}."
         )
     return n
@@ -1088,6 +1150,8 @@ def _resolution_findings(world: "World", engine: "Engine") -> list[Diagnostic]:
         if not c.is_distributed:
             continue
         assert c.discretize_segment_length is not None  # c.is_distributed
+        # Parts of a piece are never shorter than the ratio asks
+        # (:data:`~groundfield.solver._discretize.MIN_PART_RADII`).
         ratio = float(c.discretize_segment_length) / float(c.wire_radius)
         if ratio < MIN_THINWIRE_RATIO:
             out.append(
@@ -1118,6 +1182,12 @@ def _resolution_findings(world: "World", engine: "Engine") -> list[Diagnostic]:
     limit = int(est["limit"])
     label = _limit_label(engine, limit)
     if n_total > limit:
+        # With the line kernel of mom the pieces do not set the number of segments.
+        sparser = (
+            " or a sparser distributed-conductor discretisation"
+            if _piece_segment_length(world, engine) is None
+            else ""
+        )
         out.append(
             Diagnostic(
                 "budget",
@@ -1126,8 +1196,7 @@ def _resolution_findings(world: "World", engine: "Engine") -> list[Diagnostic]:
                 f"predicted total segment count {n_total} exceeds {label}: the "
                 "segment backends refuse such a world (ResourceLimitError) "
                 "unless Engine.max_segments is raised. Consider a coarser "
-                "segment_length or a sparser distributed-conductor "
-                "discretisation.",
+                f"segment_length{sparser}.",
                 {"n_segments": n_total, "limit": limit},
             )
         )
@@ -1412,10 +1481,9 @@ def _proximity_findings(world: "World", engine: "Engine | None") -> list[Diagnos
         else:
             key = tuple(sorted((root_a, root_b)))
         worst.setdefault(key, h)  # type: ignore[arg-type]
-    # The exact line kernel integrates near pairs (finding 10.28) and
-    # stays physical for close parallel wires; the point kernel does not
-    # (the mom family has no other, whatever Engine.kernel says).
-    point_kernel = engine is None or _solves_with(world, engine)[1] == "point"
+    # The exact line kernel, the default, integrates near pairs (finding 10.28)
+    # and stays physical for close parallel wires; the point kernel does not.
+    point_kernel = _solves_with(world, engine)[1] == "point"
     out = []
     for (a, b), h in worst.items():
         severity: Severity = (
@@ -1436,6 +1504,44 @@ def _proximity_findings(world: "World", engine: "Engine | None") -> list[Diagnos
                     "clearance_m": h.clearance,
                     "point_a": h.point_a,
                     "point_b": h.point_b,
+                },
+            )
+        )
+    return out
+
+
+def _nested_findings(world: "World", engine: "Engine | None") -> list[Diagnostic]:
+    """Leakage wires inside one another, the rule of the solve's own warning."""
+    import numpy as np
+
+    from groundfield.solver._guards import nested_wires
+    from groundfield.solver._line_kernel import LineSegments
+
+    if engine is not None and _solves_with(world, engine)[1] != "line":
+        return []
+    ends, radii, names = _leakage_wires(world, engine)
+    if len(names) < 2:
+        return []
+    axis = ends[:, 1] - ends[:, 0]
+    length = np.linalg.norm(axis, axis=1)
+    middle = 0.5 * (ends[:, 0] + ends[:, 1])
+    line = LineSegments(middle, length, axis / length[:, None], radii)
+    out = []
+    for pair in nested_wires(line, names):
+        (a, b), distance, (thin, thick), nested = pair
+        out.append(
+            Diagnostic(
+                "nested",
+                "info" if pair.same_radius else "warning",
+                (a, b),
+                f"'{a}'–'{b}' inside one another over {nested:.3g} m, axis distance "
+                f"{distance * 1e3:.3g} mm, radii {thin * 1e3:.3g} and "
+                f"{thick * 1e3:.3g} mm",
+                {
+                    "nested_m": nested,
+                    "distance_m": distance,
+                    "radius_thin_m": thin,
+                    "radius_thick_m": thick,
                 },
             )
         )
@@ -1584,8 +1690,9 @@ def _interface_contact_findings(
 ) -> list[Diagnostic]:
     """Thin-wire limits next to a layer interface.
 
-    Rod heads and tips within one wire radius of an interface (audit
-    A3S-05; ``data["end"]`` is ``"head"`` or ``"tip"``) and horizontal
+    Free wire ends within one wire radius of a more conductive layer (audit A3S-05;
+    ``data["end"]`` is ``"head"`` or ``"tip"`` of a rod, ``"start"`` or
+    ``"end"`` of a bare conductor) and horizontal
     wires within the reach of a contrasting interface (audits W4A-07,
     W4B-02; ``data["end"]`` is ``None``, ``data["reach_radii"]`` the reach of
     :func:`groundfield.solver._guards.wire_contact_reach`). None for a world
@@ -1593,13 +1700,13 @@ def _interface_contact_findings(
     (:func:`_solved_as_solid_bodies`, audit W4R2A-05).
     """
     from groundfield.solver._guards import (
-        _rod_ends_near_interfaces,
+        _wire_ends_near_interfaces,
         _wires_near_interfaces,
     )
 
     if world.soil is None:
         return []
-    hits = _rod_ends_near_interfaces(world.electrodes, _layer_interfaces(world.soil))
+    hits = _wire_ends_near_interfaces(world)
     out = [
         Diagnostic(
             "interface_contact",
@@ -1615,7 +1722,7 @@ def _interface_contact_findings(
                 "wire_radius_m": a,
             },
         )
-        for name, which, z_end, h, a in hits
+        for name, _, which, z_end, h, a in hits
     ]
     for name, kind, z, h, a, rho_wire, rho_other, reach in _wires_near_interfaces(
         world
@@ -1832,8 +1939,7 @@ def diagnose(
         meet without a bond in the model) are information.
     ``segment_spacing``
         Wires close to each other for the segments that ``engine`` cuts them
-        into, with a backend that uses the point kernel (``mom``,
-        ``mom_sommerfeld``, ``kernel="point"``); warning. Parallel wires
+        into, with ``kernel="point"``; warning. Parallel wires
         closer than half a segment length and crossing wires where the
         midpoints of two segments are closer than 0.2 lengths of the longer
         one; not segments that share an end at 10 degrees or more (a corner,
@@ -1841,6 +1947,11 @@ def diagnose(
         currents, estimates the size and warns with
         :class:`~groundfield.solver.PointKernelDistanceWarning` where it
         matters. ``proximity`` compares the distance with the radii instead.
+    ``nested``
+        Two wires of different names, one inside the other over at least a
+        quarter of the shorter one, with the line kernel: the resistance comes
+        out up to about 10 % too low (warning; the solve warns too). Wires of one radius
+        on one axis are right together (info).
     ``passive``
         A strip, a ring or another single wire without a source and without
         another wire bonded to it, solved by a backend of the image family
@@ -1870,9 +1981,9 @@ def diagnose(
         stretch (``overlap_m``), its ends, the smallest axis distance and
         the touching distance.
     ``interface_contact``
-        A rod head or tip within one wire radius of a physical layer
-        interface, where the thin-wire model (no end face) deviates from
-        the solid rod by up to +21 % (audit A3S-05), and a horizontal wire
+        A rod head or tip within one wire radius of a layer at least 1.3 times
+        more conductive, where the thin-wire model (no end face) deviates from
+        the solid rod by up to +22 % (audit A3S-05), and a horizontal wire
         (every electrode but a rod, the leaking pieces of a galvanic
         distributed conductor) within the reach of a contrasting interface,
         where the thin wire deviates from the solid wire by more than about
@@ -1911,6 +2022,7 @@ def diagnose(
     if proximity and (engine is None or check_budget_ok(world, engine)):
         report.findings.extend(_proximity_findings(world, engine))
         report.findings.extend(_spacing_findings(world, engine))
+        report.findings.extend(_nested_findings(world, engine))
     report.findings.extend(_passive_findings(world, engine))
     report.findings.extend(_overlap_findings(world))
     report.findings.extend(_interface_contact_findings(world, engine))

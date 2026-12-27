@@ -147,7 +147,7 @@ print(f"1 m outside: {abs(outside).max():.1f} V; mesh centres: {abs(inside[24:])
 
 <!-- doctest-check
 assert len(outside) == 24 + 4 * 9 and len(inside) == 24 + 4
-assert abs(abs(outside).max() - 113.6) < 0.1 and abs(abs(inside[24:]).max() - 90.3) < 0.1
+assert abs(abs(outside).max() - 115.0) < 0.1 and abs(abs(inside[24:]).max() - 91.9) < 0.1
 -->
 
 The value to assess is the largest of both, here 1 m outside a corner.

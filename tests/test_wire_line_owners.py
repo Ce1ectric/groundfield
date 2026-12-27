@@ -6,7 +6,7 @@ The image family (``image``, ``image_2layer``, the cross-layer path and
 same current density on its outer and inner wire lines although the current
 crowds to the outer ones: the 20 m x 20 m grid with 4 x 4 meshes of the
 validation page read +3.9 % against the per-segment ``mom`` solution
-(+3.3 % with the point kernel ``mom`` uses). Since the user decision Q30
+(+3.3 % with the point kernel in both). Since the user decision Q30
 of 2026.11 every grid has one owner per full wire line, a star one per
 arm and a polyline one per edge between the vertices given (Q44: building
 outlines are polylines, so a rectangle given as an outline equals the same
@@ -476,14 +476,15 @@ def test_cross_layer_rod_bonded_to_a_grid() -> None:
 # user decision Q30
 @pytest.mark.parametrize(
     "kernel, base, bound",
-    [("point", 0.0330, 0.0065), ("line", 0.0386, 0.0120)],
+    [("point", 0.0330, 0.0065), ("line", 0.0386, 0.0070)],
 )
 def test_grid_against_per_segment_mom(kernel: str, base: float, bound: float) -> None:
     """20 m x 20 m grid, 4 x 4 meshes, 0.5 m deep, 100 Ohm m, ds = 0.5 m
     (the validation-page case): base e6124cd +3.30 % (point) / +3.86 %
-    (line) above ``mom``; one owner per wire line +0.57 % / +1.12 %."""
+    (line) above ``mom`` with points; one owner per wire line +0.57 % / +0.61 %
+    above ``mom`` with the same kernel."""
     world = _single("grid_mesh", **GRID)
-    z_mom = _z(_solve(world, _engine("mom", ds=0.5))).real
+    z_mom = _z(_solve(world, _engine("mom", kernel=kernel, ds=0.5))).real
     z_img = _z(_solve(world, _engine(kernel=kernel, ds=0.5))).real
     dev = z_img / z_mom - 1.0
     assert 0.0 < dev < bound < base

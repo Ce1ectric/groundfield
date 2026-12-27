@@ -1,4 +1,4 @@
-"""Point-matching method-of-moments backend (``mom``).
+"""Method-of-moments backend with one current per segment (``mom``).
 
 Resolution-scheme counterpart of the image backends (ADR-0001). The
 ``image`` backends approximate the current along an electrode by a
@@ -10,36 +10,36 @@ Method
 ------
 1. Discretise every electrode into wire segments (same routine as the
    image backends; for two-layer soil the segments are split at the
-   layer interface).
+   layer interface). With the line kernel the leaking pieces of a bare
+   conductor are cut the same way; each piece stays one node.
 2. Assemble the $N \\times N$ segment reaction matrix $Z$ from the
    Green's-function kernel of the matching image backend (homogeneous:
-   point source plus air image; two-layer: Tagg/Sunde series; geometries
+   source plus air image; two-layer: Tagg/Sunde series; geometries
    reaching below $h_1$: the cross-layer kernel of
-   :mod:`groundfield.coupling.layered_green`):
+   :mod:`groundfield.coupling.layered_green`). ``Engine.kernel`` selects
+   how a segment enters it:
 
-   - off-diagonal $Z_{ij}$: potential at the midpoint of segment $i$
-     of a unit **point** source at the midpoint of segment $j$;
-   - diagonal $Z_{ii}$: analytic potential of the uniformly loaded
-     segment at its own surface (line self-potential), plus images;
-   - concrete-encased wires (``concrete_shell_coefficient_ohm_m``
-     $= C$, ADR-0012) add the radial shell resistance of the segment,
-     $C / \\Delta s_i$, to $Z_{ii}$ and the shell drop
-     $C I_i / \\Delta s_i$ to the segment potential (the potential of
-     the metal); the wire radius of such a wire is the outer radius of
-     the shell. Since 2026.11; the image family carries the same term,
-     and with one owner per segment it solves the same system.
+   - ``"line"`` (default): the current is spread evenly along
+     the segment and the potential averaged along segment $i$, the
+     **Galerkin** scheme with pulse functions
+     (:mod:`groundfield.solver._line_kernel`);
+   - ``"point"`` (the only one up to 2026.11.0): $Z_{ij}$ is the potential at
+     the midpoint of segment $i$ of a unit point source at the midpoint of
+     segment $j$, $Z_{ii}$ the analytic potential of the evenly loaded segment
+     at its own surface plus images. This is **point matching**
+     (collocation), a delta as test function (review pass 10, 10.31).
+
+   Concrete-encased wires (``concrete_shell_coefficient_ohm_m``
+   $= C$, ADR-0012) add the radial shell resistance of the segment,
+   $C / \\Delta s_i$, to $Z_{ii}$ and the shell drop
+   $C I_i / \\Delta s_i$ to the segment potential (the potential of
+   the metal); the wire radius of such a wire is the outer radius of
+   the shell. Since 2026.11; the image family carries the same term,
+   and with one owner per segment it solves the same system.
 
    The matrix is assembled directly, entry by entry (review pass 10,
    10.59); up to 0.15.0 it was extracted by applying the kernel to the
-   identity matrix, an $O(N^3)$ product per image term. The entries
-   are bit-identical.
-
-   The basis is a pulse (one constant current per segment) and the test
-   function a delta at the segment midpoint. This is **point matching**
-   (collocation) with a point-source near field. It is *not* a Galerkin
-   scheme, which would test with the basis functions, i.e. average the
-   potential over each segment and integrate the source along each
-   segment (review pass 10, 10.31).
+   identity matrix, an $O(N^3)$ product per image term.
 3. Solve the bordered system
 
    $$
@@ -52,7 +52,7 @@ Method
    impressed voltage source, whose current is an unknown and whose row
    fixes $\\varphi_a - \\varphi_r + Z_q I = U$, with the internal
    impedance $Z_q$ of the source), where $C$ is
-   the segment-to-node membership matrix: every segment midpoint of a
+   the segment-to-node membership matrix: every segment of a
    node sits at the node potential, and the segment currents of a node
    add up to its injected current. $Z$ is symmetric; the bordered
    matrix as assembled is not, and it is solved with a dense general LU
@@ -61,14 +61,14 @@ Method
    when it carries no source: a source-free cluster floats with zero
    net current (review pass 10, 10.29), which keeps transfer impedances
    reciprocal.
-5. Report the node potentials (the segment mean; point matching makes
-   every midpoint of a node equipotential) and the segment currents as
-   point sources, in the same :class:`FieldResult` layout as the image
+5. Report the node potentials and the segment currents with position,
+   length and direction (the field evaluation takes them as lines or
+   points like the matrix), in the same :class:`FieldResult` layout as the image
    backends.
 
 Solve flow (review pass 10, 10.75)
 ----------------------------------
-The point-matching backends (``mom``, ``mom_sommerfeld`` and the
+The backends of the ``mom`` family (``mom``, ``mom_sommerfeld`` and the
 deprecated alias ``bem``) run through the shared solve pipeline of the
 image family, :mod:`groundfield.solver._pipeline`:
 :func:`~groundfield.solver._pipeline.discretise`,
@@ -88,28 +88,26 @@ copy of the whole pipeline.
 
 Accuracy
 --------
-- The point-source near field underestimates the coupling of adjacent
-  segments (the exact potential of a collinear neighbour at the
-  midpoint is $\\ln 3 / \\Delta s$ per unit current, the point source
-  gives $1 / \\Delta s$, i.e. $-9\\,\\%$), and the self-image of a
-  shallow segment is a point image. Both errors stay of the same order
-  as the near-field terms under refinement, so ``mom`` does not
-  converge to the thin-wire limit. On a 3 m rod (radius 8 mm,
-  100 Ω·m) it lies 1.0 % ($\\Delta s$ = 0.5 m) to 1.7 %
-  ($\\Delta s$ = 0.0625 m) below the exact thin-wire Galerkin solution
-  at the same segment length and drifts by −0.96 % over that
-  refinement ladder; the uniform-current ``image`` result is closer to
-  the exact solution at every $\\Delta s$.
-- Bare leads in long pieces read high. A vertical lead from 0.8 m to 4 m at a
-  0.4 m rod, $h_1$ = 3 m, in one piece / pieces of 1 m / of 0.5 m: +5 / +2 /
-  +1 % in 1000/30 Ω·m and +4 / +2 / +1 % in 300/50 Ω·m, against an independent
-  thin-wire solution. One that ends exactly at $h_1$, with nothing below it:
-  +13 / +7 / +5 % and +11 / +5 / +4 %; a shorter one reads higher still.
-  Beside a larger electrode the error is smaller. No warning names it.
-- ``mom`` is therefore a check of the uniform-current *ansatz*
-  (current sharing along a cluster, across the layer interface, between
-  passive and driven electrodes), not an accuracy reference for
-  impedances at the 1 % level.
+- With the line kernel ``mom`` converges to the thin-wire solution. Against an
+  independent Galerkin solution with graded segments, impedance with segments
+  of 1 / 0.5 / 0.25 m: a 3 m rod (radius 8 mm, 100 Ω·m) +0.6 / +0.4 / +0.3 %,
+  the same rod through $h_1$ = 2 m in 1000/30 Ω·m +1.4 / +1.0 / +0.7 %, two
+  bonded 10 m strips 5 cm apart +0.4 / +0.3 / +0.2 %; the touch voltage 1 m
+  beside them deviates by the same amounts. The remainder is the current that
+  crowds at wire ends and at the interface.
+- With the point kernel it does not converge: the exact potential of a
+  collinear neighbour at the midpoint is $\\ln 3 / \\Delta s$ per unit current,
+  the point source gives $1 / \\Delta s$ (−9 %), at every $\\Delta s$. The rod
+  above drifts from −0.6 % (0.5 m) to −1.6 % (0.0625 m), its touch voltage to
+  −2.2 %; the strips read +45 / +17 / +5 %
+  (:class:`~groundfield.solver.PointKernelDistanceWarning`).
+- A rod or a bare lead that ends a short way inside a more conductive layer reads
+  high, because its current crowds at the end. With 0.5 m segments in
+  1000/30 Ω·m: up to +3.7 % 5 cm beyond $h_1$, +2.8 % 20 cm and +2.0 % 50 cm, up
+  to +6.5 % in 10000/100 Ω·m; segments shorter than half of the part beyond
+  $h_1$ reduce it. An end within one wire radius of the interface is a
+  limit of the thin-wire model
+  (:class:`~groundfield.solver.InterfaceContactWarning`).
 - For $\\rho_2 = \\rho_1$ the two-layer kernel collapses onto the
   homogeneous one bit-exactly; a :class:`MultiLayerSoil` is solved on
   its canonical stack (equal adjacent layers merged, 10.48) and must
@@ -125,14 +123,10 @@ Limitations
 - $n \\ge 3$ distinct soil layers: use ``mom_sommerfeld``, which
   shares this discretisation and evaluates the layered kernel by
   quadrature.
-- Point source kernel only (``Engine(kernel="point")``).
-- Wires close along a layer interface raise
+- With ``kernel="point"`` wires close along a layer interface raise
   (:func:`~groundfield.solver._guards._check_point_interface_diagonal`): the
   midpoint of a segment has to lie at least 0.1 segment lengths from the
-  interface, 0.387 with every wire above it. Shorter segments solve a wire that
-  keeps a distance from the interface. One that touches or crosses it at less
-  than 12° to the horizontal (51° with every wire above the interface) is
-  refused at every piece length; ``image_2layer`` solves it.
+  interface, 0.387 with every wire above it. The line kernel solves them.
 """
 
 from __future__ import annotations
@@ -147,8 +141,9 @@ from groundfield.solver import _frame, _pipeline
 from groundfield.solver._guards import (
     _check_point_interface_diagonal,
     _check_segment_depths,
+    _warn_nested_wires,
 )
-from groundfield.solver._kernels import HalfSpaceKernel
+from groundfield.solver._kernels import DEFAULT_KERNEL, HalfSpaceKernel
 from groundfield.solver._layered import canonical_soil
 from groundfield.solver._pipeline import (
     SegmentArrays,
@@ -166,7 +161,10 @@ from groundfield.solver._topology import (
     _voltage_source_entries,
     _voltage_source_rhs,
 )
-from groundfield.solver.image_2layer import _two_layer_self_kernel_factory
+from groundfield.solver.image_2layer import (
+    _two_layer_self_kernel_factory,
+    _TwoLayerKernel,
+)
 from groundfield.solver.result import FieldResult, PointSource
 from groundfield.utils.logging import get_logger
 
@@ -201,7 +199,7 @@ def _build_Z_homogeneous(
     wire_radii: np.ndarray,
     rho: float,
 ) -> np.ndarray:
-    """Full N×N reaction matrix for homogeneous soil, in Ω.
+    """Full N×N point-kernel reaction matrix for homogeneous soil, in Ω.
 
     Assembled directly by :meth:`HalfSpaceKernel.matrix` (10.59):
     $\\rho/(4\\pi)$ times the point kernel $1/r + 1/r'$ off the
@@ -228,7 +226,7 @@ def _build_Z_two_layer(
     tol: float,
     directions: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Full N×N reaction matrix for 2-layer soil, in Ω.
+    """Full N×N point-kernel reaction matrix for 2-layer soil, in Ω.
 
     Assembled directly by the Tagg/Sunde reaction operator of
     :func:`groundfield.solver.image_2layer._two_layer_self_kernel_factory`
@@ -260,7 +258,7 @@ def _build_Z_two_layer(
 
 
 # ---------------------------------------------------------------------
-# Point-matching solve
+# Per-segment solve
 # ---------------------------------------------------------------------
 
 
@@ -269,7 +267,7 @@ def _solvable_nodes(
     elec_to_segidx: dict[str, list[int]],
     finite_branches: list[tuple[str, str, float]],
 ) -> set[str]:
-    """Nodes that enter the linear system of the point-matching solve.
+    """Nodes that enter the linear system of the per-segment solve.
 
     A node is a galvanic cluster root, a conductor pseudo-node or an
     interior node of a distributed conductor. Nodes connected through
@@ -352,9 +350,8 @@ def _node_results(
 ]:
     """Per-node potentials (V) and leakage currents (A) of a solve.
 
-    Point matching makes every segment midpoint of a node an
-    equipotential, so the plain segment mean is the node potential (to
-    round-off). Members of a floating cluster report currents that sum
+    The scheme gives every segment of a node the same potential, so the
+    plain segment mean is the node potential (to round-off). Members of a floating cluster report currents that sum
     to exactly zero in the member order of :attr:`FieldResult.clusters`
     (sorted names): a single member reports ``0``; with several members
     the last one absorbs the round-off residual of the solve.
@@ -404,7 +401,7 @@ def _node_results(
 
 
 class _PointMatchingSystem(NamedTuple):
-    """Real augmented system of the point-matching solve (private).
+    """Real augmented system of the per-segment solve (private).
 
     Assembled by :func:`_point_matching_system`; the unknowns are, in this
     order, the currents of the ``n_seg`` active segments (A), the
@@ -565,14 +562,14 @@ def _point_matching_solve(
     voltage_sources: list[VoltageTerminals] | None = None,
     source_currents: list[complex] | None = None,
 ) -> tuple[np.ndarray, dict[str, complex]]:
-    """Solve the point-matching linear system on segment level.
+    """Solve the linear system with one current per segment.
 
     In addition to the per-segment leakage currents and the per-node
     potentials, the system carries one branch current per
     finite-impedance conductor that connects two nodes. (Up to 0.15.0
-    this function was called ``_galerkin_solve``; the scheme is point
-    matching, see the module docstring. The old name is kept as an
-    alias.)
+    this function was called ``_galerkin_solve``, which is kept as an
+    alias. Whether the scheme is Galerkin or point matching is decided by
+    the kernel that filled $Z_\\text{seg}$, see the module docstring.)
 
     Mathematically the linear system is
 
@@ -742,7 +739,7 @@ def _point_matching_source_sweep(
     voltage_sources: Sequence[list[VoltageTerminals]],
     potentials: Callable[[np.ndarray], np.ndarray],
 ) -> list[tuple[np.ndarray, np.ndarray, dict[str, complex], list[complex]]] | None:
-    """Galvanic point-matching solves at several reactances of the sources.
+    """Galvanic per-segment solves at several reactances of the sources.
 
     The system of a galvanic world (no inductive branch) depends on the
     frequency only through the reactance $\\omega L$ of its voltage
@@ -851,12 +848,12 @@ def _point_matching_source_sweep(
     return out
 
 
-#: Historic name (the scheme is point matching, not Galerkin; 10.31).
+#: Historic name (up to 0.15.0; 10.31).
 _galerkin_solve = _point_matching_solve
 
 
 # ---------------------------------------------------------------------
-# Shared point-matching pipeline (10.75)
+# Shared pipeline of the ``mom`` family (10.75)
 # ---------------------------------------------------------------------
 
 
@@ -866,6 +863,11 @@ class _ReactionKernel(Protocol):
     A :data:`~groundfield.solver._pipeline.SelfKernel` with
     :meth:`matrix`, which the per-segment solve needs.
     """
+
+    @property
+    def materialised(self) -> bool:
+        """Whether a call uses stored matrices."""
+        ...
 
     def matrix(
         self, seg_points: np.ndarray, seg_lengths: np.ndarray, wire_radii: np.ndarray
@@ -885,7 +887,7 @@ class _ReactionKernel(Protocol):
 
 
 class _PointMatchingGreen:
-    """Soil-specific part of the point-matching backends.
+    """Soil-specific part of the backends of the ``mom`` family.
 
     Implements the :class:`~groundfield.solver._pipeline.ImageGreen`
     protocol of the shared pipeline — ``backend``, ``where``,
@@ -914,6 +916,9 @@ class _PointMatchingGreen:
     reference_resistivity
         Resistivity in Ω·m of the reference skin depth reported for
         inductive worlds without an earth-return conductivity.
+    kernel
+        Source form of a segment, ``"line"`` or ``"point"``
+        (:attr:`Engine.kernel`).
     """
 
     backend: str
@@ -922,6 +927,7 @@ class _PointMatchingGreen:
     layer_interfaces: tuple[float, ...] | None
     soil_resistivity: float
     reference_resistivity: float
+    kernel: str
 
     def prepare(
         self, segments: list[_Segment], arrays: SegmentArrays, *, stacklevel: int
@@ -957,7 +963,7 @@ class _PointMatchingGreen:
 class _MomGreen(_PointMatchingGreen):
     """Green's function of ``mom``: the closed-form image-family kernels.
 
-    Homogeneous soil uses the half-space point kernel
+    Homogeneous soil uses the half-space kernel
     (:class:`~groundfield.solver._kernels.HalfSpaceKernel`), two-layer
     soil the Tagg/Sunde series, and a geometry that reaches the layer
     interface the cross-layer kernel of ADR-0007 for every pair.
@@ -968,10 +974,15 @@ class _MomGreen(_PointMatchingGreen):
         Canonical soil: :class:`HomogeneousSoil` or :class:`TwoLayerSoil`.
     max_terms, tol
         Tagg/Sunde truncation (term count, dimensionless tail bound).
-    backend
-        Label of the result (``"mom"``).
+    kernel
+        ``"line"`` (every segment a uniform line current, Galerkin entries) or
+        ``"point"`` (:attr:`Engine.kernel`).
+    far_field
+        Form of the far images with the line kernel
+        (:attr:`Engine.image_far_field`).
     """
 
+    backend = "mom"
     where = "mom"
     soil: HomogeneousSoil | TwoLayerSoil
 
@@ -981,12 +992,14 @@ class _MomGreen(_PointMatchingGreen):
         max_terms: int,
         tol: float,
         *,
-        backend: str = "mom",
+        kernel: str,
+        far_field: str,
     ) -> None:
-        self.backend = backend
         self.soil = soil
         self.max_terms = max_terms
         self.tol = tol
+        self.kernel = kernel
+        self.far_field = far_field
         if isinstance(soil, TwoLayerSoil):
             self.layer_interfaces = (soil.h_1,)
             self.soil_resistivity = float(soil.rho_1)
@@ -1001,7 +1014,7 @@ class _MomGreen(_PointMatchingGreen):
         """Reaction operator; the cross-layer path when a segment reaches ``h_1``."""
         soil = self.soil
         if isinstance(soil, HomogeneousSoil):
-            return HalfSpaceKernel(soil.rho)
+            return self.reaction_operator(arrays)
         # Cross-layer support (audit 2026-07-08, WP-D3): the shared
         # self-kernel factory dispatches to the rigorous ADR-0007
         # Sommerfeld path when any segment sits at or below h_1. mom is
@@ -1016,22 +1029,35 @@ class _MomGreen(_PointMatchingGreen):
                 z_max,
                 soil.h_1,
             )
-        _check_point_interface_diagonal(
-            segments,
-            arrays.points,
-            arrays.lengths,
-            arrays.tangents(),
-            float(soil.h_1),
-            backend=repr(self.backend),
-            remedy="Use backend='image_2layer' with its default line kernel, "
-            "which integrates these segments exactly",
-            cross_layer=bool(z_max >= soil.h_1),
-        )
+        if self.kernel == "point":
+            _check_point_interface_diagonal(
+                segments,
+                arrays.points,
+                arrays.lengths,
+                arrays.tangents(),
+                float(soil.h_1),
+                backend="'mom' (kernel='point')",
+                remedy="Use the default kernel (kernel=None or 'line'), which "
+                "integrates these segments exactly",
+                cross_layer=bool(z_max >= soil.h_1),
+            )
+        return self.reaction_operator(arrays)
+
+    def reaction_operator(
+        self, arrays: SegmentArrays
+    ) -> HalfSpaceKernel | _TwoLayerKernel:
+        """Reaction operator of the segments for the kernel of this object."""
+        soil = self.soil
+        line = arrays.line_segments() if self.kernel == "line" else None
+        if isinstance(soil, HomogeneousSoil):
+            return HalfSpaceKernel(soil.rho, line=line)
         return _two_layer_self_kernel_factory(
             soil,
             self.max_terms,
             self.tol,
             allow_cross_layer=True,
+            line=line,
+            far_field=self.far_field,
             directions=arrays.directions,
         )
 
@@ -1047,8 +1073,12 @@ class _MomGreen(_PointMatchingGreen):
         The operator keeps the matrices it assembled for :meth:`reaction_matrix`
         (one assembly per solve, 10.57), so this costs two products; the
         values are bit-identical to ``mom`` of 0.15.0, which applied a
-        freshly built kernel to the real and imaginary parts.
+        freshly built kernel to the real and imaginary parts. Beyond the matrix
+        budget the operator keeps nothing and would assemble its rows again for
+        each product; the matrix ``Z`` is at hand.
         """
+        if not kernel.materialised:
+            return super().segment_potentials(kernel, Z, arrays, seg_currents)
         points, lengths, radii = arrays.points, arrays.lengths, arrays.radii
         return kernel(points, lengths, radii, seg_currents.real) + 1j * kernel(
             points, lengths, radii, seg_currents.imag
@@ -1153,7 +1183,7 @@ def _point_matching_step(
     potentials: Callable[[np.ndarray], np.ndarray],
     voltages: Sequence[ImpressedVoltage] = (),
 ) -> tuple[Solution, list[dict[str, complex]]]:
-    """Solve step of the point-matching family (replaces pipeline step 5).
+    """Solve step of the ``mom`` family (replaces pipeline step 5).
 
     One unknown current per segment and one potential per node
     (:func:`_point_matching_solve`): per frequency when the branch block
@@ -1305,11 +1335,11 @@ def _point_matching_result(
     metadata: dict,
     voltages: Sequence[ImpressedVoltage] = (),
 ) -> FieldResult:
-    """Build the result of the point-matching family (pipeline step 6).
+    """Build the result of the ``mom`` family (pipeline step 6).
 
     Same layout as :func:`groundfield.solver._pipeline.build_result`; the
-    node potential is the plain segment mean (point matching enforces
-    it at every midpoint), and floating clusters report an exactly zero
+    node potential is the plain segment mean (the solve enforces it on
+    every segment), and floating clusters report an exactly zero
     net current (10.29). Junctions (leakage-free nodes, 10.38) report
     the potential of their node in the solved system in
     ``metadata["junction_potentials"]`` (V per frequency), as the image
@@ -1406,7 +1436,7 @@ def solve_point_matching(
     *,
     stacklevel: int = 3,
 ) -> FieldResult:
-    """Run the point-matching family through the shared solve pipeline.
+    """Run the ``mom`` family through the shared solve pipeline.
 
     Steps 1–4 of :mod:`groundfield.solver._pipeline` (discretisation,
     source injection, topology, inductive branch block) and the
@@ -1459,7 +1489,14 @@ def _solve_point_matching(
     # every extension of a step (two-terminal sources and junction nodes
     # in ``inject`` / ``build_topology``, inductive fixes in
     # ``assemble_branches``) reaches this family unchanged.
-    disc = _pipeline.discretise(world, engine, green.layer_interfaces)
+    # A piece of a bare conductor is one node of the network; with line sources
+    # its current varies along it like that of an electrode.
+    disc = _pipeline.discretise(
+        world,
+        engine,
+        green.layer_interfaces,
+        piece_segment_length=engine.segment_length if green.kernel == "line" else None,
+    )
     node_currents = _pipeline.inject(world, where=green.where, stacklevel=stacklevel)
     voltages = _pipeline.impressed_voltages(world)
     topo = _pipeline.build_topology(world, disc)
@@ -1467,8 +1504,15 @@ def _solve_point_matching(
     # Burial-depth validation of the galvanic image construction, as in
     # the image family (F26/F29): segments partly above the surface are
     # rejected, shallow ones warn (ShallowSegmentWarning).
-    _check_segment_depths(disc.segments, where=green.where, stacklevel=stacklevel + 1)
+    _check_segment_depths(
+        disc.segments,
+        where=green.where,
+        stacklevel=stacklevel + 1,
+        kernel=green.kernel,
+    )
     arrays = SegmentArrays.from_segments(disc.segments)
+    if green.kernel == "line":
+        _warn_nested_wires(disc.segments, arrays.line_segments())
     kernel = green.prepare(disc.segments, arrays, stacklevel=stacklevel + 1)
     Z_soil = green.reaction_matrix(kernel, arrays)
     Z, potentials = _with_concrete_shells(
@@ -1490,7 +1534,8 @@ def _solve_point_matching(
         "world_name": world.name,
         "n_segments": len(disc.segments),
         "segment_length": engine.segment_length,
-        "solver": "point_matching",
+        "solver": "galerkin" if green.kernel == "line" else "point_matching",
+        "kernel": green.kernel,
         "stub": False,
         "earth_inductive_model": branches.earth_inductive_model,
         **green.metadata(solution, stacklevel=stacklevel + 1),
@@ -1523,14 +1568,14 @@ def solve_mom(
     two_layer_max_terms: int | None = None,
     two_layer_tol: float | None = None,
 ) -> FieldResult:
-    """Point-matching method-of-moments backend.
+    """Method-of-moments backend: one current per wire segment.
 
     Supports :class:`HomogeneousSoil`, :class:`TwoLayerSoil` and a
     :class:`MultiLayerSoil` whose canonical stack has at most two layers
-    (10.48). The Green's-function kernel is taken from the matching
-    image backend; only the resolution scheme (one current per segment,
-    point matching at the segment midpoints, instead of one uniform
-    current per straight wire of an electrode) differs. Clusters without a source float
+    (10.48). The kernel (``engine.kernel``, the line kernel by default)
+    is that of the matching image backend; only the current model (one
+    current per segment instead of one uniform current per straight wire
+    of an electrode) differs. Clusters without a source float
     (zero net current, 10.29). Concrete-encased electrodes carry the
     per-segment shell term of ADR-0012 (since 2026.11). See the module
     docstring for the accuracy of the scheme and the shared solve flow.
@@ -1553,9 +1598,9 @@ def solve_mom(
     -------
     FieldResult
         Result object compatible with :class:`FieldResult` from the
-        image backends. ``metadata['solver']`` is ``'point_matching'``
-        (``'galerkin'`` up to 0.15.0, although the scheme was the
-        same).
+        image backends. ``metadata['solver']`` is ``'galerkin'`` with
+        the line kernel and ``'point_matching'`` with
+        ``kernel="point"``, the only scheme up to 2026.11.0.
 
     Raises
     ------
@@ -1598,5 +1643,11 @@ def solve_mom(
         type(soil).__name__,
         engine.segment_length,
     )
-    green = _MomGreen(soil, two_layer_max_terms, two_layer_tol)
+    green = _MomGreen(
+        soil,
+        two_layer_max_terms,
+        two_layer_tol,
+        kernel=engine.kernel or DEFAULT_KERNEL,
+        far_field=engine.image_far_field,
+    )
     return solve_point_matching(world, engine, green, stacklevel=3)

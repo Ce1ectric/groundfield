@@ -80,7 +80,9 @@ discretise → inject → build_topology → assemble_branches → solve → bui
 A backend supplies a Green's-function object (the `ImageGreen` protocol:
 `prepare(segments, arrays) -> kernel`, `metadata(solution)`) and, for the
 point-matching family, the segment-level solve and read-back
-(`_PointMatchingGreen`). The steps are shared by `image`, `image_2layer`,
+(`_PointMatchingGreen`; since 2026-12-26 this family, `mom` and
+`mom_sommerfeld`, uses the line kernel by default,
+[ADR-0015](0015-line-source-kernel-default.md#amendment-2026-12-26-the-line-kernel-is-the-default-of-the-mom-family-too)). The steps are shared by `image`, `image_2layer`,
 `mom` and `mom_sommerfeld`, so a fix in one step — two-terminal sources,
 junction nodes, the inductive branch block, the burial-depth guards —
 reaches every backend at once. `fem`, which solves a different model, is

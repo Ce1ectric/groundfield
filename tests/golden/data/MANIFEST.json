@@ -180,6 +180,48 @@
       "scipy": "1.17.1",
       "sha256": "eef86185dfb17203339d3bba2503be9bed6758e545076d1344d98a6d1bc83b4a"
     },
+    "defaults_mom_rod_strip_crosslayer": {
+      "generated_utc": "2026-12-26T21:25:44+00:00",
+      "git_commit": "1ef00e8d4174ad69e427bf7c1d7053594569808f",
+      "git_describe": "v2026.11.0",
+      "groundfield": "2026.11.0",
+      "groundfield_path": "/root/work/rel2611/src/groundfield",
+      "machine": "x86_64",
+      "n_quantities": 10,
+      "numpy": "2.5.5",
+      "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+      "python": "3.12.3",
+      "scipy": "1.18.1",
+      "sha256": "00300df6091a63af31bc1e4123e4b07948d9767ab2483c26750a4368eab73eb5"
+    },
+    "defaults_mom_rod_strip_hom": {
+      "generated_utc": "2026-12-26T21:25:44+00:00",
+      "git_commit": "1ef00e8d4174ad69e427bf7c1d7053594569808f",
+      "git_describe": "v2026.11.0",
+      "groundfield": "2026.11.0",
+      "groundfield_path": "/root/work/rel2611/src/groundfield",
+      "machine": "x86_64",
+      "n_quantities": 10,
+      "numpy": "2.5.5",
+      "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+      "python": "3.12.3",
+      "scipy": "1.18.1",
+      "sha256": "d115084ce143bb9baa575e2cd9f26a03346162db8a82acfa9cfe8b94c86f6fbd"
+    },
+    "defaults_mom_sommerfeld_rod_strip_three_layers": {
+      "generated_utc": "2026-12-26T21:25:44+00:00",
+      "git_commit": "1ef00e8d4174ad69e427bf7c1d7053594569808f",
+      "git_describe": "v2026.11.0",
+      "groundfield": "2026.11.0",
+      "groundfield_path": "/root/work/rel2611/src/groundfield",
+      "machine": "x86_64",
+      "n_quantities": 9,
+      "numpy": "2.5.5",
+      "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+      "python": "3.12.3",
+      "scipy": "1.18.1",
+      "sha256": "a15c622084a33be4d163d27cf4aeff0797deeab2365429549ff8515af59c7a90"
+    },
     "defaults_rod_hom": {
       "generated_utc": "2026-11-16T03:22:28+00:00",
       "git_commit": "082141dd793487df9b6873ac6a5eb4f503c424a9",

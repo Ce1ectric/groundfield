@@ -11,11 +11,12 @@ kernels from geometries they cannot represent:
   extent plus the :class:`ShallowSegmentWarning` advisory;
 * :func:`_check_point_interface_diagonal` — wires that run closer along a
   layer interface than the point form of the reaction matrix resolves;
-* :func:`_warn_rod_ends_near_interfaces` and
+* :func:`_warn_wire_ends_near_interfaces` and
   :func:`_warn_wires_near_interfaces` — :class:`InterfaceContactWarning`
   where the thin-wire model deviates from the solid wire next to a layer
   interface (rod ends, audit A3S-05; horizontal wires, audits W4A-07 and
-  W4B-02).
+  W4B-02);
+* :func:`nested_wires` — wires inside one another.
 
 Moved out of :mod:`groundfield.solver.image` (review pass 10, 10.75 /
 10.79); every name stays importable from there.
@@ -25,7 +26,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
@@ -33,6 +34,8 @@ if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Sequence
 
     from groundfield.solver._discretize import _Segment
+    from groundfield.solver._layered import LayerStack
+    from groundfield.solver._line_kernel import LineSegments
     from groundfield.world import World
 
 __all__ = [
@@ -84,14 +87,10 @@ class ShallowSegmentWarning(UserWarning):
 
     Emission scope
     --------------
-    The bias belongs to the *point* form of the self image. The warning
-    is raised wherever a solve uses it: by the image family
-    (``image``, ``image_2layer``; ``cim`` is an alias) with
-    ``kernel="point"``, and by the point-matching family (``mom``,
-    ``mom_sommerfeld``; ``bem`` is an alias), whose self image is always
-    the point form. It is not raised for the exact line kernel
-    (``kernel="line"``, the default of the image family since 2026.11),
-    whose Galerkin self image has no such bias: a 10 m strip at 0.1 m
+    The bias belongs to the *point* form of the self image, so the image and
+    the ``mom`` family raise the warning with ``kernel="point"`` only. It is
+    not raised for the default line kernel (``kernel="line"``), whose Galerkin
+    self image has no such bias: a 10 m strip at 0.1 m
     depth gives 17.37863 Ω with 2 m segments and 17.37859 Ω with
     0.25 m segments, where the point kernel gives 21.57 Ω and 17.23 Ω
     (audit A1-numerics F08). ``solve_mutual_*`` assemble the same
@@ -129,6 +128,114 @@ def _require_thin_wire(seg_len: float, wire_radius: float, electrode_name: str) 
             "larger segment_length, a smaller wire radius, or a larger "
             "electrode."
         )
+
+
+#: Share of the shorter of two wires that has to lie inside the other one for
+#: :func:`nested_wires`. Wires that only leave a common node at a small angle stay
+#: below it.
+NESTED_SHARE = 0.25
+
+
+class NestedWires(NamedTuple):
+    """Two wires that lie inside one another."""
+
+    names: tuple[str, str]
+    #: Smallest distance of the axes in m.
+    distance: float
+    #: Wire radii in m, the larger one last.
+    radii: tuple[float, float]
+    #: Length in m over which one lies inside the other.
+    length: float
+
+    @property
+    def same_radius(self) -> bool:
+        """Whether both have one radius; their impedance is right then."""
+        return self.radii[0] >= self.radii[1] * (1.0 - 1e-9)
+
+
+def nested_wires(line: "LineSegments", names: "Sequence[str]") -> list[NestedWires]:
+    r"""Pairs of wires that lie inside one another.
+
+    Two segments do where their axes run side by side at a distance below the
+    radius of the thicker wire. A pair of ``names`` (one per segment) counts from
+    :data:`NESTED_SHARE` of the shorter wire on, whatever the segment length.
+    Wires that cross or follow each other on one axis are no such pairs.
+
+    The potential of a line on the axis is higher than on the surface of the
+    thicker wire around it, so a solve gives the two opposite currents and a
+    resistance below that of the thicker wire alone. Wires of one radius on one
+    axis are right together, with an arbitrary split of their current
+    (:attr:`NestedWires.same_radius`).
+    """
+    from groundfield.solver._line_kernel import near_pairs
+
+    label, owner = np.unique(np.asarray(names, dtype=str), return_inverse=True)
+    i, j = near_pairs(line.mid, line.length, line.mid, line.length, factor=1.0)
+    once = (i < j) & (owner[i] != owner[j])
+    i, j = i[once], j[once]
+    slope = np.einsum("pk,pk->p", line.tangent[j], line.tangent[i])
+    beside = np.abs(slope) > 0.5
+    i, j, slope = i[beside], j[beside], slope[beside]
+    # Along the axis of i, s from its middle: the stretch beside j ...
+    between = line.mid[j] - line.mid[i]
+    middle = np.einsum("pk,pk->p", between, line.tangent[i])
+    half = 0.5 * line.length[i]
+    along = 0.5 * line.length[j] * np.abs(slope)
+    low, high = np.maximum(middle - along, -half), np.minimum(middle + along, half)
+    # ... and there the distance of the axes, |a + b s| < R.
+    a = between - (middle / slope)[:, None] * line.tangent[j]
+    b = line.tangent[j] / slope[:, None] - line.tangent[i]
+    reach = np.maximum(line.radius[i], line.radius[j]) * (1.0 - 1e-9)
+    bb = np.einsum("pk,pk->p", b, b)
+    closest = np.zeros(i.size)
+    np.divide(-np.einsum("pk,pk->p", a, b), bb, out=closest, where=bb > 1e-24)
+    gap = np.linalg.norm(a + closest[:, None] * b, axis=1)
+    width = np.full(i.size, np.inf)
+    room = np.sqrt(np.maximum(reach**2 - gap**2, 0.0))
+    np.divide(room, np.sqrt(bb), out=width, where=bb > 1e-24)
+    low = np.maximum(low, closest - width)
+    high = np.minimum(high, closest + width)
+    inside = (gap < reach) & (high > low)
+    if not inside.any():
+        return []
+    i, j, stretch, gap = (x[inside] for x in (i, j, high - low, gap))
+    pairs, of = np.unique(
+        np.sort(np.c_[owner[i], owner[j]], axis=1), axis=0, return_inverse=True
+    )
+    of = of.reshape(-1)
+    shared = np.bincount(of, weights=stretch)
+    whole = np.bincount(owner, weights=line.length)
+    found = []
+    for k, (first, second) in enumerate(pairs):
+        rows = np.flatnonzero(of == k)
+        row = rows[np.argmin(gap[rows])]
+        thin, thick = sorted((float(line.radius[i[row]]), float(line.radius[j[row]])))
+        if shared[k] >= NESTED_SHARE * min(whole[first], whole[second]):
+            names_k = str(label[first]), str(label[second])
+            found.append(
+                NestedWires(names_k, float(gap[row]), (thin, thick), float(shared[k]))
+            )
+    return found
+
+
+def _warn_nested_wires(segments: "Sequence[_Segment]", line: "LineSegments") -> None:
+    """Warn about wires of different radius inside one another (line kernel)."""
+    from groundfield.solver.registry import warn_external
+
+    owners = [_segment_owner_label(s) for s in segments]
+    pairs = [p for p in nested_wires(line, owners) if not p.same_radius]
+    if not pairs:
+        return
+    (first, second), distance, (thin, thick), _ = pairs[0]
+    warn_external(
+        f"{len(pairs)} pair{'s' if len(pairs) != 1 else ''} of wires of different "
+        f"radius lie inside one another (e.g. {first} and {second}: axes "
+        f"{distance * 1e3:.3g} mm apart, radii of {thin * 1e3:.3g} and "
+        f"{thick * 1e3:.3g} mm). The split of the current between them means "
+        "nothing, and the resistance comes out up to about 10 % too low, most for "
+        "almost equal radii and short wires. Draw them as one wire, or side by side.",
+        UserWarning,
+    )
 
 
 # Absolute tolerance (m) below which a depth is treated as "exactly at
@@ -369,7 +476,7 @@ def _check_segment_depths(
     live in the **shared** kernel guard, so every backend in the
     family rejects them identically. Regimes 3 and 4 are checked here,
     once per solve, by the pipelines of the image family and of the
-    point-matching family (``mom``, ``mom_sommerfeld``; review pass 10,
+    ``mom`` family (``mom``, ``mom_sommerfeld``; review pass 10,
     10.75): regime 3 needs the segment *directions*, which the kernel
     guard does not receive. Regime 4 is an advisory about the *point*
     form of the self image; with the exact line kernel
@@ -477,7 +584,7 @@ def _check_segment_depths(
             f"outright — that overestimates the entry by {bias * 100.0:.0f} % "
             "here, so the grounding impedance is biased high and still "
             "mesh-dependent. Use the exact line kernel "
-            "(Engine(kernel='line'), the default of the image family), "
+            "(Engine(kernel='line'), the default), "
             "refine Engine.segment_length / "
             "Conductor.discretize_segment_length until the impedance "
             "stabilises, or silence this with "
@@ -507,9 +614,11 @@ class PointKernelInterfaceWarning(UserWarning):
     """A horizontal or sloping wire lies close above a layer interface (point form).
 
     With every wire above the interface :math:`h_1` the point form of the
-    reaction matrix (``kernel="point"`` of the image family, the ``mom``
-    family and ``solve_mutual_*`` with the point kernel) takes the image of a
-    segment in the interface as a point source :math:`2|z - h_1|` away. The
+    reaction matrix (``kernel="point"`` of the image and the ``mom`` family and
+    of ``solve_mutual_*``; also ``mom_sommerfeld`` at the second interface of
+    three or more layers, whose images its line kernel keeps as points) takes
+    the image of a segment in the interface as a point source
+    :math:`2|z - h_1|` away. The
     image *line* of a wire along the interface is much closer to it than that
     point. A segment that is not vertical and whose midpoint lies within 0.6
     segment lengths of :math:`h_1` draws this warning (a ring r = 3 m,
@@ -523,8 +632,8 @@ class PointKernelInterfaceWarning(UserWarning):
     least 0.1 segment lengths from the interface, without this warning, and
     raises for closer ones.
 
-    The exact line kernel, the default of the image family, integrates these
-    segments at every distance.
+    The exact line kernel, the default, integrates these segments at every
+    distance from :math:`h_1`.
     """
 
 
@@ -583,6 +692,19 @@ def _close_to_interface(
     return refused, near, float(finest.min()) if sensible else 0.0
 
 
+def _point_image_interface(stack: "LayerStack", kernel: str) -> float | None:
+    """Depth in m of the first interface whose images the solve takes as points.
+
+    The line kernel integrates the images in :math:`h_1`, so with it this is the
+    second interface (``mom_sommerfeld`` with three or more layers). ``None``
+    without such an interface.
+    """
+    first = 1 if kernel == "line" else 0
+    if stack.n_layers < first + 2:
+        return None
+    return float(np.sum(stack.h[: first + 1]))
+
+
 def _check_point_interface_diagonal(
     segments: "Sequence[_Segment]",
     points: np.ndarray,
@@ -623,7 +745,8 @@ def _check_point_interface_diagonal(
     directions
         Unit tangents, shape ``(N, 3)``.
     h_1
-        Depth of the shallowest interface in m.
+        Depth in m of the first interface with point images
+        (:func:`_point_image_interface`).
     backend
         Label of the solve for the message.
     remedy
@@ -662,7 +785,7 @@ def _check_point_interface_diagonal(
     k = int(hits[np.argmin(np.abs(z[hits] - h_1) / lengths[hits])])
     text = (
         f"{hits.size} segment{'s lie' if hits.size != 1 else ' lies'} within "
-        f"{limit:.3g} segment lengths of the layer interface at h_1 = {h_1:.4g} m "
+        f"{limit:.3g} segment lengths of the layer interface at z = {h_1:.4g} m "
         f"(e.g. {_segment_owner_label(segments[k])}, segment at z = {z[k]:.4g} m, "
         f"length {lengths[k]:.3g} m), where the point form of the reaction matrix "
         f"does not resolve the image in it. {remedy}"
@@ -696,11 +819,14 @@ class InterfaceContactWarning(UserWarning):
     other layer only through a part much shorter than its radius. The solid
     rod with a flat end face is continuous in between: its end face carries
     the contact. Against an axisymmetric finite-volume model of the solid
-    rod (4.5 m, :math:`a` = 8 mm, 1000/30 Ω·m) the thin wire reads +21 %
-    with its tip at the interface, +7 % 1 mm above it and −4.6 % 1 mm
+    rod (4.5 m, :math:`a` = 8 mm, 1000/30 Ω·m) the thin wire reads +22 %
+    with its tip at the interface, +7 % 1 mm above it and −4.4 % 1 mm
     below it; beyond two radii it is within a few per cent, like anywhere
-    else (+0.9 % in homogeneous soil). An end that meets the end of another
-    rod has no free end face and is not reported.
+    else (+0.9 % in homogeneous soil). The same holds for a free end of a bare
+    distributed conductor, a lead that ends at the interface. Only a layer
+    beyond the end that is at least 1.3 times more conductive counts. An end that
+    meets the end of another wire going on beyond the interface has no free end
+    face and is not reported.
 
     **Horizontal wires** (audits W4A-07, W4B-02). A horizontal wire (every
     electrode but a rod, and the leaking pieces of a galvanic distributed
@@ -770,81 +896,122 @@ class InterfaceContactWarning(UserWarning):
     """
 
 
-def _rod_ends_near_interfaces(
-    electrodes: "Sequence[object]", interfaces: "Sequence[float] | None"
-) -> list[tuple[str, str, float, float, float]]:
-    """Rod heads and tips within one wire radius of an interface.
+def _wire_ends_near_interfaces(
+    world: World,
+) -> list[tuple[str, str, str, float, float, float]]:
+    """Free ends of rods and bare conductors within one wire radius of an interface.
+
+    Only where the layer beyond the end is more conductive than that of the wire,
+    by :data:`WIRE_CONTACT_MIN_CONTRAST` or more. At a more resistive layer the
+    end face carries hardly any current: moving the end by two radii changes the
+    resistance by up to 0.2 % (30/1000 and 100/300 Ω·m, against 24 ... 39 % in
+    1000/30 Ω·m).
 
     Parameters
     ----------
-    electrodes
-        Electrodes of the world; only :class:`RodElectrode` has ends that
-        are not horizontal.
-    interfaces
-        Physical interface depths in m (the canonical stack).
+    world
+        The world. Its rods and its galvanic distributed conductors have ends;
+        the other electrodes are horizontal, and so are conductors with a slope
+        of at most :data:`_HORIZONTAL_SLOPE` (:func:`_wires_near_interfaces`).
 
     Returns
     -------
     list of tuple
-        ``(electrode, "head" | "tip", z_end, h, wire_radius)`` in m, one
-        entry per end with ``|z_end - h| <= wire_radius`` (to round-off).
-        An end that meets the end of another rod (a rod split at the
-        interface into two pieces, the usual way to give each layer its
-        own piece) has no free end face and is not reported.
+        ``(name, kind, end, z_end, h, wire_radius)`` in m, one entry per end
+        with ``|z_end - h| <= wire_radius`` (to round-off): ``kind`` is
+        ``"electrode"`` with the ends ``"head"`` and ``"tip"`` or
+        ``"conductor"`` with ``"start"`` and ``"end"``. An end that meets the
+        end of another of these wires which goes on beyond the interface (a rod
+        split at the interface into two pieces, the usual way to give each layer
+        its own piece) has no free end face and is not reported; neither is
+        a conductor that is attached there to an electrode other than a rod.
     """
     from groundfield.geometry.electrodes import RodElectrode
+    from groundfield.solver._layered import as_layer_stack
 
+    if getattr(world, "soil", None) is None:
+        return []
+    stack = as_layer_stack(world.soil)
+    # (depth, resistivity above, resistivity below)
+    interfaces = [
+        (float(h), float(above), float(below))
+        for h, above, below in zip(
+            np.cumsum(stack.h), stack.rhos[:-1], stack.rhos[1:], strict=True
+        )
+    ]
     if not interfaces:
         return []
-    rods = [e for e in electrodes if isinstance(e, RodElectrode)]
-    ends = []
-    for e in rods:
-        x, y, head = (float(c) for c in e.position)
+    rods = {e.name for e in world.electrodes if isinstance(e, RodElectrode)}
+    others = {e.name for e in world.electrodes} - rods
+    # (name, kind, end, point, depth of the other end, radius, may be free)
+    ends: list[tuple[str, str, str, np.ndarray, float, float, bool]] = []
+    for e in world.electrodes:
+        if not isinstance(e, RodElectrode):
+            continue
+        head = np.array([float(c) for c in e.position])
+        tip = head + np.array([0.0, 0.0, float(e.length)])
         a = float(e.wire_radius)
-        ends.append((e.name, "head", x, y, head, a))
-        ends.append((e.name, "tip", x, y, head + float(e.length), a))
+        ends.append((e.name, "electrode", "head", head, tip[2], a, True))
+        ends.append((e.name, "electrode", "tip", tip, head[2], a, True))
+    for c in world.conductors:
+        if not c.is_distributed or c.coupling_to_soil != "galvanic":
+            continue
+        start, end = (np.array(p, dtype=float) for p in (c.start, c.end))
+        steep = abs(end[2] - start[2]) > _HORIZONTAL_SLOPE * float(c.length)
+        a = float(c.wire_radius)
+        for which, point, far, node in (
+            ("start", start, end[2], c.start_electrode),
+            ("end", end, start[2], c.end_electrode),
+        ):
+            free = steep and node not in others
+            ends.append((c.name, "conductor", which, point, far, a, free))
 
-    def _joined(k: int) -> bool:
-        name, _, x, y, z, a = ends[k]
-        for j, (other, _w, xo, yo, zo, ao) in enumerate(ends):
-            if j == k or other == name:
+    def goes_on(k: int, h: float) -> bool:
+        name, kind, _, point, far, a, _ = ends[k]
+        for other, its_kind, _, its_point, its_far, its_a, _ in ends:
+            if (other, its_kind) == (name, kind):
                 continue
-            reach = max(a, ao) * (1.0 + 1e-9)
-            if abs(z - zo) <= reach and math.hypot(x - xo, y - yo) <= reach:
-                return True
+            reach = max(a, its_a) * (1.0 + 1e-9)
+            dx, dy, dz = np.abs(point - its_point)
+            if dz <= reach and math.hypot(dx, dy) <= reach:
+                if (its_far - h) * (far - h) <= 0.0:
+                    return True
         return False
 
     out = []
-    for k, (name, which, _x, _y, z_end, a) in enumerate(ends):
-        for h in interfaces:
+    for k, (name, kind, which, point, far, a, free) in enumerate(ends):
+        for h, above, below in interfaces:
             # Inclusive, to round-off: a tip placed exactly one radius
             # from h (h = z_tip - a) is within reach.
-            if abs(z_end - float(h)) <= a * (1.0 + 1e-9) and not _joined(k):
-                out.append((name, which, z_end, float(h), a))
+            near = abs(point[2] - h) <= a * (1.0 + 1e-9)
+            step = above / below if far < h else below / above
+            if step < WIRE_CONTACT_MIN_CONTRAST:
+                continue
+            if free and near and not goes_on(k, h):
+                out.append((name, kind, which, float(point[2]), h, a))
     return out
 
 
-def _warn_rod_ends_near_interfaces(
-    electrodes: "Sequence[object]", interfaces: "Sequence[float] | None"
-) -> None:
-    """Emit :class:`InterfaceContactWarning` for rod ends at an interface."""
-    hits = _rod_ends_near_interfaces(electrodes, interfaces)
+def _warn_wire_ends_near_interfaces(world: World) -> None:
+    """Emit :class:`InterfaceContactWarning` for wire ends at an interface."""
+    hits = _wire_ends_near_interfaces(world)
     if not hits:
         return
     from groundfield.solver.registry import warn_external
 
-    name, which, z_end, h, a = hits[0]
+    name, kind, which, z_end, h, a = hits[0]
     n = len(hits)
+    wire = "rod" if all(hit[1] == "electrode" for hit in hits) else "wire"
     warn_external(
-        f"{n} rod end{'s' if n != 1 else ''} lie{'' if n != 1 else 's'} within "
-        f"one wire radius of a layer interface (e.g. electrode '{name}', {which} "
+        f"{n} {wire} end{'s' if n != 1 else ''} lie{'' if n != 1 else 's'} within "
+        f"one wire radius of a layer interface (e.g. {kind} '{name}', {which} "
         f"at z = {z_end:.6g} m, interface at {h:.6g} m, wire radius "
-        f"{a * 1e3:.3g} mm). The thin-wire model has no end face: a rod ending "
+        f"{a * 1e3:.3g} mm). The thin-wire model has no end face: a {wire} ending "
         "at the interface does not touch the layer beyond it, one reaching "
         "past it by a fraction of its radius touches it through a short part "
         "only. Against a solid rod with a flat end (4.5 m, a = 8 mm, "
-        "1000/30 Ohm m): +21 % with the tip at the interface, +7 % 1 mm above "
-        "it, -4.6 % 1 mm below it. Keep rod ends a few wire radii from an "
+        "1000/30 Ohm m): +22 % with the tip at the interface, +7 % 1 mm above "
+        f"it, -4.4 % 1 mm below it. Keep {wire} ends a few wire radii from an "
         "interface, or bracket the result by moving the end by +-2a.",
         InterfaceContactWarning,
     )
@@ -887,6 +1054,9 @@ WIRE_CONTACT_REACH_RESISTIVE: tuple[tuple[float, float], ...] = (
     (100.0, 2.2),
     (1000.0, 2.3),
 )
+
+#: Slope ``|e_z|`` up to which a bare conductor counts as horizontal (5.7 deg).
+_HORIZONTAL_SLOPE = 0.1
 
 #: Below this contrast of the two resistivities no horizontal wire is
 #: reported: a wire that the interface cuts is at most +0.96 % off at 1.3 and
@@ -954,7 +1124,7 @@ def _wires_near_interfaces(
         of the wire part nearest to the interface ``h`` (m),
         ``wire_radius`` in m, the resistivities in Ω·m and ``reach`` in wire
         radii (:func:`wire_contact_reach`). Rods are not horizontal wires
-        (their ends have their own rule, :func:`_rod_ends_near_interfaces`).
+        (their ends have their own rule, :func:`_wire_ends_near_interfaces`).
     """
     from groundfield.geometry.electrodes import RodElectrode
     from groundfield.solver._layered import as_layer_stack
@@ -987,7 +1157,7 @@ def _wires_near_interfaces(
         segments, _ = _discretize_conductor(c)
         for seg in segments:
             dz = 0.0 if seg.direction is None else abs(float(seg.direction[2]))
-            if dz > 0.1:  # not horizontal
+            if dz > _HORIZONTAL_SLOPE:
                 continue
             z_mid = float(seg.midpoint[2])
             half = 0.5 * float(seg.length) * dz

@@ -13,7 +13,7 @@ Two methods check it:
 
 * the image family with one owner per segment (every segment its own
   uniform-current owner, all bonded) solves the same matrix physics as
-  ``mom`` with the point kernel — they agree to round-off, with and
+  ``mom`` with the same kernel — they agree to round-off, with and
   without shells, in homogeneous, two-layer and cross-layer soil;
 * closed forms: a ring's segments are equivalent (the reaction matrix is
   circulant), so its current stays uniform and the shell adds exactly
@@ -113,17 +113,20 @@ def _one_owner_per_segment(monkeypatch) -> None:
 
 
 @pytest.mark.finding("10.12")
+@pytest.mark.parametrize("kernel", ["line", "point"])
 @pytest.mark.parametrize("kind", sorted(_KINDS))
 @pytest.mark.parametrize(
     "soil",
     [_HOM, _TWO],
     ids=["homogeneous", "two_layer"],
 )
-def test_mom_with_shells_equals_one_owner_per_segment(kind, soil, monkeypatch) -> None:
+def test_mom_with_shells_equals_one_owner_per_segment(
+    kind, soil, kernel, monkeypatch
+) -> None:
     # release scope 2026-11-14: concrete shells in the mom family
-    z_mom = _z(_world(kind, _C, soil), _engine("mom"))
+    z_mom = _z(_world(kind, _C, soil), _engine("mom", kernel=kernel))
     _one_owner_per_segment(monkeypatch)
-    z_seg = _z(_world(kind, _C, soil), _engine("image", kernel="point"))
+    z_seg = _z(_world(kind, _C, soil), _engine("image", kernel=kernel))
     assert z_mom == pytest.approx(z_seg, rel=1e-12)
     # Bounds of the equipotential solution, Z = min I^T (K + S) I over
     # sum(I) = 1: at least Z(0) + C/L (each term minimised on its own; the
@@ -133,15 +136,16 @@ def test_mom_with_shells_equals_one_owner_per_segment(kind, soil, monkeypatch) -
 
     monkeypatch.undo()
     bare = _world(kind, 0.0, soil, wire_radius=_RB)
-    z_bare = _z(bare, _engine("mom"))
+    z_bare = _z(bare, _engine("mom", kernel=kernel))
     with _one_owner_per_wire_off():
-        z_unif = _z(bare, _engine("image", kernel="point"))
+        z_unif = _z(bare, _engine("image", kernel=kernel))
     shell = _C / bare.electrodes[0].total_length()
     assert shell * (1.0 - 1e-12) <= z_mom - z_bare <= shell + (z_unif - z_bare) + 1e-12
 
 
 @pytest.mark.finding("10.12")
-def test_cross_layer_cluster_with_a_bare_rod(monkeypatch) -> None:
+@pytest.mark.parametrize("kernel", ["line", "point"])
+def test_cross_layer_cluster_with_a_bare_rod(kernel, monkeypatch) -> None:
     """An encased ring bonded to two bare rods through h_1, per segment."""
     # release scope 2026-11-14: concrete shells in the mom family
 
@@ -164,9 +168,9 @@ def test_cross_layer_cluster_with_a_bare_rod(monkeypatch) -> None:
         gf.create_source(world, attached_to="ring", magnitude=1.0)
         return world
 
-    res_mom = _solve(build(), _engine("mom"))
+    res_mom = _solve(build(), _engine("mom", kernel=kernel))
     _one_owner_per_segment(monkeypatch)
-    res_seg = _solve(build(), _engine("image", kernel="point"))
+    res_seg = _solve(build(), _engine("image", kernel=kernel))
     assert res_mom.cluster_impedance("ring")[0] == pytest.approx(
         res_seg.cluster_impedance("ring")[0], rel=1e-12
     )
@@ -233,7 +237,8 @@ def test_dry_shell_makes_the_current_uniform(kind) -> None:
     length = float(arrays.lengths.sum())
     density = np.array([ps.current[0].real / ps.length for ps in res.point_sources])
     assert np.max(np.abs(density * length - 1.0)) < 1e-5
-    K = HalfSpaceKernel(100.0).matrix(arrays.points, arrays.lengths, arrays.radii)
+    kernel = HalfSpaceKernel(100.0, line=arrays.line_segments())
+    K = kernel.matrix(arrays.points, arrays.lengths, arrays.radii)
     w = arrays.lengths / length
     uniform = float(w @ K @ w)
     z = float(res.cluster_impedance("e")[0].real)
@@ -257,9 +262,9 @@ def test_node_potential_is_the_metal_potential() -> None:
     res = _solve(world, engine)
     arrays = SegmentArrays.from_segments(discretise(world, engine).segments)
     current = np.array([ps.current[0] for ps in res.point_sources])
+    kernel = HalfSpaceKernel(100.0, line=arrays.line_segments())
     soil_side = (
-        HalfSpaceKernel(100.0).matrix(arrays.points, arrays.lengths, arrays.radii)
-        @ current.real
+        kernel.matrix(arrays.points, arrays.lengths, arrays.radii) @ current.real
     )
     metal = soil_side + _C / arrays.lengths * current.real
     u = res.electrode_potentials["e"][0].real
@@ -311,9 +316,10 @@ def test_zero_coefficient_is_bit_identical(backend) -> None:
 def test_fem_solves_shells_as_well() -> None:
     """fem resolves the shell since its conforming model (user decision
     Q37): the encased rod rises by at least C/L over the bare one of the
-    same outer radius (the shell evens out the current) and lies 0.6 %
+    same outer radius (the shell evens out the current) and lies 1.3 %
     below mom and 1.6 % below the uniform current of the image family (the
-    thin-wire models of a 55 mm wire, L/r_b = 55)."""
+    thin-wire models of a 55 mm wire, L/r_b = 55; mom at 0.125 m segments
+    leaves 1.1 %)."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         fem = gf.create_engine(backend="fem").solve(_world("rod", _C, _HOM))
@@ -323,7 +329,7 @@ def test_fem_solves_shells_as_well() -> None:
         mom = gf.create_engine(backend="mom").solve(_world("rod", _C, _HOM))
         img = gf.create_engine(backend="image").solve(_world("rod", _C, _HOM))
     z = fem.cluster_impedance("e")[0].real
-    assert 0.0 < 1.0 - z / mom.cluster_impedance("e")[0].real < 0.01
+    assert 0.0 < 1.0 - z / mom.cluster_impedance("e")[0].real < 0.015
     assert 0.0 < 1.0 - z / img.cluster_impedance("e")[0].real < 0.02
     length = _world("rod", _C, _HOM).electrodes[0].total_length()
     rise = (z - bare.cluster_impedance("e")[0].real) / (_C / length)

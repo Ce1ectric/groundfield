@@ -500,8 +500,11 @@ def create_conductor(
         lumped (single segment, leakage only at the end electrodes). A
         galvanic conductor needs a value (a solve without one raises
         ``ValueError``) and leaks along its length also with a single
-        sub-piece (a value at least the conductor length); 1 to 2 m
-        resolves the current along the wire.
+        sub-piece (a value at least the conductor length). Each sub-piece
+        is one node of the network. The image family takes one leakage
+        current per sub-piece, for which 1 to 2 m resolve the current along
+        the wire; ``mom`` cuts the sub-pieces further at
+        ``Engine.segment_length``.
     coupling_to_soil
         ``"isolated"`` (default) — the conductor does not exchange
         current with the soil along its length. ``"galvanic"`` — every

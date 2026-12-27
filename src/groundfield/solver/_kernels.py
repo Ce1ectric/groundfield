@@ -109,7 +109,7 @@ DEFAULT_KERNEL: Literal["point", "line"] = "line"
 
 Applies to ``Engine.kernel = None``, the default since 2026.11 (review
 pass 10, 10.28): the exact line-source kernel wherever a backend implements it
-(the image family), the backend's own kernel elsewhere.
+(the image and the ``mom`` family), the backend's own kernel elsewhere.
 """
 
 
@@ -252,13 +252,15 @@ def _half_space_matrix(
     *,
     owner_names: Sequence[str] | None = None,
     stacklevel: int = 2,
+    warn_close: bool = True,
 ) -> np.ndarray:
     """Unscaled half-space reaction matrix ``K0`` (``N × N``, 1/m).
 
     Off-diagonal: point source plus surface image, clamped at
     ``_MIN_DISTANCE``; diagonal: :func:`_half_space_diagonal`. Built in
     row blocks without ``(N, N, 3)`` temporaries; entries bit-identical
-    to v0.15.0.
+    to v0.15.0. ``warn_close=False`` for the line kernel, which replaces the
+    clamped entries.
     """
     n = seg_points.shape[0]
     K = np.empty((n, n))
@@ -269,13 +271,14 @@ def _half_space_matrix(
         i1 = min(n, i0 + rows)
         obs = (xyz[0][i0:i1], xyz[1][i0:i1], xyz[2][i0:i1])
         _, nc = _half_space_block(
-            obs, xyz, _MIN_DISTANCE, out=K[i0:i1], count_close=True
+            obs, xyz, _MIN_DISTANCE, out=K[i0:i1], count_close=warn_close
         )
         n_close += nc
     # The 1 mm clamp is meant for *field* evaluations; inside the
     # reaction matrix a clamped off-diagonal pair means two distinct
     # segments (nearly) coincide — surface that instead of hiding it.
-    _warn_clamped_pairs((n_close - n) // 2, stacklevel + 1)  # diag is 0
+    if warn_close:
+        _warn_clamped_pairs((n_close - n) // 2, stacklevel + 1)  # diag is 0
     np.fill_diagonal(
         K,
         _half_space_diagonal(
@@ -311,6 +314,9 @@ class HalfSpaceKernel:
     ----------
     assemblies
         Number of full matrix evaluations so far.
+    warn_close
+        Whether pairs of points within the 1 mm clamp raise a warning. Not with
+        ``line``, which replaces these entries.
     """
 
     def __init__(
@@ -324,6 +330,7 @@ class HalfSpaceKernel:
         self.pref = rho / (4.0 * np.pi)
         self.owner_names = owner_names
         self.line = line
+        self.warn_close = line is None
         self.assemblies = 0
         self._geometry: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
         self._K0: np.ndarray | None = None
@@ -342,6 +349,26 @@ class HalfSpaceKernel:
         rows += reaction_quadrupole_rows(self.line, i0, i0 + rows.shape[0])
         self._corrections().add_to_rows(rows, i0)
 
+    def _line_terms(self) -> np.ndarray:
+        """Line-kernel minus point-kernel ``K0`` in 1/m, ``N × N``."""
+        assert self.line is not None  # called with the line kernel only
+        n = self.line.mid.shape[0]
+        D = np.zeros((n, n))
+        rows = _block_rows(n)
+        for i0 in range(0, n, rows):
+            self._apply_line(D[i0 : i0 + rows], i0)
+        return D
+
+    def line_terms(self) -> np.ndarray:
+        """Line-kernel minus point-kernel reaction matrix in Ω, ``N × N``.
+
+        What the line kernel adds to the point matrix, without that matrix. For
+        a backend that has the point form from another source.
+        """
+        D = self._line_terms()
+        D *= self.pref
+        return D
+
     @staticmethod
     def fits(n_segments: int) -> bool:
         """Whether an ``N × N`` matrix fits :data:`MATRIX_BUDGET_BYTES`."""
@@ -351,6 +378,10 @@ class HalfSpaceKernel:
     def materialised(self) -> bool:
         """Whether the operator holds its matrix (repeat calls are cheap)."""
         return self._K0 is not None
+
+    def release(self) -> None:
+        """Give up the matrix; the next call assembles it again."""
+        self._K0 = None
 
     def _same_geometry(self, seg_points, seg_lengths, wire_radii) -> bool:
         g = self._geometry
@@ -374,6 +405,7 @@ class HalfSpaceKernel:
                 wire_radii,
                 owner_names=self.owner_names,
                 stacklevel=4,
+                warn_close=self.warn_close,
             )
             if self.line is not None:
                 rows = _block_rows(K0.shape[0])
@@ -390,9 +422,15 @@ class HalfSpaceKernel:
         """Reaction matrix ``rho/(4π) · K0`` in Ω (new array).
 
         Equal, bit for bit, to applying the v0.15.0 kernel to the
-        identity matrix, without the ``O(N³)`` product (10.59).
+        identity matrix, without the ``O(N³)`` product (10.59). Beyond
+        :data:`MATRIX_BUDGET_BYTES` ``K0`` is not kept.
         """
-        return self.pref * self.unscaled_matrix(seg_points, seg_lengths, wire_radii)
+        K0 = self.unscaled_matrix(seg_points, seg_lengths, wire_radii)
+        if self.fits(K0.shape[0]):
+            return self.pref * K0
+        self.release()
+        K0 *= self.pref
+        return K0
 
     def __call__(
         self,
@@ -425,14 +463,17 @@ class HalfSpaceKernel:
         for i0 in range(0, n, rows):
             i1 = min(n, i0 + rows)
             obs = (xyz[0][i0:i1], xyz[1][i0:i1], xyz[2][i0:i1])
-            blk, nc = _half_space_block(obs, xyz, _MIN_DISTANCE, count_close=True)
+            blk, nc = _half_space_block(
+                obs, xyz, _MIN_DISTANCE, count_close=self.warn_close
+            )
             n_close += nc
             idx = np.arange(i0, i1)
             blk[idx - i0, idx] = diag[i0:i1]
             if self.line is not None:
                 self._apply_line(blk, i0)
             out[i0:i1] = blk @ cur
-        _warn_clamped_pairs((n_close - n) // 2, 3)
+        if self.warn_close:
+            _warn_clamped_pairs((n_close - n) // 2, 3)
         self.assemblies += 1
         return out
 
@@ -734,16 +775,31 @@ class TwoLayerSeriesKernel:
         """``S`` (point images plus the line-kernel terms of the images)."""
         S = _series_matrix(seg_points, self.series)
         if self.line is not None:
-            if self.quadrupole and self._far_images():
-                # The far-image terms are symmetric: the upper half, mirrored
-                # (audit W3A-01).
-                add_symmetric(
-                    S,
-                    lambda i0, i1: self._far_rows(i0, i1, c0=i0),
-                    _block_rows(S.shape[0]),
-                )
-            self._line_series().add_to_rows(S, 0)
+            self._add_line_terms(S)
         return S
+
+    def _add_line_terms(self, S: np.ndarray) -> None:
+        """Turn point images into the line form, in place (the full matrix)."""
+        if self.quadrupole and self._far_images():
+            # The far-image terms are symmetric: the upper half, mirrored
+            # (audit W3A-01).
+            add_symmetric(
+                S,
+                lambda i0, i1: self._far_rows(i0, i1, c0=i0),
+                _block_rows(S.shape[0]),
+            )
+        self._line_series().add_to_rows(S, 0)
+
+    def line_terms(self) -> np.ndarray:
+        """Line-kernel minus point-kernel reaction matrix in Ω, ``N × N``.
+
+        Without the point images, which cancel and which take most of the time
+        at high contrast (:meth:`HalfSpaceKernel.line_terms`).
+        """
+        D = self.half_space._line_terms()
+        self._add_line_terms(D)
+        D *= self.pref
+        return D
 
     @property
     def assemblies(self) -> int:
@@ -779,6 +835,7 @@ class TwoLayerSeriesKernel:
         """
         M = self.half_space.matrix(seg_points, seg_lengths, wire_radii)
         if not self.fits(seg_points.shape[0]):
+            self.half_space.release()
             S = self._series(seg_points)
             S *= self.pref
             M += S

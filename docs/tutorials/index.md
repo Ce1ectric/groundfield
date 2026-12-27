@@ -20,7 +20,7 @@ engine or a convergence study — in `assert` cells.
 | T06 | [TN networks, synthetic and from OpenStreetMap](T06_tn_network_synthetic_and_osm.ipynb) | `TnNetworkGenerator`, `LvNetworkLayout` from cached Overpass data, penetration of foundation earth electrodes |
 | T07 | [The fall-of-potential measurement](T07_fall_of_potential_measurement.ipynb) | two-terminal sources, the 61.8 % rule, measurement leads on junction nodes, lead coupling |
 | T08 | [Touch and step voltages](T08_touch_and_step_assessment.ipynb) | touch-voltage envelope, image vs `mom` near grids, EN 50522 limits, harmonic fault currents |
-| T09 | [Choosing an engine and checking convergence](T09_choosing_an_engine_and_convergence.ipynb) | the backend family, `compare_engines`, line vs point kernel, convergence against an exact reference |
+| T09 | [Choosing an engine and checking convergence](T09_choosing_an_engine_and_convergence.ipynb) | the backend family, `compare_engines`, one current per wire (`image`) vs one per segment (`mom`), line vs point kernel, convergence against two references |
 | T10 | [Reproducible studies](T10_reproducible_studies.ipynb) | seeds, network plans, provenance, result files, re-runs and reference checks |
 
 ## Where to start

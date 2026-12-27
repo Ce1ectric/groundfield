@@ -30,7 +30,7 @@ they evaluate $G$ and which current ansatz they use:
 |---|---|---|
 | `image` | free space + surface image, closed form | uniform current per unit length on each straight wire of an electrode (one unknown per wire line of a grid, arm of a star, straight run of a polyline, and soil layer; user decision Q30); exact line-source kernel by default |
 | `image_2layer` | Tagg/Sunde image series, closed form; layered Sommerfeld correction for wires through the interface | as `image` |
-| `mom` | the same closed-form kernels | point matching: one unknown current per segment, midpoint point sources |
+| `mom` | the same closed-form kernels | one unknown current per segment; exact line-source kernel by default (Galerkin), point matching with `kernel="point"` |
 | `mom_sommerfeld` | numerical Sommerfeld quadrature of the layered Green's function, any number of layers | as `mom` |
 | `fem` (experimental) | none: conforming finite elements of the soil, axisymmetric for coaxial rods and rings, three-dimensional otherwise (`fem3d` extra) | volume solution (axisymmetric: the electrodes as solid bodies; 3-D: smoothed line sources) |
 
@@ -51,8 +51,8 @@ what ran.
 |---|---|---|
 | `backend` | `"image"` | registered backend name (see [registry](registry.md)) |
 | `frequencies` | `[50.0]` | Hz; the given order is kept (a non-monotonic list warns with `EngineFrequencyOrderWarning`, `with_frequencies(..., preserve_order=True)` silences it) |
-| `segment_length` | `0.5` | maximum segment length in m |
-| `kernel` | `None` | `None`: the backend's preferred kernel (`"line"` for the image family); `"line"` or `"point"` explicitly; `"point"` reproduces the numbers of releases up to 0.15.0 |
+| `segment_length` | `0.5` | maximum segment length in m; in the `mom` family with the line kernel also of the leaking pieces of bare conductors |
+| `kernel` | `None` | `None`: the backend's preferred kernel (`"line"` for the image and the `mom` family); `"line"` or `"point"` explicitly; `"point"` reproduces the numbers of releases up to 0.15.0, for the `mom` family up to 2026.11.0, except for horizontal and sloping wires once a wire reaches the first interface (changelog, C5) |
 | `earth_inductive_model` | `"sommerfeld"` | earth return of inductive conductors: `"sommerfeld"`, `"carson_series"`, `"perfect_mirror"` (see [Coupling](coupling.md)) |
 | `sommerfeld_assembly` | `"tabulated"` | assembly of the Sommerfeld correction of inductive conductors: `"tabulated"` (one table of the spectral integral per pair of depth groups and frequency; default since 2026.11) or `"exact"` (one quadrature per segment pair, the default up to 0.15.0) |
 | `max_segments` | `None` | resource limit of this engine: the largest number of leakage segments and of nodal unknowns it solves, `ResourceLimitError` above it before anything is allocated; `None` takes `groundfield.diagnostics.HARD_LIMIT` (20 000); recorded in `metadata["max_segments"]` |

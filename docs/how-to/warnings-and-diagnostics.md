@@ -119,12 +119,11 @@ What is reported, and what is not:
 With a bare PEN (`coupling_to_soil="galvanic"`) the drops of a row are
 close wires (`proximity` "close", 1 … 4 cm apart), and a drop of a row
 starts up to (n − 1)/2 touching distances off its tap (2 cm in a row of
-five), next to the wire it leaves there. Without an engine `diagnose()`
+five), next to the wire it leaves there. With `kernel="point"` `diagnose()`
 warns about those starts as "interpenetrating" against the substation ring
 (the 10-house radial network: 9 pairs at axis distances of 0.5 … 5.0 mm)
-and about the neighbours of a row as "close"; with the default engine (the
-image family's line kernel, which integrates near pairs) all of them are
-information.
+and about the neighbours of a row as "close"; with the default line kernel,
+which integrates near pairs, all of them are information.
 
 ??? note "Background and audit trail"
 
@@ -149,14 +148,14 @@ information.
 |---|---|---|
 | `UserWarning` "resolution: … shorter than segment_length" | an electrode feature is shorter than the segment length | refine `segment_length`, or accept it for small parts |
 | `UserWarning` "image_2layer: deepest segment ends … above the layer interface" | point kernel: the deepest segment ends less than two segment lengths above the interface | refine near the interface, or use the line kernel |
-| `ShallowSegmentWarning` | segments longer than four times their depth (point kernel, `mom` family) | the default line kernel, or shorter segments |
-| `PointKernelDistanceWarning` | the point kernel (`mom`) sees a parallel or crossing wire too close for the segment length and changes the potential along a wire by 3 % or more, or a touch or step voltage by 5 % or more because a foot is within 1.25 segment lengths | shorter segments; without stars and passive wires also `backend="image"` |
+| `ShallowSegmentWarning` | `kernel="point"`: segments longer than four times their depth | the default line kernel, or shorter segments |
+| `PointKernelDistanceWarning` | `kernel="point"`: a parallel or crossing wire is too close for the segment length, which changes the potential along a wire by 3 % or more, or a foot is within 1.25 segment lengths, which changes a touch or step voltage by 5 % or more | the default line kernel, or shorter segments |
 | `GalvanicFrequencyWarning` | high frequency over a conductive top layer: the impedance reads too high by the stated amount | frequencies up to the one it names |
 | `LongElectrodeWarning` | a strip or a star so long that its own voltage drop matters | galvanic conductors instead of the electrode |
 | `SeriesTruncationWarning` | the two-layer image series stopped at `image_max_terms` | raise `Engine(image_max_terms=...)` |
 | `UniformCurrentFieldWarning` | touch or step voltages of the image family near grids, stars, strips, bonded clusters, passive rings, rings and closed polylines near other wires, long foundations | `backend="mom"` for field quantities |
 | `ExperimentalBackendWarning` | the first solve with the experimental `fem` backend | use `fem` as a reference next to a production engine |
-| `InterfaceContactWarning` | a rod end or a horizontal wire very close to a layer interface; in the 3-D `fem` a short wire end in a more conductive layer | keep wires a few radii from the interface; for a sloping end `image_2layer` |
+| `InterfaceContactWarning` | a rod end or a horizontal wire very close to a layer interface; in the 3-D `fem` a short wire end in a more conductive layer | keep wires a few radii from the interface; for a sloping end `image_2layer` or `mom` |
 | `BackendCapabilityWarning` | the backend simplifies the world (for example lumped conductors) | choose a backend that supports the feature |
 | `InertConfigurationWarning` | a setting that no backend reads was changed | remove it |
 | `RhoFStandardQualityWarning`, `VectorFitQualityWarning` | a rho-f fit misses its samples by more than the tolerance | narrow the range, add poles, or fit per resistivity |
@@ -183,8 +182,8 @@ Details of some rows:
   category when you use `fem` on purpose. `FemReductionWarning`, the
   warning of the former equivalent-hemisphere reduction of `fem`, is no
   longer emitted since 2026.11.
-- **`InterfaceContactWarning`**: a rod end within one wire radius of a
-  layer interface, or a horizontal wire within a few wire radii of a
+- **`InterfaceContactWarning`**: the end of a rod or the free end of a bare
+  conductor within one wire radius of a layer interface, or a horizontal wire within a few wire radii of a
   contrasting one — 3.9 radii over a layer 33 times more conductive,
   2.2 radii under one 33 times more resistive, one radius from a contrast
   of 1.3 for a wire the interface cuts. The thin-wire model deviates from

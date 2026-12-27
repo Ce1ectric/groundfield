@@ -100,6 +100,33 @@ def test_max_segments_is_a_validated_engine_field() -> None:
     assert engine.model_copy(update={"segment_length": 1.0}).max_segments == 1000
 
 
+def test_the_refusal_of_long_bare_conductors_names_the_way_out() -> None:
+    """``mom`` cuts their pieces at ``Engine.segment_length``, ``image`` does not."""
+    w = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
+    for name, x in (("a", 0.0), ("b", 15e3)):
+        gf.create_electrode(w, "rod", name=name, position=(x, 0, 0.8), length=2.0)
+    gf.create_conductor(
+        w,
+        name="pen",
+        start="a",
+        end="b",
+        cross_section=50e-6,
+        coupling_to_soil="galvanic",
+        discretize_segment_length=50.0,
+    )
+    gf.create_source(w, attached_to="a", magnitude=1.0)
+    engine = gf.create_engine(backend="mom", segment_length=0.5)
+    with pytest.raises(ResourceLimitError, match="Of these, 30000 are parts of bare"):
+        w.solve(engine)
+    # Sparser pieces would not help here, as they do in image with too many.
+    many = gf.create_engine(backend="image", max_segments=300)
+    for e, sparser in ((engine, False), (many, True)):
+        (found,) = [d for d in gf.diagnose(w, e) if d.category == "budget"]
+        assert ("sparser distributed-conductor" in found.message) is sparser
+    for lifted in ({"segment_length": 25.0}, {"backend": "image"}):
+        w.solve(engine.model_copy(update=lifted))
+
+
 # ---------------------------------------------------------------------
 # Every solve path honours the engine's limit
 # ---------------------------------------------------------------------

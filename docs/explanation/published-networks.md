@@ -37,13 +37,16 @@ were taken second-hand from the test cases of the open-source program
 
 | Example | Grid | Rods | Reference | `image` | `mom` |
 |---|---|---|---|---|---|
-| B-1 | 70 m × 70 m | none | 2.67 Ω | −0.13 % | −1.2 % |
-| B-2 | 70 m × 70 m | 20 of 7.5 m | 2.52 Ω | −0.51 % | −1.4 % |
-| B-3 | 84 m × 63 m | 38 of 10 m | 2.28 Ω | −0.06 % | −1.1 % |
-| B-4 | L shape, 1575 m of wire | 24 of 7.5 m | 2.34 Ω | −0.10 % | −1.2 % |
+| B-1 | 70 m × 70 m | none | 2.67 Ω | −0.13 % | −0.84 % |
+| B-2 | 70 m × 70 m | 20 of 7.5 m | 2.52 Ω | −0.51 % | −1.16 % |
+| B-3 | 84 m × 63 m | 38 of 10 m | 2.28 Ω | −0.06 % | −0.93 % |
+| B-4 | L shape, 1575 m of wire | 24 of 7.5 m | 2.34 Ω | −0.10 % | −0.94 % |
 
-`mom` has the point kernel, which reads 1 … 2 % low at every segment length
+Both engines ran with 1.75 m segments. `mom` lies 0.7 … 0.9 % below `image`,
+because it solves the current of every segment, while `image` spreads the
+current of a wire evenly over it, which reads a little high
 ([known limitations](../reference/known-limitations.md#current-ansatz-and-source-kernels)).
+Halving the segments moves `mom` by −0.04 % for example B-1.
 The corner-mesh voltages of the annex are not compared, because the standard
 does not say where in the mesh the program evaluates them.
 

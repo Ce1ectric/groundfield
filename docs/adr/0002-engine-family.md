@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted — amended 2026-07-09 (audit WP-E) and 2026-07-30 (review pass 9, F17/F34/F39); see the amendments at the end of this document, which supersede the selection heuristic below; amended 2026.11 (review pass 10: deprecated names, point matching, fem experimental, benchmark suite) |
+| **Status** | Accepted — amended 2026-07-09 (audit WP-E) and 2026-07-30 (review pass 9, F17/F34/F39); see the amendments at the end of this document, which supersede the selection heuristic below; amended 2026.11 (review pass 10: deprecated names, point matching, fem experimental, benchmark suite); the kernel of `mom` changed on 2026-12-26 (note below) |
 | **Date** | 2026-05-01 |
 | **Deciders** | Project maintainers |
 | **Scope** | `groundfield` |
@@ -15,6 +15,14 @@
     rods on one axis and rings around it, three-dimensional for every
     other world. [ADR-0016](0016-conforming-fem.md) records that decision;
     the text below is kept as the historical record.
+
+!!! note "`mom` since 2026-12-26"
+
+    `mom` and `mom_sommerfeld` use the line kernel by default, a Galerkin
+    scheme with one current per segment
+    ([ADR-0015](0015-line-source-kernel-default.md#amendment-2026-12-26-the-line-kernel-is-the-default-of-the-mom-family-too)).
+    What this ADR says about point matching and about their numbers holds for
+    `kernel="point"`, their only kernel up to 2026.11.0.
 
 ## Context
 
@@ -322,8 +330,10 @@ amendments no longer described the code. Decisions of release 2026.11:
    This revokes the role "independent volume-PDE cross-check" given to
    `fem` above and in the amendments of 2026-07-09 and 2026-07-30.
 4. **Kernel.** The image family uses the exact line-source kernel by
-   default (ADR-0015). Cross-checks between `image` and `mom` pin
-   `kernel="point"` so that they compare current models on one kernel.
+   default (ADR-0015). Cross-checks between `image` and `mom` pinned
+   `kernel="point"` so that they compare current models on one kernel;
+   since the amendment of ADR-0015 of 2026-12-26 the line kernel is the
+   default of both, and they run on it.
 5. **`mom_sommerfeld`.** A capped oscillation budget counts as
    non-convergence and warns (10.47); for $n \ge 3$ the reflected
    kernel of a top-layer depth class is tabulated once and checked
@@ -397,8 +407,9 @@ stated):
   encased; against one current per segment +0.36 … +0.70 % bare and
   +0.43 … +0.89 % encased, against `mom` (point kernel) +0.29 … +0.66 %.
   The 20 m grid with 4 × 4 meshes of the validation page (ds = 0.5 m) is
-  +1.1 % above `mom` with the line kernel (+3.9 % before), its corner touch
+  +1.1 % above `mom` (point kernel; +3.9 % before), its corner touch
   voltage +6.4 % (+20 %), the step from 1 m to 2 m outside −7.6 % (−21 %);
+  against `mom` with the line kernel these are +0.6, +5.2 and −8.1 %;
 - stars do not change on their own (their arms carry equal currents by
   symmetry): the +1.6 … +12.6 % against one current per segment (3 … 8
   arms of 10 m) are the crowding along each arm; next to other electrodes

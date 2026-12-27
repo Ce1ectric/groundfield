@@ -21,6 +21,7 @@ import pytest
 
 import groundfield as gf
 from groundfield.diagnostics import (
+    check_segment_budget,
     check_segment_resolution,
     expected_segments,
     world_statistics,
@@ -263,6 +264,46 @@ def test_expected_segments_galvanic_distributed_conductor_counts() -> None:
     # Bit-exact match against the actual solve.
     actual = len(eng.solve(world).point_sources)
     assert pred["total"] == actual
+
+
+@pytest.mark.parametrize("kernel", [None, "point"])
+@pytest.mark.parametrize("backend", ["mom", "mom_sommerfeld", "image"])
+@pytest.mark.parametrize("piece", [100.0, 7.0, 0.3])
+def test_expected_segments_counts_the_parts_of_bare_conductors(
+    piece: float, backend: str, kernel: str | None
+) -> None:
+    """The ``mom`` family cuts leaking pieces at the segment length (line kernel).
+
+    A PEN of 25 m that slopes through ``h_1``; the budget guard counts the same.
+    """
+    import warnings
+
+    w = gf.create_world(soil=gf.TwoLayerSoil(rho_1=100.0, rho_2=30.0, h_1=1.5))
+    for name, x, z in (("a", 0.0, 0.5), ("b", 20.0, 15.5)):
+        gf.create_electrode(w, "rod", name=name, position=(x, 0, z), length=0.6)
+    gf.create_conductor(
+        w,
+        name="pen",
+        start="a",
+        end="b",
+        cross_section=50e-6,
+        coupling_to_soil="galvanic",
+        discretize_segment_length=piece,
+    )
+    gf.create_source(w, attached_to="a", magnitude=1.0)
+    engine = gf.create_engine(backend=backend, segment_length=0.7, kernel=kernel)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        sources = w.solve(engine).point_sources
+    counted = expected_segments(w, engine)
+    parts = [s.length for s in sources if "pen" in s.electrode_name]
+    assert counted["total"] == len(sources)
+    assert counted["per_conductor"] == {"pen": len(parts)}
+    assert sum(parts) == pytest.approx(25.0)
+    fine = backend != "image" and kernel is None
+    assert max(parts) <= (min(0.7, piece) if fine else piece) * (1.0 + 1e-9)
+    assert (len(parts) > 25.0 / piece + 2) == (fine and piece > 0.7)
+    assert check_segment_budget(w, engine, (1.5,)) == len(sources)
 
 
 def test_expected_segments_isolated_distributed_conductor_zero() -> None:

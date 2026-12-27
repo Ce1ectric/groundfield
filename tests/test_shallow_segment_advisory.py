@@ -47,29 +47,26 @@ SOILS = {
 @pytest.mark.finding("F08")
 @pytest.mark.parametrize("soil", list(SOILS))
 @pytest.mark.parametrize("kernel", [None, "line"], ids=["default", "line"])
-def test_the_line_kernel_is_not_warned_as_biased(kernel, soil) -> None:
-    z_coarse, shallow = _solve(
-        gf.Engine(segment_length=2.0, kernel=kernel), SOILS[soil]
-    )
-    z_fine, _ = _solve(gf.Engine(segment_length=0.25, kernel=kernel), SOILS[soil])
+@pytest.mark.parametrize(("backend", "rel"), [("image", 5e-4), ("mom", 5e-3)])
+def test_the_line_kernel_is_not_warned_as_biased(backend, rel, kernel, soil) -> None:
+    options = {"backend": backend, "kernel": kernel}
+    z_coarse, shallow = _solve(gf.Engine(segment_length=2.0, **options), SOILS[soil])
+    z_fine, _ = _solve(gf.Engine(segment_length=0.25, **options), SOILS[soil])
     assert not shallow, shallow[0]
     # No mesh bias to warn about: 2e-6 (homogeneous), 3e-5 (two-layer, whose
     # far Tagg/Sunde images stay in point form, Engine.kernel docstring),
-    # against +25 % for the point kernel.
-    assert z_coarse == pytest.approx(z_fine, rel=5e-4)
+    # against +25 % for the point kernel. ``mom`` resolves the current towards
+    # the ends as well, which the segment length does change: +0.5 %.
+    assert z_coarse == pytest.approx(z_fine, rel=rel)
 
 
 @pytest.mark.parametrize("soil", list(SOILS))
 @pytest.mark.parametrize("backend", ["image", "mom"])
 def test_the_point_form_still_warns_with_its_bias(backend, soil) -> None:
-    """Guard: point kernel and the mom family keep the advisory."""
-    kw = {"kernel": "point"} if backend == "image" else {}
-    z_coarse, shallow = _solve(
-        gf.Engine(backend=backend, segment_length=2.0, **kw), SOILS[soil]
-    )
-    z_fine, _ = _solve(
-        gf.Engine(backend=backend, segment_length=0.25, **kw), SOILS[soil]
-    )
+    """Guard: the point kernel of both families keeps the advisory."""
+    options = {"backend": backend, "kernel": "point"}
+    z_coarse, shallow = _solve(gf.Engine(segment_length=2.0, **options), SOILS[soil])
+    z_fine, _ = _solve(gf.Engine(segment_length=0.25, **options), SOILS[soil])
     assert len(shallow) == 1
     assert "point kernel" in shallow[0] and "kernel='line'" in shallow[0]
     assert z_coarse > 1.1 * z_fine  # the bias the message quantifies
@@ -77,5 +74,5 @@ def test_the_point_form_still_warns_with_its_bias(backend, soil) -> None:
 
 @pytest.mark.finding("F08")
 def test_the_message_no_longer_claims_the_mom_family_is_silent() -> None:
-    _, shallow = _solve(gf.Engine(backend="mom", segment_length=2.0))
+    _, shallow = _solve(gf.Engine(backend="mom", kernel="point", segment_length=2.0))
     assert "do not emit this warning" not in shallow[0]

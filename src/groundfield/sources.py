@@ -61,8 +61,7 @@ inductive coupling and layered soil (to round-off,
   impedance of each is an apparent one: two 230 V sources on two 3 m
   rods 5 m apart (100 Ω·m) each drive 7.5 % less current than one of
   them alone ($U / Z_\\text{in}$ of the 1 A solve), and
-  ``input_impedance()`` reports 8.1 % more (``image``; ``mom``: 7.5 %
-  and 8.2 %).
+  ``input_impedance()`` reports 8.1 % more (``image`` and ``mom``).
 * A voltage source of 0 V is a short through $Z_q$ between its
   terminals (or to remote earth); the solve returns the current through
   it. With $Z_q \\ne 0$ it is a passive impedance.

@@ -131,19 +131,19 @@ u_step = abs(gf.step_voltage(fault, position=(10.0, 10.0, 0.0), direction=(1.0, 
 u_tp = gf.permissible_touch_voltage_en50522(0.5)   # fault cleared after 0.5 s
 print(f"EPR {epr:.0f} V, touch voltage up to {abs(u_touch).max():.0f} V, step voltage {u_step:.0f} V")
 print(f"permissible touch voltage {u_tp:.0f} V")
-# EPR 476 V, touch voltage up to 129 V, step voltage 54 V
+# EPR 477 V, touch voltage up to 130 V, step voltage 54 V
 # permissible touch voltage 225 V
 ```
 
 <!-- doctest-check
-assert abs(epr - 475.70) < 0.05
-assert abs(abs(u_touch).max() - 128.94) < 0.05 and abs(u_step - 54.02) < 0.05
+assert abs(epr - 476.94) < 0.05
+assert abs(abs(u_touch).max() - 130.08) < 0.05 and abs(u_step - 53.87) < 0.05
 assert u_tp == 225.0
 -->
 
 - The **earth potential rise** (EPR) is the potential of the grid against
-  remote earth: here $4.76\,\Omega \times 100\,\mathrm{A}$ (`mom` reads the
-  impedance 0.9 % below `image`).
+  remote earth: here $4.77\,\Omega \times 100\,\mathrm{A}$ (`mom` reads the
+  impedance 0.6 % below `image`).
 - The **touch voltage** $U_T = U_E - \varphi(\text{feet})$ is the EPR
   $U_E$ of the touched metal minus the surface potential where a person
   stands, 1 m away. `touch_voltage_envelope` puts the feet 1 m outside the
@@ -156,7 +156,7 @@ assert u_tp == 225.0
   resistances, which is conservative;
   `permissible_prospective_touch_voltage_en50522` adds them.
 
-With the default `image` engine the same envelope reads 9 % higher and the
+With the default `image` engine the same envelope reads 8 % higher and the
 call warns with `UniformCurrentFieldWarning`. For impedances the two engines
 agree within 1 %; for field quantities near extended electrodes `mom` is
 the reference ([choosing an engine](../explanation/engines/index.md)).
@@ -175,7 +175,7 @@ x = np.array([0.0, 11.0, 20.0, 50.0])                       # m from the centre
 points = np.column_stack([x, np.full_like(x, 2.5), np.zeros_like(x)])
 for xi, phi in zip(x, fault.potential(points).real):
     print(f"x = {xi:4.0f} m: {phi:4.0f} V ({phi / epr:.0%} of the EPR)")
-# x =    0 m:  460 V (97% of the EPR)
+# x =    0 m:  461 V (97% of the EPR)
 # x =   11 m:  400 V (84% of the EPR)
 # x =   20 m:  233 V (49% of the EPR)
 # x =   50 m:   95 V (20% of the EPR)
@@ -183,7 +183,7 @@ for xi, phi in zip(x, fault.potential(points).real):
 
 <!-- doctest-check
 phi_check = fault.potential(points).real
-assert abs(phi_check[0] - 460.20) < 0.05 and abs(phi_check[-1] - 95.16) < 0.05
+assert abs(phi_check[0] - 460.80) < 0.05 and abs(phi_check[-1] - 95.16) < 0.05
 -->
 
 Inside the grid the surface stays close to the EPR, which keeps touch
@@ -277,18 +277,17 @@ report = gf.compare_engines(
     engines={"image": gf.create_engine(), "mom": gf.create_engine(backend="mom")},
     rel_tolerance=0.05,
 )
-print(report.summary())     # largest deviation 1.1 % (house cluster): consistent
+print(report.summary())     # largest deviation 0.06 % (house cluster): consistent
 
 fine = world.solve(gf.create_engine(segment_length=0.25))
 print(fine.input_impedance()[0])   # (11.2758+0j) Ω, +0.06 % at half the segment length
 ```
 
 The two methods differ in the current model: `mom` solves for one current
-per segment by point matching with midpoint point sources, `image_2layer`
-assumes a uniform current per unit length on each straight wire and
-integrates it with the exact line-source kernel. Agreement within about
-1 % is expected (the point kernel reads 1–2 % low, see
-[source kernels](../explanation/kernels.md)).
+per segment, `image_2layer` assumes a uniform current per unit length on
+each straight wire. Both integrate the current along the wire with the same
+[line kernel](../explanation/kernels.md). For impedances of rods, rings and
+grids they agree within about 1 %.
 
 ??? info "Values asserted by the test suite"
 
@@ -300,7 +299,7 @@ integrates it with the exact line-source kernel. Agreement within about
     assert abs(Z_in - 11.2695) < 5e-4 and abs(Z_substation - 14.1034) < 5e-4
     assert abs(share.real - 0.799) < 1e-3
     assert abs(1 / (1 / Z_substation + 1 / Z_house) - Z_in) < 1e-3
-    assert report.is_consistent and max(report.deviations.values()) < 0.012
+    assert report.is_consistent and max(report.deviations.values()) < 0.001
     assert abs(fine.input_impedance()[0] - 11.2758) < 5e-4
     ```
 

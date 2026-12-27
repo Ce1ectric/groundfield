@@ -203,10 +203,9 @@ class FoundationElectrodeSpec(_ElectrodeSpecBase):
     (audit A2G-04) or on the deprecated :attr:`concrete_model`, which has
     no effect (user decision Q38). A ``"mesh"`` foundation is one straight
     wire per mesh line (a polyline split at the crossings), bonded to the
-    first: one owner over perimeter and braces was 2.4 % (2 × 2) to 3.7 %
-    (4 × 4) high against ``mom`` (one current per segment) with the
-    default line kernel, one owner per wire is 1.1 % high (0.3–0.5 % with
-    the point kernel, the kernel of ``mom``). A rectangle without
+    first: one owner over perimeter and braces was 1.6 % (2 × 2) to 3.2 %
+    (4 × 4) high against ``mom`` (one current per segment), one owner per
+    wire is 0.3–0.6 % high. A rectangle without
     cross-braces (``"ring"``, or ``"mesh"`` with ``n_x = n_y = 1``) is one
     straight wire per side, bonded to the first, at every angle (user
     decision Q38). Up to then an axis-aligned one (also one turned by a

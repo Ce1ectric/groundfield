@@ -22,8 +22,9 @@ soil with one or two distinct layers to ``image`` / ``image_2layer``
 and rejects three or more; ``cim`` is a deprecated name of the ``image``
 auto-dispatch.
 
-*Integral equation.* ``mom`` solves for the segment currents by point
-matching (collocation) with the closed-form kernels above;
+*Integral equation.* ``mom`` solves for one current per segment with the
+closed-form kernels above: by the Galerkin scheme with the line kernel (the
+default), by point matching (collocation) with ``kernel="point"``.
 ``mom_sommerfeld`` does the same with direct numerical Sommerfeld
 quadrature of the layered Green's function and is the only integral
 backend for $n \\ge 3$ layers. ``bem`` is a deprecated name of ``mom``.
@@ -347,6 +348,9 @@ class Engine(BaseModel):
         Frequency list in Hz. Default ``[50.0]``.
     segment_length
         Maximum segment length used to discretise the geometry, in m.
+        ``mom`` and ``mom_sommerfeld`` with the line kernel also cut the
+        leaking pieces of bare conductors into segments of at most this
+        length.
     max_segments
         Resource limit of this engine: the largest problem size it
         solves, counted as the number of leakage segments and as the
@@ -441,8 +445,9 @@ class Engine(BaseModel):
         number of terms; stop tolerance on the geometric tail bound
         $|K|^{n+1}/(1-|K|)$, dimensionless). Common to every layered
         backend that evaluates the series (``image_2layer``, ``mom``,
-        the delegated two-layer path of ``mom_sommerfeld``; the
-        deprecated names run these) and to ``solve_mutual_*``; recorded
+        ``mom_sommerfeld`` in two layers and, for the images in the first
+        interface of its line kernel, in more; the deprecated names run
+        these) and to ``solve_mutual_*``; recorded
         in ``FieldResult.metadata["series"]``, which
         :meth:`FieldResult.potential` uses for the post-solve field
         evaluation. Defaults: :data:`DEFAULT_IMAGE_MAX_TERMS` (300) and
@@ -485,8 +490,8 @@ class Engine(BaseModel):
         1.5 m, whose transformer rods reach below :math:`h_1` (performance
         page). Any other value raises ``ValueError`` (audit W3R2A-02). No
         effect with ``kernel="point"``, in homogeneous soil or
-        on backends without the line kernel. Read by the image family and
-        ``solve_mutual_*``, recorded in ``FieldResult.metadata["series"]``
+        on backends without the line kernel. Read by the image and the
+        ``mom`` family and ``solve_mutual_*``, recorded in ``FieldResult.metadata["series"]``
         (``"far_field"``) and used by :meth:`FieldResult.potential`; kept by
         JSON round trips, :meth:`with_frequencies`, :meth:`model_copy` and
         the provenance block. The name follows ``image_max_terms`` /
@@ -542,14 +547,16 @@ class Engine(BaseModel):
 
     kernel
         Green's-function kernel of the image family (``image``,
-        ``image_2layer`` and ``image_nlayer`` for one or two layers),
-        also used by :meth:`FieldResult.potential` and
+        ``image_2layer`` and ``image_nlayer`` for one or two layers) and
+        of the ``mom`` family, also used by
+        :meth:`FieldResult.potential` and
         :func:`~groundfield.solver.mutual.solve_mutual_matrix` /
         ``solve_mutual_field``:
 
         - ``None`` (default since 2026.11) — the backend's preferred
-          kernel: ``"line"`` for the image family, the backend's own
-          kernel (``"point"``) for every other backend.
+          kernel: ``"line"`` for the image and the ``mom`` family (``mom``
+          and ``mom_sommerfeld`` had the point kernel only up to 2026.11.0),
+          for a registered backend the one it declares.
           ``FieldResult.metadata["kernel"]`` records the kernel that ran.
         - ``"line"`` — every segment is a uniform line current
           (Galerkin form of the exact line-source potential, see
@@ -579,7 +586,10 @@ class Engine(BaseModel):
           reproduces the results of releases up to 0.15.0. Its row sums
           carry an error of about :math:`-0.23/L`, so the grounding
           resistance converges to a value 0.9–1.9 % below the exact
-          uniform-current solution (review pass 10, 10.28).
+          uniform-current solution (review pass 10, 10.28), and ``mom``
+          to one that far below the thin-wire solution. Wires closer than
+          about a segment length need the line kernel
+          (:class:`~groundfield.solver.PointKernelDistanceWarning`).
 
         An explicit ``"line"`` on a backend without the line kernel
         raises :class:`~groundfield.solver.registry.BackendCapabilityError`.
@@ -640,8 +650,8 @@ class Engine(BaseModel):
             "covers the AP1 corner soil rho_1 = 1000 / rho_2 = 30 Ohm m "
             "(|K| = 0.94, 277 terms); the solver emits a "
             "SeriesTruncationWarning when the cap is reached. Common to "
-            "every layered backend (image_2layer, mom, the two-layer path "
-            "of mom_sommerfeld) and to solve_mutual_*; recorded in "
+            "every layered backend (image_2layer, mom, mom_sommerfeld; there "
+            "in three or more layers for the line kernel only) and to solve_mutual_*; recorded in "
             "FieldResult.metadata['series'] for FieldResult.potential."
         ),
     )
@@ -649,8 +659,8 @@ class Engine(BaseModel):
         default=None,
         description=(
             "Green's-function kernel: None (default) lets the backend choose "
-            "its preferred kernel ('line' for the image family, the backend's "
-            "own elsewhere); 'line' (exact uniform line sources, Galerkin "
+            "its preferred kernel ('line' for the built-in backends); "
+            "'line' (exact uniform line sources, Galerkin "
             "form) or 'point' (midpoint point sources, the kernel of releases "
             "up to 0.15.0) request one explicitly."
         ),

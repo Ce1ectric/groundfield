@@ -1,12 +1,13 @@
 """The exact line-source kernel is the default of the image family (review pass 10, 10.28).
 
-``Engine.kernel`` defaults to ``None``: the backend's preferred kernel, the
-exact line kernel for the image family and the backend's own (point) kernel
-elsewhere; ``kernel="point"`` reproduces releases up to 0.15.0. The request
-is carried in the value (audit round 1, A1-03): an engine rebuilt from JSON,
+``Engine.kernel`` defaults to ``None``: the exact line kernel where the
+backend has it, which is every integral-equation backend (the ``mom`` family
+since the solver comparison of 2026-12), else the backend's own kernel;
+``kernel="point"`` reproduces releases up to 0.15.0. The request is carried in
+the value (audit round 1, A1-03): an engine rebuilt from JSON,
 ``with_frequencies`` or a result's provenance block runs like the original —
-with "explicit" read from ``model_fields_set`` a rebuilt ``mom`` engine would
-have requested the line kernel and raised.
+with "explicit" read from ``model_fields_set`` a rebuilt engine of a backend
+without the line kernel would have requested it and raised.
 """
 
 from __future__ import annotations
@@ -28,6 +29,22 @@ def _rod_world(soil=None) -> gf.World:
     return w
 
 
+@pytest.fixture
+def point_backend(monkeypatch) -> str:
+    """A registered backend that has the point kernel only."""
+    from groundfield.solver import registry
+
+    monkeypatch.setattr(registry, "_REGISTRY", dict(registry._REGISTRY))
+    registry.register_backend(
+        "points",
+        lambda world, engine: gf.Engine(
+            kernel="point", segment_length=engine.segment_length
+        ).solve(world),
+        capabilities=registry.BackendCapabilities(soils={"homogeneous"}),
+    )
+    return "points"
+
+
 def _solve(world: gf.World, engine: gf.Engine) -> gf.FieldResult:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -40,11 +57,13 @@ def _solve(world: gf.World, engine: gf.Engine) -> gf.FieldResult:
     [gf.HomogeneousSoil(rho=100.0), gf.TwoLayerSoil(rho_1=200.0, rho_2=50.0, h_1=4.0)],
     ids=["homogeneous", "two_layer"],
 )
-def test_default_engine_runs_the_line_kernel_in_the_image_family(soil) -> None:
-    res = _solve(_rod_world(soil), gf.Engine(segment_length=0.5))
+@pytest.mark.parametrize("backend", ["image", "mom", "mom_sommerfeld"])
+def test_default_engine_runs_the_line_kernel(soil, backend) -> None:
+    options = {"backend": backend, "segment_length": 0.5}
+    res = _solve(_rod_world(soil), gf.Engine(**options))
     assert res.metadata["kernel"] == "line"
-    line = _solve(_rod_world(soil), gf.Engine(segment_length=0.5, kernel="line"))
-    point = _solve(_rod_world(soil), gf.Engine(segment_length=0.5, kernel="point"))
+    line = _solve(_rod_world(soil), gf.Engine(kernel="line", **options))
+    point = _solve(_rod_world(soil), gf.Engine(kernel="point", **options))
     z = res.cluster_impedance("g")[0]
     assert z == line.cluster_impedance("g")[0]
     assert abs(z / point.cluster_impedance("g")[0] - 1.0) > 3e-3
@@ -59,9 +78,9 @@ def test_default_request_is_carried_in_the_value() -> None:
 
 @_FINDING
 @pytest.mark.parametrize("rebuild", ["with_frequencies", "json", "provenance"])
-def test_a_rebuilt_engine_solves_like_the_original(rebuild: str) -> None:
+def test_a_rebuilt_engine_solves_like_the_original(rebuild, point_backend) -> None:
     """A1-03: the default is not turned into an explicit line request."""
-    engine = gf.Engine(backend="mom", segment_length=0.5)
+    engine = gf.Engine(backend=point_backend, segment_length=0.5)
     res = _solve(_rod_world(), engine)
     assert res.metadata["kernel"] == "point"
     assert res.metadata["provenance"]["engine"]["kernel"] is None
@@ -76,10 +95,14 @@ def test_a_rebuilt_engine_solves_like_the_original(rebuild: str) -> None:
     assert again_res.cluster_impedance("g") == res.cluster_impedance("g")
 
 
-def test_explicit_line_kernel_on_a_backend_without_it_raises() -> None:
-    """Guard: an explicit request the backend cannot honour stays an error."""
-    with pytest.raises(BackendCapabilityError, match="line"):
-        _solve(_rod_world(), gf.Engine(backend="mom", kernel="line"))
+def test_explicit_line_kernel_on_a_backend_without_it_raises(point_backend) -> None:
+    """Guard: an explicit request the backend cannot honour stays an error.
+
+    The refusal names a built-in backend that has the kernel.
+    """
+    with pytest.raises(BackendCapabilityError, match="kernel 'line'") as info:
+        _solve(_rod_world(), gf.Engine(backend=point_backend, kernel="line"))
+    assert "'image'" in str(info.value) and "'mom'" in str(info.value)
 
 
 @_FINDING

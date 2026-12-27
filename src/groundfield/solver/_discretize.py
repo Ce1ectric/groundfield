@@ -12,12 +12,13 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 import numpy as np
 
 from groundfield.geometry.electrodes import PolylineElectrode
+from groundfield.geometry.primitives import _coordinate_scale, _segment_count
 from groundfield.geometry.primitives import (
     _segments_per_wire as _segments_per_wire,
 )
@@ -610,6 +611,49 @@ def _conductor_interface_cuts(
         if abs(t - round(t / seg_len) * seg_len) > _CUT_TOL:
             cuts.append(t)
     return sorted(cuts)
+
+
+#: A leaking conductor piece is not cut into parts shorter than this many wire
+#: radii: with parts of the size of the radius the current of a pipe of 0.11 m
+#: radius changed its sign from part to part. Electrodes are refused there.
+MIN_PART_RADII = 5.0
+
+
+def _part_count(
+    length: float, longest: float | None, radius: float, scale: float
+) -> int:
+    """Parts of a leaking conductor piece of ``length`` m, 1 for ``longest=None``.
+
+    ``scale`` is the largest coordinate of its ends in the user's frame, which
+    sets the round-off of ``length`` (:func:`_segment_count`).
+    """
+    if longest is None:
+        return 1
+    most = int(length / (MIN_PART_RADII * radius) + 1e-6)
+    return max(1, min(_segment_count(length, longest, scale=scale), most))
+
+
+def _split_segment(segment: _Segment, longest: float | None) -> list[_Segment]:
+    """``segment`` in equal parts of at most ``longest`` m, whole for ``None``.
+
+    The parts keep the owner, so a leaking conductor piece of several metres
+    stays one node of the network and carries a current that varies along it.
+    """
+    scale = _coordinate_scale(segment.midpoint)
+    n = _part_count(segment.length, longest, segment.wire_radius, scale)
+    if n == 1:
+        return [segment]
+    assert segment.direction is not None  # set by the discretiser
+    part = segment.length / n
+    return [
+        replace(
+            segment,
+            midpoint=segment.midpoint
+            + (k + 0.5 - 0.5 * n) * part * np.asarray(segment.direction),
+            length=part,
+        )
+        for k in range(n)
+    ]
 
 
 def _discretize_conductor(

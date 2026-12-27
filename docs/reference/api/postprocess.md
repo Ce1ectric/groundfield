@@ -85,11 +85,12 @@ meshes, stars, strip ends, bonded multi-electrode clusters, passive rings, and
 rings and closed polylines with an uneven current (other wires near them, or a
 long foundation) its surface potentials are impedance-grade, not field-grade, and the safety helpers warn with
 `UniformCurrentFieldWarning` (re-solve with `backend="mom"` for field-grade
-values). `mom` takes one point per segment: with a foot within 1.25 segment
-lengths of a segment the helpers
-evaluate line sources with the same currents as well and warn with
-`PointKernelDistanceWarning` (shorter segments) where the largest voltage
-changes by 5 % or more. `FieldResult.potential` and everything built on it
+values). `FieldResult.potential` takes the segments as the solve did, as lines
+or, with `kernel="point"`, as points at their midpoints. For such a result the
+helpers evaluate line sources with the same currents as well where a foot is
+within 1.25 segment lengths of a segment, and warn with
+`PointKernelDistanceWarning` where the largest voltage changes by 5 % or more
+(use the default line kernel). `FieldResult.potential` and everything built on it
 support homogeneous and two-layer soil only.
 
 ## Example
@@ -112,10 +113,10 @@ U_S = gf.step_voltage(result, position=(3.0, 0.0, 0.0), direction=(1.0, 0.0, 0.0
 U_Tp = gf.permissible_touch_voltage_en50522(0.5)                  # 225 V (Table B.4)
 
 mom = gf.create_engine(backend="mom", frequencies=[50.0]).solve(world)
-U_T_mom = gf.touch_voltage(mom, world, electrode="g1", distance=1.0)  # 517 V
+U_T_mom = gf.touch_voltage(mom, world, electrode="g1", distance=1.0)  # 525 V
 
 assert abs(U_E - 1380.9) < 0.5 and abs(U_T - 525.3) < 0.5
-assert abs(U_T - U_T_mom) / abs(U_T) < 0.02     # ring: both current ansätze agree
+assert abs(U_T - U_T_mom) < 1e-6 * abs(U_T)     # a lone ring has a uniform current
 assert U_Tp == 225.0 and abs(U_T) > U_Tp        # this earth needs a closer look
 assert 0 < U_S.real < U_T.real
 ```

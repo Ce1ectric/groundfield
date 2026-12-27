@@ -257,7 +257,7 @@ def measure_kernels() -> list[dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------
-# Field quantities: uniform-current ansatz against point matching
+# Field quantities: uniform current per wire against one current per segment
 # ---------------------------------------------------------------------
 
 #: Worlds of the field check: (label, electrode, point above the corner /
@@ -285,7 +285,6 @@ FIELD_CASES: dict[str, tuple[str, dict[str, Any], tuple, tuple, tuple | None]] =
         None,
     ),
 }
-FIELD_RUNS = (("image", "point"), ("image", "line"), ("mom", None))
 
 
 def measure_field() -> list[dict[str, Any]]:
@@ -304,21 +303,18 @@ def measure_field() -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for key, (_, electrode, corner, out, mesh) in FIELD_CASES.items():
         e = np.array([out[0], out[1], 0.0]) / math.hypot(*out)
-        for backend, kernel in FIELD_RUNS:
+        for backend in ("image", "mom"):
             world = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
             params = dict(electrode)
             gf.create_electrode(world, params.pop("kind"), name="g1", **params)
             gf.create_source(world, attached_to="g1", magnitude=1.0)
-            engine = gf.create_engine(
-                backend=backend, segment_length=0.5, kernel=kernel
-            )
+            engine = gf.create_engine(backend=backend, segment_length=0.5)
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 res = engine.solve(world)
                 row = {
                     "case": key,
                     "backend": backend,
-                    "kernel": res.metadata["kernel"],
                     "impedance": res.cluster_impedance("g1")[0].real,
                     "touch": gf.touch_voltage(
                         res, world, electrode="g1", distance=1.0, direction=tuple(e)
@@ -453,7 +449,7 @@ def compare_measurements(
         return (row["case"], row["kernel"], row["ds"])
 
     def field_key(row: dict[str, Any]) -> tuple[str, str, str]:
-        return (row["case"], row["backend"], row["kernel"])
+        return (row["case"], row["backend"])
 
     problems: list[str] = []
     for name, key, field in (
@@ -608,8 +604,6 @@ def _note(entry: Entry, data: dict[str, Any] | None = None) -> str:
         parts.append(b.measured)
     if b.note:
         parts.append(b.note)
-    if b.xfail and entry.status == "pass":
-        parts.append(f"bound met since the fix of {b.xfail}")
     return "; ".join(parts)
 
 
@@ -676,18 +670,19 @@ def kernel_table(rows: Sequence[dict[str, Any]], cases: Sequence[str]) -> str:
 def field_table(rows: Sequence[dict[str, Any]]) -> str:
     """Deviation of the image family from ``mom`` for near-field quantities."""
     lines = [
-        "| Case | Backend (kernel) | Impedance | Touch voltage, 1 m outside "
+        "| Case | Backend | Impedance | Touch voltage, 1 m outside "
         "| Step voltage, 1 m | Mesh voltage |",
         "|---|---|---|---|---|---|",
     ]
     for key, (label, *_rest) in FIELD_CASES.items():
         sel = [r for r in rows if r["case"] == key]
         ref = next(r for r in sel if r["backend"] == "mom")
+        image = next(r for r in sel if r["backend"] == "image")
 
-        def dev(r: dict[str, Any], q: str, ref: dict[str, Any] = ref) -> str:
-            if r[q] is None or ref[q] is None:
-                return "—"
-            return fmt_signed(r[q] / ref[q] - 1.0)
+        def dev(
+            q: str, image: dict[str, Any] = image, ref: dict[str, Any] = ref
+        ) -> str:
+            return "—" if ref[q] is None else fmt_signed(image[q] / ref[q] - 1.0)
 
         cells = [
             label,
@@ -698,13 +693,10 @@ def field_table(rows: Sequence[dict[str, Any]]) -> str:
             "—" if ref["mesh"] is None else f"{ref['mesh']:.4f} V/A",
         ]
         lines.append("| " + " | ".join(cells) + " |")
-        for r in sel:
-            if r["backend"] == "mom":
-                continue
-            lines.append(
-                f"| | `{r['backend']}` (`{r['kernel']}`) | {dev(r, 'impedance')} | "
-                f"{dev(r, 'touch')} | {dev(r, 'step')} | {dev(r, 'mesh')} |"
-            )
+        lines.append(
+            f"| | `image` | {dev('impedance')} | {dev('touch')} | {dev('step')} | "
+            f"{dev('mesh')} |"
+        )
     return "\n".join(lines)
 
 
@@ -793,12 +785,12 @@ def render_page(data: dict[str, Any]) -> str:
         "Each benchmark puts a world with a known answer in front of the "
         "backends. The references do not use a groundfield solver: closed forms "
         "(Weber's disc, uniformly loaded ring with elliptic integrals, uniform line "
-        "currents), an independent analytic Galerkin solver for the thin-wire rod, "
-        "the Tagg/Sunde series summed to $|K|^m < 10^{-17}$, `mpmath` quadrature "
-        "of the three-layer kernel, and Pollaczek's line impedance. Where a "
-        "benchmark compares two backends on the same discretisation (B6, B7, "
-        "B10, B13), it checks the current model of one against the other, not "
-        "the accuracy of either; the bound states which."
+        "currents), an independent analytic Galerkin solver for thin wires in one and "
+        "two layers (B2, B6, B7, B10), the Tagg/Sunde series summed to "
+        "$|K|^m < 10^{-17}$, `mpmath` quadrature of the three-layer kernel, and "
+        "Pollaczek's line impedance. Two backends on the same discretisation are "
+        "compared where that is the question: the kernel of `mom_sommerfeld` "
+        "against `mom` (B6, B7, B11) and the inductive line of B13."
     )
     w("")
     w("| ID | Benchmark | Case | Reference |")
@@ -823,11 +815,9 @@ def render_page(data: dict[str, Any]) -> str:
     w("## Tolerance table per backend")
     w("")
     w(
-        "The cross-checks between backends run the image family with "
-        '`kernel="point"`, the kernel of the `mom` family, so that they compare '
-        "current models on one kernel (B8 runs every backend with its default "
-        "kernel). The default line kernel of the image family is checked "
-        "separately [below](#kernel-of-the-image-family)."
+        "Every backend runs with its default settings, the integral-equation "
+        "backends so with the line kernel. That kernel is checked on its own "
+        "[below](#kernel-of-the-image-family)."
     )
     w("")
     for backend in BACKEND_ORDER:
@@ -873,15 +863,14 @@ def render_page(data: dict[str, Any]) -> str:
     w("## Two-layer soil, electrodes in the top layer (B6)")
     w("")
     w(
-        "`mom` on the same discretisation is the reference: `mom_sommerfeld` "
-        "integrates the same layered Green's function numerically (a kernel "
-        "check), `image_2layer` replaces the computed current distribution by a "
-        "uniform one (an ansatz check), `fem` solves the electrodes as solid "
-        "bodies in a volume mesh (an independent method; the difference is the "
-        "deficit of the point kernel of `mom`)."
+        "An independent thin-wire solver is the reference: `image_2layer` replaces "
+        "the current distribution by a uniform one, `mom` computes it on 0.25 m "
+        "segments, `fem` solves the electrodes as solid bodies in a volume mesh. "
+        "`mom_sommerfeld` integrates the same layered Green's function numerically "
+        "and is compared with `mom` (a kernel check)."
     )
     w("")
-    w("![Deviation from mom per two-layer case](validation/two_layer_top_layer.svg)")
+    w("![Deviation per two-layer case](validation/two_layer_top_layer.svg)")
     w("")
     w("## Field quantities near the electrode")
     w("")
@@ -894,7 +883,7 @@ def render_page(data: dict[str, Any]) -> str:
         "touch voltage with the feet 1 m outside the corner, tip or wire "
         '(`anchor="footprint"`), step voltage from the surface point above the '
         "corner, tip or wire 1 m outwards, mesh voltage at the centre of the "
-        "corner mesh. The `point` rows share the kernel of `mom` and isolate the "
+        "corner mesh. Both use the line kernel, so the deviation is that of the "
         "ansatz:"
     )
     w("")
@@ -1243,19 +1232,19 @@ def figure_kernel(data: dict[str, Any]) -> None:
 
 
 def figure_two_layer(data: dict[str, Any]) -> None:
-    """B6: deviation from ``mom`` per two-layer case and backend."""
+    """B6: deviation from the reference per two-layer case and backend."""
     import matplotlib.pyplot as plt
 
     rows = [r for r in data["benchmarks"] if r["benchmark"] == "B6"]
     cases = list(dict.fromkeys(r["case"] for r in rows))
-    backends = ("image_2layer", "mom_sommerfeld", "fem")
+    backends = ("image_2layer", "mom", "mom_sommerfeld", "fem")
     fig, ax = plt.subplots(figsize=(7.2, 0.3 * len(cases) + 1.4))
     y = {c: len(cases) - 1 - i for i, c in enumerate(cases)}
     for k, backend in enumerate(backends):
         sel = [r for r in rows if r["backend"] == backend]
         ax.scatter(
             [max(r["value"], _FLOOR) for r in sel],
-            [y[r["case"]] + (k - 1) * 0.18 for r in sel],
+            [y[r["case"]] + (k - 1.5) * 0.18 for r in sel],
             marker=_MARKERS[k],
             s=26,
             color=_SERIES[k],
@@ -1269,8 +1258,8 @@ def figure_two_layer(data: dict[str, Any]) -> None:
     ax.set_yticks(list(y.values()))
     ax.set_yticklabels(cases, fontsize=8)
     ax.grid(axis="y", visible=False)
-    ax.set_xlabel("|Z / Z_mom − 1| (values below 1e-16 drawn at 1e-16)")
-    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=3, fontsize=8)
+    ax.set_xlabel("|Z / Z_ref − 1| (Z_ref of mom_sommerfeld: mom)")
+    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=4, fontsize=8)
     fig.suptitle(
         "B6: two-layer soil, electrodes in the top layer",
         x=0.01,

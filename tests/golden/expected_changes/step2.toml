@@ -1,0 +1,19 @@
+[[change]]
+cases = ["defaults_mom_*"]
+quantities = ["phi/*", "Zc/*"]
+findings = ["solver comparison 2026-12, findings 3 and 8"]
+reason = """
+mom and mom_sommerfeld integrate source and potential along the segments by
+default (kernel="line", as in the image family). Up to 2026.11.0 they used
+points; kernel="point" gives the old numbers.
+"""
+max_rel_change = 1e-2
+min_rel_change = 5e-3
+
+[[change]]
+cases = ["defaults_mom_*"]
+quantities = ["I/*", "potential/*", "ps/I"]
+findings = ["solver comparison 2026-12, findings 3 and 8"]
+reason = "The same change: currents of the wires and segments, surface potential."
+max_rel_change = 5e-2
+min_rel_change = 4e-4

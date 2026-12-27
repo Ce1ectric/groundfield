@@ -1,9 +1,9 @@
-"""Tests for the ``bem`` backend (the point-matching system of ``mom``).
+"""Tests for the ``bem`` backend (the system of ``mom``).
 
 Validates that the backend agrees with the closed-form image backends
 on homogeneous and 2-layer soils within a 5 % envelope and that
 single-rod results match the Sunde / Dwight references. ``bem`` and
-``mom`` assemble the same point-matching system (10.31).
+``mom`` assemble the same system (10.31).
 """
 
 from __future__ import annotations
@@ -61,6 +61,6 @@ def test_bem_metadata() -> None:
     res = eng.solve(_world(soil))
     # 10.76: deprecated alias of mom; the requested name is recorded.
     assert res.metadata["backend"] == "bem"
-    # One point-matching scheme for the whole mom family (10.31);
+    # One scheme for the whole mom family (10.31), named after the kernel;
     # v0.15.0 reported "collocation" here and "galerkin" for mom.
-    assert res.metadata["solver"] == "point_matching"
+    assert (res.metadata["kernel"], res.metadata["solver"]) == ("line", "galerkin")

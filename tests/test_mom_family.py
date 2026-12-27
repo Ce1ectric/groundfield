@@ -1,4 +1,4 @@
-"""The point-matching MoM family: ``mom``, ``bem`` and ``mom_sommerfeld``.
+"""The MoM family: ``mom``, ``bem`` and ``mom_sommerfeld``.
 
 Passive clusters (10.29)
 ------------------------
@@ -14,9 +14,10 @@ transfer impedance is symmetric to round-off.
 
 Documentation (10.31)
 ---------------------
-The three backends assemble the same point-matching (collocation)
-system with a point-source near field; none of them is a Galerkin
-scheme, and they report the same ``metadata["solver"]``.
+The three backends assemble the same system and report the same
+``metadata["solver"]``: ``"galerkin"`` with the line kernel, which averages
+the potential along every segment, ``"point_matching"`` with
+``kernel="point"``, their only kernel up to 2026.11.0.
 """
 
 from __future__ import annotations
@@ -59,8 +60,8 @@ def _two_port_world(soil, source: str, *, rod_top: float = 0.0) -> gf.World:
     return w
 
 
-def _engine(backend: str, ds: float = 0.5) -> gf.Engine:
-    return gf.create_engine(backend=backend, segment_length=ds)
+def _engine(backend: str, ds: float = 0.5, kernel: str | None = None) -> gf.Engine:
+    return gf.create_engine(backend=backend, segment_length=ds, kernel=kernel)
 
 
 # ---------------------------------------------------------------------
@@ -124,7 +125,7 @@ def test_floating_cluster_potential_matches_the_two_port_matrix(backend: str) ->
     rhs[n, 0] = rhs[n + 1, 1] = 1.0
     z_port = np.linalg.solve(A, rhs)[n:, :]
 
-    res = _engine(backend).solve(world)
+    res = _engine(backend, kernel="point").solve(world)
     assert res.electrode_potentials["A"][0].real == pytest.approx(
         z_port[0, 0], rel=1e-7
     )
@@ -132,6 +133,11 @@ def test_floating_cluster_potential_matches_the_two_port_matrix(backend: str) ->
         z_port[1, 0], rel=1e-7
     )
     assert z_port[1, 0] == pytest.approx(17.28197, abs=5e-6)
+
+    # The line kernel against an independent thin-wire solution (48 segments
+    # on the rod, 96 on the ring); the points are 0.5 % above it.
+    line = _engine(backend).solve(world).electrode_potentials["B"][0].real
+    assert line == pytest.approx(17.1945, rel=2.5e-3)
 
 
 @pytest.mark.finding("10.29")
@@ -212,38 +218,36 @@ def test_passive_network_carries_its_equalising_current(backend: str) -> None:
 
 
 # ---------------------------------------------------------------------
-# 10.31 — one point-matching scheme, documented as such
+# 10.31 — one scheme, documented as such
 # ---------------------------------------------------------------------
 
 
 @pytest.mark.finding("10.31")
-def test_mom_family_reports_one_point_matching_scheme() -> None:
-    """mom, bem and mom_sommerfeld assemble the same point-matching
-    system; v0.15.0 labelled it "galerkin" (mom, mom_sommerfeld) and
-    "collocation" (bem)."""
+@pytest.mark.parametrize(
+    ("kernel", "scheme"), [(None, "galerkin"), ("point", "point_matching")]
+)
+def test_mom_family_reports_one_scheme(kernel, scheme) -> None:
+    """mom, bem and mom_sommerfeld assemble the same system; v0.15.0
+    labelled one point-matching scheme "galerkin" (mom, mom_sommerfeld)
+    and "collocation" (bem)."""
     soil = gf.TwoLayerSoil(rho_1=100.0, rho_2=400.0, h_1=2.0)
+    world = _two_port_world(soil, "A")
     labels = {
-        b: _engine(b).solve(_two_port_world(soil, "A")).metadata["solver"]
-        for b in MOM_FAMILY
+        b: _engine(b, kernel=kernel).solve(world).metadata["solver"] for b in MOM_FAMILY
     }
-    assert set(labels.values()) == {"point_matching"}, labels
+    assert set(labels.values()) == {scheme}, labels
 
 
 @pytest.mark.finding("10.31")
-def test_mom_family_docstrings_describe_point_matching() -> None:
+def test_mom_family_docstrings_name_both_schemes() -> None:
     import groundfield.solver.bem as bem_mod
     import groundfield.solver.mom as mom_mod
     import groundfield.solver.mom_sommerfeld as ms_mod
 
-    for mod, solve in (
-        (mom_mod, mom_mod.solve_mom),
-        (bem_mod, bem_mod.solve_bem),
-        (ms_mod, ms_mod.solve_mom_sommerfeld),
-    ):
-        head = solve.__doc__.strip().splitlines()[0].lower()
-        assert "point-matching" in head, (mod.__name__, head)
-        assert "galerkin" not in head
-        assert "point matching" in mod.__doc__.lower().replace("-", " "), mod.__name__
+    for mod in (mom_mod, bem_mod, ms_mod):
+        assert "line kernel" in " ".join(mod.__doc__.split()), mod.__name__
+    for mod in (mom_mod, bem_mod):
+        assert "point matching" in mod.__doc__.replace("-", " "), mod.__name__
     # Claims that do not hold for the assembled system (R2-04).
     assert "The system is symmetric" not in mom_mod.__doc__
     assert "lies closer to the Sunde reference" not in mom_mod.__doc__

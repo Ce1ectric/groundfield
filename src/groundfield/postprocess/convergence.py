@@ -8,8 +8,9 @@ what happens"* experiment into one function call.
 
 Mathematical / physical content
 -------------------------------
-The image-family discretiser splits each electrode into segments
-of length :math:`\\Delta s`. As :math:`\\Delta s \\to 0` the
+The discretiser splits each electrode into segments of length
+:math:`\\Delta s`, and in the ``mom`` family with the line kernel the
+leaking pieces of bare conductors as well. As :math:`\\Delta s \\to 0` the
 multi-port grounding matrix approaches the continuous integral
 operator and the cluster impedance :math:`Z_c` converges to the
 PDE-grade reference. The convergence is monotone in :math:`\\Delta

@@ -68,11 +68,8 @@ finding 10.39) or on ``concrete_model`` (user decision Q38):
 * a mesh foundation (cross-braces) has one owner per wire line. One owner
   over perimeter and braces puts the same current density on both and is
   +1.6 / +2.5 / +3.2 % high for 2 × 2 / 3 × 3 / 4 × 4 cells (10 / 20 / 30 m,
-  line kernel, 1 m segments) against the equipotential reference of the
-  same segments (one owner per segment; with the point kernel identical
-  to ``mom``); one owner per wire is +0.3 / +0.5 / +0.6 %. Against ``mom``
-  itself (point kernel) one owner per wire is +1.1 % with the default line
-  kernel and +0.3 / +0.5 / +0.5 % with the point kernel;
+  line kernel, 1 m segments) against ``mom``, which gives every segment
+  its own current; one owner per wire is +0.3 / +0.5 / +0.6 %;
 * a rectangle without cross-braces (``style="ring"``, or ``"mesh"`` with
   ``n_x = n_y = 1``) has one owner per side, at every angle (user decision
   Q38 of 2026.11). Up to then the default ``"lumped"`` made an

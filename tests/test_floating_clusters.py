@@ -76,7 +76,7 @@ def test_passive_bonded_cluster_is_one_floating_equipotential(backend: str) -> N
 
 
 def test_passive_bonded_cluster_agrees_with_mom() -> None:
-    """Independent method: the point-matching MoM (per-segment currents)."""
+    """Independent method: ``mom`` with one current per segment."""
     res_img = _solve(_e04_world())
     res_mom = _solve(_e04_world(), backend="mom")
     phi_img = res_img.electrode_potentials["p_ring"][0].real
