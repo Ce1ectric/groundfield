@@ -51,7 +51,7 @@ A literature review of recent layered-soil grounding work
 Li 2006, Zou 2015, Dan 2021) yielded four method families that map
 cleanly onto the existing `groundfield` data model:
 
-- **Image-charge series** (Tagg/Sunde 2-layer; Stefanesco/Sunde n-layer).
+- **Image-charge series** (Tagg/Sunde for two layers, Stefanesco for three).
 - **Complex Image Method** (matrix-pencil or segmented-sampling
   least-squares fit of $\Gamma_1(\lambda)$).
 - **Direct Sommerfeld quadrature**, optionally with the Zou et al.
@@ -318,8 +318,8 @@ amendments no longer described the code. Decisions of release 2026.11:
    `image_nlayer`'s routing is done by `image`. The complex-image fit
    (`fit_complex_images`) stays available as an analysis function and
    reports convergence only when its maximum error meets the tolerance
-   (10.49). The rationale for not implementing Stefanesco's $n \ge 3$
-   series stands.
+   (10.49). The rationale for not implementing a series of real images for
+   three or more layers stands.
 2. **One point-matching scheme.** `mom` is collocation with pulse basis,
    delta testing and a point-source near field — not Galerkin (10.31) —
    and `mom_sommerfeld` shares that discretisation; agreement between the
@@ -454,7 +454,9 @@ change.
   Galerkin weighting.
 - **References.** The works named in "Context" had no entries; the list
   below gives them. The journal prints the name Stefanesco, not
-  Stefanescu.
+  Stefanescu. A series of real images for more than two layers was credited
+  to Sunde as well. The book has the recursion of the integral for any
+  number of layers (Eqs. (2.46) and (2.47), p. 55), no such series.
 
 ## References
 
@@ -464,7 +466,9 @@ The works named in "Context". Tagg and Sunde stand in the list of
 - Stefanesco, S., Schlumberger, C., & Schlumberger, M. (1930). Sur la
   distribution électrique potentielle autour d'une prise de terre
   ponctuelle dans un terrain à couches horizontales, homogènes et
-  isotropes. *Journal de Physique et le Radium* 1(4), 132–140.
+  isotropes. *Journal de Physique et le Radium* 1(4), 132–140. — Source and
+  observer at the surface of three layers: kernel p. 136, series of images
+  pp. 137 and 138.
 - Dawalibi, F. P., & Barbeito, N. (1991). Measurements and computations of
   the performance of grounding systems buried in multilayer soils. *IEEE
   Transactions on Power Delivery* 6(4), 1483–1490.

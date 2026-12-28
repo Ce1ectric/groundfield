@@ -525,9 +525,15 @@ def create_conductor(
         branches of every inductive conductor — the segments of a
         distributed conductor, or one branch from start to end for a
         lumped one (ADR-0004, review pass 10, 10.24) — and the system
-        becomes frequency-dependent and complex per frequency.
+        becomes frequency-dependent and complex per frequency. Needs a
+        ``cross_section`` and a series resistance above 1e-6 Ω: an ideal
+        bond has no inductance
+        (:class:`~groundfield.utils.InertConfigurationWarning`).
     lumped_series_resistance_ohm
-        Optional additional lumped series resistance in Ω.
+        Series resistance of the whole conductor in Ω in place of
+        $\\rho L / A$. Needs a ``cross_section``: without one the conductor
+        is an ideal bond, the value has no effect and
+        :class:`~groundfield.utils.InertConfigurationWarning` says so.
     resistance_model
         ``"dc"`` (default): the series resistance is the DC value.
         ``"skin"``: the AC resistance of a solid round wire with skin

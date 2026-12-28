@@ -135,7 +135,7 @@ $\rho_\text{eff} = \rho$.
 | Green's function | the potential of a unit point current in the layered soil; the engines differ in how they evaluate it |
 | image family | the engines `image` and `image_2layer`: closed-form Green's functions (air image, Tagg/Sunde series) and one uniform current per straight wire |
 | `mom` family | the engines `mom` and `mom_sommerfeld`: one current per segment |
-| image series, Tagg/Sunde series | the two-layer Green's function as a sum of mirror images whose strengths are powers of the reflection coefficient $K$ |
+| image series, Tagg/Sunde series | the two-layer Green's function as a sum of mirror images whose strengths are powers of the reflection coefficient $K$; named after two textbooks that use it, credited to Maxwell by Sunde |
 | Sommerfeld integral | the layered Green's function as an integral over the horizontal wavenumber; evaluated by quadrature in `mom_sommerfeld` and for electrodes through a layer interface |
 | cross-layer path | the Sommerfeld kernel that `image_2layer` and `mom` use as soon as an electrode reaches the layer interface (ADR-0007) |
 | canonical layer stack | the soil after dropping zero-thickness layers and merging equal neighbours; a `TwoLayerSoil(ρ, ρ, h)` is solved as homogeneous |

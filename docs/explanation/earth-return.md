@@ -70,8 +70,9 @@ subject of the next section.
 
 ### The leakage part at frequency
 
-Sunde (1968) splits the mutual impedance of two earthed lines $a$–$b$
-and $c$–$d$ into a part per length and a part of the four ends,
+Sunde (1968, Eqs. (4.27) to (4.31)) splits the mutual impedance of two
+earthed lines $a$–$b$ and $c$–$d$ into a part per length and a part of the
+four ends,
 
 $$
 Z(\omega) = \int_a^b\!\!\int_c^d P(r;\omega)\,\mathrm d\mathbf l\cdot
@@ -706,6 +707,12 @@ releases.
 - **`references.pollaczek`** itself uses the exact two-layer amplitude
   and the $K_0$ head and agrees with an independent boundary-value
   solution to $10^{-7}$ (`tests/test_pollaczek_layered.py`).
+- **Sunde's integrals for two layers:** the part per length and the part of
+  the ends (Eqs. (4.25) and (4.26) without displacement currents, both points
+  at the surface) against the kernels of the earth models from 50 Hz to
+  100 kHz, to 13 and 8 digits; and two pairs of parallel wires at 1 kHz on
+  homogeneous soil of 100 Ω·m (30 m long and 3 m apart, 100 m long and 50 m
+  apart) against Eq. (4.71), within $10^{-5}$ (`tests/test_sunde_benchmark.py`).
 - **Engine level:** `compare_engines` compares complex impedances at
   every frequency, so a reactance mismatch between earth models cannot
   pass as consistent (benchmark B13 row `image_vs_mom`).
@@ -724,15 +731,19 @@ releases.
   return. *Bell System Technical Journal* 5(4), 539–554.
 - Pollaczek, F. (1926). Über das Feld einer unendlich langen
   wechselstromdurchflossenen Einfachleitung. *Elektrische
-  Nachrichtentechnik* 3(9), 339–359.
+  Nachrichtentechnik* 3(9), 339–359 (not read in the original; the formula
+  for homogeneous soil is compared with Sunde, Eq. (4.44), and with De Conti
+  and de Lima).
 - Schelkunoff, S. A. (1934). The electromagnetic theory of coaxial
   transmission lines and cylindrical shields. *Bell System Technical
   Journal* 13(4), 532–579 (internal impedance of round conductors).
 - Grover, F. W. (1946). *Inductance Calculations: Working Formulas and
   Tables*. Van Nostrand; Dover reprint.
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York (mutual impedance of earthed lines: part per length and
-  part of the ends).
+  Dover, New York (mutual impedance of earthed lines, part per length and
+  part of the ends: Eqs. (4.25) to (4.31), pp. 105 and 106, for two layers,
+  Eqs. (4.71) and (4.72), p. 123, for homogeneous soil; buried conductors:
+  Eq. (4.44), p. 113).
 - Dubanton, C. (1969). Calcul approché des paramètres primaires et
   secondaires d'une ligne de transport, valeurs homopolaires. *EDF
   Bulletin de la Direction des Études et Recherches*, série B, 1, 53–62.
@@ -747,10 +758,15 @@ releases.
 - Tsiamitros, D. A., Papagiannis, G. K., Labridis, D. P., & Dokopoulos,
   P. S. (2005). Earth return path impedances of underground cables for the
   two-layer earth case. *IEEE Trans. Power Delivery* 20(3), 2174–2181
-  (two-layer amplitude of `references.pollaczek`, Eq. 8).
+  (two-layer amplitude of `references.pollaczek`: Eq. (8) for two
+  conductors in the upper layer, Eq. (A.16) for one in each layer).
 - Oeding, D., & Oswald, B. R. (2016). *Elektrische Kraftwerke und Netze*,
   8th ed. Springer, Berlin (earth-return conductors; inductance
   references of `references.oeding`).
+- De Conti, A., & de Lima, A. C. S. (2024). A closed-form approximation for
+  Sunde's ground-return expression based on a Padé approximant. *IEEE
+  Transactions on Electromagnetic Compatibility* 66(3), 993–1000 (Eqs. (1)
+  and (2): buried conductors in homogeneous soil).
 - IEC 60287-1-1:2023. *Electric cables — Calculation of the current
   rating — Part 1-1: Current rating equations (100 % load factor) and
   calculation of losses — General* (clause 5.1.3, skin effect factor).

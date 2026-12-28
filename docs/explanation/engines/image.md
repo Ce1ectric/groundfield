@@ -351,7 +351,8 @@ the warnings: [warnings reference](../../reference/warnings.md).
   Engineering* 55(12), 1319–1328 (the uniform-current, average-potential
   closed forms of `groundfield.references.dwight1936`).
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York, ch. 2–3 (image construction, average-potential method).
+  Dover, New York (Eq. (2.26), p. 46: point source and image; p. 69:
+  average-potential method).
 - Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London.
 - Heppe, R. J. (1979). Computation of potential at surface above an
   energized grid or other electrode, allowing for non-uniform current

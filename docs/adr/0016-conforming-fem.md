@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted — part A (axisymmetric model) and part B (three-dimensional model, user decision Q40 on the shell overlap) 2026-11-15; reference to Sunde corrected 2026-12-28 |
+| **Status** | Accepted — part A (axisymmetric model) and part B (three-dimensional model, user decision Q40 on the shell overlap) 2026-11-15; source of the shell formula corrected 2026-12-28 |
 | **Date** | 2026-11-15 |
 | **Deciders** | Project maintainers (user decision Q37 of 2026-11-14) |
 | **Scope** | `groundfield.solver.fem` (now a package), the `fem` entry of the backend registry, `FemOptions`, the optional `fem3d` extra |
@@ -46,9 +46,9 @@ resistance $C$ = `concrete_shell_coefficient_ohm_m`. `fem` applies it
 locally, as the surface conductance $g = 1/(2\pi r_b C)$ between the metal
 potential and the soil at every point of the electrode surface, so the
 current may redistribute along the electrode. For a cylindrical shell that
-is exact (Sunde's decomposition) and needs neither $\rho_c$ nor $r_a$,
-which the electrode does not carry; resolving the concrete as a volume is
-left to part B, where the overlap at junctions (Q40) needs it.
+is exact and needs neither $\rho_c$ nor $r_a$, which the electrode does not
+carry; resolving the concrete as a volume is left to part B, where the
+overlap at junctions (Q40) needs it.
 
 ### 2. Axisymmetric discretisation (part A)
 
@@ -221,7 +221,7 @@ applies (bit for bit) and takes the 3-D model otherwise; `"3d"` forces it,
   fw4fem3d). The first version counted the surface images and every wire
   within $20\,R$, with the observer's current: shallow wires read up to
   +1.9e-3 high and two rings 10 cm apart +4.6e-3, above their error
-  estimate (audit W4B-01). Far inside a straight wire $\Delta C$ is Sunde's
+  estimate (audit W4B-01). Far inside a straight wire $\Delta C$ is
   $\frac{\rho}{2\pi}\ln(r_\eta/a)$. The result depends little on $R$
   (evidence `e07` of stream w4fem3d, re-measured as `f05` of stream
   fw4fem3d: a 3 m rod and a ring at $R$ = 4, 6 and 10 cm against part A).
@@ -448,16 +448,16 @@ applies (bit for bit) and takes the 3-D model otherwise; `"3d"` forces it,
 
 ## Corrections (2026-12-28)
 
-Only the reference list is corrected. It named chapter 2 and §4.4 of Sunde,
-which could not be confirmed. The radial resistance of the concrete shell
-is the one of IEEE Std 80-2013, Eq. (63).
+The radial resistance of a cylindrical shell was credited to Sunde (1968),
+chapter 2 and section 4.4. The book does not contain it. The source is Fagan
+and Lee (1970).
 
 ## References
 
-- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover.
-- IEEE Std 80-2013. *IEEE Guide for Safety in AC Substation Grounding*,
-  Eq. (63) (rod in a cylinder of concrete, after Fagan and Lee).
+- Fagan, E. J., & Lee, R. H. (1970). The use of concrete-enclosed
+  reinforcing rods as grounding electrodes. *IEEE Transactions on Industry
+  and General Applications* IGA-6(4), 337–348 (rod in a cylinder of
+  concrete, p. 345; Eq. (63) of IEEE Std 80-2013).
 - Givoli, D. (1992). *Numerical Methods for Problems in Infinite Domains*.
   Elsevier.
 - Strang, G., & Fix, G. (2008). *An Analysis of the Finite Element

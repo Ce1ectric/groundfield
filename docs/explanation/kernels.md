@@ -231,7 +231,7 @@ quadrupole term — with two differences:
 [Cost](#cost)). On the cross-layer path of
 [`image_2layer`](engines/image_2layer.md#electrodes-that-reach-the-interface)
 the layered correction is the exact image expansion of the two-layer
-Green's function (Sunde) in every layer combination, and its images get
+Green's function in every layer combination, and its images get
 the same treatment on top of the spectral point values; pairs in
 different layers carry the transmitted resistivity
 $2\rho_1\rho_2/(\rho_1+\rho_2)$, which keeps the matrix reciprocal.
@@ -387,7 +387,8 @@ reproduced exactly.
   Tables*. Van Nostrand; Dover reprint (the double integrals of $1/r$
   over parallel and inclined filaments).
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York (average-potential method, line-source potentials).
+  Dover, New York, ch. 3 (p. 69: average-potential method; pp. 90 and 91:
+  line-source potentials).
 
 Architecture decision: [ADR-0015](../adr/0015-line-source-kernel-default.md).
 Implementation: `groundfield.solver._line_kernel` (private) behind

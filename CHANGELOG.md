@@ -89,9 +89,9 @@ defaults and the golden cases do not move.
 
 - **Comparison with standards, books and articles.** The reference values are those
   printed in the documents, each given with its page, table or figure. The page
-  *Published earthing networks* of the documentation shows all cases but Carson's, which
-  are on the page *Earth return and inductive coupling*. It names what a source leaves
-  open and says which engine fits which question.
+  *Published earthing networks* of the documentation shows all cases but Carson's and
+  Sunde's Eq. (4.44), which are on the page *Earth return and inductive coupling*. It
+  names what a source leaves open and says which engine fits which question.
     - *IEEE Std 80-2013* (`tests/test_ieee80_benchmark.py`). Annex H, six grids: of 34
       values that the standard prints from CDEGS and WinIGS, `mom` finds 29 between the
       two programs or at most 0.2 % outside, four at most 2 % outside, and one 4.4 %.
@@ -121,6 +121,38 @@ defaults and the golden cases do not move.
       (`tests/test_skin_effect.py`).
     - *Carson (1926)*, all five printed examples and 15 points of his Figures 2 and 3
       (`tests/test_carson_coupling.py`, `tests/test_carson_pq.py`).
+    - *Dwight (1936)*, wires, a right angle and stars: `image` finds the seven printed
+      resistances within 0.2 %, `mom` 0.4 … 8 % less, because the paper takes an even
+      current. Also his curves for groups of rods and Hallén's series for one rod
+      (`tests/test_dwight_references.py`).
+    - *Tsiamitros et al. (2005)*, cables buried in two-layer soil: the change of the
+      impedance per metre in six soils within 0.4 percentage points; the two figures can be
+      read to about 0.5 (`tests/test_tsiamitros2005_benchmark.py`).
+    - *Sunde (1968)* and *Stefanesco et al. (1930)*: their kernels of layered soil, at
+      direct current for two to four layers and at 50 Hz … 100 kHz for two, are those of
+      the solvers, once a misprint in Sunde's Eq. (2.47) is corrected and displacement
+      currents are left out. `mom_sommerfeld` finds the potential of 1 cm rods on three and
+      four layers within 0.01 %, `image` the resistances of Sunde's stars with arms of
+      15 … 60 m within 2.4 % and `mom` up to 14 % less, because the book takes an even
+      current. Of three resistances in two-layer soil `image_2layer` meets two within 0.6 %
+      and lies 8 % below the third, which does not follow from the book's own formula
+      (`tests/test_sunde_benchmark.py`). Eq. (4.44) for two buried wires in homogeneous soil
+      agrees with `references.pollaczek` within 1e-7 (`tests/test_pollaczek_reference.py`).
+      The formulas for a long bare wire lie 1.2 … 1.5 % above `mom` at the ends of three
+      curves of EN 50522, and 7 … 8 % above the curves (`tests/test_en50522_benchmark.py`).
+    - *Fagan and Lee (1970)*, a rod in concrete, Table VII: `image` +0.9 … +3.0 %, `mom`
+      −1.9 … +3.0 % (`tests/test_fagan_lee1970_benchmark.py`).
+    - *Dan et al. (2021)*, a wire, the electrode of a mast and a grid in two, four and eight
+      layers, against the values of CDEGS printed there, and *Dawalibi et al. (1994)*, two
+      grids in the top one of three and six layers: `mom_sommerfeld` −0.6 … +0.7 %. The 40
+      grids that the second article has in deeper layers: 3-D `fem` −0.3 … +0.6 %, one of
+      them as a test. *Li et al. (2006)*, a thick wire in two-layer soil, against the values
+      of an earlier paper printed there: `mom` −1.2 … −0.6 %. *Güemes and Hernando (2004)*,
+      a grid with rods under 0.2 m of 3000 Ω·m: `mom` 0.997 Ω; the article has 0.988 Ω from
+      finite elements and 1 Ω measured (`tests/test_layered_electrodes_benchmark.py`).
+    - *Cafaro et al. (2015)*, 36 ring electrodes, three of them of stations, and three pipes,
+      without and with a low-voltage neutral that is earthed by 37 rods: `mom` finds the
+      potentials of the stations −0.6 … +0.2 % off (`tests/test_cafaro2015_benchmark.py`).
 - The permissible touch voltages of EN 50522 (Table B.4) in `postprocess.safety` follow
   from the body currents (Table B.1) and body impedances (Table B.2) of the standard
   within 3 %. Test:
@@ -150,6 +182,16 @@ defaults and the golden cases do not move.
       3 000 Ω·m and more replace 5 000 … 50 000 Ω·m. The shell radius lowers the soil part
       of a foundation loop by 15 … 20 %, not by a few percent; the shell coefficient
       accounts for it.
+    - *Sources for concrete and layered soil.* The formula of the concrete shell is from
+      Fagan and Lee (1970), not from Sunde, so the name "Sunde shell" is gone. Sunde (1968)
+      gives the potential of layered soil only for source and observer at the surface, and
+      no series of images beyond two layers; Stefanesco et al. (1930) have one for three.
+      References to Sunde now name equations and pages.
+    - *Three or more layers.* `mom_sommerfeld` takes electrodes and bare conductors in the
+      top layer only; the known limitations and the list of warnings say so now. Deeper
+      ones need `fem`. For a grid of 20 m × 20 m its 3-D model needs a coarser mesh than the
+      default, `FemOptions(source_radius=0.5, growth=1.0)`; the pages name its size, time
+      and memory.
     - *Earth return.* Carson's equation numbers. The closed form with an equivalent depth
       is that of IEC 60909-3, Eqs. (34) to (36), not Carson's. `deri_semlyen_correction`
       returns the whole external impedance, not a correction.
@@ -174,6 +216,16 @@ defaults and the golden cases do not move.
       decision changes.
     - *References.* Wrong years, pages and titles, and statements for which the named
       source could not be confirmed.
+
+- **A resistance or an inductance that an ideal bond leaves unused warns.** A conductor
+  without a `cross_section` is an ideal bond of its two ends, so its
+  `lumped_series_resistance_ohm` and its `inductance_model` have no effect. The same holds
+  for the `inductance_model` of a conductor with a series resistance of 1e-6 Ω or less, for
+  example a connection entered as lossless; 1e-5 Ω keeps its inductance. Only the
+  description of the lumped resistance said so; now `InertConfigurationWarning` does, and
+  `diagnose` lists the conductor as `inert`. The docstring of `create_conductor` called the
+  lumped value an additional resistance; it stands in place of $\rho\ell/A$. No result
+  changes. Test: `tests/test_conductor_validation.py::test_impedance_of_an_ideal_bond_warns`.
 
 - **Sharper test of the earth return.** `tests/test_earth_return_benchmark.py` compared a
   line of 360 or 500 m, whose self terms hold the internal inductance of the wire, with
@@ -213,6 +265,21 @@ defaults and the golden cases do not move.
 - `references.carson.REGRESSION_ANCHORS` holds six decimals. $Q$ at $a$ = 6 and 45° was
   0.0863 instead of 0.085390; the tolerance of the test hid it. Test:
   `tests/test_carson_coupling.py::test_regression_anchors_are_the_rounded_integral`.
+- Three warnings name the line of your code instead of one inside pydantic: a cross
+  section given in mm² (`CrossSectionUnitWarning`), a closed polyline of two vertices, and
+  frequencies that do not increase (`EngineFrequencyOrderWarning`). Python shows the same
+  message only once per line, so a second conductor with the same value or a second engine
+  stayed silent. Tests:
+  `tests/test_conductor_validation.py::test_cross_section_in_mm2_warns`,
+  `tests/test_polyline_electrode.py::test_closed_with_two_vertices_warns_and_is_open`,
+  `tests/test_engine_validation.py::test_frequency_order_warning_names_the_line_of_the_user`.
+- `diagnose` no longer lists an ideal bond with an `inductance_model` next to another
+  conductor as `overlap`: it has no inductance that could couple. Test:
+  `tests/test_diagnostics_overlap.py::test_ideal_bonds_are_not_checked`.
+- The error for a distributed conductor without a `cross_section` names the missing
+  `cross_section` as the cause. With a `lumped_series_resistance_ohm` next to it, for
+  example 10 Ω, it said that this value was at or below the threshold of 1e-6 Ω. Test:
+  `tests/test_conductor_validation.py::test_ideal_distributed_conductor_raises_with_parameter_name`.
 
 ---
 

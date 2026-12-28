@@ -148,14 +148,13 @@ class EngineFrequencyOrderWarning(UserWarning):
     """``Engine.frequencies`` is not strictly monotonically increasing.
 
     A dedicated category for the monotonic-order warning emitted by
-    :meth:`Engine._validate_frequencies`. Using a dedicated class lets
-    notebook authors silence the diagnostic with a stable
-    ``warnings.simplefilter("once",
-    EngineFrequencyOrderWarning)`` — the default ``UserWarning`` filter
-    deduplicates by *message text*, and because the message embeds the
-    offending list literal, every distinct non-monotonic list
-    triggers a fresh warning even when the underlying convention is
-    the same.
+    :meth:`Engine._validate_frequencies`. The warning names the line that
+    builds the engine; its text is the same for every list. To silence it,
+    use ``Engine.with_frequencies(..., preserve_order=True)`` or
+    ``warnings.simplefilter("ignore", EngineFrequencyOrderWarning)``. The
+    filter ``"once"`` does not help with :meth:`Engine.with_frequencies` and
+    :meth:`Engine.model_copy`, which reset Python's record of the warnings
+    shown.
     """
 
 
@@ -1161,13 +1160,13 @@ class Engine(BaseModel):
             # text itself is kept identical across every distinct
             # non-monotonic list. That lets a single
             # ``warnings.simplefilter("once",
-            # EngineFrequencyOrderWarning)`` collapse a 10-engine
-            # sweep down to a single notification.
+            # EngineFrequencyOrderWarning)`` collapse ten engines built
+            # one after the other to a single notification.
             _log.debug(
                 "Engine.frequencies non-monotonic: %r — preserving order.",
                 value,
             )
-            warnings.warn(
+            warn_external(
                 "Engine.frequencies is not strictly increasing. The "
                 "solver preserves the given order — result columns "
                 "appear in the same order as the input. Wrap your "
@@ -1176,7 +1175,6 @@ class Engine(BaseModel):
                 "Engine.with_frequencies(*freqs, preserve_order=True) "
                 "to opt in explicitly and silence this warning.",
                 EngineFrequencyOrderWarning,
-                stacklevel=2,
             )
         return list(value)
 

@@ -63,9 +63,10 @@ G_{ll}(\vec r,\vec r') & z, z_s>h_1 \quad\text{(both lower)}
 $$
 
 With $G_{ul} = G_{lu}$ by reciprocity. Each of the four kernels
-has a closed-form Tagg/Sunde image-series representation
-*and* a direct Sommerfeld-quadrature representation, both
-documented in Sunde 1968 and Tagg 1964. With
+has a closed-form image-series representation *and* a direct
+Sommerfeld-quadrature representation. For source and observer
+at the surface both are printed in Sunde 1968 (Eqs. (2.38) and
+(2.39), p. 51). With
 $K = (\rho_2 - \rho_1)/(\rho_2 + \rho_1)$ the limits are:
 
 - $\rho_2 = \rho_1$ ($K = 0$): all four collapse to the homogeneous
@@ -150,7 +151,7 @@ as a sanity check.
    wall-clock speedup ≥ 30x.
 
 **Status**: deferred to a focused follow-up where the
-derivation can be cross-checked against Sunde 1968 and Tagg 1964
+derivation can be cross-checked against published
 worked examples. For production-grade single-frequency runs at $\lesssim
 500$ segments, the Phase A path is acceptable (a few seconds per
 solve); Phase B becomes essential for the **parameter-sweep
@@ -160,8 +161,9 @@ models × multiple frequencies).
 #### Phase C — `n \ge 3` layers (deferred)
 
 The `MultiLayerSoil` case generalises the 2-layer image series
-to a recursive Tagg-Sunde stack with reflection coefficients
-$\Gamma_k(\lambda)$ at each interface. This is consistent with
+to a recursion over the layers (Sunde 1968, Eqs. (2.46) and (2.47))
+with reflection coefficients $\Gamma_k(\lambda)$ at each interface.
+This is consistent with
 the existing `image_nlayer` dispatcher and the Sommerfeld
 formulation in `solver/cim.py` / `solver/bem.py`. Phase C is a
 straightforward extension once Phase A is stable.
@@ -252,9 +254,10 @@ straightforward extension once Phase A is stable.
 ## References
 
 - **Sunde, E. D.** (1968). *Earth Conduction Effects in
-  Transmission Systems*, Dover.
+  Transmission Systems*, Dover. Two layers: 2.5, Eqs. (2.27) to (2.39);
+  any number of layers: 2.7, Eqs. (2.44) to (2.50). Source and
+  observer at the surface.
 - **Tagg, G. F.** (1964). *Earth Resistances*, George Newnes.
-  Two-layer image series for source/observer in either layer.
 - **Wait, J. R.** (1970). *Electromagnetic Waves in Stratified
   Media*, 2nd ed., Pergamon. Ch. II — general
   reflection-coefficient algebra.
@@ -522,12 +525,18 @@ of the code do not change.
   layers, which exists neither in the code nor in the tests. Items 1, 4 and
   5 gave bounds and counts that are not tested, item 4 with the segments of
   the two layers interchanged. The list now says what the tests check;
-  item 7 is a notebook that no longer exists. The rod of the old item 6 (3 m long, radius 10 mm, head at 0.5 m,
-  300 / 50 Ω·m, $h_1$ = 1 m) has 18.1 Ω with `image_2layer` and 18.0 Ω with
-  `mom` and `mom_sommerfeld`; in homogeneous soil it has 15.4 Ω in 50 Ω·m
-  and 92.7 Ω in 300 Ω·m.
-- **References.** The chapter, section and equation numbers of Sunde
-  (chapter 3, §3.5–3.7, eqs. 3.32–3.34) could not be confirmed and are
-  gone. So is the entry of Tleis (2008), cited for a layered Green's
-  function that could not be confirmed either. The book of Wait was cited
-  with the year 1972; the second edition is of 1970.
+  item 7 is a notebook that no longer exists. The rod of the old item 6
+  (3 m long, radius 10 mm, head at 0.5 m, 300 / 50 Ω·m, $h_1$ = 1 m) has
+  18.1 Ω with `image_2layer` and 18.0 Ω with `mom` and `mom_sommerfeld`; in
+  homogeneous soil it has 15.4 Ω in 50 Ω·m and 92.7 Ω in 300 Ω·m.
+- **References.** The sections of Sunde that the list named (3.5 to 3.7)
+  and the equations named in Phase B ((3.32) to (3.34)) treat electrodes in
+  uniform soil. The layered soil is in 2.5 and 2.7, with source and observer
+  at the surface only. The text credited all four kernels to Sunde and Tagg;
+  the series for buried points follow by the same method of images and are
+  checked against the quadrature. Phase C credited the recursion over the
+  layers to Tagg as well, which could not be confirmed; Tagg's book was not
+  at hand. The entry of Tleis (2008),
+  cited for a layered Green's function that could not be confirmed, is
+  gone. The book of Wait was cited with the year 1972; the second edition is
+  of 1970.

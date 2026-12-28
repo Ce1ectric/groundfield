@@ -128,7 +128,7 @@ def test_shells_of_several_encased_electrodes_combine_in_parallel():
 def test_shell_scales_with_concrete_resistivity(order):
     """C is proportional to rho_c for both electrode orders.
 
-    The Sunde shell coefficient is ``C = rho_c / (2*pi) * ln(r_b / r_a)``,
+    The shell coefficient is ``C = rho_c / (2*pi) * ln(r_b / r_a)``,
     i.e. linear in ``rho_c`` at fixed geometry. Before 0.15.0 the
     ``[ROD, FOUNDATION]`` order applied *no* shell at all, so a factor-33
     change in rho_c was invisible; the cluster impedance must rise too.

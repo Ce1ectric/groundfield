@@ -8,7 +8,7 @@ near pairs in one layer was a Galerkin integral; the rest of ``ΔZ`` stayed
 in point form, so a rod through the interface changed by 1.3e-4 ... 2.4e-4
 between 2 and 0.125 m segments and the path disagreed with the Tagg/Sunde
 series by up to 6.2e-4 where both apply. The correction is an exact image
-expansion in every layer combination (Sunde); its images now get the
+expansion in every layer combination; its images now get the
 line-kernel treatment of the series path (far quadrupole term, blended
 Galerkin integrals of near pairs, tapered Galerkin self images).
 """

@@ -16,7 +16,7 @@ want the kernel reference for two-layer soil.
     | Source kernel | line (default) or point, as in [`mom`](mom.md#method-of-moments-line-kernel-and-point-kernel) |
     | Options | `MomSommerfeldOptions`: `lambda_max_factor`, `epsabs`, `epsrel`, `max_osc_panels`, `tabulate` |
     | Accuracy | the kernel to $10^{-9}$ or better; impedances as `mom` |
-    | Status | current; the only engine for three or more distinct layers |
+    | Status | current; the only integral engine for three or more distinct layers |
 
 ## What it solves
 
@@ -225,8 +225,8 @@ the warnings: [warnings reference](../../reference/warnings.md).
 - Watson, G. N. (1944). *A Treatise on the Theory of Bessel Functions*,
   2nd ed. Cambridge University Press, §13.2 (Lipschitz' integral).
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York (the layered-earth integral and its recursive
-  reflection coefficient).
+  Dover, New York (Eqs. (2.46) and (2.47), p. 55: the integral for any number
+  of layers and its recursive reflection coefficient).
 - Lucas, S. K., & Stone, H. A. (1995). Evaluating infinite integrals
   involving Bessel functions of arbitrary order. *Journal of Computational
   and Applied Mathematics* 64 (panel quadrature between the zeros of

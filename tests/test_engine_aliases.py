@@ -48,7 +48,12 @@ def _world(soil) -> gf.World:
     gf.create_electrode(w, "rod", name="A", position=(0.0, 0.0, 0.0), length=3.0)
     gf.create_electrode(w, "ring", name="B", center=(4.0, 0.0, 0.8), radius=1.5)
     gf.create_conductor(
-        w, name="ab", start="A", end="B", lumped_series_resistance_ohm=0.3
+        w,
+        name="ab",
+        start="A",
+        end="B",
+        cross_section="from_radius",
+        lumped_series_resistance_ohm=0.3,
     )
     gf.create_source(w, attached_to="A", magnitude=1.0)
     return w

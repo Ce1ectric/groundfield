@@ -173,6 +173,16 @@ def test_model_copy_validates_option_mappings_into_models() -> None:
     assert _solve(copy).metadata["fem_extrapolated"] is False
 
 
+def test_frequency_order_warning_names_the_line_of_the_user() -> None:
+    """Not a line inside pydantic, where Python shows it for the first engine only."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("default")
+        gf.create_engine(frequencies=[1000.0, 50.0])
+        gf.Engine(frequencies=[50.0, 50.0])
+    assert [w.category for w in caught] == [EngineFrequencyOrderWarning] * 2
+    assert {w.filename for w in caught} == {__file__}
+
+
 def test_model_copy_repeats_no_warning_of_an_unchanged_field() -> None:
     with pytest.warns(EngineFrequencyOrderWarning):
         engine = gf.Engine(frequencies=[1000.0, 50.0])

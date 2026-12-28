@@ -870,7 +870,8 @@ class _RadiusChoice:
     def nodes(self, r: float) -> int:
         """Predicted nodes of the finer mesh for the source radius ``r`` in m.
 
-        A built mesh has up to 1.13 times as many.
+        A built mesh has up to 1.13 times as many, a coarse one (``source_radius``
+        0.5, ``growth`` 1.0, 120 and 200 m of wire in layered soil) up to 1.5 times.
         """
         from groundfield.solver.fem._mesh3d import predicted_nodes
 

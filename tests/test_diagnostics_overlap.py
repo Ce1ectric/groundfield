@@ -117,6 +117,22 @@ def test_conductors_without_an_inductance_model_are_not_checked() -> None:
     assert _overlaps(w) == []
 
 
+@pytest.mark.filterwarnings("ignore::groundfield.utils.InertConfigurationWarning")
+def test_ideal_bonds_are_not_checked() -> None:
+    """They have no inductance, whatever their ``inductance_model``."""
+    w = _two_rods()
+    for name, section in (("bond", None), ("cable", "from_radius")):
+        gf.create_conductor(
+            w,
+            name=name,
+            start="a",
+            end="b",
+            cross_section=section,
+            inductance_model="neumann",
+        )
+    assert _overlaps(w) == []
+
+
 @pytest.mark.parametrize(
     ("angle_deg", "flagged"), [(10.0, False), (3.0, False), (0.2, True)]
 )
@@ -164,6 +180,7 @@ def test_w3b_03_cables_drawn_at_the_touching_distance_are_not_an_overlap() -> No
                 start_electrode=f"a{k}",
                 end_electrode=f"b{k}",
                 wire_radius=0.005,
+                cross_section="from_radius",
                 coupling_to_soil="isolated",
                 inductance_model="neumann",
             )
@@ -244,6 +261,7 @@ def test_w3r2b_02_cables_at_the_touching_distance_at_projected_coordinates(
                 start_electrode=f"a{k}",
                 end_electrode=f"b{k}",
                 wire_radius=0.005,
+                cross_section="from_radius",
                 coupling_to_soil="isolated",
                 inductance_model="neumann",
             )

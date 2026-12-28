@@ -119,7 +119,7 @@ def _image_solution_lower(
 ) -> float:
     """Two-layer kernel (rho/2 convention) for two points in the lower layer.
 
-    After Sunde (1968): ``rho_2/2 [1/r - K/r' + (1 - K^2) sum_n K^n /
+    By the method of images: ``rho_2/2 [1/r - K/r' + (1 - K^2) sum_n K^n /
     r_n]`` with ``K = (rho_2 - rho_1)/(rho_2 + rho_1)``, the interface image
     ``r'`` at ``z + z_s - 2 h_1`` and the transmitted images ``r_n`` at
     ``z + z_s + 2 n h_1``; summed to convergence.
@@ -139,7 +139,7 @@ def _image_solution_cross(
 ) -> float:
     """Two-layer kernel (rho/2 convention) between the two layers.
 
-    After Sunde (1968): ``rho_1 (1 + K)/2 sum_n K^n [1/r_n^- +
+    By the method of images: ``rho_1 (1 + K)/2 sum_n K^n [1/r_n^- +
     1/r_n^+]`` at ``2 n h_1 + z_l -+ z_u``.
     """
     K = (rho_2 - rho_1) / (rho_2 + rho_1)

@@ -153,7 +153,7 @@ def test_lumped_and_distributed_square_ring_agree_within_adr_0012() -> None:
 
 
 @pytest.mark.finding("10.12")
-def test_lumped_shell_adds_exactly_its_sunde_resistance() -> None:
+def test_lumped_shell_adds_exactly_its_resistance() -> None:
     """Uniform current per electrode: Z(shell) - Z(bare wire of radius r_b)
     = C / L_perim."""
     bare_rb = _solve_site([_foundation("lumped", None, wire_radius_m=R_A + T)])

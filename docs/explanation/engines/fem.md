@@ -173,10 +173,10 @@ An **encased electrode** (`concrete_shell_coefficient_ohm_m` $= C$ in Ω·m,
 leaks through its shell surface $r_b$ = `wire_radius`: every metre adds the
 radial resistance $C$, applied locally as the surface conductance
 $1/(2\pi r_b C)$ per unit area between the metal and the soil at each point
-of the surface. That is Sunde's cylindrical shell, exact for a shell thin
-against the scale on which the leakage current varies; the current may
-redistribute, so the shell adds at least $C/L$ to a wire of length $L$
-(for a ring $C/(2\pi r)$), as in `mom`.
+of the surface. That is exact for a cylindrical shell thin against the
+scale on which the leakage current varies; the current may redistribute,
+so the shell adds at least $C/L$ to a wire of length $L$ (for a ring
+$C/(2\pi r)$), as in `mom`.
 
 ### Discretisation of the axisymmetric model
 
@@ -406,11 +406,11 @@ Farther than $1.5\,R$ the disc average of a smoothed line is its line field
 the exact field: for two parallel wires the exact correction is below
 $10^{-3}$ of the self term from $1.5\,R$ on, and the surface image of a
 horizontal wire ($2z \ge 2.5\,R$ away) never counts. Far inside a straight
-wire $\Delta C$ is Sunde's radial resistance
-$\frac{\rho}{2\pi}\ln(r_\eta/a)$ of the soil between the wire and the disc;
-near an end, a corner or a junction it carries the 3-D geometry. The
-squared distance from a piece's axis is taken from the cross product,
-which stays accurate on long pieces off the coordinate axes.
+wire $\Delta C$ is the radial resistance $\frac{\rho}{2\pi}\ln(r_\eta/a)$
+of the soil between the wire and the disc; near an end, a corner or a
+junction it carries the 3-D geometry. The squared distance from a piece's
+axis is taken from the cross product, which stays accurate on long pieces
+off the coordinate axes.
 
 ??? note "Measurements: the turn rule"
 
@@ -799,7 +799,7 @@ interface and +22 % for a rod with its tip on the interface.
     | ring exactly on an interface, $r$ = 2 m, $a$ = 5 mm (4 soils) | | solid-torus boundary elements: −1.1e-5 … −1.2e-5; Hankel ring: −9.1e-5 … +5.8e-5 | `image_2layer` jumps by 0.001 … 0.012 % between 1 µm above and on the interface |
     | rod tip 16 mm above … 16 mm below an interface (1000 / 30 Ω·m) | | solid-rod FV: −4.1e-5 … +1.3e-5 | thin wire (`image_2layer`) +22 % with the tip on the interface, +7.2 % 1 mm above, −4.4 % 1 mm below |
     | encased ring $r$ = 2 m at 0.5 / 0.8 / 3 m ($r_b$ = 55 mm, $C$ = 38.16 Ω·m) | rise 1.0057 / 1.0040 / 1.0021 $C/(2\pi r)$ | the bound $\ge C/(2\pi r)$ | the image family adds exactly $C/(2\pi r)$ |
-    | encased 3 m rod, head at 0 / 0.5 m | rise 1.0086 / 1.0005 $C/L$ | Sunde's decomposition with Dwight's rod (uniform current): −0.96 % / −5.2 % | `image` +1.1 / +1.6 %, `mom` (0.25 m) +0.65 / +1.2 % |
+    | encased 3 m rod, head at 0 / 0.5 m | rise 1.0086 / 1.0005 $C/L$ | the formula of Fagan and Lee (uniform current, rod from the surface): −0.96 % / −5.2 %, the second mostly because the formula does not know the depth of the head (uniform current at that depth: −1.5 %) | `image` +1.1 / +1.6 %, `mom` (0.25 m) +0.65 / +1.2 % |
 
     (Evidence of stream w4axi, `e01`–`e04`; the boundary elements: evidence
     `e07` of stream fw4axi and `e03`, `e05` of stream fw4int; the rows next
@@ -983,7 +983,7 @@ errors are described in the [warnings reference](../../reference/warnings.md).
 | 3-D wire next to an interface | axis outside the reach of the interface (3.9 wire radii at a contrast of 33) | `InterfaceContactWarning`; thin-wire error (+9.2e-3 at 3 radii, 1000 / 30 Ω·m) | the axisymmetric model where it applies |
 | Soil | any number of horizontal layers; any contrast in the axisymmetric model, up to about 300 tested in the 3-D model | 3-D: `BackendCapabilityError` when its conjugate gradients do not converge | the axisymmetric model or the integral engines |
 | 3-D ports | at most `max_ports_3d` = 100 (electrodes and leaking pieces of galvanic conductors) | `ResourceLimitError` before meshing | coarser `discretize_segment_length`, or raise the limit |
-| Mesh size | `max_nodes` (about 8 GB), `max_nodes_3d` (about 6 GB), 2 000 000 nodes each | `ResourceLimitError` before the mesh is built | raise the limit with the memory at hand |
+| Mesh size | `max_nodes` (about 8 GB), `max_nodes_3d` (about 6 GB), 2 000 000 nodes each | `ResourceLimitError` before the mesh is built | raise the limit with the memory at hand; long wires in the 3-D model: a larger `source_radius` and `growth` |
 | Resolved concrete (3-D) | straight wires along x, y or z; concrete in the soil; a cover the smoothed source reaches beyond | `BackendCapabilityError` | `concrete_resistivity=None` |
 | Per-wire concrete shells | every wire, both models | — | — |
 | Conductors | lumped, inductive, skin effect, isolated distributed chains; galvanic distributed chains in the 3-D model | — | — |
@@ -1134,10 +1134,10 @@ What the dispatch and the axisymmetric model check before they solve:
 
 ## Literature
 
-- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York.
-- IEEE Std 80-2013. *IEEE Guide for Safety in AC Substation Grounding*
-  (Eq. (63), after Fagan & Lee: rod in a cylinder of concrete).
+- Fagan, E. J., & Lee, R. H. (1970). The use of concrete-enclosed
+  reinforcing rods as grounding electrodes. *IEEE Transactions on Industry
+  and General Applications* IGA-6(4), 337–348 (p. 345: rod in a cylinder of
+  concrete; Eq. (63) of IEEE Std 80-2013).
 - Weber, H. (1873). Ueber die Besselschen Functionen und ihre Anwendung
   auf die Theorie der elektrischen Ströme. *J. reine angew. Math.* 75,
   75–105 (the disc electrode, $R = \rho/(4b)$).

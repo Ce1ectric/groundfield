@@ -15,7 +15,7 @@ independent solutions (see the
 | `oeding` | Oeding and Oswald, *Elektrische Kraftwerke und Netze* (Springer, 2016), ch. 9 | loop self and mutual inductance per unit length, internal inductance | Neumann inductance of distributed conductors |
 | `carson` | Carson, Bell Syst. Tech. J. 5(4), 1926, pp. 552–554 | the five examples printed in the paper and four values of its integral from an own quadrature | the Carson correction $P, Q$ |
 | `earth_return` | first terms of Carson's series (Eqs. 34, 35), in the form of IEC 60909-3:2009, Eqs. (34) to (36) | self and mutual earth-return impedance per unit length, equivalent depth $D_e$, $R' = \omega\mu_0/8$ | the assembled Sommerfeld/Pollaczek stack |
-| `pollaczek` | Pollaczek (1926) for the homogeneous earth, Tsiamitros et al. (2005), Eq. 8, for two layers | earth-return impedance of buried conductors (self, mutual, conductor–earth loop) | layered earth return |
+| `pollaczek` | Pollaczek (1926) for the homogeneous earth, Tsiamitros et al. (2005) for two layers: Eq. (8) with both conductors in the upper layer, Eq. (A.16) with one in each; with both in the lower layer, which the article leaves out, from the same continuity conditions | earth-return impedance of buried conductors (self, mutual, conductor–earth loop) | layered earth return |
 
 ## Mathematical and physical context
 
@@ -27,8 +27,9 @@ examples:
 - **Driven rod** of length $L$ and radius $a$, top at the surface of a
   homogeneous soil (Dwight 1936):
   $R = \dfrac{\rho}{2\pi L}\left(\ln\dfrac{4L}{a} - 1\right)$.
-- **Buried conductor** in the upper layer of a two-layer soil (Pollaczek
-  1926, Tsiamitros et al. 2005): the self impedance per unit length is
+- **Buried conductor** in the upper layer of a two-layer soil (Tsiamitros et
+  al. 2005; homogeneous soil: Pollaczek 1926): the self impedance per unit
+  length is
   $Z' = \dfrac{j\omega\mu_0}{2\pi}\left[K_0(\gamma_1 r) +
   \int_0^\infty F(\lambda)\,d\lambda\right]$ with the geometric mean radius
   $r$, $\gamma_1 = \sqrt{j\omega\mu_0/\rho_1}$ and the modified Bessel function

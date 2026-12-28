@@ -1,9 +1,10 @@
 """Independent thin-wire solver for reference values (homogeneous, two-layer).
 
 A Galerkin method of moments with exact line-segment potentials, written from
-the textbook image formulas of the two-layer earth (Tagg 1964; Sunde 1968).
-It shares no code with groundfield and imports nothing from it. Every segment
-carries its own current; the segments of one net have one potential.
+the image series of the two-layer earth (Sunde 1968, Eq. (2.39), for points at
+the surface; for buried points by the same method of images). It shares no code
+with groundfield and imports nothing from it. Every segment carries its own
+current; the segments of one net have one potential.
 
 Conventions: SI units (Ω·m, m, A, V), soil surface at ``z = 0``, ``z`` positive
 into the soil. A soil is ``(rho,)`` or ``(rho_1, rho_2, h_1)``.

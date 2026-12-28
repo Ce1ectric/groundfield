@@ -157,7 +157,7 @@ def test_w3a_02_a_strip_close_above_the_interface_is_its_plain_image_sum() -> No
 def _rod_two_owner_exact(rho1, rho2, h1, z0, z1, a) -> float:
     """Rod through the interface, one owner per layer (auditor W3A, e4).
 
-    Every term of the Sunde expansion is a collinear vertical image of the
+    Every term of the image expansion is a collinear vertical image of the
     source owner; the double integral of the reduced kernel over two
     collinear intervals is a second difference of
     ``G(u) = u arsinh(u/a) - sqrt(u² + a²)``.

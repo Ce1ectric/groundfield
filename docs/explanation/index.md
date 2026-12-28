@@ -22,7 +22,7 @@ where each one must not be used.
 | [Concrete shells](concrete-shells.md) | the cylindrical shell of foundation electrodes and its single mechanism |
 | [Sources and measurement](sources-and-measurement.md) | two-terminal sources, junctions, input / cluster / electrode impedance, the fall-of-potential loop |
 | [Validation and benchmarks](validation.md) | generated tolerance table per backend, comparison figures, kernel and field checks |
-| [Published earthing networks](published-networks.md) | the engines against worked examples and figures of IEEE Std 80, 81 and 142, EN 50522 and IEC 60909-3, a measurement on model grids and results of other programs |
+| [Published earthing networks](published-networks.md) | the engines against worked examples, figures and formulas of standards (IEEE Std 80, 81 and 142, EN 50522, IEC 60909-3), textbooks and articles, two measurements and results of other programs |
 | [Performance and scaling](performance.md) | memory model, measured run times and how they were measured |
 
 The architecture decision records (ADRs) document why the code is built
@@ -39,6 +39,6 @@ kernel as default) and
 the soil kernel at frequency) came with release 2026.12 and amends ADR-0004,
 0005 and 0006; the same release amended ADR-0003 (pieces of bare conductors),
 0007 (wires at a layer interface) and 0015 (line kernel as the default of `mom`
-and `mom_sommerfeld`). ADR-0001 to 0007, 0011, 0012 and 0016 have a section
+and `mom_sommerfeld`). ADR-0001 to 0007, 0009, 0011, 0012 and 0016 have a section
 "Corrections (2026-12-28)": formulas, statements and sources that did not match
 the originals or the code. None of them changes a decision.

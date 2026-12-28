@@ -26,10 +26,11 @@ regimes:
   source and its image in the surface ($r_0^{\\pm}$) count once.
 For $n \\ge 3$ the upward reflection $\\Gamma_1(\\lambda)$
 becomes a non-trivial function of $\\lambda$ (see
-:func:`groundfield.solver._layered.reflection_gamma`). Expanding it
-as a closed-form *real* image-charge series exists in principle
-(Stefanesco et al. 1930, Sunde 1968) but the implementation is fragile
-for hard contrasts because of the doubly-nested geometric expansion.
+:func:`groundfield.solver._layered.reflection_gamma`). A series of
+*real* image charges exists (Stefanesco et al. 1930, pp. 137 and 138, for
+three layers with source and observer at the surface, written out for the
+first orders only), but the implementation is fragile for hard contrasts
+because of the doubly-nested geometric expansion.
 Within the ``groundfield`` engine family this regime is therefore
 covered by
 
@@ -65,7 +66,9 @@ Validity
 
 References
 ----------
-- Sunde 1968; Tagg 1964.
+- Tagg 1964; Sunde 1968, Eq. (2.39), p. 51 (series for two layers), and
+  Eqs. (2.46) and (2.47), p. 55 (recursion for any number of layers), both
+  for source and observer at the surface.
 - Stefanesco, S., Schlumberger, C., & Schlumberger, M. (1930). Sur la
   distribution électrique potentielle autour d'une prise de terre
   ponctuelle dans un terrain à couches horizontales, homogènes et

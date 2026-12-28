@@ -131,7 +131,8 @@ Limit checks (in the test suite)
 References
 ----------
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
-  Systems*, Dover.
+  Systems*, Dover, Eqs. (2.38) and (2.39), p. 51 (integral and image series
+  for source and observer at the surface; buried points are not in the book).
 - Tagg, G. F. (1964). *Earth Resistances*, Newnes.
 - Wait, J. R. (1970). *Electromagnetic Waves in Stratified Media*,
   2nd ed., Pergamon, Ch. II.

@@ -159,7 +159,7 @@ def test_the_immersed_elements_reproduce_a_layered_field_exactly(h, s1, s2) -> N
     assert abs((u @ (k @ u)) / flux - 1.0) < 1e-12
 
 
-def test_the_radius_correction_is_sundes_far_inside_a_straight_wire() -> None:
+def test_the_radius_correction_far_inside_a_wire_is_the_radial_resistance() -> None:
     """Far from the ends, the correction between the smoothed source and the
     wire of radius a is the 2-D radial resistance rho/(2 pi) ln(r_eta / a)."""
     # user decision Q37 (part B)
@@ -680,12 +680,12 @@ def _w4b_mid_correction(world, r_src=0.06):
 def test_w4b_01_no_surface_image_term_in_the_radius_correction() -> None:
     """The finite elements give the exact field of the surface image of a
     smoothed source (it lies 2 z > 2 R away), so the radius correction far
-    inside a straight wire 0.1 m deep is Sunde's rho/(2 pi) ln(r_eta/a); the
+    inside a straight wire 0.1 m deep is rho/(2 pi) ln(r_eta/a); the
     base added rho/(4 pi) ln((4 z^2 + r_eta^2)/(4 z^2 + a^2)) (+0.7 %)."""
     # audit W4B-01 (test of auditor W4B)
     dc, r_eta = _w4b_mid_correction(_w4b_strip_world(0.1))
-    sunde = 100.0 / (2 * math.pi) * math.log(r_eta / 0.005)
-    assert abs(dc / sunde - 1.0) < 1e-3
+    radial = 100.0 / (2 * math.pi) * math.log(r_eta / 0.005)
+    assert abs(dc / radial - 1.0) < 1e-3
 
 
 def test_w4b_01_no_term_of_a_parallel_wire_of_another_port() -> None:

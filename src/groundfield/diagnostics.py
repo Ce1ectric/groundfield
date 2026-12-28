@@ -1600,6 +1600,7 @@ def _overlap_findings(world: "World") -> list[Diagnostic]:
         c
         for c in world.conductors
         if c.inductance_model is not None
+        and not c.is_ideal()  # no branch, so not in the inductance matrix
         and math.dist(tuple(c.start), tuple(c.end)) > 0.0
     ]
     if len(conds) < 2:
@@ -1774,6 +1775,21 @@ def _inert_findings(world: "World") -> list[Diagnostic]:
                     "discretize_segment_length leaks no current; the solve "
                     "refuses the world.",
                     {"coupling_to_soil": c.coupling_to_soil},
+                )
+            )
+        idle = c._settings_without_effect()
+        if attached and idle is not None:
+            out.append(
+                Diagnostic(
+                    "inert",
+                    "warning",
+                    (c.name,),
+                    f"conductor '{c.name}': {idle}; the conductor is an ideal bond.",
+                    {
+                        "cross_section": c.cross_section,
+                        "lumped_series_resistance_ohm": c.lumped_series_resistance_ohm,
+                        "inductance_model": c.inductance_model,
+                    },
                 )
             )
         if attached:
@@ -1961,8 +1977,9 @@ def diagnose(
         field, and the touch voltage there is too high. Rods are too short for
         the effect.
     ``overlap``
-        Two conductors with an ``inductance_model`` (insulated or bare) that
-        lie beside each other closer than touching — axis distance below
+        Two conductors with an ``inductance_model`` (insulated or bare; an
+        ideal bond has no inductance and is left out) that lie beside each
+        other closer than touching — axis distance below
         the sum of their radii by more than 1e-9 of it, or by more than 16
         units in the last place of the largest coordinate of the pair,
         whichever is larger (round-off of a drawing at the touching
@@ -2000,9 +2017,9 @@ def diagnose(
         Settings the solve ignores: conductors not attached at both ends,
         bare conductors without ``discretize_segment_length`` (they leak
         nothing, and :meth:`World.solve <groundfield.world.World.solve>`
-        refuses them),
-        the deprecated concrete-shell registry, non-default boundary
-        conditions, a non-default soil permittivity.
+        refuses them), a lumped resistance or an inductance model that an
+        ideal bond leaves unused, the deprecated concrete-shell registry,
+        non-default boundary conditions, a non-default soil permittivity.
     ``series``
         After the solve: a backend that reports ``converged=False``.
     """

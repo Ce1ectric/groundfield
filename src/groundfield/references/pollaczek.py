@@ -2,9 +2,11 @@ r"""Earth-return line impedance of conductors buried in two-layer soil.
 
 The per-unit-length **self** and **mutual** impedances of conductors
 buried in a two-layer earth, as exact quasi-static spectral integrals.
-Pollaczek (1926) treats the homogeneous earth; the two-layer amplitude
-is the one of Tsiamitros et al. (2005). The module is the layered,
-buried-conductor companion to
+Pollaczek (1926) treats the homogeneous earth. Tsiamitros et al. (2005)
+give the two-layer integral for two conductors in the upper layer (Eq. 8)
+and for one conductor in each layer (Eq. A.16). For two conductors in the
+lower layer, which their article leaves out, the module solves the same
+continuity conditions. It is the layered, buried-conductor companion to
 :func:`groundfield.references.earth_return.carson_self_impedance`: that
 function is the closed form with an equivalent depth in a homogeneous
 earth, this module evaluates the spectral integral of a stratified earth
@@ -36,7 +38,7 @@ with :math:`\gamma_k^2 = j\omega\mu_0/\rho_k` of the conductor's layer and
 :math:`u_k = \sqrt{\lambda^2 + \gamma_k^2}`. The spectral amplitude
 :math:`F` follows exactly from the continuity of :math:`A` and
 :math:`\partial A/\partial z` at the soil surface and at the layer
-interface (Tsiamitros et al. 2005, Eq. 8). For a conductor in layer 1,
+interface. For conductors in layer 1 (Tsiamitros et al. 2005, Eq. 8),
 with :math:`r_0 = (u_1-\lambda)/(u_1+\lambda)` and
 :math:`K = (u_1-u_2)/(u_1+u_2)`,
 
@@ -65,7 +67,7 @@ Review pass 10 (finding 10.45) replaced two approximations of earlier
 releases:
 
 * the two-layer kernel used the *surface* wavenumber
-  :math:`u_\text{eff}` of the layered earth (Tagg/Sunde/Wait recursion,
+  :math:`u_\text{eff}` of the layered earth (recursion of Sunde and Wait,
   :func:`layered_effective_wavenumber`) in the buried exponent,
   :math:`e^{-2h u_\text{eff}}/(\lambda + u_\text{eff})` — exact only for
   :math:`h \to 0` or :math:`\rho_1 = \rho_2`; it missed the lower-interface
@@ -117,15 +119,23 @@ References
 ----------
 - Pollaczek, F. (1926). Über das Feld einer unendlich langen
   wechselstromdurchflossenen Einfachleitung. *Elektr. Nachr.-Techn.*
-  **3**, 339–359 (homogeneous earth).
+  **3**, 339–359 (homogeneous earth). Not read in the original; the
+  homogeneous form is compared with the two following works.
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
-  Systems*, Dover, ch. 4 (earth-return impedance).
+  Systems*, Dover, Eq. (4.44), p. 113 (two wires at one depth in
+  homogeneous earth). The remark below the equation that its last integral
+  is Carson's holds only for wires shallow against the skin depth.
+- De Conti, A., & de Lima, A. C. S. (2024). A closed-form approximation
+  for Sunde's ground-return expression based on a Padé approximant.
+  *IEEE Trans. Electromagn. Compat.* **66**(3), 993–1000 (Eqs. 1 and 2,
+  the same for two depths).
 - Wait, J. R. (1970). *Electromagnetic Waves in Stratified Media*,
   2nd ed., Pergamon, ch. II (reflection from horizontally stratified
   media).
 - Tsiamitros, D. A. et al. (2005). Earth return path impedances of
   underground cables for the two-layer earth case.
-  *IEEE Trans. Power Delivery* **20**(3), 2174–2181 (Eq. 8).
+  *IEEE Trans. Power Delivery* **20**(3), 2174–2181 (Eqs. 8 and A.16,
+  with displacement currents, which this module leaves out).
 """
 
 from __future__ import annotations
@@ -168,7 +178,7 @@ def layered_effective_wavenumber(
 ) -> complex:
     r"""Effective vertical wavenumber :math:`u_\text{eff}(\lambda)` of a two-layer earth.
 
-    The Tagg/Sunde/Wait tanh-recursion surface term: the input
+    The surface term of the recursion of Sunde and Wait: the input
     wavenumber of the layered earth seen from the **surface** (it sets the
     surface reflection coefficient :math:`(u_\text{eff}-\lambda)/
     (u_\text{eff}+\lambda)` of an overhead conductor). It is not the
@@ -228,19 +238,21 @@ def _two_layer_amplitude(
     $K_0(\gamma R) = \int_0^\infty \cos(\lambda y)\,e^{-u|z-h'|}/u\,d\lambda$
     in its own layer; $F$ is the rest of the field at the observer depth
     $h$, from the continuity of $A$ and $\partial A/\partial z$ at both
-    interfaces (Tsiamitros et al. 2005, Eq. 8 structure). With
+    interfaces. With
     $r_0 = (u_1-\lambda)/(u_1+\lambda)$ (air) and
     $K = (u_1-u_2)/(u_1+u_2)$ (layer interface):
 
-    * both in layer 1,
+    * both in layer 1 (Tsiamitros et al. 2005, Eq. 8),
       $F = [r_0 e^{-u_1(h+h')} + K e^{-u_1(2d-h-h')}
       + r_0 K(e^{-u_1(2d-h+h')} + e^{-u_1(2d+h-h')})]
       / [u_1(1 - r_0 K e^{-2u_1 d})]$;
-    * both in layer 2, $F = R_\uparrow e^{-u_2(h+h'-2d)}/u_2$ with the
-      generalised upward reflection
+    * both in layer 2 (not in that article),
+      $F = R_\uparrow e^{-u_2(h+h'-2d)}/u_2$ with the generalised upward
+      reflection
       $R_\uparrow = (-K + r_0 e^{-2u_1 d})/(1 - K r_0 e^{-2u_1 d})$;
-    * source in layer 1, observer in layer 2 (and, by reciprocity, the
-      reverse), $F = 2[e^{-u_1(d-h')} + r_0 e^{-u_1(d+h')}]
+    * source in layer 1, observer in layer 2 (Eq. A.16; and, by
+      reciprocity, the reverse),
+      $F = 2[e^{-u_1(d-h')} + r_0 e^{-u_1(d+h')}]
       e^{-u_2(h-d)} / [(u_1+u_2)(1 - r_0 K e^{-2u_1 d})]
       - e^{-u_1|h-h'|}/u_1$ — the transmitted field less the direct term
       $K_0(\gamma_1 R)$ of the upper layer, which the callers add as for

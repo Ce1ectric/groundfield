@@ -14,11 +14,11 @@ R_\\text{ser} \\;=\\; \\rho_\\text{mat}\\, L \\,/\\, A,
 $$
 
 where $\\rho_\\text{mat}$ is the material resistivity, $L$ the
-geometric length, and $A = \\pi r_\\text{wire}^2$ the wire's
-cross section (or an explicit ``cross_section`` if set). When
-$R_\\text{ser}$ is below the threshold returned by
-:meth:`Conductor.is_ideal` the solver collapses the two end
-electrodes into a single cluster (galvanic short, classical
+geometric length, and $A$ the ``cross_section``
+($\\pi r_\\text{wire}^2$ with ``"from_radius"``). Without a
+``cross_section`` (the default), or when $R_\\text{ser}$ is at or below
+the threshold of :meth:`Conductor.is_ideal`, the solver collapses the
+two end electrodes into a single cluster (galvanic short, classical
 ``[image_2layer]`` behaviour). Otherwise the solver inserts the
 conductor as a branch with admittance $1/R_\\text{ser}$ in the
 nodal-analysis system that augments the multi-port grounding
@@ -36,13 +36,14 @@ Input validation (review pass 10, findings 10.43 / 10.67): non-finite
 or non-positive physical values raise with the parameter name; a cross
 section above $10^{-2}\\,\\mathrm{m^2}$ warns (a value in mm² such as
 ``cross_section=50`` would otherwise be a silent ideal short of
-6.7 nΩ); a distributed conductor must have a finite series resistance.
+6.7 nΩ); a distributed conductor must have a finite series resistance; a
+lumped series resistance or an inductance model that an ideal bond leaves
+unused warns.
 """
 
 from __future__ import annotations
 
 import math
-import warnings
 from typing import Literal
 
 import numpy as np
@@ -56,6 +57,7 @@ from pydantic import (
 )
 
 from groundfield.conductors.skin import solid_round_internal_impedance
+from groundfield.utils.deprecation import InertConfigurationWarning
 
 __all__ = [
     "Conductor",
@@ -265,7 +267,9 @@ class Conductor(BaseModel):
             "(``Engine.earth_inductive_model``: Sommerfeld, Carson or the "
             "perfect mirror). The longitudinal-branch impedance becomes "
             "$Z_b = R + j\\omega L + \\Delta Z(\\omega)$, evaluated per "
-            "frequency."
+            "frequency. Has no effect on an ideal bond (:meth:`is_ideal`: "
+            "no :attr:`cross_section`, or a series resistance of at most "
+            "1e-6 Ω), which warns with ``InertConfigurationWarning``."
         ),
     )
     lumped_series_resistance_ohm: float | None = Field(
@@ -279,11 +283,12 @@ class Conductor(BaseModel):
             ":attr:`series_resistance` returns this value verbatim, "
             "ignoring resistivity and cross section. Introduced for "
             "the V1 concrete-shell path of ADR-0012, where each "
-            "foundation electrode's lumped Sunde-shell impedance is "
+            "foundation electrode's lumped shell impedance is "
             "injected on the PEN service drop without having to fake "
             "geometric properties. Has no effect when the conductor "
             "is in the ideal-galvanic-short branch (i.e. "
-            ":attr:`cross_section` is ``None``); pass a finite "
+            ":attr:`cross_section` is ``None``), which warns with "
+            "``InertConfigurationWarning``; pass a finite "
             "``cross_section`` together with this field to put the "
             "conductor in the finite-impedance branch model."
         ),
@@ -344,30 +349,53 @@ class Conductor(BaseModel):
                 f"(e.g. 50e-6 for 50 mm²), got {value!r}"
             )
         if area > MAX_PLAUSIBLE_CROSS_SECTION:
-            warnings.warn(
+            # Local import: the solver package imports this module.
+            from groundfield.solver.registry import warn_external
+
+            warn_external(
                 f"cross_section = {area:g} m² is larger than "
                 f"{MAX_PLAUSIBLE_CROSS_SECTION:g} m² — was it given in mm²? "
                 f"{area:g} mm² is {area * 1e-6:g} m². As given, the conductor "
                 "is practically an ideal short.",
                 CrossSectionUnitWarning,
-                stacklevel=2,
             )
         return value
 
     @model_validator(mode="after")
     def _consistent_impedance_model(self) -> Conductor:
         if self.discretize_segment_length is not None and self.is_ideal():
+            section = (
+                "None, which makes it an ideal bond"
+                if self.cross_section is None
+                else f"{self.cross_section!r} (series resistance "
+                f"{self.series_resistance:.3g} ohm, at or below the ideal "
+                "threshold of 1e-6 ohm)"
+            )
             raise ValueError(
                 f"Conductor {self.name!r}: a distributed conductor "
                 f"(discretize_segment_length={self.discretize_segment_length:g} m) "
-                "needs a finite series resistance, but cross_section is "
-                f"{self.cross_section!r} (series resistance "
-                f"{self.series_resistance:.3g} ohm, at or below the ideal "
-                "threshold of 1e-6 ohm). Its segment chain would consist of "
+                f"needs a finite series resistance, but cross_section is {section}. "
+                "Its segment chain would consist of "
                 "zero-resistance branches inside one fused cluster (a "
                 "singular system). Set cross_section in m² (e.g. 50e-6), or "
                 "drop discretize_segment_length to keep the conductor an "
                 "ideal bond."
+            )
+        idle = self._settings_without_effect()
+        if idle is not None:
+            # Local import: the solver package imports this module.
+            from groundfield.solver.registry import warn_external
+
+            remedy = (
+                "Set cross_section (e.g. 'from_radius') to give it an impedance."
+                if self.cross_section is None
+                else "Set lumped_series_resistance_ohm=1e-5 (with "
+                "resistance_model='dc') to keep its inductance."
+            )
+            warn_external(
+                f"Conductor {self.name!r}: {idle}: the conductor is an ideal "
+                f"bond of its two ends. {remedy}",
+                InertConfigurationWarning,
             )
         if self.resistance_model == "skin":
             if self.effective_cross_section is None:
@@ -383,6 +411,43 @@ class Conductor(BaseModel):
                 )
             self._check_shield_resistance_model()
         return self
+
+    def _settings_without_effect(self) -> str | None:
+        """Name the impedance settings that an ideal bond leaves unused.
+
+        The solver joins the two ends of an ideal bond to one node
+        (:meth:`is_ideal`), so there is no branch in which a lumped
+        resistance (without a ``cross_section``) or an inductance model could
+        act. A conductor of zero length has no inductance to lose. Read by the
+        validator (a warning) and by :func:`~groundfield.diagnostics.diagnose`
+        (category ``inert``).
+
+        Returns
+        -------
+        str or None
+            The settings and the reason, for example
+            ``"inductance_model='neumann' has no effect without a
+            cross_section"``; ``None`` if every setting acts.
+        """
+        if not self.is_ideal():
+            return None
+        idle = []
+        if self.cross_section is None and self.lumped_series_resistance_ohm:
+            idle.append(
+                f"lumped_series_resistance_ohm={self.lumped_series_resistance_ohm:g}"
+            )
+        if self.inductance_model is not None and self.length > 0.0:
+            idle.append(f"inductance_model={self.inductance_model!r}")
+        if not idle:
+            return None
+        reason = (
+            "without a cross_section"
+            if self.cross_section is None
+            else f"with a series resistance of {self.series_resistance:.3g} ohm, at "
+            "or below the ideal threshold of 1e-6 ohm"
+        )
+        verb = "have" if len(idle) > 1 else "has"
+        return f"{' and '.join(idle)} {verb} no effect {reason}"
 
     def _check_shield_resistance_model(self) -> None:
         """Reject the solid-round skin model on a cable shield.
@@ -490,7 +555,8 @@ class Conductor(BaseModel):
 
         1. If :attr:`lumped_series_resistance_ohm` is set (ADR-0012 V1
            concrete-shell path or any user-supplied lumped override),
-           return that value verbatim.
+           return that value verbatim. Without a :attr:`cross_section`
+           the solver does not read it: the conductor is an ideal bond.
         2. Otherwise compute the geometric formula
            $R = \\rho_\\text{mat}\\, L / A$ from
            :attr:`resistivity`, :attr:`length` and
@@ -541,8 +607,9 @@ class Conductor(BaseModel):
           convention of
           :func:`groundfield.coupling.inductance.thin_wire_self_inductance`
           with ``include_internal=True``; a ``"cable_shield"`` (a
-          thin-walled tube) has none (user decision Q33). An ideal
-          conductor has $R' = 0$.
+          thin-walled tube) has none (user decision Q33). A conductor
+          without ``cross_section`` has $R' = 0$ unless it carries a
+          lumped resistance, which the solver does not read then.
         - ``resistance_model="skin"``: the exact solid-round Bessel
           solution for the radius $\sqrt{A/\pi}$ of the conducting
           cross section

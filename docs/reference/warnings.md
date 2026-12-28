@@ -80,7 +80,8 @@ meaning.
 **When:** raised by `Engine.solve` before any numerics when the backend
 cannot represent the world: a number of soil layers it does not support
 (three or more distinct layers for every engine but `mom_sommerfeld` and
-`fem`), a world outside the axisymmetric
+`fem`), an electrode or a bare conductor that goes below the top one of
+three or more layers (`mom_sommerfeld`), a world outside the axisymmetric
 model of `fem` with `FemOptions.model="axisymmetric"`, a world the 3-D
 model of `fem` refuses before meshing (see the
 [fem engine page](../explanation/engines/fem.md#guards)), or a wire that runs
@@ -98,7 +99,8 @@ that can solve the world.
 
 **What to do:** choose one of them (see the
 [backend registry](api/registry.md)); three or more distinct layers need
-`mom_sommerfeld`.
+`mom_sommerfeld`, or `fem` where an electrode or a bare conductor goes below
+the top layer.
 
 ### `BackendCapabilityWarning`
 
@@ -656,13 +658,20 @@ replacement and the earliest removal.
 `groundfield.utils.InertConfigurationWarning`.
 
 **When:** emitted when a public setting is stored but read by no backend:
-a non-default `BoundaryConditions` field or a soil `relative_permittivity`
-(also in the generator soil specs).
+a non-default `BoundaryConditions` field, a soil `relative_permittivity`
+(also in the generator soil specs), `lumped_series_resistance_ohm` or
+`inductance_model` of a conductor without a `cross_section`, or
+`inductance_model` of a conductor with a series resistance of 10⁻⁶ Ω or less.
 
 **What it means:** the setting has no effect. Every backend uses the
-quasi-static conduction-current model with remote earth as reference.
+quasi-static conduction-current model with remote earth as reference. A
+conductor without a `cross_section`, or with 10⁻⁶ Ω or less, is an ideal bond
+of its two ends.
 
-**What to do:** remove the setting.
+**What to do:** remove the setting. To give the conductor its resistance and
+inductance, set its `cross_section`, for example `"from_radius"`. For an
+inductance without losses set `lumped_series_resistance_ohm` a little above
+the limit as well, for example to `1e-5`.
 
 ### `CrossSectionUnitWarning`
 
