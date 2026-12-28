@@ -36,7 +36,7 @@ Names of releases up to 0.15.0 that were German (`kvs`, `OrtsnetzLayout`,
 | English | German | Meaning in groundfield |
 |---|---|---|
 | earthing system | Erdungsanlage | all electrodes and earthing conductors of an installation |
-| interconnected (global) earthing system | vernetztes / globales Erdungssystem | earthing systems joined by PEN conductors and cable screens so that no dangerous touch voltage arises (EN 50522, 3.7) |
+| global earthing system | globales Erdungssystem | earthing systems joined by PEN conductors and cable screens and so close together that no dangerous touch voltage arises (EN 50522, 3.7) |
 | earth electrode | Erder | conductor in contact with the soil (`Electrode`) |
 | foundation earth electrode | Fundamenterder | closed conductor in the foundation of a building (DIN 18014); `FoundationElectrodeSpec`, usually encased in concrete |
 | ring earth electrode | Ringerder | `RingElectrode`, or a closed `PolylineElectrode` around a building |
@@ -63,7 +63,7 @@ Names of releases up to 0.15.0 that were German (`kvs`, `OrtsnetzLayout`,
 | remote earth | Bezugserde | | potential reference, $\varphi \to 0$ far away |
 | soil surface | Erdoberfläche | $z = 0$ | depth $z$ positive downwards |
 | skin depth (in the soil) | Eindringtiefe | $\delta$ | $\sqrt{2\rho/(\omega\mu_0)}$ |
-| equivalent earth-return depth | äquivalente Erdstromtiefe | $D_e$ | $658.87\,\sqrt{\rho/f}$ m with $\rho$ in Ω·m and $f$ in Hz: distance of a fictitious return conductor that gives the reactance of the earth return, 932 m in 100 Ω·m at 50 Hz. Not the skin depth, although IEC 60909-3 writes $\delta$ for it ([earth return](../explanation/earth-return.md#closed-form-with-an-equivalent-depth)) |
+| equivalent earth-return depth | Erdstromtiefe | $D_e$ | $658.87\,\sqrt{\rho/f}$ m with $\rho$ in Ω·m and $f$ in Hz: distance of a fictitious return conductor that gives the reactance of the earth return, 932 m in 100 Ω·m at 50 Hz. Not the skin depth, although IEC 60909-3 writes $\delta$ for it ([earth return](../explanation/earth-return.md#closed-form-with-an-equivalent-depth)) |
 | earth return | Erdrückleitung | | path of a current through the soil back to its source; enters the inductive coupling |
 | mutual inductance | Gegeninduktivität | $M$ | Neumann integral between two conductor segments |
 
