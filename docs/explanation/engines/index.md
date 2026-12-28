@@ -221,6 +221,7 @@ an electrode is one equipotential body (a 300 m strip in 100 Ω·m reads 18 % to
 | potentials near passive rings and strips | surface potential −73 … +17 % (ring), −90 … +62 % (strip), touch voltage up to twice the true value | `UniformCurrentFieldWarning`, `diagnose()` `passive` | `mom` |
 | touch voltage at a ring or closed polyline near a bare PEN or another electrode, and at a long foundation over a resistive layer | −5 … −67 %, between two rings down to −124 % | `UniformCurrentFieldWarning` | `mom` |
 | impedances of stars with many arms | +3.5 % (4 arms), +10.5 % (8 arms) | none | `mom` |
+| impedance of an electrode beside a strip or ring without a source | up to +8.2 % in 100 Ω·m and +21 % in 30 / 1000 Ω·m | none | `mom` |
 | three or more distinct layers | not supported | `BackendCapabilityError` | `mom_sommerfeld` |
 | a layer contrast with $\lvert K\rvert$ > 0.94 (2000 / 30 Ω·m) | series truncated at 300 terms | `SeriesTruncationWarning` | raise `image_max_terms` |
 | ends of rods and bare conductors within one wire radius of a layer interface | +22 % with the tip at the interface | `InterfaceContactWarning` | axisymmetric `fem` (solid rod) |

@@ -160,6 +160,9 @@ defaults and the golden cases do not move.
 - `references.carson.RAILWAY_25HZ_RAIL` and `RAILWAY_25HZ_1000_OHM_M`, the two printed
   examples of Carson that were missing. `all_examples()` returns nine entries instead of
   seven, and `REGRESSION_ANCHORS` is a public name.
+- The [roadmap][roadmap] lists what the comparison of the solvers left to do: three planned
+  steps in their order, with the results of a trial and values for the tests, and the
+  section *Proposed in December 2026* with proposals that are not scheduled.
 
 ### Changed
 
@@ -174,9 +177,10 @@ defaults and the golden cases do not move.
     - *Reduction factor.* Without inductive coupling $r = I_E/(3 I_0)$ is 1, not 0. A model
       of the line with its earthed screens contains the reduction; the split factor
       multiplies it.
-    - *Potential probe.* The default of `MeasurementProbeConfig` (probe at 60 m, auxiliary
-      electrode at 200 m) stands at 30 % of the distance, not at the 62 % point. A small
-      electrode reads 0.23 Ω per 100 Ω·m too low there.
+    - *Potential probe.* The defaults (probe at 60 m from `MeasurementProbeConfig`,
+      auxiliary electrode at 200 m from `MeasurementInjectionConfig`) put the probe at 30 %
+      of the distance, not at the 62 % point. A small electrode reads 0.23 Ω per 100 Ω·m too
+      low there.
     - *Foundation electrodes.* DIN 18014:2023-06 has its correct title. The resistivities
       of concrete follow IEEE Std 80-2013 and RILEM TC 154-EMC; for dry concrete
       3 000 Ω·m and more replace 5 000 … 50 000 Ω·m. The shell radius lowers the soil part
@@ -207,6 +211,9 @@ defaults and the golden cases do not move.
       to `mom` for a grid of 20 m. In the 70 m grids of IEEE Std 80 they are larger at a
       corner without a rod: the touch voltage 1 m outside up to 18 % high, the step voltage
       from the corner outwards 16 … 29 % low, which is the unsafe side.
+    - *Wires without a source.* The image family also reads the impedance of an electrode
+      beside such a wire too high, by up to 8 % in 100 Ω·m and 21 % in 30 over 1000 Ω·m.
+      The known limitations named only the potentials.
     - *Tutorials and case studies.* At a station and at houses that spread a fault
       current the current enters the soil; E01 and T03 said that it leaves it. T01 defined
       the RMS phasor without the factor $\sqrt{2}$. The formula of the reflection factor
