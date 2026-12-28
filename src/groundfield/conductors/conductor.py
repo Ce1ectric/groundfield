@@ -389,8 +389,8 @@ class Conductor(BaseModel):
             remedy = (
                 "Set cross_section (e.g. 'from_radius') to give it an impedance."
                 if self.cross_section is None
-                else "Give it a larger resistance (e.g. "
-                "lumped_series_resistance_ohm=1e-5) to keep its inductance."
+                else "Set lumped_series_resistance_ohm=1e-5 (with "
+                "resistance_model='dc') to keep its inductance."
             )
             warn_external(
                 f"Conductor {self.name!r}: {idle}: the conductor is an ideal "
@@ -418,8 +418,9 @@ class Conductor(BaseModel):
         The solver joins the two ends of an ideal bond to one node
         (:meth:`is_ideal`), so there is no branch in which a lumped
         resistance (without a ``cross_section``) or an inductance model could
-        act. Read by the validator (a warning) and by
-        :func:`~groundfield.diagnostics.diagnose` (category ``inert``).
+        act. A conductor of zero length has no inductance to lose. Read by the
+        validator (a warning) and by :func:`~groundfield.diagnostics.diagnose`
+        (category ``inert``).
 
         Returns
         -------
@@ -435,7 +436,7 @@ class Conductor(BaseModel):
             idle.append(
                 f"lumped_series_resistance_ohm={self.lumped_series_resistance_ohm:g}"
             )
-        if self.inductance_model is not None:
+        if self.inductance_model is not None and self.length > 0.0:
             idle.append(f"inductance_model={self.inductance_model!r}")
         if not idle:
             return None

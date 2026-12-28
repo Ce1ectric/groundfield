@@ -336,13 +336,13 @@ Each cell gives article / groundfield in Ω. The first depth of each soil lies i
 The wires have a radius of 1 cm. The article does not state it; Zou et al. (2015) do, who
 solve the same grids.
 
-In three or more layers `mom_sommerfeld` takes wires in the top layer only. The 3-D `fem` takes
-them in any layer, but its default mesh would have 6 and 10 million nodes for these two grids,
-more than the limit of 2 million. The wires lie at least 1 m from every interface, so a coarser
-mesh is possible: with `FemOptions(source_radius=0.5, growth=1.0)` it has 0.5 … 0.7 million
-nodes for the grid with 4 meshes and 0.7 … 0.9 million for the one with 16. A solve takes half a
-minute to two minutes and up to 2.5 GB. `fem` then meets all 40 resistances that the article
-prints for deeper layers, down to 50 m, within −0.3 … +0.6 %.
+In three or more layers `mom_sommerfeld` takes electrodes in the top layer only. The 3-D `fem`
+takes them in any layer, but its default mesh would have 6 and 10 million nodes for these two
+grids, more than the limit of 2 million. The wires lie at least 1 m from every interface, so a
+coarser mesh is possible: with `FemOptions(source_radius=0.5, growth=1.0)` it has
+0.5 … 0.7 million nodes for the grid with 4 meshes and 0.7 … 0.9 million for the one with 16. A
+solve takes half a minute to two minutes and up to 2.5 GB. `fem` then meets all 40 resistances
+that the article prints for deeper layers, down to 50 m, within −0.3 … +0.6 %.
 
 **A thick wire in two-layer soil.** Li et al. (2006) quote from an earlier paper the
 resistance of a wire of 20 m with a radius of 16 cm, 1 m deep in 2 m of 100 Ω·m over
@@ -362,8 +362,8 @@ surface would give 1.03 and 1.05 Ω.
 
 Four cases, each with one vertical rod that crosses both interfaces of a three-layer soil.
 Reference: finite-volume values from the tests of the open-source program
-`Earthing_System`. In soil of three layers the integral engines take wires in the top layer
-only (`mom_sommerfeld`), so the axisymmetric `fem` model answers.
+`Earthing_System`. In soil of three layers the integral engines take electrodes in the top
+layer only (`mom_sommerfeld`), so the axisymmetric `fem` model answers.
 
 | Layers in Ω·m (thicknesses in m) | Rod (diameter) | Reference | `fem` |
 |---|---|---|---|

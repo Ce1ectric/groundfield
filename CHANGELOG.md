@@ -89,9 +89,9 @@ defaults and the golden cases do not move.
 
 - **Comparison with standards, books and articles.** The reference values are those
   printed in the documents, each given with its page, table or figure. The page
-  *Published earthing networks* of the documentation shows all cases but Carson's, which
-  are on the page *Earth return and inductive coupling*. It names what a source leaves
-  open and says which engine fits which question.
+  *Published earthing networks* of the documentation shows all cases but Carson's and
+  Sunde's Eq. (4.44), which are on the page *Earth return and inductive coupling*. It
+  names what a source leaves open and says which engine fits which question.
     - *IEEE Std 80-2013* (`tests/test_ieee80_benchmark.py`). Annex H, six grids: of 34
       values that the standard prints from CDEGS and WinIGS, `mom` finds 29 between the
       two programs or at most 0.2 % outside, four at most 2 % outside, and one 4.4 %.
@@ -189,7 +189,7 @@ defaults and the golden cases do not move.
       References to Sunde now name equations and pages.
     - *Three or more layers.* `mom_sommerfeld` takes electrodes and bare conductors in the
       top layer only; the known limitations and the list of warnings say so now. Deeper
-      wires need `fem`. For a grid of 20 m × 20 m its 3-D model needs a coarser mesh than the
+      ones need `fem`. For a grid of 20 m × 20 m its 3-D model needs a coarser mesh than the
       default, `FemOptions(source_radius=0.5, growth=1.0)`; the pages name its size, time
       and memory.
     - *Earth return.* Carson's equation numbers. The closed form with an equivalent depth

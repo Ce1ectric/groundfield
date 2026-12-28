@@ -80,8 +80,8 @@ meaning.
 **When:** raised by `Engine.solve` before any numerics when the backend
 cannot represent the world: a number of soil layers it does not support
 (three or more distinct layers for every engine but `mom_sommerfeld` and
-`fem`), a wire that reaches below the top one of three or more layers
-(`mom_sommerfeld`), a world outside the axisymmetric
+`fem`), an electrode or a bare conductor that goes below the top one of
+three or more layers (`mom_sommerfeld`), a world outside the axisymmetric
 model of `fem` with `FemOptions.model="axisymmetric"`, a world the 3-D
 model of `fem` refuses before meshing (see the
 [fem engine page](../explanation/engines/fem.md#guards)), or a wire that runs
@@ -99,7 +99,8 @@ that can solve the world.
 
 **What to do:** choose one of them (see the
 [backend registry](api/registry.md)); three or more distinct layers need
-`mom_sommerfeld`, or `fem` where a wire reaches below the top layer.
+`mom_sommerfeld`, or `fem` where an electrode or a bare conductor goes below
+the top layer.
 
 ### `BackendCapabilityWarning`
 

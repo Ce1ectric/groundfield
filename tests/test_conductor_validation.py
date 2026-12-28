@@ -88,6 +88,26 @@ def test_impedance_of_an_ideal_bond_warns(setting, ideal, real) -> None:
     assert drop[1] > 0.05
 
 
+def test_a_conductor_of_zero_length_has_no_inductance_to_lose() -> None:
+    """A rod and a strip that start at one point: nothing to warn about."""
+    world = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
+    top = (0.0, 0.0, 0.5)
+    gf.create_electrode(world, "rod", name="a", position=top, length=2.0)
+    gf.create_electrode(world, "strip", name="b", start=top, end=(9.0, 0.0, 0.5))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for name, section in (("bond", None), ("lead", "from_radius")):
+            gf.create_conductor(
+                world,
+                name=name,
+                start="a",
+                end="b",
+                cross_section=section,
+                inductance_model="neumann",
+            )
+    assert gf.diagnose(world).by_category("inert") == []
+
+
 @pytest.mark.finding("10.67")
 @pytest.mark.parametrize("field", ["resistivity", "wire_radius"])
 @pytest.mark.parametrize("value", [math.inf, math.nan])

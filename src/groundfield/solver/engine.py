@@ -149,10 +149,12 @@ class EngineFrequencyOrderWarning(UserWarning):
 
     A dedicated category for the monotonic-order warning emitted by
     :meth:`Engine._validate_frequencies`. The warning names the line that
-    builds the engine, so Python shows it once per line. Its text is the
-    same for every list: ``warnings.simplefilter("once",
-    EngineFrequencyOrderWarning)`` reduces a sweep over many engines to a
-    single notification.
+    builds the engine; its text is the same for every list. To silence it,
+    use ``Engine.with_frequencies(..., preserve_order=True)`` or
+    ``warnings.simplefilter("ignore", EngineFrequencyOrderWarning)``. The
+    filter ``"once"`` does not help with :meth:`Engine.with_frequencies` and
+    :meth:`Engine.model_copy`, which reset Python's record of the warnings
+    shown.
     """
 
 
@@ -1158,8 +1160,8 @@ class Engine(BaseModel):
             # text itself is kept identical across every distinct
             # non-monotonic list. That lets a single
             # ``warnings.simplefilter("once",
-            # EngineFrequencyOrderWarning)`` collapse a 10-engine
-            # sweep down to a single notification.
+            # EngineFrequencyOrderWarning)`` collapse ten engines built
+            # one after the other to a single notification.
             _log.debug(
                 "Engine.frequencies non-monotonic: %r — preserving order.",
                 value,

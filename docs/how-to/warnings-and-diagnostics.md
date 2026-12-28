@@ -160,7 +160,7 @@ with `kernel="point"` the "interpenetrating" and "close" pairs are warnings.
 | `ExperimentalBackendWarning` | the first solve with the experimental `fem` backend | use `fem` as a reference next to a production engine |
 | `InterfaceContactWarning` | a rod end or a horizontal wire very close to a layer interface; in the 3-D `fem` a short wire end in a more conductive layer | keep wires a few radii from the interface; for a sloping end `image_2layer` or `mom` |
 | `BackendCapabilityWarning` | a backend registered by the user simplifies the world (for example lumped conductors); no built-in backend does since 2026.11 | choose a backend that supports the feature |
-| `InertConfigurationWarning` | a setting that no backend reads was changed | remove it; for the lumped resistance or the inductance of a conductor set `cross_section` |
+| `InertConfigurationWarning` | a setting that no backend reads was changed, or a conductor is an ideal bond and leaves it unused | remove it; for the lumped resistance or the inductance of a conductor set `cross_section`, for the inductance also a series resistance above 10⁻⁶ Ω |
 | `RhoFStandardQualityWarning`, `VectorFitQualityWarning` | a rho-f fit misses its samples by more than the tolerance | narrow the range, add poles, or fit per resistivity |
 | `NonPassiveFitWarning` | an exported formula has a negative resistance in the band | refit; `require_passive=True` refuses such formulas |
 | `CrossSectionUnitWarning` | a cross section above 0.01 m², probably mm² passed as m² | pass m² (`50e-6` for 50 mm²) |
