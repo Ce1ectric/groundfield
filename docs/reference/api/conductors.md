@@ -27,7 +27,7 @@ sets `inductance_model="neumann"`. The settings that decide the model:
 |---|---|---|
 | `cross_section` | `None` (default) | ideal connection: both end nodes form one galvanic cluster |
 | | `float` (m²) or `"from_radius"` ($\pi a^2$) | finite resistance $R = \rho_\text{mat}\ell/A$ |
-| `lumped_series_resistance_ohm` | Ω | replaces the geometric $R$ |
+| `lumped_series_resistance_ohm` | Ω | replaces the geometric $R$; needs a `cross_section`, without one the connection stays ideal (`InertConfigurationWarning`) |
 | `discretize_segment_length` | m | distributed conductor: a chain of branches with this segment length (needs a finite resistance) |
 | `coupling_to_soil` | `"isolated"` (default), `"galvanic"` | insulated cable, or bare wire that leaks along its length like an electrode (needs `discretize_segment_length`) |
 | `inductance_model` | `None` (default), `"neumann"` | resistive branch only, or Neumann inductance with the engine's earth-return model (`Engine.earth_inductive_model`) |

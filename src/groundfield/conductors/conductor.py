@@ -36,7 +36,9 @@ Input validation (review pass 10, findings 10.43 / 10.67): non-finite
 or non-positive physical values raise with the parameter name; a cross
 section above $10^{-2}\\,\\mathrm{m^2}$ warns (a value in mm² such as
 ``cross_section=50`` would otherwise be a silent ideal short of
-6.7 nΩ); a distributed conductor must have a finite series resistance.
+6.7 nΩ); a distributed conductor must have a finite series resistance; a
+lumped series resistance without a cross section warns, because it has no
+effect.
 """
 
 from __future__ import annotations
@@ -56,6 +58,7 @@ from pydantic import (
 )
 
 from groundfield.conductors.skin import solid_round_internal_impedance
+from groundfield.utils.deprecation import InertConfigurationWarning
 
 __all__ = [
     "Conductor",
@@ -283,7 +286,8 @@ class Conductor(BaseModel):
             "injected on the PEN service drop without having to fake "
             "geometric properties. Has no effect when the conductor "
             "is in the ideal-galvanic-short branch (i.e. "
-            ":attr:`cross_section` is ``None``); pass a finite "
+            ":attr:`cross_section` is ``None``), which warns with "
+            "``InertConfigurationWarning``; pass a finite "
             "``cross_section`` together with this field to put the "
             "conductor in the finite-impedance branch model."
         ),
@@ -368,6 +372,16 @@ class Conductor(BaseModel):
                 "singular system). Set cross_section in m² (e.g. 50e-6), or "
                 "drop discretize_segment_length to keep the conductor an "
                 "ideal bond."
+            )
+        if self.lumped_series_resistance_ohm and self.cross_section is None:
+            warnings.warn(
+                f"Conductor {self.name!r}: lumped_series_resistance_ohm="
+                f"{self.lumped_series_resistance_ohm:g} has no effect without a "
+                "cross_section: the conductor is an ideal bond of its two ends. "
+                "Set cross_section (e.g. 'from_radius') to put the resistance "
+                "between them.",
+                InertConfigurationWarning,
+                stacklevel=2,
             )
         if self.resistance_model == "skin":
             if self.effective_cross_section is None:

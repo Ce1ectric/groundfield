@@ -159,7 +159,7 @@ with `kernel="point"` the "interpenetrating" and "close" pairs are warnings.
 | `ExperimentalBackendWarning` | the first solve with the experimental `fem` backend | use `fem` as a reference next to a production engine |
 | `InterfaceContactWarning` | a rod end or a horizontal wire very close to a layer interface; in the 3-D `fem` a short wire end in a more conductive layer | keep wires a few radii from the interface; for a sloping end `image_2layer` or `mom` |
 | `BackendCapabilityWarning` | a backend registered by the user simplifies the world (for example lumped conductors); no built-in backend does since 2026.11 | choose a backend that supports the feature |
-| `InertConfigurationWarning` | a setting that no backend reads was changed | remove it |
+| `InertConfigurationWarning` | a setting that no backend reads was changed | remove it; for the lumped resistance of a conductor set `cross_section` |
 | `RhoFStandardQualityWarning`, `VectorFitQualityWarning` | a rho-f fit misses its samples by more than the tolerance | narrow the range, add poles, or fit per resistivity |
 | `NonPassiveFitWarning` | an exported formula has a negative resistance in the band | refit; `require_passive=True` refuses such formulas |
 | `CrossSectionUnitWarning` | a cross section above 0.01 m², probably mm² passed as m² | pass m² (`50e-6` for 50 mm²) |
@@ -194,7 +194,9 @@ Details of some rows:
   not: check a ring with `fem`'s axisymmetric model (the reach of the
   interface is tabulated in the [warnings reference](../reference/warnings.md)).
 - **`InertConfigurationWarning`** covers boundary conditions and the
-  relative permittivity; neither has an effect below 1 kHz.
+  relative permittivity; neither has an effect below 1 kHz. It also covers
+  `lumped_series_resistance_ohm` of a conductor without a `cross_section`:
+  such a conductor is an ideal bond.
 - **The rho-f warnings**: tutorial
   [T04](../tutorials/T04_frequency_response_and_rho_f.ipynb) fits and
   checks rho-f models.

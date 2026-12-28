@@ -38,6 +38,31 @@ def test_cross_section_in_mm2_warns() -> None:
         gf.create_conductor(_world(), start="a", end="b", cross_section=50e-6)
 
 
+def test_lumped_resistance_without_cross_section_warns() -> None:
+    """It has no effect there: the conductor is an ideal bond."""
+    from groundfield.utils import InertConfigurationWarning
+
+    drop = {}
+    for section in (None, "from_radius"):
+        world = _world()
+        options = {"cross_section": section, "lumped_series_resistance_ohm": 10.0}
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            gf.create_conductor(world, name="ab", start="a", end="b", **options)
+        said = [
+            str(w.message) for w in caught if w.category is InertConfigurationWarning
+        ]
+        assert [("'ab'" in text and "cross_section" in text) for text in said] == (
+            [True] if section is None else []
+        )
+        gf.create_source(world, attached_to="a", magnitude=1.0)
+        result = world.solve(gf.create_engine(frequencies=[0.0]))
+        near, far = (abs(result.electrode_potentials[name][0]) for name in "ab")
+        drop[section] = near - far
+    assert drop[None] == pytest.approx(0.0, abs=1e-9)
+    assert drop["from_radius"] > 1.0
+
+
 @pytest.mark.finding("10.67")
 @pytest.mark.parametrize("field", ["resistivity", "wire_radius"])
 @pytest.mark.parametrize("value", [math.inf, math.nan])

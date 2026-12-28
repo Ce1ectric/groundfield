@@ -656,13 +656,16 @@ replacement and the earliest removal.
 `groundfield.utils.InertConfigurationWarning`.
 
 **When:** emitted when a public setting is stored but read by no backend:
-a non-default `BoundaryConditions` field or a soil `relative_permittivity`
-(also in the generator soil specs).
+a non-default `BoundaryConditions` field, a soil `relative_permittivity`
+(also in the generator soil specs), or `lumped_series_resistance_ohm` of a
+conductor without a `cross_section`.
 
 **What it means:** the setting has no effect. Every backend uses the
-quasi-static conduction-current model with remote earth as reference.
+quasi-static conduction-current model with remote earth as reference. A
+conductor without a `cross_section` is an ideal bond of its two ends.
 
-**What to do:** remove the setting.
+**What to do:** remove the setting. To put the resistance between the ends of
+the conductor, set its `cross_section`, for example `"from_radius"`.
 
 ### `CrossSectionUnitWarning`
 

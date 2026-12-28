@@ -527,7 +527,10 @@ def create_conductor(
         lumped one (ADR-0004, review pass 10, 10.24) — and the system
         becomes frequency-dependent and complex per frequency.
     lumped_series_resistance_ohm
-        Optional additional lumped series resistance in Ω.
+        Series resistance of the whole conductor in Ω in place of
+        $\\rho L / A$. Needs a ``cross_section``: without one the conductor
+        is an ideal bond, the value has no effect and
+        :class:`~groundfield.utils.InertConfigurationWarning` says so.
     resistance_model
         ``"dc"`` (default): the series resistance is the DC value.
         ``"skin"``: the AC resistance of a solid round wire with skin
