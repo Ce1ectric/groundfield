@@ -254,6 +254,19 @@ STARS = {
 }
 
 
+def _star(arms: int, length: float) -> gf.World:
+    """Star ``E`` in 100 Ω·m, for one wire a strip."""
+    world = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
+    wire = {"name": "E", "wire_radius": 1.25e-3}
+    if arms == 1:
+        line = {"start": (0.0, 0.0, 0.3), "end": (length, 0.0, 0.3)}
+        gf.create_electrode(world, "strip", **line, **wire)
+    else:
+        star = {"center": (0.0, 0.0, 0.3), "arm_length": length, "n_arms": arms}
+        gf.create_electrode(world, "star", **star, **wire)
+    return world
+
+
 @pytest.mark.filterwarnings("ignore::groundfield.solver.LongElectrodeWarning")
 @pytest.mark.parametrize("arms", list(STARS))
 def test_stars_of_page_83(arms) -> None:
@@ -261,19 +274,15 @@ def test_stars_of_page_83(arms) -> None:
 
     The text calls the 0.125 cm a diameter, but the numbers follow from that radius.
     Wires of 3 and 6 m are left out: the equation behind the table holds for a depth
-    that is small against their length.
+    that is small against their length. ``mom`` finds the less the more wires meet.
     """
     for length, printed in zip((15.0, 30.0, 60.0), STARS[arms], strict=True):
-        world = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
-        wire = {"name": "E", "wire_radius": 1.25e-3}
-        if arms == 1:
-            line = {"start": (0.0, 0.0, 0.3), "end": (length, 0.0, 0.3)}
-            gf.create_electrode(world, "strip", **line, **wire)
-        else:
-            star = {"center": (0.0, 0.0, 0.3), "arm_length": length, "n_arms": arms}
-            gf.create_electrode(world, "star", **star, **wire)
-        solved = _resistance(world, "E", backend="image")
-        assert solved == pytest.approx(printed, rel=0.025)
+        even = _resistance(_star(arms, length), "E", backend="image")
+        assert even == pytest.approx(printed, rel=0.025)
+    options = {"backend": "mom", "segment_length": 1.0}
+    uneven = _resistance(_star(arms, 30.0), "E", **options)
+    even = _resistance(_star(arms, 30.0), "E", backend="image")
+    assert 1.0 - 0.011 * arms < uneven / even < 1.0
 
 
 @pytest.mark.parametrize(
@@ -298,14 +307,8 @@ def test_wire_and_pipe_over_two_layers_of_page_88(options) -> None:
     line = {"start": (0.0, 0.0, 2e-3), "end": (150.0, 0.0, 2e-3)}
     gf.create_electrode(world, "strip", name="wire", wire_radius=1e-3, **line)
     assert _resistance(world, "wire", **options) == pytest.approx(170.0, rel=0.01)
-    if options["backend"] != "mom_sommerfeld":
-        world = gf.create_world(soil=soil)
-        gf.create_electrode(
-            world,
-            "rod",
-            name="pipe",
-            position=(0, 0, 0),
-            length=10.0,
-            wire_radius=0.025,
-        )
-        assert _resistance(world, "pipe", **options) == pytest.approx(18.0, rel=0.02)
+    world = gf.create_world(soil=soil)
+    gf.create_electrode(
+        world, "rod", name="pipe", position=(0, 0, 0), length=10.0, wire_radius=0.025
+    )
+    assert _resistance(world, "pipe", **options) == pytest.approx(18.0, rel=0.02)

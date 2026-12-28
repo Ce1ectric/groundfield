@@ -366,7 +366,7 @@ mechanism of 0.15.0; the amendment 2026.11 replaces them:
 - **Fagan, E. J., & Lee, R. H.** (1970). *The use of
   concrete-enclosed reinforcing rods as grounding electrodes.*
   IEEE Transactions on Industry and General Applications IGA-6(4),
-  337–348. The formula is on p. 345.
+  337–348. The formula is on p. 345, credited there to F. D. White.
 - **DIN 18014:2023-06.** *Erdungsanlagen für Gebäude — Planung,
   Ausführung und Dokumentation.* DIN, Berlin. Defines the geometric
   envelope the shell wraps: concrete cover of at least 5 cm on

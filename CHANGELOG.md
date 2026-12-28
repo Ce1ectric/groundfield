@@ -128,6 +128,15 @@ defaults and the golden cases do not move.
     - *Tsiamitros et al. (2005)*, buried cables over two layers: the change of the
       impedance per metre in six soils within 0.4 percentage points, the reading accuracy
       of the two figures (`tests/test_tsiamitros2005_benchmark.py`).
+    - *Sunde (1968)* and *Stefanesco et al. (1930)*: the printed kernels of layered soil, at
+      direct current for two to four layers and at 50 Hz … 100 kHz for two, are those of
+      the solvers. `mom_sommerfeld` finds the potential of the surface over three and four
+      layers within 0.01 %, `image` the resistances of Sunde's stars within 2.4 %
+      (`tests/test_sunde_benchmark.py`). Sunde's formula for a long bare wire lies
+      1.2 … 1.5 % above `mom` at the ends of three curves of EN 50522, and 7 … 8 % above
+      the curves (`tests/test_en50522_benchmark.py`).
+    - *Fagan and Lee (1970)*, a rod in concrete, Table VII: `image` +0.9 … +3.0 %, `mom`
+      −1.9 … +2.9 % (`tests/test_fagan_lee1970_benchmark.py`).
 - The permissible touch voltages of EN 50522 (Table B.4) in `postprocess.safety` follow
   from the body currents (Table B.1) and body impedances (Table B.2) of the standard
   within 3 %. Test:
@@ -157,6 +166,11 @@ defaults and the golden cases do not move.
       3 000 Ω·m and more replace 5 000 … 50 000 Ω·m. The shell radius lowers the soil part
       of a foundation loop by 15 … 20 %, not by a few percent; the shell coefficient
       accounts for it.
+    - *Sources for concrete and layered soil.* The formula of the concrete shell is from
+      Fagan and Lee (1970), not from Sunde, so the name "Sunde shell" is gone. Sunde (1968)
+      gives the potential of layered soil only for source and observer at the surface, and
+      no series of images beyond two layers; that one is in Stefanesco et al. (1930).
+      References to Sunde now name equations and pages.
     - *Earth return.* Carson's equation numbers. The closed form with an equivalent depth
       is that of IEC 60909-3, Eqs. (34) to (36), not Carson's. `deri_semlyen_correction`
       returns the whole external impedance, not a correction.

@@ -21,7 +21,8 @@ covers closed forms and comparisons between the engines.
 | [Earth return of short lines](#earth-return-of-short-lines) | approximation of Meyer (1984), in Oeding and Oswald | earth model `"sommerfeld"`: reactance −0.5 … 0 %, resistance +1 … +9 % |
 | [Cables in two-layer soil](#cables-in-two-layer-soil) | Tsiamitros et al. (2005): curves for six soils | the integral behind the earth model `"sommerfeld"`: within 0.4 percentage points, the reading accuracy |
 | [Wires, stars and rods](#wires-stars-and-rods-after-dwight) | Dwight (1936): seven worked examples, curves for groups of rods | `image`: within 0.2 %; `mom`: −0.4 … −8 % where the reference takes an even current, groups of rods within the reading accuracy |
-| [Several rods, rod in concrete](#two-rules-of-the-ieee-standards-for-rods) | rules of IEEE Std 142 and IEEE Std 80 | `mom`: rods on the sides of a square −6 … 0 %, in one line −17 … −5 %; rod in concrete −0.9 … 0 % |
+| [Layered soil and stars](#layered-soil-and-stars-after-sunde-and-stefanesco) | formulas of Stefanesco et al. (1930) and Sunde (1968), resistances printed by Sunde | potential of the surface over three and four layers: `mom_sommerfeld` within 0.01 %; stars: `image` −2.4 … +1.8 %; two electrodes over two layers: `image_2layer` within 0.6 % |
+| [Several rods, rod in concrete](#two-rules-of-the-ieee-standards-for-rods) | rules of IEEE Std 142 and IEEE Std 80; Fagan and Lee (1970) | `mom`: rods on the sides of a square −6 … 0 %, in one line −17 … −5 %; rod in concrete −0.9 … 0 % and −1.9 … +2.9 % |
 | [Skin effect](#skin-effect-of-a-round-conductor) | CIGRE Technical Brochure 880 | `resistance_model="skin"`: within 0.02 % |
 | [Earthed lines over layered soil](#earthed-lines-over-layered-soil) | empymod | `image_2layer`: within 2 % |
 
@@ -42,8 +43,8 @@ What the cases say about the choice of an engine:
   [voltage drop](#en-505222022-figures-j4-and-j5-a-long-horizontal-conductor).
 
 The comparisons run as tests: `tests/test_*_benchmark.py`, `tests/test_dwight_references.py`,
-`tests/test_skin_effect.py` and `tests/benchmarks/test_published_networks.py`. They hold the inputs and segment
-lengths that the text does not name. Some numbers come from further runs of the same models
+`tests/test_skin_effect.py` and `tests/benchmarks/test_published_networks.py`. They hold the
+inputs and segment lengths that the text does not name. Some numbers come from further runs of the same models
 and have no test, for example those for other segment lengths and diameters, rods in one
 line, the fifth grid of Annex G, a cable of 20 km and the points of the EN 50522 curves that
 the table does not list. Electrodes alone are solved at direct current. The numbers of the
@@ -336,6 +337,11 @@ from 0.7 km in 50 Ω·m to 10.3 km in 10 000 Ω·m. `mom` confirms it: at that l
 impedance is within 0.6 % of its flat minimum, which lies about 10 % further on. With twice
 the length it is about 5 % higher again.
 
+Sunde's formula for a long bare wire (1968, Eqs. (5.39), (5.47) and (6.11)) speaks for
+`mom`. At the ends of the curves for 100, 1000 and 10 000 Ω·m it gives 0.443, 1.55 and
+5.37 Ω, 1.2 … 1.5 % more than `mom` and 7 … 8 % more than the curves. It takes the leakage
+and the inductance per metre from an infinitely long wire and does not hold for short ones.
+
 The conductor is modelled as described in the entry "Long electrodes are equipotential" of
 the [known limitations](../reference/known-limitations.md#earth-return-and-conductors): a
 short electrode at the feed and a conductor with `coupling_to_soil="galvanic"`,
@@ -509,6 +515,37 @@ Each cell gives the figure, read to 0.005, and `mom`:
 even current. For rods of 3 and 6 m `mom` agrees with it within 0.2 % at segments between
 0.5 and 0.05 m. The formula for a rod with an even current lies 0.5 … 0.7 % above it.
 
+## Layered soil and stars after Sunde and Stefanesco
+
+Sunde (1968) gives the potential of a point source on the surface of any number of layers
+and, for two layers, the impedance of two earthed lines at frequency. Stefanesco et al.
+(1930) give the potential over three layers. The formulas, evaluated as printed, confirm the
+kernels of groundfield:
+
+- **Direct current.** The reflection coefficient of two, three and four layers is the same
+  to 12 digits. Over three and four layers `mom_sommerfeld` finds the potential of the
+  surface, 2 … 100 m from an electrode of 1 cm, within 0.01 %.
+- **Alternating current.** The part per length and the part of the ends
+  ([earth return](earth-return.md#the-leakage-part-at-frequency)) agree to 13 and 8 digits
+  in five soils at 50 Hz, 1 kHz and 100 kHz.
+
+The book also prints resistances. Stars of wires of 30 m with 1.25 mm radius, 0.3 m deep in
+100 Ω·m, in Ω:
+
+| Wires | 1 | 2 | 3 | 4 | 6 | 8 | 12 |
+|---|---|---|---|---|---|---|---|
+| Sunde | 7.1 | 3.9 | 2.9 | 2.4 | 2.0 | 1.75 | 1.57 |
+| `image` | 7.11 | 3.92 | 2.91 | 2.42 | 1.96 | 1.74 | 1.54 |
+| `mom` | 7.08 | 3.90 | 2.88 | 2.37 | 1.86 | 1.61 | 1.36 |
+
+With wires of 15 and 60 m `image` stays within 2.4 % as well. Book and `image` take an even
+current along each wire, as Dwight does, and `mom` finds the less the more wires meet. The
+book calls the 1.25 mm a diameter, but its numbers belong to that radius.
+
+For 5 m of 10 000 Ω·m over 100 Ω·m the book names two resistances: 170 Ω for 150 m of wire
+on the surface and about 18 Ω for a pipe of 5 cm that reaches 10 m deep, into the lower
+layer. `image_2layer` finds 170.9 and 18.0 Ω, `mom` 170.8 and 17.8 Ω.
+
 ## Two rules of the IEEE standards for rods
 
 - **Several rods in parallel** (IEEE Std 142-2007, Table 4-6). The resistance of $n$ rods
@@ -521,7 +558,12 @@ even current. For rods of 3 and 6 m `mom` agrees with it within 0.2 % at segment
 - **A rod in concrete** (IEEE Std 80-2013, Eq. (63), after Fagan and Lee). For a rod of
   3 m and 16 mm in a concrete cylinder of 200 mm diameter with 30 … 200 Ω·m, in soil of
   100 Ω·m, `image` lies up to 0.4 % above the formula, which assumes an even current along
-  the rod, and `mom` up to 0.9 % below it ([concrete shells](concrete-shells.md)).
+  the rod, and `mom` up to 0.9 % below it ([concrete shells](concrete-shells.md)). The
+  article itself (1970, Table VII) prints 15 resistances of a rod of 3.05 m and 19 mm in
+  concrete of 0.41 m diameter, 30 … 80 Ω·m in soil of 5 … 500 Ω·m. `image` lies
+  0.9 … 3.0 % above them, `mom` −1.9 … +2.9 %. Where the concrete makes up nearly all of the
+  resistance, the table is 3 % below its own formula. Above the formula `image` stays within
+  1 %.
 
 ## Earthed lines over layered soil
 
@@ -560,6 +602,18 @@ between direct current and 50 Hz or 1 kHz within 2 %. What the older setting
 - Dwight, H. B. (1936). Calculation of resistances to ground. *Electrical Engineering* 55,
   1319–1328. Examples on pages 1323 and 1324; Figure 4, page 1323; Hallén's series, Eq. (1),
   page 1319.
+- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*. Dover, New York
+  (first edition Van Nostrand, 1949). Layers: Eqs. (2.46) and (2.47), page 55; two earthed
+  lines: Eqs. (4.25) and (4.26), page 105; stars: page 83; electrodes over two layers:
+  page 88; long bare wire: pages 148, 149 and 187, with the radius of page 257 for the
+  leakage of a buried wire.
+- Stefanesco, S., Schlumberger, C., & Schlumberger, M. (1930). Sur la distribution
+  électrique potentielle autour d'une prise de terre ponctuelle dans un terrain à couches
+  horizontales, homogènes et isotropes. *Journal de Physique et le Radium* 1(4), 132–140.
+  Three layers: page 136.
+- Fagan, E. J., & Lee, R. H. (1970). The use of concrete-enclosed reinforcing rods as
+  grounding electrodes. *IEEE Transactions on Industry and General Applications* IGA-6(4),
+  337–348. Table VII, page 344; formula, page 345.
 - Tsiamitros, D. A., Papagiannis, G. K., Labridis, D. P., & Dokopoulos, P. S. (2005). Earth
   return path impedances of underground cables for the two-layer earth case. *IEEE
   Transactions on Power Delivery* 20(3), 2174–2181. Table I, page 2177; Figures 7 and 8,
