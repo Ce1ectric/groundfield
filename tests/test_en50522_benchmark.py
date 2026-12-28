@@ -13,6 +13,9 @@ fed in at one end.
 
 from __future__ import annotations
 
+import cmath
+import math
+
 import pytest
 
 import groundfield as gf
@@ -88,6 +91,40 @@ def test_the_curves_end_where_the_impedance_stops_falling(rho, length) -> None:
     assert _impedance(rho, 1.1 * length) / at_end == pytest.approx(0.9965, abs=0.001)
     assert _impedance(rho, 1.2 * length) / at_end == pytest.approx(1.0, abs=0.002)
     assert _impedance(rho, 2.0 * length) / at_end == pytest.approx(1.053, abs=0.005)
+
+
+def _long_wire_after_sunde(rho: float, length: float) -> float:
+    """``|K coth(Gamma s)|`` in Ω: Sunde, Eqs. (5.39), (5.47) and (6.11).
+
+    Propagation constant ``Gamma`` and characteristic impedance ``K`` of a long bare
+    wire (*Earth Conduction Effects in Transmission Systems*, pp. 148, 149 and 187).
+    For the leakage of a wire at the depth ``d`` the book takes the radius
+    ``sqrt(2 a d)`` (p. 257), for the impedance along the wire its own.
+    """
+    omega, mu_0 = 100.0 * math.pi, 4.0e-7 * math.pi
+    soil = 1j * omega * mu_0 / rho
+    internal = 0.193e-3 + 1j * omega * mu_0 / (8.0 * math.pi)
+    gamma = cmath.sqrt(soil)
+    for _ in range(60):
+        along = cmath.log(1.85 / (RADIUS * cmath.sqrt(soil + gamma**2)))
+        along = internal + 1j * omega * mu_0 / (2.0 * math.pi) * along
+        leakage = cmath.log(1.12 / (gamma * math.sqrt(2.0 * RADIUS * 0.6)))
+        leakage = math.pi / (rho * leakage)
+        gamma = 0.5 * (gamma + cmath.sqrt(along * leakage))
+    return abs(cmath.sqrt(along / leakage) / cmath.tanh(gamma * length))
+
+
+@pytest.mark.parametrize("rho", list(CURVES))
+def test_the_longest_conductors_after_sunde(rho) -> None:
+    """The formula for a long wire lies close above ``mom``, further from the curve.
+
+    1.2 to 1.5 % and 7 to 8 % at the ends of the curves, where ``|Gamma| s`` is about
+    1.6. For shorter conductors, whose leakage is nearly even, it does not hold.
+    """
+    length, reading = list(CURVES[rho].items())[-1]
+    formula = _long_wire_after_sunde(rho, length)
+    assert 1.01 < formula / _impedance(rho, length) < 1.02
+    assert 1.06 < formula / reading < 1.09
 
 
 def test_the_curves_hold_the_voltage_drop_along_the_conductor() -> None:
