@@ -1,7 +1,7 @@
 # Published earthing networks
 
 This page compares groundfield with values that others published: worked examples
-and figures of standards, of a textbook, of an article and of a dissertation, one
+and figures of standards, of a textbook, of articles and of a dissertation, one
 measurement on model grids, and results of other programs, among them the
 commercial programs CDEGS and WinIGS. The page [Engines](engines/index.md)
 explains `image`, `mom` and `fem`. The generated [validation page](validation.md)
@@ -19,6 +19,8 @@ covers closed forms and comparisons between the engines.
 | [Reduction factor](#reduction-factor-of-cable-sheaths-and-earth-wires) of cable sheaths and earth wires | examples of IEC 60909-3; a figure of Oeding and Oswald | `mom` with the earth model `"carson_series"`: within 0.04 %; within the reading accuracy of 0.01 |
 | [Cables near a fault](#cables-near-a-fault) | Küchler (2024) | earth model `"sommerfeld"`: −0.4 … +0.7 % |
 | [Earth return of short lines](#earth-return-of-short-lines) | approximation of Meyer (1984), in Oeding and Oswald | earth model `"sommerfeld"`: reactance −0.5 … 0 %, resistance +1 … +9 % |
+| [Cables in two-layer soil](#cables-in-two-layer-soil) | Tsiamitros et al. (2005): curves for six soils | the integral behind the earth model `"sommerfeld"`: within 0.4 percentage points, the reading accuracy |
+| [Wires, stars and rods](#wires-stars-and-rods-after-dwight) | Dwight (1936): seven worked examples, curves for groups of rods | `image`: within 0.2 %; `mom`: −0.4 … −8 % where the reference takes an even current, groups of rods within the reading accuracy |
 | [Several rods, rod in concrete](#two-rules-of-the-ieee-standards-for-rods) | rules of IEEE Std 142 and IEEE Std 80 | `mom`: rods on the sides of a square −6 … 0 %, in one line −17 … −5 %; rod in concrete −0.9 … 0 % |
 | [Skin effect](#skin-effect-of-a-round-conductor) | CIGRE Technical Brochure 880 | `resistance_model="skin"`: within 0.02 % |
 | [Earthed lines over layered soil](#earthed-lines-over-layered-soil) | empymod | `image_2layer`: within 2 % |
@@ -39,13 +41,13 @@ What the cases say about the choice of an engine:
 - **Conductors of some 100 m.** They need a model with a
   [voltage drop](#en-505222022-figures-j4-and-j5-a-long-horizontal-conductor).
 
-The comparisons run as tests: `tests/test_*_benchmark.py`, `tests/test_skin_effect.py`
-and `tests/benchmarks/test_published_networks.py`. They hold the inputs and segment
+The comparisons run as tests: `tests/test_*_benchmark.py`, `tests/test_dwight_references.py`,
+`tests/test_skin_effect.py` and `tests/benchmarks/test_published_networks.py`. They hold the inputs and segment
 lengths that the text does not name. Some numbers come from further runs of the same models
 and have no test, for example those for other segment lengths and diameters, rods in one
 line, the fifth grid of Annex G, a cable of 20 km and the points of the EN 50522 curves that
 the table does not list. Electrodes alone are solved at direct current. The numbers of the
-standards, the textbook, the article and the dissertation are those printed in the editions
+standards, the textbook, the articles and the dissertation are those printed in the editions
 listed [below](#literature).
 
 ## Mathematical and physical context
@@ -438,12 +440,74 @@ metre by $0.75\,(\omega\mu_0/8)\,d_E/D_e$. For a wire of 5 mm radius, 0.6 m deep
 $1.36\,D_e$ long, in 100 and 1000 Ω·m at 50 Hz, the default earth model `"sommerfeld"` gives a
 reactance 0 … 0.5 % below and a resistance 1 … 9 % above this approximation.
 
+## Cables in two-layer soil
+
+Tsiamitros et al. (2005) derive the impedance per metre of buried cables over two soil
+layers and show how far it moves when the lower layer takes its own resistivity instead of
+that of the upper layer. For their six measured soils the table gives the change of
+$\lvert Z'\rvert$, article / groundfield, in percent.
+
+| Soil in Ω·m (thickness of the upper layer) | two cables 0.5 m apart, 50 Hz | 1 kHz | one cable, 50 Hz | 1 kHz |
+|---|---|---|---|---|
+| 372.7 / 145.3 (2.69 m) | −5.8 / −5.7 | −7.0 / −6.8 | −4.2 / −4.1 | −4.7 / −4.7 |
+| 246.8 / 1058.8 (2.14 m) | 9.0 / 9.0 | 10.7 / 10.9 | 6.4 / 6.4 | 7.4 / 7.4 |
+| 57.3 / 96.7 (1.65 m) | 3.5 / 3.5 | 4.1 / 4.4 | 2.4 / 2.5 | 2.7 / 2.8 |
+| 494.9 / 93.7 (4.37 m) | −10.0 / −9.8 | −11.9 / −11.7 | −7.1 / −7.1 | −8.1 / −8.1 |
+| 160.8 / 34.1 (1.85 m) | −10.0 / −9.9 | −12.4 / −12.0 | −7.1 / −7.0 | −8.1 / −8.1 |
+| 125.5 / 1093.1 (2.71 m) | 14.0 / 13.9 | 16.5 / 16.7 | 9.8 / 9.8 | 11.0 / 11.1 |
+
+The first pair of columns is the mutual impedance of two cables 1.2 m deep, the second the
+impedance of one cable 0.75 m deep with its copper conductor of 23.4 mm radius. The figures
+can be read to about half a percentage point. They do not say which cables they show; the
+two outer ones of the three cables fit all points, neighbours at 0.25 m do not. Above about
+10 kHz the figures and groundfield part. The authors name the approximations of the program
+EMTP, which they used there, as the reason.
+
+The values come from `groundfield.references.pollaczek`. It gives Eqs. (8) and (A.16) of the
+article, for two cables in the upper layer and for one in each layer, to 13 digits.
+The kernel of the earth model `"sommerfeld"` gives the same values
+([earth return](earth-return.md#sommerfeld-pollaczek-kernel)).
+
 ## Skin effect of a round conductor
 
 CIGRE Technical Brochure 880 prints the factor $y_s$ of IEC 60287-1-1 for five copper
 conductors at 90 °C and 50 Hz, from $y_s = 0.0088$ (240 mm²) to 0.1444 (1000 mm²). It is the
 increase of the resistance by the skin effect. `resistance_model="skin"` takes the exact
 solution for a round solid wire; it gives $1 + y_s$ within 0.02 %.
+
+## Wires, stars and rods after Dwight
+
+Dwight (1936) is the source of the closed formulas in `groundfield.references.dwight1936`.
+The paper also prints the resistance of seven electrodes in 2000 Ω·m: a wire of 11.7 mm
+diameter, 3.05 m deep, in pieces of 30.5 m.
+
+| Electrode | Dwight | `image` | `mom` |
+|---|---|---|---|
+| straight wire of two pieces | 57.6 Ω | 57.64 Ω | 57.34 Ω, −0.4 % |
+| two pieces side by side, 2.13 m apart | 71.1 Ω | 71.08 Ω | 70.42 Ω, −0.9 % |
+| right angle | 59.4 Ω | 59.35 Ω | 58.98 Ω, −0.7 % |
+| star with 3 arms | 43.9 Ω | 43.84 Ω | 43.22 Ω, −1.5 % |
+| star with 4 arms | 37.3 Ω | 37.28 Ω | 36.28 Ω, −2.7 % |
+| star with 6 arms | 31.1 Ω | 31.07 Ω | 29.40 Ω, −5.5 % |
+| star with 8 arms | 28.2 Ω | 28.15 Ω | 25.95 Ω, −8.0 % |
+
+`image` takes the same even current along each arm as Dwight and gives the printed values.
+`mom` solves for the current, which leaves the crowded centre of a star, and finds a lower
+resistance. Dwight expects a few per cent of error for the stars.
+
+**Rods side by side** (Figure 4 of the paper). The figure shows by how much two, three and
+four rods, 3.05 m long and 19 mm thick, conduct less than as many rods that stand alone.
+Each cell gives the figure, read to 0.005, and `mom`:
+
+| Distance | pair | triangle | square |
+|---|---|---|---|
+| 3.05 m | 0.88 / 0.882 | 0.785 / 0.789 | 0.73 / 0.731 |
+| 6.10 m | 0.93 / 0.929 | 0.867 / 0.868 | 0.828 / 0.828 |
+| 15.24 m | 0.97 / 0.969 | 0.94 / 0.939 | 0.92 / 0.920 |
+
+**One rod.** For a thin cylinder Dwight quotes a series of Hallén that does not assume an
+even current. For rods of 3 and 6 m `mom` agrees with it within 0.2 % at segments between
+0.5 and 0.05 m. The formula for a rod with an even current lies 0.5 … 0.7 % above it.
 
 ## Two rules of the IEEE standards for rods
 
@@ -493,6 +557,13 @@ between direct current and 50 Hz or 1 kHz within 2 %. What the older setting
   10.95 mm, 0.1188 Ω/km); Eqs. (10.61) and (10.62), page 354; Figure 16.13, page 795.
 - Meyer, E.-P. (1984). Impedanzbeläge von endlich langen Leitern mit Erdrückleitung. *etz
   Archiv* 6, 91–97 (as quoted by Oeding and Oswald).
+- Dwight, H. B. (1936). Calculation of resistances to ground. *Electrical Engineering* 55,
+  1319–1328. Examples on pages 1323 and 1324; Figure 4, page 1323; Hallén's series, Eq. (1),
+  page 1319.
+- Tsiamitros, D. A., Papagiannis, G. K., Labridis, D. P., & Dokopoulos, P. S. (2005). Earth
+  return path impedances of underground cables for the two-layer earth case. *IEEE
+  Transactions on Power Delivery* 20(3), 2174–2181. Table I, page 2177; Figures 7 and 8,
+  page 2178.
 - Mombello, E., Trad, O., Rivera, J., & Andreoni, A. (1996). Two-layer soil model for power
   station grounding system calculation considering multilayer soil stratification. *Electric
   Power Systems Research* 37, 67–78.

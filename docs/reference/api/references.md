@@ -15,7 +15,7 @@ independent solutions (see the
 | `oeding` | Oeding and Oswald, *Elektrische Kraftwerke und Netze* (Springer, 2016), ch. 9 | loop self and mutual inductance per unit length, internal inductance | Neumann inductance of distributed conductors |
 | `carson` | Carson, Bell Syst. Tech. J. 5(4), 1926, pp. 552–554 | the five examples printed in the paper and four values of its integral from an own quadrature | the Carson correction $P, Q$ |
 | `earth_return` | first terms of Carson's series (Eqs. 34, 35), in the form of IEC 60909-3:2009, Eqs. (34) to (36) | self and mutual earth-return impedance per unit length, equivalent depth $D_e$, $R' = \omega\mu_0/8$ | the assembled Sommerfeld/Pollaczek stack |
-| `pollaczek` | Pollaczek (1926) for the homogeneous earth, Tsiamitros et al. (2005), Eq. 8, for two layers | earth-return impedance of buried conductors (self, mutual, conductor–earth loop) | layered earth return |
+| `pollaczek` | Pollaczek (1926) for the homogeneous earth, Tsiamitros et al. (2005) for two layers: Eq. (8) with both conductors in the upper layer, Eq. (A.16) with one in each; both in the lower layer from the same conditions | earth-return impedance of buried conductors (self, mutual, conductor–earth loop) | layered earth return |
 
 ## Mathematical and physical context
 

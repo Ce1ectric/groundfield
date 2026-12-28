@@ -224,8 +224,11 @@ def test_loop_rejects_negative_internal_resistance():
 # Layered mutual (coupling) impedance between two conductor-earth loops.
 # ---------------------------------------------------------------------------
 def _mutual_k0_homogeneous(rho, freq, x, h1, h2):
-    """Exact homogeneous Pollaczek mutual via the K0 form — the independent
-    reference for the layered Sunde mutual in the ``rho_1 == rho_2`` limit."""
+    """Mutual impedance of two buried wires in homogeneous earth, K0 form.
+
+    Sunde (1968), Eq. (4.44), p. 113, for one depth; De Conti and de Lima
+    (2024), IEEE Trans. Electromagn. Compat. 66(3), Eqs. (1) and (2), for two.
+    """
     import numpy as np
     from scipy.integrate import quad as _quad
     from scipy.special import kv
@@ -251,14 +254,14 @@ def _mutual_k0_homogeneous(rho, freq, x, h1, h2):
 @pytest.mark.parametrize(
     "rho,freq,x", [(100.0, 50.0, 10.0), (30.0, 550.0, 4.0), (1000.0, 50.0, 40.0)]
 )
-def test_mutual_matches_k0_reference_homogeneous(rho, freq, x):
-    """The layered Sunde mutual reduces to the exact homogeneous K0-form
-    Pollaczek mutual (reactance to < 1 % in the <= 1 kHz regime)."""
+@pytest.mark.parametrize("depth_j", [0.7, 1.9])
+def test_mutual_matches_k0_reference_homogeneous(rho, freq, x, depth_j):
+    """With one resistivity the two-layer mutual is the homogeneous K0 form."""
     z = pollaczek_mutual_impedance(
-        rho, rho, 10.0, freq, depth_i=0.7, depth_j=0.7, separation=x
+        rho, rho, 10.0, freq, depth_i=0.7, depth_j=depth_j, separation=x
     )
-    zk = _mutual_k0_homogeneous(rho, freq, x, 0.7, 0.7)
-    assert z.imag == pytest.approx(zk.imag, rel=1e-2)
+    zk = _mutual_k0_homogeneous(rho, freq, x, 0.7, depth_j)
+    assert abs(z / zk - 1.0) < 1e-7
 
 
 @pytest.mark.parametrize("rho", [30.0, 100.0, 1000.0])

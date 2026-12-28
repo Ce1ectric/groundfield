@@ -121,6 +121,13 @@ defaults and the golden cases do not move.
       (`tests/test_skin_effect.py`).
     - *Carson (1926)*, all five printed examples and 15 points of his Figures 2 and 3
       (`tests/test_carson_coupling.py`, `tests/test_carson_pq.py`).
+    - *Dwight (1936)*, wires, a right angle and stars: `image` finds the seven printed
+      resistances within 0.2 %, `mom` 0.4 … 8 % less, because the paper takes an even
+      current. Also his curves for groups of rods and Hallén's series for one rod
+      (`tests/test_dwight_references.py`).
+    - *Tsiamitros et al. (2005)*, buried cables over two layers: the change of the
+      impedance per metre in six soils within 0.4 percentage points, the reading accuracy
+      of the two figures (`tests/test_tsiamitros2005_benchmark.py`).
 - The permissible touch voltages of EN 50522 (Table B.4) in `postprocess.safety` follow
   from the body currents (Table B.1) and body impedances (Table B.2) of the standard
   within 3 %. Test:

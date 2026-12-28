@@ -42,9 +42,10 @@ pollaczek
     Earth-return line impedance of conductors **buried in two-layer
     soil** — the **self** impedance per unit length :math:`z'(f)` as an
     exact quasi-static spectral integral. Pollaczek (1926) treats the
-    homogeneous earth; the two-layer amplitude is the one of Tsiamitros
-    et al. (2005), Eq. 8, and the direct field enters as a
-    :math:`K_0` term. The layered, buried companion to ``earth_return``:
+    homogeneous earth, Tsiamitros et al. (2005) two layers (Eq. 8 for
+    two conductors in the upper layer, Eq. A.16 for one in each); the
+    direct field enters as a :math:`K_0` term. The layered, buried
+    companion to ``earth_return``:
     for :math:`\\rho_1 = \\rho_2` its reactance agrees with the closed form
     :func:`~groundfield.references.earth_return.carson_self_impedance`
     to better than 1 %, and it supplies the scalar per-unit-length

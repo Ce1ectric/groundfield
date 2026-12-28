@@ -724,7 +724,9 @@ releases.
   return. *Bell System Technical Journal* 5(4), 539–554.
 - Pollaczek, F. (1926). Über das Feld einer unendlich langen
   wechselstromdurchflossenen Einfachleitung. *Elektrische
-  Nachrichtentechnik* 3(9), 339–359.
+  Nachrichtentechnik* 3(9), 339–359 (not read in the original; the formula
+  for homogeneous soil is compared with Sunde, Eq. (4.44), and with De Conti
+  and de Lima).
 - Schelkunoff, S. A. (1934). The electromagnetic theory of coaxial
   transmission lines and cylindrical shields. *Bell System Technical
   Journal* 13(4), 532–579 (internal impedance of round conductors).
@@ -747,10 +749,15 @@ releases.
 - Tsiamitros, D. A., Papagiannis, G. K., Labridis, D. P., & Dokopoulos,
   P. S. (2005). Earth return path impedances of underground cables for the
   two-layer earth case. *IEEE Trans. Power Delivery* 20(3), 2174–2181
-  (two-layer amplitude of `references.pollaczek`, Eq. 8).
+  (two-layer amplitude of `references.pollaczek`: Eq. (8) for two
+  conductors in the upper layer, Eq. (A.16) for one in each layer).
 - Oeding, D., & Oswald, B. R. (2016). *Elektrische Kraftwerke und Netze*,
   8th ed. Springer, Berlin (earth-return conductors; inductance
   references of `references.oeding`).
+- De Conti, A., & de Lima, A. C. S. (2024). A closed-form approximation for
+  Sunde's ground-return expression based on a Padé approximant. *IEEE
+  Transactions on Electromagnetic Compatibility* 66(3), 993–1000 (Eqs. (1)
+  and (2): buried conductors in homogeneous soil).
 - IEC 60287-1-1:2023. *Electric cables — Calculation of the current
   rating — Part 1-1: Current rating equations (100 % load factor) and
   calculation of losses — General* (clause 5.1.3, skin effect factor).
