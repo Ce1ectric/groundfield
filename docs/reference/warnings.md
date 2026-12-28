@@ -647,7 +647,7 @@ affected less than the message says.
 alias.
 
 **What it means:** the name still works; the message names the
-replacement and the earliest removal (2027.5).
+replacement and the earliest removal.
 
 **What to do:** see [Deprecations](deprecations.md).
 

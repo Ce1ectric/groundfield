@@ -198,8 +198,9 @@ Details of some rows:
 - **The rho-f warnings**: tutorial
   [T04](../tutorials/T04_frequency_response_and_rho_f.ipynb) fits and
   checks rho-f models.
-- **`DeprecationWarning`**: deprecated names are removed in 2027.5 at the
-  earliest.
+- **`DeprecationWarning`**: the message names the replacement and the
+  earliest release that removes the name
+  ([deprecations](../reference/deprecations.md)).
 
 Errors stop the solve before anything expensive happens:
 `BackendCapabilityError` (the backend cannot represent the world; the

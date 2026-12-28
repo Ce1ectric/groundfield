@@ -4,9 +4,9 @@
 parameter or behaviour keeps working and emits a `DeprecationWarning`
 that names its replacement and the earliest release in which it may be
 removed. It is removed no earlier than two releases **and** six months
-after the release that announced it. Everything below was announced in
-**2026.11.0** and may be removed in **2027.5** at the earliest
-(`groundfield.utils.REMOVAL_VERSION`). Files written by 0.15.0 (world,
+after the release that announced it. Unless a section says otherwise, the
+names below were announced in **2026.11.0** and may be removed in **2027.5**
+at the earliest (`groundfield.utils.REMOVAL_VERSION`). Files written by 0.15.0 (world,
 engine, result and generator-configuration JSON) still load; old JSON
 keys are mapped with a warning.
 
@@ -90,14 +90,24 @@ library API: the console scripts `release` and
 checkout), and the commands `major|minor|patch` of the release tool
 (replaced by `calver` and `set`).
 
+## Reference values
+
+Announced in the release after 2026.12.0; removal in **2027.7** at the
+earliest.
+
+| Deprecated | Replacement | Note |
+|---|---|---|
+| `references.carson.WAVE_ANTENNA_HIGH_RHO` | `WAVE_ANTENNA_10_OHM_M` | the same case; the old name had the resistivity the wrong way round |
+| `references.carson.WAVE_ANTENNA_LOW_RHO` | `WAVE_ANTENNA_1000_OHM_M` | same |
+
 ## Checking the list
 
 The deprecated names of this page are exercised by the test suite:
 `tests/test_soil_models.py`, `tests/test_engine_options.py`,
 `tests/test_solve_entry_points.py`, `tests/test_concrete_shell_registry.py`,
-`tests/test_engine_aliases.py`, `tests/test_generator_naming.py` and
-`tests/test_foundation_owners.py`. A
-quick check of one entry per group:
+`tests/test_engine_aliases.py`, `tests/test_generator_naming.py`,
+`tests/test_foundation_owners.py` and `tests/test_carson_coupling.py`. A
+quick check of three entries:
 
 ```python
 import warnings
