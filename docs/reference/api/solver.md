@@ -41,7 +41,8 @@ surface potentials are impedance-grade, not field-grade (see
 
 `Engine(backend="image")`, the default, forwards a `TwoLayerSoil` to
 `image_2layer` and a `MultiLayerSoil` with at most two distinct layers
-to the image dispatcher; three or more layers need `mom_sommerfeld`.
+to the image dispatcher; three or more layers need `mom_sommerfeld`, or
+`fem` where a wire reaches below the top layer.
 `FieldResult.metadata["effective_backend"]` and `["kernel"]` record
 what ran.
 

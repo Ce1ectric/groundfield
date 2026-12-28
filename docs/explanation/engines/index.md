@@ -49,15 +49,17 @@ cheapest for large networks, and its model error is about 1 % on
 impedances. That model, one uniform current per straight wire, misplaces
 the current along a wire, so surface potentials next to the ends and
 corners of extended electrodes need `mom`. Three or more layers need the
-numerical Green's function of `mom_sommerfeld`. `fem` shares nothing with
-the integral engines but the network solve; it is the independent check of
-a single earthing system, not a tool for networks.
+numerical Green's function of `mom_sommerfeld` or, where a wire reaches
+below the top layer, `fem`. Apart from that case `fem` is the independent
+check of a single earthing system, because it shares nothing with the
+integral engines but the network solve; it is not a tool for networks.
 
 | Question | Engine | Why |
 |---|---|---|
 | Impedance, potentials, rho-f samples in homogeneous or two-layer soil | `image` (default; forwards to `image_2layer`) | closed form, exact line kernel, cheapest for large networks |
 | Touch, step and mesh voltages near grids, stars, strip ends, bonded clusters | `mom` | one current per segment; the image family errs by up to tens of per cent there |
 | Three or more distinct layers | `mom_sommerfeld` | the only integral engine with that Green's function |
+| Three or more distinct layers, a wire reaches below the top one | `fem` (experimental) | finite elements take wires in any layer; `mom_sommerfeld` refuses them |
 | Is the uniform current ansatz good enough here? | `mom` next to `image` | same kernels, one current per segment |
 | Is the image series right for this soil? | `mom_sommerfeld` next to `mom` | same discretisation, independent kernel |
 | A reference that shares no kernel with the integral engines | `fem` (experimental) | volume PDE; about 1e-4 for coaxial rods and rings, about 2e-3 in 3-D |

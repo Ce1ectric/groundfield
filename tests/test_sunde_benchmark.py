@@ -54,7 +54,7 @@ STACKS = [
 
 
 def _sunde_kernel(lam: np.ndarray, rhos, thicknesses) -> np.ndarray:
-    """``k`` of Eqs. (2.46) and (2.47): ``Q(r) = rho_1 / (2 pi) int k J0(lam r) dlam``."""
+    """``k`` of Eqs. (2.46), (2.47): ``Q(r) = rho_1 / (2 pi) int k J0(lam r) dlam``."""
     k = np.ones_like(lam)
     for m in range(len(rhos) - 2, -1, -1):
         mu = (rhos[m] - rhos[m + 1] * k) / (rhos[m] + rhos[m + 1] * k)
@@ -64,7 +64,7 @@ def _sunde_kernel(lam: np.ndarray, rhos, thicknesses) -> np.ndarray:
 
 
 def _stefanesco_kernel(lam: np.ndarray, rhos, thicknesses) -> np.ndarray:
-    """``theta`` of three layers, p. 136: ``Q = rho_1 / (2 pi) [1/r + 2 int theta J0]``."""
+    """``theta`` of three layers in ``Q = rho_1 / (2 pi) [1/r + 2 int theta J0]``."""
     k_1, k_2 = ((b - a) / (b + a) for a, b in zip(rhos, rhos[1:], strict=False))
     h_1, h_2 = np.cumsum(thicknesses)
     first, second = np.exp(-2.0 * lam * h_1), np.exp(-2.0 * lam * h_2)
@@ -313,12 +313,12 @@ def test_stars_of_page_83(arms) -> None:
 def test_wires_and_pipe_in_two_layers_of_page_88(options) -> None:
     """5 m of 10 000 Ω·m over 100 Ω·m: 170 Ω for 150 m of wire, about 18 Ω for a pipe.
 
-    The wire of 0.2 cm radius lies in the surface. groundfield takes no such wire; one of
-    half the radius, 0.2 cm deep, has the same mean potential (groundfield reads 0.2 %
-    less, because it takes the distance to the image beside the wire). The pipe has 5 cm
-    diameter and reaches 10 m deep, half of it in the lower layer. The page also names
-    about 120 Ω for the wire 0.3 m deep. Its own Eq. (3.51) gives 109 Ω for that; this
-    value is compared.
+    The wire of 0.2 cm radius lies in the surface. groundfield takes no such wire; one
+    of half the radius, 0.2 cm deep, has the same mean potential (groundfield reads
+    0.2 % less, because it takes the distance to the image beside the wire). The pipe
+    has 5 cm diameter and reaches 10 m deep, half of it in the lower layer. The page
+    also names about 120 Ω for the wire 0.3 m deep. Its own Eq. (3.51) gives 109 Ω for
+    that; this value is compared.
     """
     options = {"image_max_terms": 1000, **options}
     soil = gf.TwoLayerSoil(rho_1=1.0e4, rho_2=100.0, h_1=5.0)

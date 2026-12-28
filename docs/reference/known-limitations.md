@@ -563,8 +563,8 @@ solve.
     with a larger `source_radius` and `growth` for more than about 40 m of wire
     ([example](../explanation/published-networks.md#electrodes-in-two-to-eight-layers)).
     Read impedances, electrode potentials and currents from the result; only the
-    field evaluation after the solve is missing. Near the second interface take
-    segments of at most 1.6 times the distance to it.
+    field evaluation after the solve is missing. With `mom_sommerfeld`, near the
+    second interface, take segments of at most 1.6 times the distance to it.
 
 - **Wire ends at a layer interface.** The thin-wire model has no end face,
   so the contact of the end of a rod or of a bare conductor with the layer beyond
@@ -909,8 +909,8 @@ those at layer interfaces under [soil layers](#soil-layers).
     before they are built, the house mesh of the generators (60 m) at the
     defaults included (it solves at `source_radius = 0.1`, `growth = 0.6`:
     1.5 million nodes, 1.5 minutes, 4.6 GB). Grids of 20 m × 20 m with 120 and
-    200 m of wire, 3 m deep and more, solve at 0.5 and 1.0: 0.5 and 0.7 million
-    nodes, one to two minutes, up to 2.5 GB. More than
+    200 m of wire, 3 m deep and more, solve at 0.5 and 1.0: 0.5 … 0.7 and
+    0.7 … 0.9 million nodes, half a minute to two minutes, up to 2.5 GB. More than
     `FemOptions.max_ports_3d` ports (100; every leaking piece of a galvanic
     distributed conductor is one) are refused before meshing
     (`ResourceLimitError`).

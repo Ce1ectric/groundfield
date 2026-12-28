@@ -1,17 +1,18 @@
 """Cafaro et al. (2015): stations, houses and pipes with a low-voltage neutral.
 
-G. Cafaro et al., "Influence of LV neutral grounding on global earthing systems", *IEEE
-15th International Conference on Environment and Electrical Engineering*, 2015. In
-100 Ω·m lie 36 square ring electrodes and three water pipes. 100 A enter the ring of
-station 21, first without and then with a neutral conductor that connects the rings of the
-stations 2, 16 and 21 and 37 rods. Reference: Tables II and IV and Figure 6 of the paper.
+G. Cafaro et al., "Influence of LV neutral grounding on global earthing systems",
+*IEEE 15th International Conference on Environment and Electrical Engineering*, 2015.
+In 100 Ω·m lie 36 square ring electrodes and three water pipes. 100 A enter the ring of
+station 21, first without and then with a neutral conductor that connects the rings of
+the stations 2, 16 and 21 and 37 rods. Reference: Tables II and IV and Figure 6 of the
+paper.
 
 The side and depth of the rings, the length of the rods, the depth of the pipes and all
-radii are printed. The positions and the lengths of the pipes and of the neutral are read
-from Figure 3, which has no dimensions. The neutral is insulated from the soil: in Figure 6
-the rods and the rings of the stations take all the current that it carries. Not printed, and
-taken here because it fits the printed values: the pipes are not bonded where they cross, and
-the rods begin 0.5 m deep. Solved at direct current.
+radii are printed. The positions and the lengths of the pipes and of the neutral are
+read from Figure 3, which has no dimensions. The neutral is insulated from the soil: in
+Figure 6 the rods and the rings of the stations take all the current that it carries.
+Not printed, and taken here because it fits the printed values: the pipes are not bonded
+where they cross, and the rods begin 0.5 m deep. Solved at direct current.
 """
 
 from __future__ import annotations
@@ -130,11 +131,11 @@ def test_stations_with_and_without_neutral(
 ) -> None:
     """Potentials of the stations in V and the largest of the other rings in %.
 
-    The latter is given in percent of station 21 and occurs at the printed ring. With the
-    neutral also the currents that the rings of the stations leak: 18.3, 18.6 and 18.4 A
-    of 100 A. The limit of 1 % is the accuracy that the paper names for its own method. A
-    rod is one segment here; segments of 0.3 m lower the values with the neutral by 0.2 to
-    0.3 %.
+    The latter is given in percent of station 21 and occurs at the printed ring. With
+    the neutral also the currents that the rings of the stations leak: 18.3, 18.6 and
+    18.4 A of 100 A. The limit of 1 % is the accuracy that the paper names for its own
+    method. A rod is one segment here; in ``mom`` segments of 0.3 m lower the potentials
+    and the currents with the neutral by 0.2 to 0.3 %.
     """
     engine = gf.create_engine(backend=backend, segment_length=1.5, frequencies=[0.0])
     result = _district(neutral).solve(engine)

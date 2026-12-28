@@ -56,8 +56,10 @@ class InertConfigurationWarning(UserWarning):
     field or a soil ``relative_permittivity``: every backend uses the
     quasi-static conduction-current formulation with remote-earth
     boundary conditions, so these values do not change any result. A
-    ``lumped_series_resistance_ohm`` of a conductor without a
-    ``cross_section``, which is an ideal bond, has no effect either.
+    ``lumped_series_resistance_ohm`` or an ``inductance_model`` of a
+    conductor without a ``cross_section``, which is an ideal bond, has no
+    effect either, nor has the ``inductance_model`` of a conductor with a
+    series resistance of at most 1e-6 Ω.
     Filter it like any warning category, e.g.
     ``warnings.simplefilter("ignore", InertConfigurationWarning)``.
     """

@@ -321,17 +321,17 @@ Each cell gives article / groundfield in Ω. The first depth of each soil lies i
 | Layers in Ω·m (thickness of all but the last) | Depth | 4 meshes | 16 meshes |
 |---|---|---|---|
 | 2000 / 100 / 1000 (3 m) | 1.5 m | 24.46 / 24.37 | 19.40 / 19.41 |
-| | 4.5 m | 7.99 / 7.97 | 7.86 / 7.85 |
-| | 15 m | 16.16 / 16.15 | 13.86 / 13.87 |
+| 2000 / 100 / 1000 (3 m) | 4.5 m | 7.99 / 7.97 | 7.86 / 7.85 |
+| 2000 / 100 / 1000 (3 m) | 15 m | 16.16 / 16.15 | 13.86 / 13.87 |
 | 50 / 1000 / 100 (3 m) | 1.5 m | 2.57 / 2.58 | 2.51 / 2.51 |
-| | 4.5 m | 8.67 / 8.70 | 6.15 / 6.19 |
-| | 15 m | 1.85 / 1.85 | 1.63 / 1.63 |
+| 50 / 1000 / 100 (3 m) | 4.5 m | 8.67 / 8.70 | 6.15 / 6.19 |
+| 50 / 1000 / 100 (3 m) | 15 m | 1.85 / 1.85 | 1.63 / 1.63 |
 | 1000 / 750 / 500 / 250 / 150 / 100 (2 m) | 1 m | 12.95 / 12.98 | 10.48 / 10.55 |
-| | 5 m | 6.06 / 6.07 | 4.87 / 4.88 |
-| | 15 m | 1.97 / 1.97 | 1.75 / 1.75 |
+| 1000 / 750 / 500 / 250 / 150 / 100 (2 m) | 5 m | 6.06 / 6.07 | 4.87 / 4.88 |
+| 1000 / 750 / 500 / 250 / 150 / 100 (2 m) | 15 m | 1.97 / 1.97 | 1.75 / 1.75 |
 | 100 / 150 / 250 / 500 / 750 / 1000 (2 m) | 1 m | 7.01 / 7.02 | 6.86 / 6.87 |
-| | 5 m | 8.01 / 8.00 | 7.50 / 7.50 |
-| | 15 m | 15.48 / 15.47 | 13.16 / 13.17 |
+| 100 / 150 / 250 / 500 / 750 / 1000 (2 m) | 5 m | 8.01 / 8.00 | 7.50 / 7.50 |
+| 100 / 150 / 250 / 500 / 750 / 1000 (2 m) | 15 m | 15.48 / 15.47 | 13.16 / 13.17 |
 
 The wires have a radius of 1 cm. The article does not state it; Zou et al. (2015) do, who
 solve the same grids.
@@ -339,9 +339,10 @@ solve the same grids.
 In three or more layers `mom_sommerfeld` takes wires in the top layer only. The 3-D `fem` takes
 them in any layer, but its default mesh would have 6 and 10 million nodes for these two grids,
 more than the limit of 2 million. The wires lie at least 1 m from every interface, so a coarser
-mesh is possible: with `FemOptions(source_radius=0.5, growth=1.0)` it has about 0.5 and
-0.7 million nodes, and a solve takes one to two minutes and up to 2.5 GB. `fem` then meets all 40
-resistances that the article prints for deeper layers, down to 50 m, within −0.3 … +0.6 %.
+mesh is possible: with `FemOptions(source_radius=0.5, growth=1.0)` it has 0.5 … 0.7 million
+nodes for the grid with 4 meshes and 0.7 … 0.9 million for the one with 16. A solve takes half a
+minute to two minutes and up to 2.5 GB. `fem` then meets all 40 resistances that the article
+prints for deeper layers, down to 50 m, within −0.3 … +0.6 %.
 
 **A thick wire in two-layer soil.** Li et al. (2006) quote from an earlier paper the
 resistance of a wire of 20 m with a radius of 16 cm, 1 m deep in 2 m of 100 Ω·m over
@@ -394,10 +395,11 @@ At all 59 points read from the ten curves `mom` lies 2.7 … 13.5 % above the cu
 values can be read to about 1 %, small ones only to 0.03 … 0.05 Ω, which is 6 … 10 % at
 0.51 Ω. The standard does not state the diameter of the conductor, whether it is bare, the
 frequency and the point at which the current enters. Taken here: bare, 12.5 mm,
-0.193 Ω/km, 50 Hz and one end. A thicker conductor would fit better: with 25 mm the
-differences in the table are −1 … +9 %, and the values for the shortest conductors, on which
-resistance, frequency and feed have no effect, belong to 20 … 24 mm in all ten soils. Fed
-in its middle, a conductor of the length at which a curve ends would lie 21 … 24 % below it.
+0.193 Ω/km (IEC 60228), 50 Hz and one end. A thicker conductor would fit better: with 25 mm
+the differences in the table are −1 … +9 %, and the values for the shortest conductors, on
+which resistance, frequency and feed have no effect, belong to 20 … 24 mm in all ten soils.
+Fed in its middle, a conductor of the length at which a curve ends would lie 21 … 24 % below
+it.
 
 The standard also names the length beyond which a longer conductor no longer helps,
 from 0.7 km in 50 Ω·m to 10.3 km in 10 000 Ω·m. `mom` confirms it: at that length the
@@ -446,9 +448,9 @@ The positions of buildings, rods and pipes and the lengths of the pipes and of t
 are read from a figure of the paper that gives no dimensions. The neutral is insulated: the
 currents that the paper prints along it fall only by what the rods and rings take. Two inputs
 are not in the paper, and the choice made here is the one that fits its values: the pipes are
-not bonded where they cross, and the rods begin 0.5 m deep, like the rings. With bonded pipes
-station 16 would be at 15.2 V instead of 13.6 V without a neutral. Rods that begin at the
-surface would raise the potentials with the neutral to 2 % above the paper.
+not bonded where they cross, and the rods begin 0.5 m deep, like the rings. Without a
+neutral, bonded pipes would put station 16 at 15.2 V instead of 13.6 V. With the neutral,
+rods that begin at the surface would raise the potentials to 2 % above the paper.
 
 The paper solves at power frequency and gives the neutral 0.393 + j0.101 Ω/km. Here the
 resistance alone enters, at direct current; the reactance would only turn the phases, by at
@@ -718,6 +720,9 @@ between direct current and 50 Hz or 1 kHz within 2 %. What the older setting
   J.4 and J.5 (pages 60 and 61 of DIN EN 50522:2023-10).
 - IEC 60228:2023. *Conductors of insulated cables*. 95 mm² of plain copper, class 2: 0.193 Ω/km
   at 20 °C (Table 4, page 17 of DIN EN IEC 60228:2024-12).
+- IEC 60287-1-1:2023. *Electric cables — Calculation of the current rating — Part 1-1: Current
+  rating equations (100 % load factor) and calculation of losses — General*. Clause 5.1.3, skin
+  effect factor $y_s$ (values as printed in CIGRE Technical Brochure 880).
 - IEC 60909-3:2009. *Short-circuit currents in three-phase AC systems — Part 3: Currents
   during two separate simultaneous line-to-earth short circuits and partial
   short-circuit currents flowing through earth*. Table 2, Eqs. (37) and (48), Annexes A, C

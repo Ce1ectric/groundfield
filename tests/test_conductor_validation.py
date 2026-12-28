@@ -41,37 +41,51 @@ def test_cross_section_in_mm2_warns() -> None:
 
 
 @pytest.mark.parametrize(
-    "setting",
-    [{"lumped_series_resistance_ohm": 10.0}, {"inductance_model": "neumann"}],
-    ids=["resistance", "inductance"],
+    ("setting", "ideal", "real"),
+    [
+        (
+            {"lumped_series_resistance_ohm": 10.0},
+            {"cross_section": None},
+            {"cross_section": "from_radius"},
+        ),
+        (
+            {"inductance_model": "neumann"},
+            {"cross_section": None},
+            {"cross_section": "from_radius"},
+        ),
+        (
+            {"inductance_model": "neumann", "cross_section": "from_radius"},
+            {"lumped_series_resistance_ohm": 1e-6},
+            {"lumped_series_resistance_ohm": 1e-5},
+        ),
+    ],
+    ids=["resistance", "inductance", "inductance without losses"],
 )
-def test_impedance_without_cross_section_warns(setting) -> None:
-    """It has no effect there: the conductor is an ideal bond."""
+def test_impedance_of_an_ideal_bond_warns(setting, ideal, real) -> None:
+    """It has no effect: the solver joins the two ends of the conductor to one node."""
     from groundfield.utils import InertConfigurationWarning
 
-    drop = {}
-    for section in (None, "from_radius"):
+    drop = []
+    for more, expected in ((ideal, 1), (real, 0)):
         world = _world()
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            gf.create_conductor(
-                world, name="ab", start="a", end="b", cross_section=section, **setting
-            )
+            gf.create_conductor(world, name="ab", start="a", end="b", **setting, **more)
         inert = [w for w in caught if w.category is InertConfigurationWarning]
-        assert len(inert) == (1 if section is None else 0)
+        assert len(inert) == expected
         for warning in inert:
             text = str(warning.message)
             assert "'ab'" in text and next(iter(setting)) in text
             assert warning.filename == __file__  # the user's line, not pydantic's
         listed = [f.subjects for f in gf.diagnose(world).by_category("inert")]
-        assert listed == ([("ab",)] if section is None else [])
+        assert listed == [("ab",)] * expected
 
         gf.create_source(world, attached_to="a", magnitude=1.0)
         result = world.solve(gf.create_engine(frequencies=[1000.0]))
         near, far = (result.electrode_potentials[name][0] for name in "ab")
-        drop[section] = abs(near - far)
-    assert drop[None] == pytest.approx(0.0, abs=1e-9)
-    assert drop["from_radius"] > 0.05
+        drop.append(abs(near - far))
+    assert drop[0] == pytest.approx(0.0, abs=1e-9)
+    assert drop[1] > 0.05
 
 
 @pytest.mark.finding("10.67")

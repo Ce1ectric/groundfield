@@ -37,8 +37,8 @@ or non-positive physical values raise with the parameter name; a cross
 section above $10^{-2}\\,\\mathrm{m^2}$ warns (a value in mm² such as
 ``cross_section=50`` would otherwise be a silent ideal short of
 6.7 nΩ); a distributed conductor must have a finite series resistance; a
-lumped series resistance or an inductance model without a cross section
-warns, because it has no effect.
+lumped series resistance or an inductance model that an ideal bond leaves
+unused warns.
 """
 
 from __future__ import annotations
@@ -267,9 +267,9 @@ class Conductor(BaseModel):
             "(``Engine.earth_inductive_model``: Sommerfeld, Carson or the "
             "perfect mirror). The longitudinal-branch impedance becomes "
             "$Z_b = R + j\\omega L + \\Delta Z(\\omega)$, evaluated per "
-            "frequency. Has no effect on an ideal bond "
-            "(:attr:`cross_section` is ``None``), which warns with "
-            "``InertConfigurationWarning``."
+            "frequency. Has no effect on an ideal bond (:meth:`is_ideal`: "
+            "no :attr:`cross_section`, or a series resistance of at most "
+            "1e-6 Ω), which warns with ``InertConfigurationWarning``."
         ),
     )
     lumped_series_resistance_ohm: float | None = Field(
@@ -382,15 +382,19 @@ class Conductor(BaseModel):
                 "ideal bond."
             )
         idle = self._settings_without_effect()
-        if idle:
+        if idle is not None:
             # Local import: the solver package imports this module.
             from groundfield.solver.registry import warn_external
 
+            remedy = (
+                "Set cross_section (e.g. 'from_radius') to give it an impedance."
+                if self.cross_section is None
+                else "Give it a larger resistance (e.g. "
+                "lumped_series_resistance_ohm=1e-5) to keep its inductance."
+            )
             warn_external(
-                f"Conductor {self.name!r}: {' and '.join(idle)} "
-                f"{'have' if len(idle) > 1 else 'has'} no effect without a "
-                "cross_section: the conductor is an ideal bond of its two ends. "
-                "Set cross_section (e.g. 'from_radius') to give it an impedance.",
+                f"Conductor {self.name!r}: {idle}: the conductor is an ideal "
+                f"bond of its two ends. {remedy}",
                 InertConfigurationWarning,
             )
         if self.resistance_model == "skin":
@@ -408,29 +412,41 @@ class Conductor(BaseModel):
             self._check_shield_resistance_model()
         return self
 
-    def _settings_without_effect(self) -> list[str]:
-        """Impedance settings that an ideal bond leaves unused.
+    def _settings_without_effect(self) -> str | None:
+        """Name the impedance settings that an ideal bond leaves unused.
 
-        Without a ``cross_section`` the solver joins the two ends of the
-        conductor to one node; a lumped resistance or an inductance model
-        then has no branch to act in. Read by the validator (a warning) and
-        by :func:`~groundfield.diagnostics.diagnose` (category ``inert``).
+        The solver joins the two ends of an ideal bond to one node
+        (:meth:`is_ideal`), so there is no branch in which a lumped
+        resistance (without a ``cross_section``) or an inductance model could
+        act. Read by the validator (a warning) and by
+        :func:`~groundfield.diagnostics.diagnose` (category ``inert``).
 
         Returns
         -------
-        list[str]
-            The settings as ``"name=value"``; empty with a ``cross_section``.
+        str or None
+            The settings and the reason, for example
+            ``"inductance_model='neumann' has no effect without a
+            cross_section"``; ``None`` if every setting acts.
         """
-        if self.cross_section is not None:
-            return []
+        if not self.is_ideal():
+            return None
         idle = []
-        if self.lumped_series_resistance_ohm:
+        if self.cross_section is None and self.lumped_series_resistance_ohm:
             idle.append(
                 f"lumped_series_resistance_ohm={self.lumped_series_resistance_ohm:g}"
             )
         if self.inductance_model is not None:
             idle.append(f"inductance_model={self.inductance_model!r}")
-        return idle
+        if not idle:
+            return None
+        reason = (
+            "without a cross_section"
+            if self.cross_section is None
+            else f"with a series resistance of {self.series_resistance:.3g} ohm, at "
+            "or below the ideal threshold of 1e-6 ohm"
+        )
+        verb = "have" if len(idle) > 1 else "has"
+        return f"{' and '.join(idle)} {verb} no effect {reason}"
 
     def _check_shield_resistance_model(self) -> None:
         """Reject the solid-round skin model on a cable shield.

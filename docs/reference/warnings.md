@@ -658,15 +658,19 @@ replacement and the earliest removal.
 
 **When:** emitted when a public setting is stored but read by no backend:
 a non-default `BoundaryConditions` field, a soil `relative_permittivity`
-(also in the generator soil specs), or `lumped_series_resistance_ohm` or
-`inductance_model` of a conductor without a `cross_section`.
+(also in the generator soil specs), `lumped_series_resistance_ohm` or
+`inductance_model` of a conductor without a `cross_section`, or
+`inductance_model` of a conductor with a series resistance of 10⁻⁶ Ω or less.
 
 **What it means:** the setting has no effect. Every backend uses the
 quasi-static conduction-current model with remote earth as reference. A
-conductor without a `cross_section` is an ideal bond of its two ends.
+conductor without a `cross_section`, or with 10⁻⁶ Ω or less, is an ideal bond
+of its two ends.
 
 **What to do:** remove the setting. To give the conductor its resistance and
-inductance, set its `cross_section`, for example `"from_radius"`.
+inductance, set its `cross_section`, for example `"from_radius"`. For an
+inductance without losses set `lumped_series_resistance_ohm` a little above
+the limit as well, for example to `1e-5`.
 
 ### `CrossSectionUnitWarning`
 

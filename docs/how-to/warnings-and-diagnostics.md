@@ -197,7 +197,8 @@ Details of some rows:
 - **`InertConfigurationWarning`** covers boundary conditions and the
   relative permittivity; neither has an effect below 1 kHz. It also covers
   `lumped_series_resistance_ohm` and `inductance_model` of a conductor
-  without a `cross_section`: such a conductor is an ideal bond.
+  without a `cross_section`, and `inductance_model` of one with a series
+  resistance of 10⁻⁶ Ω or less: such a conductor is an ideal bond.
 - **The rho-f warnings**: tutorial
   [T04](../tutorials/T04_frequency_response_and_rho_f.ipynb) fits and
   checks rho-f models.
