@@ -66,7 +66,7 @@ series, the asymptotic form and a quadrature in between:
 2. **Intermediate $a$** ($0.25 < a \\le 15$) — direct
    **numerical quadrature** of Carson's $J(p, q)$: a composite,
    geometrically graded Gauss–Legendre rule along two rays in the
-   complex plane, on which the integrand does not oscillate
+   complex plane, on which the integrand falls quickly
    (:func:`_p_q_quadrature`). The series converges
    there as well, but the order it needs grows with $a$ (at $a = 5$
    order 12 is $3\\cdot 10^{-3}$ off, order 40 at round-off).
@@ -83,7 +83,9 @@ $10^{-7}$ or better.
 
 Up to 2026.12.0 QUADPACK's Fourier integrator evaluated the integral at
 every angle but 0. It gave $P = 0$, and mostly $Q = 0$ as well, for two
-wires almost, but not exactly, above each other (:func:`_p_q_quadrature`).
+wires whose horizontal distance is not zero but below about $10^{-3}$ of
+the sum of their heights: almost above each other, or side by side a few
+centimetres apart (:func:`_p_q_quadrature`).
 
 Until the calendar release 2026.11 the small-$a$ regime used Carson's
 short form (eqs. 34/35: no $a^2$ term
@@ -123,7 +125,7 @@ References
   complex ground return plane: a simplified model for homogeneous and
   multi-layer earth return. *IEEE Trans. PAS* **100**(8), 3686–3693.
 - Dommel, H. W. (1986). *EMTP Theory Book*. Bonneville Power
-  Administration, Portland, sec. 4.1.4 (coefficients of the series).
+  Administration, Portland (coefficients of the series).
 - Watson, N., & Arrillaga, J. (2018). *Power Systems Electromagnetic
   Transients Simulation*, 2nd ed., IET, sec. 6.4 (complex depth).
 """
@@ -174,7 +176,7 @@ def _small_a_coefficients(order: int) -> tuple[dict, dict, dict]:
     """Series coefficients $b_i$, $c_i$, $d_i$ up to ``order``.
 
     The coefficients of Carson's eqs. 32/33 in the notation of the EMTP
-    Theory Book, sec. 4.1.4: $b_1 = \\sqrt2/6$, $b_2 = 1/16$,
+    Theory Book: $b_1 = \\sqrt2/6$, $b_2 = 1/16$,
     $|b_i| = |b_{i-2}|/(i(i+2))$ with the sign of $b_i$ equal to
     $+1$ for $i = 1..4$, $-1$ for $i = 5..8$, $+1$ for $i = 9..12$,
     and so on; $c_2$ as above, $c_i = c_{i-2} + 1/i + 1/(i+2)$;
@@ -205,10 +207,9 @@ _B_SMALL_A, _C_SMALL_A, _D_SMALL_A = _small_a_coefficients(_SMALL_A_ORDER)
 # than Carson's.
 _REGIME_SMALL_MAX = 0.25
 _REGIME_LARGE_MIN = 15.0
-# Above this angle the a > 5 asymptotic expansion degrades (measured
-# absolute errors up to ~2e-3 near the regime boundary at
-# theta ~ 89°); route through the quadrature instead
-# (audit 2026-07-08, WP-B2).
+# Above this angle the asymptotic expansion is less accurate (at 90° up to
+# 4e-7 off at a = 15 and 3.4e-3 at Carson's a = 5); the quadrature takes
+# over there (audit 2026-07-08, WP-B2).
 _ASYMPTOTE_THETA_MAX = 1.4  # rad, ~80.2°
 
 # Gauss–Legendre nodes of the composite rule of the intermediate regime:
@@ -412,7 +413,7 @@ def _p_q_quadrature(a: float, theta: float) -> tuple[float, float]:
     from about $10^{-9}$ rad to $1.1\\cdot 10^{-3}$ rad (smallest $a$) or
     $0.7\\cdot 10^{-3}$ rad (largest $a$): it returned $P = 0$ there, and
     below $6.3\\cdot 10^{-4}$ rad $Q = 0$ as well. At rare single points it
-    was up to $2\\cdot 10^{-6}$ off.
+    was up to $3\\cdot 10^{-5}$ off.
 
     Parameters
     ----------
@@ -504,7 +505,8 @@ def carson_p_q(a: float, theta: float) -> tuple[float, float]:
     theta : float
         Angle of the image-distance vector to the vertical, in
         radians. $\\theta = 0$ for the self-impedance correction,
-        $\\theta = \\arctan(d/(h_i+h_j))$ for the mutual.
+        $\\theta = \\arctan(d/(h_i+h_j))$ for the mutual. $P$ and $Q$ are
+        even in $\\theta$, so the sign does not matter.
 
     Returns
     -------
@@ -514,11 +516,17 @@ def carson_p_q(a: float, theta: float) -> tuple[float, float]:
     Raises
     ------
     ValueError
-        If ``a`` is negative.
+        If ``a`` is negative, or ``theta`` beyond 90°, where the integral
+        does not exist.
     """
     if a < 0.0:
         raise ValueError(f"Carson parameter a must be non-negative, got {a}")
-    return _carson_p_q_cached(float(a), float(theta))
+    theta = abs(float(theta))
+    if theta > 0.5 * math.pi:
+        raise ValueError(
+            f"Carson's integral exists for angles up to 90° only, got {theta} rad"
+        )
+    return _carson_p_q_cached(float(a), theta)
 
 
 @lru_cache(maxsize=1 << 16)

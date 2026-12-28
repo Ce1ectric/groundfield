@@ -4,11 +4,12 @@ Covers the two measurably wrong integrals found by the audit:
 
 * **N3 — Carson intermediate regime.** The historic 64-node
   Gauss–Legendre on ``[0, 30/p]`` failed for near-perpendicular
-  geometries (buried-pair mutuals, small ``p``): measured errors up
-  to −36 % (P) / +67 % (Q). Later versions are described in ADR-0005,
-  regime 2. The reference values below were computed with an
-  independent composite per-half-period Gauss rule plus Euler
-  acceleration of the alternating tail (agreement 1e-11).
+  geometries (buried-pair mutuals, small ``p``), for example −36 % in P
+  at a = 0.44 and 88.6°, +67 % in Q at a = 1.6 and 89.3°. Later
+  versions are described in ADR-0005, regime 2. The reference values
+  below were computed with an independent composite per-half-period
+  Gauss rule plus Euler acceleration of the alternating tail (agreement
+  1e-11).
 * **F2 — large-a asymptote.** The ``a^-3`` term of Q was missing its
   ``1/sqrt(2)``; the expansion additionally degrades for
   ``theta > ~80 deg`` and is now bypassed there.

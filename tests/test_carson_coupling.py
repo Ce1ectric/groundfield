@@ -124,7 +124,7 @@ def test_all_examples_holds_the_printed_ones_and_the_own_values() -> None:
     assert len(examples) == 9
     assert all(ex.source.startswith("Carson 1926") for ex in examples[:5])
     assert examples[5:] == REGRESSION_ANCHORS
-    # The old name of the own values; Tleis prints none of them.
+    # The old name of the own values; they are not taken from Tleis.
     assert reference.TLEIS_TAB_3_2 is REGRESSION_ANCHORS
 
 
@@ -211,11 +211,11 @@ def test_railway_25hz_explicit() -> None:
 @pytest.mark.parametrize("theta", [0.0, math.pi / 6.0, math.pi / 3.0])
 def test_continuity_small_to_quadrature(theta: float) -> None:
     """At $a = 0.25$ Carson's series (Eqs. 32/33, to $a^{12}$) and the
-    quadrature give the same $P$ and $Q$ (measured difference ≤ 9e-11)."""
+    quadrature give the same $P$ and $Q$ to round-off."""
     P_small, Q_small = _p_q_small(0.25, theta)
     P_quad, Q_quad = _p_q_quadrature(0.25, theta)
-    assert P_small == pytest.approx(P_quad, abs=1e-9)
-    assert Q_small == pytest.approx(Q_quad, abs=1e-9)
+    assert P_small == pytest.approx(P_quad, abs=1e-13)
+    assert Q_small == pytest.approx(Q_quad, abs=1e-13)
 
 
 @pytest.mark.parametrize("a, bound", [(5.0, 1e-3), (15.0, 1e-7)])

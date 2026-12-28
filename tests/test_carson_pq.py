@@ -174,34 +174,64 @@ def test_quadrature_matches_the_closed_form_at_every_angle(a, theta) -> None:
     assert Q == pytest.approx(exact.imag, abs=1e-13)
 
 
-@pytest.mark.parametrize("a, theta_deg", [(15.36, 89.2), (28.0, 89.9), (90.0, 85.0)])
-def test_quadrature_far_from_the_wire(a, theta_deg) -> None:
-    """Steep angles beyond a = 15; up to 2026.12.0 errors of up to 2e-6."""
-    theta = math.radians(theta_deg)
+@pytest.mark.parametrize(
+    "a, theta",
+    [
+        (0.8970101852786552, 0.32709734724736195),
+        (15.64700690602126, 1.5533219415310813),
+        (28.0, math.radians(89.9)),
+        (90.0, math.radians(85.0)),
+    ],
+)
+def test_quadrature_at_single_points(a, theta) -> None:
+    """One ordinary angle and three steep ones beyond a = 15.
+
+    2026.12.0 was 2.6e-5 off (Q) at the first point, 1.7e-6 (P) at the second
+    and 2e-10 at the third; its integrator failed at rare points without a sign.
+    """
     exact = _closed_form(a, theta)
     P, Q = carson_p_q(a, theta)
     assert P == pytest.approx(exact.real, abs=1e-13)
     assert Q == pytest.approx(exact.imag, abs=1e-13)
 
 
-@pytest.mark.parametrize("heights", [(20.0, 15.0), (10.0, -1.0)])
-def test_two_wires_almost_above_each_other(heights) -> None:
-    """An offset of 1 mm must not change the coupling of two wires.
+@pytest.mark.parametrize("a", [0.2, 1.0, 20.0])
+@pytest.mark.parametrize("theta", [0.7, 1.3, 1.5])
+def test_p_and_q_are_even_in_the_angle(a, theta) -> None:
+    """2026.12.0 read Q = 1.03 instead of 0.40 at a = 1 and -1.3 rad."""
+    assert carson_p_q(a, -theta) == carson_p_q(a, theta)
 
-    1 kHz in 10 Ω·m; two overhead wires, and one above and one below the surface.
+
+def test_an_angle_beyond_90_degrees_is_refused() -> None:
+    """The integral does not exist there; 2026.12.0 returned a number."""
+    right_angle = math.pi / 2.0
+    exact = _closed_form(1.0, right_angle)
+    assert complex(*carson_p_q(1.0, right_angle)) == pytest.approx(exact, abs=1e-13)
+    with pytest.raises(ValueError, match="up to 90°"):
+        carson_p_q(1.0, right_angle + 1e-6)
+
+
+@pytest.mark.parametrize(
+    "h, other, distance",
+    [(20.0, 15.0, 1e-3), (10.0, 10.0, 1e-2), (10.0, -1.0, 1e-3)],
+    ids=["above each other", "side by side", "overhead and buried"],
+)
+def test_two_wires_with_a_very_small_horizontal_distance(h, other, distance) -> None:
+    """1 mm or 1 cm must not change the earth return of two wires.
+
+    1 kHz in 10 Ω·m. In 2026.12.0 the resistance of the first two pairs was 0.
     """
-    h, other = heights
     omega, sigma = 2.0 * math.pi * 1000.0, 0.1
     if other > 0.0:
-        above, near = (
-            carson_mutual_correction(omega, h, other, x, sigma) for x in (0.0, 1e-3)
+        without, near = (
+            carson_mutual_correction(omega, h, other, x, sigma) for x in (0.0, distance)
         )
     else:
-        above, near = (
+        without, near = (
             carson_mixed_mutual_correction(omega, h, -other, x, sigma)
-            for x in (0.0, 1e-3)
+            for x in (0.0, distance)
         )
-    assert near == pytest.approx(above, rel=1e-6)
+    assert near == pytest.approx(without, rel=1e-6)
 
 
 @pytest.mark.finding("10.63")
