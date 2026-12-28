@@ -1,20 +1,22 @@
-r"""Layered (Pollaczek/Sunde) earth-return line impedance reference.
+r"""Earth-return line impedance of conductors buried in two-layer soil.
 
 The per-unit-length **self** and **mutual** impedances of conductors
 buried in a two-layer earth, as exact quasi-static spectral integrals.
-This is the layered, buried-conductor companion to
-:func:`groundfield.references.earth_return.carson_self_impedance`: where
-Carson gives the homogeneous equivalent-depth closed form, this gives the
-spectral integral over a stratified earth, and reduces to Pollaczek's
-homogeneous form for ``rho_1 == rho_2``.
+Pollaczek (1926) treats the homogeneous earth; the two-layer amplitude
+is the one of Tsiamitros et al. (2005). The module is the layered,
+buried-conductor companion to
+:func:`groundfield.references.earth_return.carson_self_impedance`: that
+function is the closed form with an equivalent depth in a homogeneous
+earth, this module evaluates the spectral integral of a stratified earth
+and reduces to Pollaczek's homogeneous form for ``rho_1 == rho_2``.
 
 It is the analytic per-unit-length quantity that the assembled
 Sommerfeld/Pollaczek stack (``earth_inductive_model="sommerfeld"``) does
 **not** expose directly — the assembled stack builds a PEEC segment
 inductance matrix, from which a single per-unit-length line impedance
 cannot be read back without an ill-defined return-path assumption. This
-closed integral form therefore both (a) serves callers that need a
-frequency- and layer-dependent series impedance belag ``z'(f)`` (e.g. a
+integral form therefore both (a) serves callers that need a frequency-
+and layer-dependent series impedance per unit length ``z'(f)`` (e.g. a
 reduced nodal network of a distribution earthing system) and (b) gives
 groundfield an independent per-unit-length reference against which the
 assembled stack's earth-return reactance can be benchmarked.
@@ -97,26 +99,30 @@ assembled inductive stack (``include_internal=True``, the default of
 
 Limiting cases (all covered by the regression tests):
 
-* ``rho_1 == rho_2`` — homogeneous Pollaczek, which matches
-  :func:`carson_self_impedance` to well under 1 % in the reactance across
-  50 Hz – 1 kHz; the earth-return resistance sits slightly **above**
-  :math:`\omega\mu_0/8` (Carson's low-frequency, surface-return limit) and
+* ``rho_1 == rho_2`` — homogeneous Pollaczek, which matches the closed
+  form :func:`carson_self_impedance` to well under 1 % in the reactance
+  across 50 Hz – 1 kHz; the earth-return resistance sits slightly
+  **above** :math:`\omega\mu_0/8` (its limit at low frequency) and
   **rises** with burial depth and with frequency.
 * ``h_1 → ∞`` — upper layer only; ``h_1 → 0`` (conductor in layer 2) —
   lower layer only.
-* two-layer — the reactance lies within the
-  ``[carson(rho_1), carson(rho_2)]`` bracket, weighted toward the deeper,
-  more conductive layer at low frequency.
+* two-layer — the reactance lies between the values of the two
+  homogeneous soils while the upper layer is thinner than about 0.65 of
+  its skin depth, near the value of the lower layer when it is much
+  thinner. With a thicker upper layer it overshoots the value of the
+  upper soil by at most 6 % of the difference between the two values and
+  then settles on it.
 
 References
 ----------
 - Pollaczek, F. (1926). Über das Feld einer unendlich langen
   wechselstromdurchflossenen Einfachleitung. *Elektr. Nachr.-Techn.*
-  **3**, 339–359.
-- Sunde, E. D. (1949). *Earth Conduction Effects in Transmission
-  Systems*, Van Nostrand, §§ 3–4 (buried-conductor earth-return, layered
-  surface impedance).
-- Wait, J. R. (1970). *Electromagnetic Waves in Stratified Media*, §2.
+  **3**, 339–359 (homogeneous earth).
+- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
+  Systems*, Dover, ch. 4 (earth-return impedance).
+- Wait, J. R. (1970). *Electromagnetic Waves in Stratified Media*,
+  2nd ed., Pergamon, ch. II (reflection from horizontally stratified
+  media).
 - Tsiamitros, D. A. et al. (2005). Earth return path impedances of
   underground cables for the two-layer earth case.
   *IEEE Trans. Power Delivery* **20**(3), 2174–2181 (Eq. 8).
@@ -372,14 +378,15 @@ def pollaczek_self_impedance(
     depth: float,
     gmr: float,
 ) -> complex:
-    r"""Layered Pollaczek earth-return **self** impedance per unit length (Ω/m).
+    r"""Earth-return **self** impedance of a conductor in two-layer soil (Ω/m).
 
     Exact two-layer, buried-conductor series impedance
     :math:`Z' = R' + jX'` (quasi-static), earth-return only — no internal
     conductor resistance; the internal inductance is included only through
     ``gmr`` (see the module docstring). Reduces to Pollaczek's homogeneous
-    form for ``rho_1 == rho_2`` and agrees with
-    :func:`carson_self_impedance` in the reactance.
+    form for ``rho_1 == rho_2``, whose reactance agrees with the closed
+    form :func:`carson_self_impedance` within 0.2 % down to a depth of 1 m
+    and within 0.6 % down to 3 m (30 to 3000 Ω·m, 50 Hz to 1 kHz).
 
     Parameters
     ----------
@@ -433,7 +440,7 @@ def pollaczek_mutual_impedance(
     depth_j: float,
     separation: float,
 ) -> complex:
-    r"""Layered Pollaczek earth-return **mutual** impedance per unit length (Ω/m).
+    r"""Earth-return **mutual** impedance of two conductors in two-layer soil (Ω/m).
 
     The per-unit-length coupling impedance between two parallel buried
     conductors — each closing its current through the earth — over a
@@ -469,14 +476,14 @@ def pollaczek_mutual_impedance(
     Together with two self impedances it forms the :math:`2\times2` loop
     impedance matrix of the coupled pair.
 
-    Limiting behaviour (covered by the tests): it reduces to the homogeneous
-    Carson mutual impedance
-    (:func:`~groundfield.references.earth_return.carson_mutual_impedance`)
-    when :math:`\rho_1 = \rho_2` (reactance to well under 1 % at low
-    frequency), its magnitude is below the self impedance and decays
-    monotonically with the separation :math:`x`, and its two-layer reactance
-    lies within the two homogeneous Carson bounds, deep-layer dominated at
-    low frequency.
+    Limiting behaviour (covered by the tests): for :math:`\rho_1 = \rho_2`
+    it agrees with the closed form
+    :func:`~groundfield.references.earth_return.carson_mutual_impedance`
+    (reactance to well under 1 % at low frequency), its magnitude is below
+    the self impedance and decays monotonically with the separation
+    :math:`x`, and its two-layer reactance lies between the values of the
+    two homogeneous soils while the upper layer is thin against its skin
+    depth, near the value of the lower layer at low frequency.
 
     Parameters
     ----------

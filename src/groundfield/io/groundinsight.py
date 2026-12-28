@@ -27,9 +27,11 @@ Both fit families exported here are projected onto that symbol set:
   is already in the canonical ``(rho, f)`` form
 
   $$
-  Z(\\rho, f) \\;=\\; k_1\\rho \\;+\\; (k_2 + j k_3)\\,f
-                    \\;+\\; (k_4 + j k_5)\\,f\\,\\rho.
+  Z(\\rho, f) \\;=\\; k_0 \\;+\\; k_1\\rho \\;+\\; (k_2 + j k_3)\\,f
+                    \\;+\\; (k_4 + j k_5)\\,f\\,\\rho,
   $$
+
+  the constant $k_0$ only when it is not zero.
 
 * :class:`~groundfield.postprocess.vector_fitting.VectorFitResult`
   is a rational function of the Laplace variable

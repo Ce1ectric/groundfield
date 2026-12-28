@@ -1,7 +1,7 @@
 """Independent thin-wire solver for reference values (homogeneous, two-layer).
 
 A Galerkin method of moments with exact line-segment potentials, written from
-the textbook image formulas of the two-layer earth (Tagg 1964; Sunde 1949).
+the textbook image formulas of the two-layer earth (Tagg 1964; Sunde 1968).
 It shares no code with groundfield and imports nothing from it. Every segment
 carries its own current; the segments of one net have one potential.
 

@@ -4,8 +4,8 @@ The envelope walks ``n_angles`` equally spaced directions from the centroid
 of the wires. They hit the rounded corners of the curve 1 m outside the
 wires only by chance, and the touch voltage is largest there. The corners of
 a 60 m × 40 m grid lie at 33.7° from its centre, between the 30° and 45°
-rays of the default 24 directions. Case study E03 found that envelope 12 …
-28 % low in two-layer soil, on the unsafe side; dense rays (360) and a touch
+rays of the default 24 directions. Case study E03 finds that envelope 11 …
+27 % low in two-layer soil, on the unsafe side; dense rays (360) and a touch
 point at the corner post agreed with each other. Square grids were
 unaffected, because their diagonals lie on multiples of 15°.
 

@@ -170,9 +170,8 @@ def _cross_layer_world():
 
 
 def test_mom_solves_cross_layer_and_matches_bem() -> None:
-    """mom (Galerkin, solved current distribution) now accepts
-    cross-layer worlds and must agree tightly with bem (collocation
-    on the same kernel, also solved distribution)."""
+    """``mom`` accepts cross-layer worlds. ``bem`` is its deprecated name since
+    2026.11, so the comparison checks the routing, not the numbers."""
     eng_mom = gf.create_engine(backend="mom", segment_length=1.0)
     z_mom = eng_mom.solve(_cross_layer_world()).cluster_impedance("g1")[0]
     eng_bem = gf.create_engine(backend="bem", segment_length=1.0)

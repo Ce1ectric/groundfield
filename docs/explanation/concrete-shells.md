@@ -24,7 +24,8 @@ it radially through the shell: at the radius $r$ the current density is
 $I'/(2\pi r)$ and the field $\rho_c I'/(2\pi r)$, so the voltage across
 the shell is $\int_{r_a}^{r_b}\rho_c I'/(2\pi r)\,\mathrm dr$. In this
 cylindrically symmetric limit the shell and the soil add in series along
-the radius (Sunde 1968, §4.4), and per metre of wire the shell contributes
+the radius (IEEE Std 80-2013, Eq. (63), for a rod; Sunde 1968), and per
+metre of wire the shell contributes
 
 $$
 R'_\text{shell} = \frac{\rho_c}{2\pi}\,\ln\frac{r_b}{r_a} \equiv C
@@ -569,7 +570,7 @@ wire.
 |---|---|
 | Geometry | thin shell around a thin wire, not overlapping a neighbouring wire's shell along its length (at junctions the shells share a region of the size of $r_b$, see [above](#overlapping-shells-at-junctions)) |
 | Current | radial through the shell; the series decomposition holds below 1 kHz for foundation sizes |
-| Concrete | homogeneous $\rho_c$ per electrode; about 30 Ω·m (wet) to tens of kΩ·m (dry), see ADR-0012 |
+| Concrete | homogeneous $\rho_c$ per electrode; about 30 Ω·m (wet) to 3 000 Ω·m and more (dry), see ADR-0012 |
 | Field quantities | the surface potential is that of the bare wire of radius $r_b$ fed through the shell; the shell itself is a series element |
 | Current model | against one current per segment the owner model of the image family is +0.4 … +1.2 % high for grids, at most 0.6 % for encased meshes, 1.4 % for rectangles without braces, 3.6 % for meshes with bare braces and +19.7 % for stars ([table](#the-owner-model-against-one-current-per-segment)) |
 | Backends | `image`, `image_2layer`, `solve_mutual_*`, `mom`, `mom_sommerfeld` and `fem` |
@@ -577,16 +578,18 @@ wire.
 ## Literature
 
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York, §4.4 (wire in concrete in conducting earth).
+  Dover, New York.
+- IEEE Std 80-2013. *IEEE Guide for Safety in AC Substation Grounding*
+  (Eq. (63), after Fagan & Lee: rod in a cylinder of concrete).
 - Ufer, H. G. (1964). Investigation and testing of footing-type grounding
   electrodes for electrical installations. *IEEE Transactions on Power
   Apparatus and Systems* 83(10), 1042–1048.
 - Fagan, E. J., & Lee, R. H. (1970). The use of concrete-enclosed
   reinforcing rods as grounding electrodes. *IEEE Transactions on Industry
   and General Applications* IGA-6(4), 337–348.
-- DIN 18014:2023-06. *Fundamenterder — Planung, Ausführung und
-  Dokumentation*. DIN, Berlin.
-- Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London, ch. 7.
+- DIN 18014:2023-06. *Erdungsanlagen für Gebäude — Planung, Ausführung
+  und Dokumentation*. DIN, Berlin.
+- Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London.
 
 Architecture decision: [ADR-0012](../adr/0012-foundation-concrete-encasement.md)
 and its 2026.11 amendment.

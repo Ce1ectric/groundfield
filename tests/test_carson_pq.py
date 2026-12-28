@@ -1,4 +1,8 @@
-"""Carson's P, Q: large-a asymptote and memoisation (10.46, 10.63)."""
+"""Carson's P, Q: the curves of the paper, regime boundaries and memoisation.
+
+The first test compares with Carson's own Figures 2 and 3. The others belong
+to the findings 10.46 (asymptote, series, quadrature) and 10.63 (memoisation).
+"""
 
 from __future__ import annotations
 
@@ -7,7 +11,50 @@ import math
 import numpy as np
 import pytest
 
-from groundfield.coupling.carson import _p_q_large, _p_q_quadrature, carson_p_q
+from groundfield.coupling.carson import (
+    _p_q_large,
+    _p_q_quadrature,
+    carson_mixed_mutual_correction,
+    carson_mutual_correction,
+    carson_p_q,
+)
+
+# Read from the curves of Carson's Figures 2 and 3 (Bell Syst. Tech. J. 5(4),
+# 1926): r, theta in degrees, P, Q.
+_CURVES = [
+    (1.0, 0.0, 0.258, 0.512),
+    (1.0, 45.0, 0.267, 0.475),
+    (1.0, 90.0, 0.308, 0.360),
+    (2.0, 0.0, 0.192, 0.308),
+    (2.0, 45.0, 0.192, 0.263),
+    (2.0, 90.0, 0.195, 0.112),
+    (3.0, 0.0, 0.153, 0.217),
+    (3.0, 45.0, 0.144, 0.173),
+    (3.0, 90.0, 0.117, 0.032),
+    (4.0, 0.0, 0.127, 0.167),
+    (4.0, 45.0, 0.116, 0.124),
+    (4.0, 90.0, 0.071, 0.001),
+    (5.0, 0.0, 0.108, 0.138),
+    (5.0, 45.0, 0.096, 0.100),
+    (5.0, 90.0, 0.041, 0.000),
+]
+
+
+@pytest.mark.parametrize("r, theta_deg, p_curve, q_curve", _CURVES)
+def test_p_and_q_lie_on_the_curves_of_the_paper(
+    r: float, theta_deg: float, p_curve: float, q_curve: float
+) -> None:
+    """P and Q against values read from Carson's Figures 2 and 3.
+
+    The curves can be read to about 0.002 in P, and in Q to about 0.01 up to
+    r = 1 and 0.004 above. 26 of the 30 readings agree within that. The
+    largest differences are 0.0026 in P (r = 1, 90 degrees), 0.0076 in Q at
+    r = 1 and 0.0063 in Q above (r = 4, 45 degrees); the tolerances are the
+    next round values.
+    """
+    P, Q = carson_p_q(r, math.radians(theta_deg))
+    assert P == pytest.approx(p_curve, abs=0.003)
+    assert Q == pytest.approx(q_curve, abs=0.008 if r <= 1.0 else 0.007)
 
 
 @pytest.mark.finding("10.46")
@@ -97,6 +144,94 @@ def test_theta_zero_quadrature_is_at_round_off(a) -> None:
     p_quad, q_quad = _p_q_quadrature(a, 0.0)
     assert p_quad == pytest.approx(float(mp.re(ref)), abs=1e-13)
     assert q_quad == pytest.approx(float(mp.im(ref)), abs=1e-13)
+
+
+def _closed_form(a: float, theta: float) -> complex:
+    """Carson's J from the closed form in Struve and Neumann functions."""
+    mp = pytest.importorskip("mpmath")
+    # Both functions grow like exp(a) at steep angles and cancel.
+    with mp.workdps(30 + int(a)):
+        root = mp.sqrt(mp.mpc(0, 1))
+
+        def part(z):
+            w = root * z
+            struve = mp.struveh(1, w) - mp.bessely(1, w)
+            return mp.pi * root / (2 * z) * struve - 1 / z**2
+
+        z = mp.mpf(a) * mp.expj(mp.mpf(theta))
+        return complex((part(z) + part(mp.conj(z))) / 2)
+
+
+@pytest.mark.parametrize("a", [0.26, 1.0, 4.0, 14.9])
+@pytest.mark.parametrize(
+    "theta", [1e-9, 1e-6, 1e-4, 6e-4, 1e-3, 2e-3, 0.03, 0.5236, 0.8, 1.4, 1.5707]
+)
+def test_quadrature_matches_the_closed_form_at_every_angle(a, theta) -> None:
+    """Up to 2026.12.0 P was 0 from 1e-9 to about 1e-3 rad, Q mostly as well."""
+    exact = _closed_form(a, theta)
+    P, Q = carson_p_q(a, theta)
+    assert P == pytest.approx(exact.real, abs=1e-13)
+    assert Q == pytest.approx(exact.imag, abs=1e-13)
+
+
+@pytest.mark.parametrize(
+    "a, theta",
+    [
+        (0.8970101852786552, 0.32709734724736195),
+        (15.64700690602126, 1.5533219415310813),
+        (28.0, math.radians(89.9)),
+        (90.0, math.radians(85.0)),
+    ],
+)
+def test_quadrature_at_single_points(a, theta) -> None:
+    """One ordinary angle and three steep ones beyond a = 15.
+
+    2026.12.0 was 2.6e-5 off (Q) at the first point, 1.7e-6 (P) at the second
+    and 2e-10 at the third; its integrator failed at rare points without a sign.
+    """
+    exact = _closed_form(a, theta)
+    P, Q = carson_p_q(a, theta)
+    assert P == pytest.approx(exact.real, abs=1e-13)
+    assert Q == pytest.approx(exact.imag, abs=1e-13)
+
+
+@pytest.mark.parametrize("a", [0.2, 1.0, 20.0])
+@pytest.mark.parametrize("theta", [0.7, 1.3, 1.5])
+def test_p_and_q_are_even_in_the_angle(a, theta) -> None:
+    """2026.12.0 read Q = 1.03 instead of 0.40 at a = 1 and -1.3 rad."""
+    assert carson_p_q(a, -theta) == carson_p_q(a, theta)
+
+
+def test_an_angle_beyond_90_degrees_is_refused() -> None:
+    """The integral does not exist there; 2026.12.0 returned a number."""
+    right_angle = math.pi / 2.0
+    exact = _closed_form(1.0, right_angle)
+    assert complex(*carson_p_q(1.0, right_angle)) == pytest.approx(exact, abs=1e-13)
+    with pytest.raises(ValueError, match="up to 90°"):
+        carson_p_q(1.0, right_angle + 1e-6)
+
+
+@pytest.mark.parametrize(
+    "h, other, distance",
+    [(20.0, 15.0, 1e-3), (10.0, 10.0, 1e-2), (10.0, -1.0, 1e-3)],
+    ids=["above each other", "side by side", "overhead and buried"],
+)
+def test_two_wires_with_a_very_small_horizontal_distance(h, other, distance) -> None:
+    """1 mm or 1 cm must not change the earth return of two wires.
+
+    1 kHz in 10 Ω·m. In 2026.12.0 the resistance of the first two pairs was 0.
+    """
+    omega, sigma = 2.0 * math.pi * 1000.0, 0.1
+    if other > 0.0:
+        without, near = (
+            carson_mutual_correction(omega, h, other, x, sigma) for x in (0.0, distance)
+        )
+    else:
+        without, near = (
+            carson_mixed_mutual_correction(omega, h, -other, x, sigma)
+            for x in (0.0, distance)
+        )
+    assert near == pytest.approx(without, rel=1e-6)
 
 
 @pytest.mark.finding("10.63")

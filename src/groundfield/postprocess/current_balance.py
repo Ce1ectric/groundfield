@@ -31,21 +31,39 @@ Quantities
   leaves the source cluster *entirely* through the soil (no
   metallic short-cut to the return-path cluster). ``s < 1`` means
   a metallic conductor (PEN trunk, parallel measurement lead,
-  cable shield) carries part of the current as a parallel
-  resistive path.
+  cable shield) carries part of the current in parallel to the
+  soil.
 
-  This is the **galvanic** current-split between parallel paths.
-  It is **not** the *Reduktionsfaktor* in the German EVU /
-  Schirmtechnik sense (Oeding & Oswald 2016): that latter
-  quantity is the additional **transformatorische / inductive
-  coupling correction** between a current-carrying conductor and
-  a parallel grounding / shield conductor. The Reduktionsfaktor
-  vanishes when the two conductors are perpendicular (no flux
-  linkage) but the split factor still applies — the current
-  always splits among parallel resistive paths irrespective of
-  the geometric angle. A future helper may add the proper
-  Reduktionsfaktor based on the Neumann mutual-inductance / Carson
-  / Sommerfeld backends already present in :mod:`groundfield.coupling`.
+  This is the **galvanic** current split between the parallel paths
+  of the model. It follows from their impedances: the resistances
+  and, for conductors with an ``inductance_model``, the inductances.
+  It is **not** the *Reduktionsfaktor* (reduction factor)
+
+  .. math::
+
+      r = \\frac{I_E}{3 I_0}
+        = 1 - \\frac{Z_\\text{ML-EW}}{Z_\\text{EW-E}}
+
+  of a long line with an earth wire or a cable screen
+  (EN 50522:2022, 3.13 and Equation (I.1); IEC 60909-3:2009,
+  Equation (33)). :math:`3 I_0` is the earth-fault current of the
+  line, :math:`I_E` the part of it that returns through the soil,
+  :math:`Z_\\text{ML-EW}` the mutual impedance between the line
+  conductors and the earth wire and :math:`Z_\\text{EW-E}` the
+  impedance of the earth wire with earth return. The reduction comes
+  from the inductive coupling: without it, for example between
+  perpendicular conductors, :math:`r = 1` and the whole current
+  returns through the soil.
+
+  The two factors multiply. When the faulted line is not part of the
+  world, the source has to inject :math:`I_E = r\\,3 I_0`, and the
+  source cluster then leaks :math:`s\\,I_E = s\\,r\\,3 I_0` into the
+  soil. No function of ``groundfield`` returns :math:`r`. A world that
+  contains the line conductors and the earthed screens or earth wires,
+  both with an ``inductance_model``, includes the reduction in its
+  solution. A future helper may compute :math:`r` with the Neumann
+  mutual-inductance / Carson / Sommerfeld backends already present in
+  :mod:`groundfield.coupling`.
 
 Validity envelope
 -----------------
@@ -435,18 +453,28 @@ def split_factor(
 
     Not to be confused with the *Reduktionsfaktor*
     -----------------------------------------------
-    In the German EVU / Schirmtechnik literature (Oeding & Oswald
-    2016), the *Reduktionsfaktor* refers to the **transformatorische
-    / inductive coupling correction** between a current-carrying
-    conductor and a parallel grounding / shield conductor. That
-    quantity is angle-dependent: it vanishes when the two conductors
-    are perpendicular (no flux linkage) but is large for collinear
-    runs.
+    The *Reduktionsfaktor* (reduction factor) is the share of the
+    earth-fault current :math:`3 I_0` of a line with an earth wire or a
+    cable screen that returns through the soil,
 
-    The split factor implemented here is **purely galvanic** — the
-    resistive division of current across parallel paths. It is
-    present whenever there are multiple parallel paths, regardless
-    of their geometric orientation.
+    .. math::
+
+        r \\;=\\; \\frac{I_E}{3 I_0}
+          \\;=\\; 1 - \\frac{Z_\\text{ML-EW}}{Z_\\text{EW-E}}
+
+    (EN 50522:2022, 3.13 and Equation (I.1); IEC 60909-3:2009, Equation
+    (33); the impedances are explained in the module docstring). It
+    comes from the **inductive coupling** between the line conductors
+    and the earth wire: without coupling, for example between
+    perpendicular conductors, :math:`r = 1`.
+
+    The split factor implemented here is the division of the source
+    current between the parallel paths of the model, the soil and the
+    metallic conductors. It is present whenever there are multiple
+    parallel paths, regardless of their geometric orientation. The two
+    factors multiply: when the faulted line is not part of the world,
+    the source has to inject :math:`I_E = r\\,3 I_0`, and the source
+    cluster leaks :math:`s\\,r\\,3 I_0` into the soil.
 
     Parameters
     ----------

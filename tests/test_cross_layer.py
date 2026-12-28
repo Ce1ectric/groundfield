@@ -7,17 +7,16 @@ Coverage
 --------
 1. **`coupling.layered_green` limits**: homogeneous limit
    $\\rho_1 = \\rho_2$ reproduces the free-space Green's function
-   (with image at z=0); reciprocity $G(z, z_s) = G(z_s, z)$;
-   continuity at the interface.
+   (with image at z=0); insulating and perfectly conducting lower
+   layer; reciprocity $G(z, z_s) = G(z_s, z)$.
 2. **`image_2layer` cross-layer**: a 2-m driven rod crossing
    $h_1 = 1$ m soil interface produces a finite cluster impedance,
    the precondition no longer raises, and the layer-tagged
    ``_Segment.layer_index`` is set correctly.
 3. **`image_2layer` regression** for pure-upper-layer worlds: bit-exact
    reproduction of the historic image-series result.
-4. **Other layered backends**: emit the documented `UserWarning`
-   when given a cross-layer world (instead of raising), so the user
-   gets a clear path forward without a hard crash.
+4. **Other layered backends**: accept a rod through the interface of a
+   two-layer soil without a warning.
 """
 
 from __future__ import annotations
@@ -69,6 +68,42 @@ def test_homogeneous_limit_recovers_free_space(z, z_s, s) -> None:
     )
 
 
+@pytest.mark.parametrize("z, z_s", [(1.0, 0.5), (1.0, 3.0), (3.0, 1.0)])
+def test_insulating_and_conducting_lower_layer(z, z_s) -> None:
+    """Limits of the lower layer, pairs (upper, upper), (upper, lower) and
+    (lower, upper).
+
+    $\\rho_2 \\to \\infty$: the current leaves sideways through the
+    upper layer, and every tenfold $\\rho_2$ raises the potential by
+    $\\rho_1/h_1 \\cdot \\ln 10$ (the factor 1/(2π) is applied by the
+    caller) — also below the interface. $\\rho_2 \\to 0$: the lower layer
+    is at the potential of remote earth.
+    """
+    rho_1, h_1 = 100.0, 2.0
+
+    def kernel(rho_2: float) -> float:
+        return two_layer_real_space_kernel(
+            s=3.0, z=z, z_s=z_s, rho_1=rho_1, rho_2=rho_2, h_1=h_1
+        )
+
+    step = kernel(1.0e7) - kernel(1.0e6)
+    assert step == pytest.approx(rho_1 / h_1 * math.log(10.0), rel=1e-3)
+    conducting = kernel(1.0e-6)
+    if max(z, z_s) > h_1:
+        assert abs(conducting) < 1e-7 * kernel(rho_1)
+    else:
+        # Images with K = -1; half the last pair ends the alternating sum.
+        last = 4000
+        images = [
+            (0.5 if abs(n) == last else 1.0)
+            * (-1) ** abs(n)
+            / math.hypot(3.0, z + side * z_s + 2 * n * h_1)
+            for n in range(-last, last + 1)
+            for side in (1, -1)
+        ]
+        assert conducting == pytest.approx(rho_1 / 2.0 * math.fsum(images), rel=1e-5)
+
+
 def test_reciprocity_cross_layer() -> None:
     """For a 2-layer earth, $G(z, z_s) = G(z_s, z)$ at every
     horizontal distance."""
@@ -103,6 +138,25 @@ def test_reciprocity_cross_layer() -> None:
 # ---------------------------------------------------------------------
 
 
+def _homogeneous_rod_resistance(
+    rho: float, *, z_top: float, length: float, radius: float
+) -> float:
+    """Vertical rod with its head at ``z_top`` in homogeneous soil, uniform
+    current, mean potential along the wire (with the image in the surface)."""
+
+    def primitive(u: float) -> float:
+        return u * math.log(u) - u
+
+    own = 2.0 * (
+        length * math.asinh(length / radius) - math.hypot(length, radius) + radius
+    )
+    top, bottom = z_top, z_top + length
+    image = (
+        primitive(2.0 * bottom) - 2.0 * primitive(top + bottom) + primitive(2.0 * top)
+    )
+    return rho / (4.0 * math.pi * length**2) * (own + image)
+
+
 def test_image_2layer_accepts_cross_layer_rod() -> None:
     """A 2-m driven rod crossing $h_1 = 1$ m no longer raises;
     the FieldResult is finite and physically sensible."""
@@ -117,14 +171,13 @@ def test_image_2layer_accepts_cross_layer_rod() -> None:
     U = res.electrode_potentials["g1"][0]
     I = res.electrode_currents["g1"][0]
     Z = U / I
-    # Spreading resistance must be a sensible positive number. With
-    # rho_1=100 (upper) and rho_2=1000 (highly resistive lower) the
-    # rod tip in the resistive lower layer pulls the resistance up;
-    # the magnitude can be a few hundred Ohms, in line with the
-    # Dwight 1936 ratio formula for layered soil.
-    assert Z.real > 0.0
-    assert Z.real < 5000.0
-    assert math.isfinite(Z.real)
+    # The rod reaches from 100 ohm*m into 1000 ohm*m, so its resistance
+    # lies between the values of the same rod in either soil alone.
+    lower, upper = (
+        _homogeneous_rod_resistance(rho, z_top=0.5, length=2.0, radius=0.0075)
+        for rho in (100.0, 1000.0)
+    )
+    assert lower < Z.real < upper
 
 
 def test_image_2layer_regression_pure_upper_layer() -> None:
@@ -197,7 +250,7 @@ def test_image_2layer_layer_index_assignment() -> None:
 
 
 # ---------------------------------------------------------------------
-# 3. Other layered backends emit a UserWarning instead of raising
+# 3. Other layered backends accept a rod through the interface
 # ---------------------------------------------------------------------
 
 
@@ -206,7 +259,7 @@ def test_other_layered_backends_accept_cross_layer_n2(backend) -> None:
     """ADR-0006/0007 Phase B: for n=2 cross-layer geometries the
     backends mom_sommerfeld, cim, bem now accept the world without
     warning — the kernel delegates to the shared cross-layer-aware
-    `_two_layer_self_kernel_factory`. n>=3 still warns."""
+    `_two_layer_self_kernel_factory`. In three layers they raise."""
     soil = gf.TwoLayerSoil(rho_1=100.0, rho_2=1000.0, h_1=1.0)
     w = gf.create_world(soil=soil)
     gf.create_electrode(

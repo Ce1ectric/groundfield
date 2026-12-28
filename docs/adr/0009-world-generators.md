@@ -249,9 +249,9 @@ that will read from open building-map data.
      successfully with `image_2layer`;
    - the largest preset (200 EFH) builds a `World` whose segment
      count stays below the configured budget (default 4 000);
-   - parameter sweep over $n_\text{EFH} \times \rho_1$ produces
-     monotonic cluster-impedance trends consistent with Dwight 1936
-     (asymptotically $Z \propto \rho_1$ at low $f$);
+   - every further house lowers the input impedance of the network
+     (case study E01), and the impedance grows with $\rho_1$
+     (tutorial T06);
    - the same seed produces a *bit-exact* identical world over
      repeated calls.
 
@@ -271,7 +271,7 @@ that will read from open building-map data.
 
 ## References
 
-- - ADR-0003 — distributed conductors (PEN trunk leans on this).
+- ADR-0003 — distributed conductors (PEN trunk leans on this).
 - ADR-0008 — `BusType` export (downstream consumer of generator
   outputs after a `rho-f` fit).
 - Vector fitting & rho-f standard form — what we eventually run
@@ -406,3 +406,14 @@ Findings 10.05, 10.12–10.14, 10.17, 10.38, 10.39, 10.53–10.55, 10.69 and
    and Q38; ADR-0012 amendment 2026.11).
 7. **OSM ingest.** Overpass requests and responses are bounded and
    validated before anything is cached (10.05).
+
+## Corrections (2026-12-28)
+
+One item of the validation programme is corrected in the text. The decision
+does not change.
+
+- **Trends of the generated network** (item 3). The list named a sweep over
+  the number of houses and $\rho_1$ with trends consistent with Dwight
+  (1936). No test runs it, and his formulas hold for single electrodes in
+  homogeneous soil. The item now names what the case study and the tutorial
+  check.

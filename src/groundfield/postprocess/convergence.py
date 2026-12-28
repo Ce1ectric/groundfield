@@ -13,10 +13,14 @@ The discretiser splits each electrode into segments of length
 leaking pieces of bare conductors as well. As :math:`\\Delta s \\to 0` the
 multi-port grounding matrix approaches the continuous integral
 operator and the cluster impedance :math:`Z_c` converges to the
-PDE-grade reference. The convergence is monotone in :math:`\\Delta
-s` for the average-potential method (cf. Sunde 1968; Tagg 1964).
-A practical refinement plot therefore answers two questions at
-once:
+PDE-grade reference. Two cases do not. The ``image`` family with the
+line kernel integrates every straight wire with one uniform current, so
+its result hardly depends on :math:`\\Delta s`, and refining it says
+nothing about the error of that assumption. With ``kernel="point"`` the
+``image`` family settles 1 to 2 % below that solution and ``mom`` does
+not settle at all (ADR-0015).
+
+Otherwise a practical refinement plot answers two questions at once:
 
 * "Has my chosen :math:`\\Delta s` already converged within X %?"
   — the curve flattens out.

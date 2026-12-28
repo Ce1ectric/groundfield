@@ -4,11 +4,12 @@ Covers the two measurably wrong integrals found by the audit:
 
 * **N3 — Carson intermediate regime.** The historic 64-node
   Gauss–Legendre on ``[0, 30/p]`` failed for near-perpendicular
-  geometries (buried-pair mutuals, small ``p``): measured errors up
-  to −36 % (P) / +67 % (Q). The oscillatory path now uses QUADPACK's
-  Fourier integrator; reference values below were computed with an
-  independent composite per-half-period Gauss rule plus Euler
-  acceleration of the alternating tail (agreement 1e-11).
+  geometries (buried-pair mutuals, small ``p``), for example −36 % in P
+  at a = 0.44 and 88.6°, +67 % in Q at a = 1.6 and 89.3°. Later
+  versions are described in ADR-0005, regime 2. The reference values
+  below were computed with an independent composite per-half-period
+  Gauss rule plus Euler acceleration of the alternating tail (agreement
+  1e-11).
 * **F2 — large-a asymptote.** The ``a^-3`` term of Q was missing its
   ``1/sqrt(2)``; the expansion additionally degrades for
   ``theta > ~80 deg`` and is now bypassed there.
@@ -58,10 +59,9 @@ def test_carson_oscillatory_regime(a, deg, P_ref, Q_ref) -> None:
 
 
 def test_carson_theta_zero_unchanged() -> None:
-    """The non-oscillatory (self-correction) path keeps its historic
-    machine-accurate Gauss–Legendre evaluation."""
+    """The self correction, whose integrand does not oscillate, keeps its value."""
     P, Q = carson_p_q(2.0, 0.0)
-    # Adaptive-quadrature reference: machine agreement.
+    # Adaptive-quadrature reference.
     assert P == pytest.approx(0.19124329, rel=1e-6)
     assert Q == pytest.approx(0.30452142, rel=1e-6)
 
@@ -83,15 +83,17 @@ def test_carson_large_a_q_cubed_term_fixed() -> None:
 
 
 def test_carson_regime_continuity_at_a5() -> None:
-    """Quadrature and asymptote stay continuous at the a = 5 boundary."""
+    """No jump at ``a = 5``, where the asymptotic form began before 2026.11.
+
+    It is up to 1.6e-3 off there. The limit is ``a = 15`` now, so both sides are
+    the quadrature; what remains is the slope of P and Q over the step of 0.002.
+    """
     for deg in (0.0, 30.0, 60.0, 80.0):
         th = np.deg2rad(deg)
         P_lo, Q_lo = carson_p_q(4.999, th)
         P_hi, Q_hi = carson_p_q(5.001, th)
-        # The jump equals the asymptote's truncation error at a = 5
-        # (~5e-4 at theta = 80 deg, within the ADR-0005 5e-3 band).
-        assert abs(P_hi - P_lo) < 2e-3
-        assert abs(Q_hi - Q_lo) < 2e-3
+        assert abs(P_hi - P_lo) < 1e-4
+        assert abs(Q_hi - Q_lo) < 1e-4
 
 
 # ---------------------------------------------------------------------

@@ -644,12 +644,20 @@ class MeasurementInjectionConfig(GeneratorConfig):
 
 
 class MeasurementProbeConfig(GeneratorConfig):
-    """Voltage probe + optional metallic measurement lead.
+    r"""Voltage probe + optional metallic measurement lead.
 
     The voltage probe (*Spannungssonde*) is the second remote
     electrode; the post-processing evaluates the potential at its
-    location. Default: a short (0.5 m) driven rod at $(60, 0)$ m —
-    the classical 62 % point in fall-of-potential measurements.
+    location. Default: a short (0.5 m) driven rod at $(60, 0)$ m, 30 %
+    of the distance to the default auxiliary electrode at $(200, 0)$ m.
+
+    The 61.8 % point of the fall-of-potential method lies at 124 m. With
+    the probe at the distance $x$ and the auxiliary electrode at the
+    distance $D$ in the same direction, the reading of a small electrode
+    in homogeneous soil differs from its resistance by
+    $\rho/(2\pi)\,[1/(D - x) - 1/x - 1/D]$. In 100 Ω·m it is 0.23 Ω too
+    low with the defaults and 0.0015 Ω too high with the probe at 124 m.
+    Set :attr:`position_xy` for a reading by the 61.8 % rule.
 
     ``lead`` is the metallic measurement wire from the instrument's
     voltage terminal :data:`MEASUREMENT_S_TERMINAL` to the probe; it

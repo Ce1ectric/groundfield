@@ -129,10 +129,10 @@ def test_closed_forms_of_the_kernel_check(generator: ModuleType) -> None:
         assert gen.galerkin_self(length, d) == pytest.approx(
             numeric(length, d), rel=1e-8
         )
-    # Dwight / Sunde: R = rho/(2 pi L) (ln(4L/a) - 1) for a << L.
+    # Dwight (1936): R = rho/(2 pi L) (ln(4L/a) - 1) for a << L.
     rod = gen.rod_uniform_resistance(100.0, 3.0, 0.008)
-    sunde = 100.0 / (2 * math.pi * 3.0) * (math.log(4 * 3.0 / 0.008) - 1.0)
-    assert rod == pytest.approx(sunde, rel=5e-4)
+    dwight = 100.0 / (2 * math.pi * 3.0) * (math.log(4 * 3.0 / 0.008) - 1.0)
+    assert rod == pytest.approx(dwight, rel=5e-4)
     # Equal resistivities: the two-layer strip is the homogeneous strip.
     hom = gen.strip_uniform_resistance(100.0, 10.0, 0.005, 0.5)
     two = gen.strip_uniform_resistance(100.0, 10.0, 0.005, 0.5, 100.0, 5.0)

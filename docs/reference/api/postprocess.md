@@ -21,12 +21,16 @@ $U_\text{part}$ of the earthing system it is bonded to and stands on the
 surface 1 m away from it (EN 50522's conventional position):
 
 $$
-U_T = U_\text{part} - \varphi(\mathbf{r}_\text{feet}),
+U_{vT} = U_\text{part} - \varphi(\mathbf{r}_\text{feet}),
 \qquad
-U_S = \varphi(\mathbf{r}_1) - \varphi(\mathbf{r}_1 + d_\text{step}\,\hat{\mathbf{e}}).
+U_{vS} = \varphi(\mathbf{r}_1) - \varphi(\mathbf{r}_1 + d_\text{step}\,\hat{\mathbf{e}}).
 $$
 
-`touch_voltage_at_part` evaluates $U_T$ at a touch point, an accessible
+These are the prospective (open-circuit) values, without a body current.
+The touch voltage $U_T$ under body current is smaller, so comparing
+$U_{vT}$ with the permissible touch voltage $U_{Tp}$ is on the safe side.
+
+`touch_voltage_at_part` evaluates $U_{vT}$ at a touch point, an accessible
 metal part above ground (a station housing or door, a mast, a fence
 post, a service connection box): the feet stand on the circle of radius
 $d$ (default 1 m) around the part, optionally only in given directions
@@ -46,18 +50,21 @@ a ring, `interior=True` also the inside of closed polylines.
 EN 50522:2022 up to 10 s and returns 80 V for every $t_f > 10$ s,
 including an uncleared fault (`math.inf`), the value the standard allows
 for current-flow durations considerably longer than 10 s;
-`permissible_prospective_touch_voltage_en50522` adds the body and
-footwear resistances of Annex B.4. For a fault current with harmonics,
-`touch_voltage_spectrum` returns the true-RMS value
-$U_{T,\text{rms}} = \sqrt{\sum_k \lvert U_{T,k}\rvert^2}$ over the
+`permissible_prospective_touch_voltage_en50522` returns the limit
+$U_{vTp}$ for $U_{vT}$: it adds the body current times the resistances of
+hand, footwear and surface layer to $U_{Tp}$ (Equation (A.3) in A.2 of the
+standard, repeated in B.4), which itself contains the body impedance. For a
+fault current with harmonics, `touch_voltage_spectrum` returns the true-RMS
+value $U_{vT,\text{rms}} = \sqrt{\sum_k \lvert U_{vT,k}\rvert^2}$ over the
 frequencies of the spectrum.
 
 **Current sharing.** `cluster_current_balance` and
 `electrode_current_table` list the current every cluster and electrode
 leaks into the soil; `split_factor` is the share of a source current
 that leaves through the soil at the feeding cluster (the rest flows
-away through conductors). The inductive reduction factor of cable
-screens is not computed here.
+away through conductors). No function returns the reduction factor
+$r = I_E/(3 I_0)$ of a line with cable screens or an earth wire; a model
+that contains the line and its earthed screens includes the reduction.
 
 **Reduced models.** The quantity a reduced model describes is selected
 with `quantity=` (`"input"`, the default, `"cluster"` or `"electrode"`,
@@ -108,17 +115,17 @@ gf.create_source(world, attached_to="g1", magnitude=100.0)
 result = gf.create_engine(frequencies=[50.0]).solve(world)
 
 U_E = result.electrode_potentials["g1"][0]                       # 1381 V
-U_T = gf.touch_voltage(result, world, electrode="g1", distance=1.0)   # 525 V
-U_S = gf.step_voltage(result, position=(3.0, 0.0, 0.0), direction=(1.0, 0.0, 0.0), world=world)
+U_vT = gf.touch_voltage(result, world, electrode="g1", distance=1.0)  # 525 V
+U_vS = gf.step_voltage(result, position=(3.0, 0.0, 0.0), direction=(1.0, 0.0, 0.0), world=world)
 U_Tp = gf.permissible_touch_voltage_en50522(0.5)                  # 225 V (Table B.4)
 
 mom = gf.create_engine(backend="mom", frequencies=[50.0]).solve(world)
-U_T_mom = gf.touch_voltage(mom, world, electrode="g1", distance=1.0)  # 525 V
+U_vT_mom = gf.touch_voltage(mom, world, electrode="g1", distance=1.0)  # 525 V
 
-assert abs(U_E - 1380.9) < 0.5 and abs(U_T - 525.3) < 0.5
-assert abs(U_T - U_T_mom) < 1e-6 * abs(U_T)     # a lone ring has a uniform current
-assert U_Tp == 225.0 and abs(U_T) > U_Tp        # this earth needs a closer look
-assert 0 < U_S.real < U_T.real
+assert abs(U_E - 1380.9) < 0.5 and abs(U_vT - 525.3) < 0.5
+assert abs(U_vT - U_vT_mom) < 1e-6 * abs(U_vT)  # a lone ring has a uniform current
+assert U_Tp == 225.0 and abs(U_vT) > U_Tp       # this earth needs a closer look
+assert 0 < U_vS.real < U_vT.real
 ```
 
 The how-to guide [Assess touch voltages](../../how-to/assess-touch-voltages.md)

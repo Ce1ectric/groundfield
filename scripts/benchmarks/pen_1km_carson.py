@@ -2,8 +2,8 @@
 
 Stand-alone tool that answers two typical questions directly:
 
-1. *What is the self-impedance per unit length of a 1 km bare-copper PEN
-   conductor at depth 0.6 m above a homogeneous earth?*
+1. *What is the self-impedance per unit length of a 1 km bare aluminium
+   PEN conductor buried 0.6 m deep in a homogeneous earth?*
 2. *What is the mutual impedance between that PEN and a parallel
    measurement lead at separation* $d$, *across frequency* $f$?
 
@@ -11,8 +11,8 @@ The script runs every distributed-capable backend
 (``image``, ``mom``, ``cim``, ``bem``) with
 ``earth_inductive_model = "carson_series"`` and prints a Markdown
 table with cluster impedance per backend at four frequencies, plus
-a side-by-side comparison against the closed-form Oeding+Carson
-textbook expression.
+a second table with the closed-form impedance per kilometre of the
+conductors (Carson 1926).
 
 Usage
 -----
@@ -29,7 +29,9 @@ Run flags
 ``--separation``  Horizontal separation between source and measurement
               lead in m (default 50). Set to 0 to skip the mutual
               section.
-``--depth``   Depth of the conductors in m (default 0.6).
+``--depth``   Depth of the conductors in the closed form in m (default
+              0.6). The solved network does not use it: its conductors
+              run at 0.5 m, the depth of the rod heads.
 ``--seg``     Sub-segment length for the discretiser (default 50 m).
 """
 
@@ -92,7 +94,7 @@ def _build_world(
         end="g2",
         conductor_type="bare_copper",
         wire_radius=0.004,
-        resistivity=2.82e-8,  # copper
+        resistivity=2.82e-8,  # aluminium
         cross_section=50.0e-6,  # 50 mm² (typical NS PEN)
         discretize_segment_length=seg,
         coupling_to_soil="galvanic",
@@ -133,7 +135,7 @@ def _build_world(
 
 
 # ---------------------------------------------------------------------
-# Closed-form per-unit-length impedance (Oeding + Carson)
+# Closed-form per-unit-length impedance (Carson 1926)
 # ---------------------------------------------------------------------
 
 
@@ -146,24 +148,33 @@ def textbook_self_impedance_per_m(
     cross_section: float,
     sigma_earth: float,
 ) -> complex:
-    """Per-m self-impedance of a horizontal buried PEN.
+    """Per-m self-impedance of a horizontal PEN (Carson 1926).
 
-    Decomposition (ADR-0005, Tleis 2008 §3.4):
+    Decomposition of :mod:`groundfield.coupling.carson` (ADR-0005):
 
     .. code-block:: text
 
-        Z' = R_dc           + jωL_perfect_mirror + (R_g + jX_g)
-            ohmic            buried-wire image      Carson correction
+        Z' = R_dc   +   jωL_image   +   (R_g + jX_g)
+             ohmic      wire and        Carson correction
+                        its image
 
-    The buried-wire image term uses the classical thin-wire formula
-    $L = (\\mu_0 / 2\\pi) [\\ln(2 \\ell / a) - 1]$ with $\\ell$ taken
-    as 1 m (per-unit-length expression). The Carson correction comes
-    from :func:`groundfield.coupling.carson.carson_self_correction`.
+    The image term belongs to a perfectly conducting earth: the wire at
+    the height $h$ and its anti-parallel image are $2h$ apart,
+    $L_\\text{image} = (\\mu_0 / 2\\pi) \\ln(2h / r')$. The radius
+    $r' = a\\,e^{-1/4}$ adds the internal inductance
+    $\\mu_0 / (8\\pi)$ of a solid wire to the external one. The Carson
+    correction comes from
+    :func:`groundfield.coupling.carson.carson_self_correction`.
+
+    The PEN is buried, the formula holds for a wire above the earth:
+    ``depth`` is used as $h$. With the defaults of this script $Z'$
+    without $R_\\text{dc}$ is within 0.13 % of the buried-wire solution
+    (:func:`groundfield.references.pollaczek_self_impedance`).
     """
     R_dc = rho_material / cross_section
-    # Per-m loop self-inductance (Oeding 9.13c with d = 2*depth as
-    # equivalent loop spacing): L' = (mu_0 / 2pi) * ln(2*depth / r')
-    # with r' = wire_radius * exp(-1/4) (internal-field correction).
+    # Half the inductance of a two-wire loop with the spacing 2*depth:
+    # L' = (mu_0 / 2pi) * ln(2*depth / r') with r' = wire_radius * exp(-1/4)
+    # (internal field of a solid wire).
     r_eff = wire_radius * math.exp(-0.25)
     L_per_m_perfect = (MU_0 / (2.0 * math.pi)) * math.log(2.0 * depth / r_eff)
     # Carson correction.
@@ -183,7 +194,7 @@ def textbook_mutual_impedance_per_m(
 
     .. code-block:: text
 
-        Z'_12 = jωL_perfect_mirror + (R_g + jX_g)
+        Z'_12 = jωL_image + (R_g + jX_g)
               = (jω·μ_0 / 2π) · ln(D'/D) + Carson(omega, hi, hj, d, sigma)
 
     with $D = $ direct distance and $D' = $ image distance.
@@ -227,8 +238,8 @@ def run_cross_engine_table(
     out.append("# 1 km PEN benchmark (Carson on)")
     out.append("")
     out.append(
-        f"- Length: **{length:.0f} m**, depth: **{depth:.2f} m**, "
-        f"separation: **{separation:.0f} m**"
+        f"- Length: **{length:.0f} m**, separation: **{separation:.0f} m**, "
+        f"depth in the closed form: **{depth:.2f} m** (solved network: 0.50 m)"
     )
     out.append(f"- Earth: ρ = {rho_earth:.0f} Ω·m  →  σ = {sigma:.4f} S/m")
     out.append("")
@@ -285,7 +296,7 @@ def run_cross_engine_table(
         out.append("| " + " | ".join(cells) + " |")
 
     out.append("")
-    out.append("## Per-unit-length closed form (Oeding + Carson)")
+    out.append("## Per-unit-length closed form (Carson 1926)")
     out.append("")
     out.append("| f [Hz] | Z'_self [Ω/km] | Z'_12 [Ω/km] (sep ≠ 0) |")
     out.append("|---:|---|---|")
@@ -322,7 +333,7 @@ def run_cross_engine_table(
     out.append("")
     out.append(
         "> Closed-form decomposition: "
-        "$Z' = R_\\text{dc} + j\\omega L_\\text{perfect mirror} + "
+        "$Z' = R_\\text{dc} + j\\omega L_\\text{image} + "
         "\\Delta Z_\\text{Carson}(\\omega, h_i, h_j, d, \\sigma)$."
     )
     out.append("> See ADR-0005 for the derivation and limitations.")

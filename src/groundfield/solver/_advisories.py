@@ -713,9 +713,10 @@ def longitudinal_impedance(
     r"""Impedance per length in Ω/m of a non-magnetic steel wire with earth return.
 
     Direct-current resistance of a round steel wire of ``radius`` m plus the
-    low-frequency (Carson) earth-return impedance $\omega\mu_0/8 +
+    earth-return impedance $\omega\mu_0/8 +
     j\omega\frac{\mu_0}{2\pi}\ln(D_e/a)$ with $D_e = 658.9\sqrt{\rho/f}$ m for
-    the soil ``resistivity`` in Ω·m.
+    the soil ``resistivity`` in Ω·m (IEC 60909-3:2009, Eqs. (34) to (36), the
+    first terms of Carson's series).
     """
     z = complex(_STEEL_RESISTIVITY / (math.pi * radius**2))
     if frequency > 0.0:

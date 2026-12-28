@@ -2,18 +2,20 @@
 
 `groundfield.references` collects the closed-form results of the
 classical literature that the numerical backends are validated
-against. They are independent of the solver code: every engine and
-every new geometry is checked against at least one of them (see the
+against. They are independent of the solver code. Rods, rings, strips,
+stars and grids are checked against them; other shapes are compared with
+the same wires in another form and between the engines, and `fem` with
+independent solutions (see the
 [validation page](../../explanation/validation.md)).
 
 | Module | Source | Content | Used to check |
 |---|---|---|---|
 | `dwight1936` | Dwight, *Calculation of Resistances to Ground*, AIEE Trans., Dec. 1936, Table I | rod, two rods (close / far), horizontal wire, right-angle wire, 3/4/6/8-point star, buried ring, strip, round and vertical plate, hemisphere | grounding resistance of the image and MoM families in homogeneous soil |
-| `ieee80` | IEEE Std 80-2013, Eq. 53 (Sverak; Eq. 57 of the 2000 edition) | resistance of a horizontal grid | grids; the Annex H benchmark grids are reproduced in `tests/test_ieee80_benchmark.py` |
+| `ieee80` | IEEE Std 80-2013, Eq. 57 (Sverak) | resistance of a horizontal grid | grids; the examples of Annex B and Annex H of the standard are solved in `tests/test_ieee80_benchmark.py`, see [published earthing networks](../../explanation/published-networks.md) |
 | `oeding` | Oeding and Oswald, *Elektrische Kraftwerke und Netze* (Springer, 2016), ch. 9 | loop self and mutual inductance per unit length, internal inductance | Neumann inductance of distributed conductors |
-| `carson` | Carson, Bell Syst. Tech. J. 5(4), 1926; Tleis, *Power Systems Modelling and Fault Analysis*, 2008 | worked examples and tabulated values | the Carson correction $P, Q$ |
-| `earth_return` | Carson's line impedance in engineering form | self and mutual earth-return impedance per unit length, equivalent depth $D_e$, $R' = \omega\mu_0/8$ | the assembled Sommerfeld/Pollaczek stack |
-| `pollaczek` | Pollaczek (1926), Sunde (1968), Tsiamitros et al. (2005) | earth-return impedance of buried conductors in two-layer soil (self, mutual, conductor–earth loop) | layered earth return |
+| `carson` | Carson, Bell Syst. Tech. J. 5(4), 1926, pp. 552–554 | the five examples printed in the paper and four values of its integral from an own quadrature | the Carson correction $P, Q$ |
+| `earth_return` | first terms of Carson's series (Eqs. 34, 35), in the form of IEC 60909-3:2009, Eqs. (34) to (36) | self and mutual earth-return impedance per unit length, equivalent depth $D_e$, $R' = \omega\mu_0/8$ | the assembled Sommerfeld/Pollaczek stack |
+| `pollaczek` | Pollaczek (1926) for the homogeneous earth, Tsiamitros et al. (2005), Eq. 8, for two layers | earth-return impedance of buried conductors (self, mutual, conductor–earth loop) | layered earth return |
 
 ## Mathematical and physical context
 
@@ -25,16 +27,26 @@ examples:
 - **Driven rod** of length $L$ and radius $a$, top at the surface of a
   homogeneous soil (Dwight 1936):
   $R = \dfrac{\rho}{2\pi L}\left(\ln\dfrac{4L}{a} - 1\right)$.
-- **Buried conductor** at depth $d$ in two-layer soil (Pollaczek,
-  Sunde): the self impedance per unit length is a spectral integral
-  with the effective vertical wavenumber of the layered earth; it
-  reduces to Carson's line impedance for $\rho_1 = \rho_2$ and lies
-  between the two homogeneous Carson values otherwise.
+- **Buried conductor** in the upper layer of a two-layer soil (Pollaczek
+  1926, Tsiamitros et al. 2005): the self impedance per unit length is
+  $Z' = \dfrac{j\omega\mu_0}{2\pi}\left[K_0(\gamma_1 r) +
+  \int_0^\infty F(\lambda)\,d\lambda\right]$ with the geometric mean radius
+  $r$, $\gamma_1 = \sqrt{j\omega\mu_0/\rho_1}$ and the modified Bessel function
+  $K_0$ for the direct field; $F$ holds the exact reflections at the
+  surface and at the lower layer. For $\rho_1 = \rho_2$ the reactance agrees
+  with the closed form of `earth_return` within 0.2 % down to a depth of
+  1 m (30 … 3000 Ω·m, 50 Hz … 1 kHz). For $\rho_1 \neq \rho_2$ it lies
+  between the values of the two homogeneous soils as long as the upper
+  layer is thinner than about 0.65 of its skin depth.
 
-Each reference states its own accuracy: Dwight's rod and ring formulas
-are asymptotic in $a/L$ and accurate to well below 1 % for thin
-electrodes; Sverak's grid formula is an empirical estimate that IEEE 80
-quotes to a few per cent for typical substation grids.
+The references differ in accuracy. Dwight's formulas take an even current
+along the wire. The rod formula reads 0.9 % high in benchmark B2 (3 m long,
+radius 8 mm), the ring formula 0.5 % in B3 and 0.1 % for the ring of
+tutorial T01.
+Sverak's grid formula is an estimate and reads high: 4 … 5 % above the
+engines for the 70 m grid of IEEE Std 80, example B-1, 11 % for 20 m with
+meshes of 5 m, 18 % for 10 m with the same meshes and 29 % for a single mesh
+of 5 m.
 
 ## Example
 

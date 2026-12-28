@@ -144,10 +144,11 @@ carry a lower-case unit suffix (`depth_m`, `concrete_rho_ohm_m`,
 - **Impedances.** Input, cluster and electrode impedance are defined in
   the [quickstart](../getting-started/quickstart.md#three-impedances-of-one-solve);
   for a passive earthing system their real parts are positive.
-- **Touch and step voltage.** $U_T = U_E - \varphi(\text{feet})$ and
-  $U_S = \varphi(\mathbf{r}_1) - \varphi(\mathbf{r}_1 + 1\,\mathrm{m}\cdot\hat{\mathbf{e}})$,
-  complex phasors in V for the given source current; compare
-  magnitudes with the permissible values.
+- **Touch and step voltage.** $U_{vT} = U_E - \varphi(\text{feet})$ and
+  $U_{vS} = \varphi(\mathbf{r}_1) - \varphi(\mathbf{r}_1 + 1\,\mathrm{m}\cdot\hat{\mathbf{e}})$,
+  the prospective values of EN 50522 (nobody touches the part), complex
+  phasors in V for the given source current; compare magnitudes with the
+  permissible values.
 - When comparing with another tool or a measurement, check its sign
   convention for injected currents and node potentials.
 

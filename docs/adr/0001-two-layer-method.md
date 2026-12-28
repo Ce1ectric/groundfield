@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted — formulas and references corrected 2026-12-28 (see the section near the end) |
 | **Date** | 2026-04-30 |
 | **Deciders** | Project maintainers |
 | **Scope** | `groundfield` |
@@ -51,21 +51,31 @@ existing `image` backend and therefore Dwight 1936.
 
 A point current source at depth $z_s$ in the upper layer produces a
 potential field that can be expressed as an **infinite series** of
-real and mirrored point sources:
+real and mirrored point sources. At the horizontal distance $s$ and
+the depth $z$ in the upper layer ($z$ positive into the soil):
 
 $$
-\varphi(\mathbf{r}) = \frac{\rho_1\,I}{4\pi}\sum_{n=0}^{\infty} K^n\,
-\Bigl(\frac{1}{r_n^{(1)}} + \frac{1}{r_n^{(2)}}
-+ \frac{1}{r_n^{(3)}} + \frac{1}{r_n^{(4)}}\Bigr),
+\varphi = \frac{\rho_1\,I}{4\pi}\Bigl[
+\frac{1}{r_0^{+}} + \frac{1}{r_0^{-}}
++ \sum_{n=1}^{\infty} K^n\,
+\Bigl(\frac{1}{r_n^{++}} + \frac{1}{r_n^{+-}}
++ \frac{1}{r_n^{-+}} + \frac{1}{r_n^{--}}\Bigr)\Bigr],
+$$
+
+$$
+r_0^{\pm} = \sqrt{s^2 + (z \mp z_s)^2}, \qquad
+r_n^{\sigma\tau} = \sqrt{s^2 + (z - \sigma\,2nh_1 - \tau z_s)^2},
+\quad \sigma, \tau = \pm 1,
 $$
 
 with the reflection coefficient $K = (\rho_2 - \rho_1)/(\rho_2 +
-\rho_1)$ and the four image distances $r_n^{(k)}$ that follow from
+\rho_1)$. The source and its image in the soil surface ($n = 0$) count
+once each. Every further $n$ adds four images, which follow from
 recursive mirroring at the soil surface and the layer interface.
 
 | Dimension | Assessment |
 |---|---|
-| Accuracy | Closed form, exponential convergence in $\|K\|$. For $\|K\| \le 0.99$ ~20-50 terms reach $10^{-4}$. |
+| Accuracy | Closed form, geometric convergence in $K$. The tail bound $\lvert K\rvert^{n+1}/(1-\lvert K\rvert)$ of the weights falls below $10^{-4}$ after 14 terms for $\lvert K\rvert = 0.5$, 48 for 0.8, 109 for 0.9 and about 1400 for 0.99. |
 | Complexity | Very low — same code path as the `image` backend, only the kernel changes. |
 | Cost | Few hours of implementation + tests. |
 | Scaling | Trivial: $O(N \cdot N_\text{img})$ per field point — like `image`, plus a constant factor. |
@@ -88,18 +98,28 @@ recursive mirroring at the soil surface and the layer interface.
 
 ### Option B — MoM with Sommerfeld quadrature
 
-The Green's function for a layered half-space is a Hankel transform:
+The Green's function for a layered half-space is a Hankel transform.
+With the source and the field point in the upper layer, at the
+horizontal distance $s$:
 
 $$
-G(\rho, z; z_s) = \frac{1}{4\pi}\int_0^\infty
-\Bigl(e^{-|z-z_s|\lambda} + R(\lambda)\,e^{-(z+z_s)\lambda}\Bigr)
-J_0(\lambda \rho)\,d\lambda,
+G(s, z; z_s) = \frac{\rho_1}{4\pi}\int_0^\infty
+\frac{N(\lambda)}{D(\lambda)}\,J_0(\lambda s)\,d\lambda,
 $$
 
-with $R(\lambda)$ derived from the layer reflection ratios. Evaluation
-through numerical quadrature (e.g. Gauss-Bessel, or Anderson 1979 /
-Talman). Around it: a Galerkin MoM on the discretised electrode
-surfaces.
+$$
+\begin{aligned}
+N &= e^{-\lambda|z-z_s|} + e^{-\lambda(z+z_s)}
++ \Gamma_1\bigl[e^{-\lambda(2h_1-|z-z_s|)}
++ e^{-\lambda(2h_1-z-z_s)}\bigr],\\
+D &= 1 - \Gamma_1\,e^{-2\lambda h_1},
+\end{aligned}
+$$
+
+with $\Gamma_1(\lambda)$ derived from the layer reflection ratios (the
+constant $K$ for two layers). Evaluation through numerical quadrature
+(e.g. Gauss-Bessel, or digital filters). Around it: a Galerkin
+MoM on the discretised electrode surfaces.
 
 | Dimension | Assessment |
 |---|---|
@@ -108,13 +128,13 @@ surfaces.
 | Cost | 1–2 weeks of careful implementation + convergence studies. |
 | Scaling | $O(N^2)$ MoM matrix; per-entry cost of $G$ higher than 1/r ⇒ larger constant factor. Caching $G$ on a tabulated grid keeps it tractable. |
 | External deps | NumPy + SciPy (already required). |
-| Validation path | Limit $\rho_1 = \rho_2 \Rightarrow R(\lambda) = 0$ ⇒ exact reduction to the 1/r kernel ⇒ Dwight. |
-| Sources | Sommerfeld 1909 / 1949; Visacro 2007; Chow & Salama 1989. |
+| Validation path | Limit $\rho_1 = \rho_2 \Rightarrow \Gamma_1 = 0$ leaves the source and its image in the soil surface ⇒ exact reduction to the homogeneous half-space kernel ⇒ Dwight. |
+| Sources | Sommerfeld 1909. |
 
 **Pros:**
 
 - Generic approach, **directly extendable** to $n$ layers and later
-  to frequency-dependent soil (Visacro / Alipio).
+  to frequency-dependent soil (Alipio & Visacro 2013).
 - Provides correct **self-action** through line integrals instead of
   the midpoint approximation. This removes the residual ~5 % bias
   against Dwight that the current `image` backend carries.
@@ -130,7 +150,7 @@ surfaces.
 - Singularity handling at $\lambda \to 0$ and $\lambda \to \infty$
   must be done carefully.
 
-### Option C — Complex-image method (Chow / Salama)
+### Option C — Complex-image method (Chow, Yang & Srivastava)
 
 The exact Green's function is approximated by a **finite sum of
 complex point sources**:
@@ -189,9 +209,16 @@ networks.
 ### Option E — IEEE Std 80 approximations
 
 Integral / mean-potential formulas for mesh and mesh-with-rod
-electrodes ($R = R_g + R_t + R_m$). Only works for the **standard
-geometries** covered by IEEE Std 80 (rectangular meshes with uniform
-spacing).
+electrodes. The mesh ($R_1$) and the rods ($R_2$) are two electrodes
+in parallel that are coupled by their mutual resistance $R_m$ (Schwarz;
+IEEE Std 80-2013, Eq. (58)):
+
+$$
+R = \frac{R_1 R_2 - R_m^2}{R_1 + R_2 - 2R_m}.
+$$
+
+Only works for the **standard geometries** covered by IEEE Std 80
+(rectangular meshes with uniform spacing).
 
 **Pros:** quick, widely used in industry.
 **Cons:** no generality, no value-add for the research work.
@@ -203,16 +230,12 @@ With only one backend in `groundfield`, every systematic deviation
 (model error, sign error in the reflection coefficient, quadrature
 error) **cannot be detected internally** — only through comparison
 against literature reference cases and ultimately against
-`groundinsight` as the downstream consumer. The modelling literature
-(Visacro 2017; Alipio 2014) shows that such errors are common in
-solver implementations and only surface through cross-method
-comparisons.
+`groundinsight` as the downstream consumer. Such errors are easily
+made and mostly surface only when two methods are compared.
 
 Therefore: **two engines, distinct method families, both validated
 against Dwight in the homogeneous limit.** Tagg / Sunde is the
-natural fast engine; Sommerfeld is the natural second one. The
-combination is also the established practice in the modelling
-literature (Visacro, Alipio, Cooray).
+natural fast engine; Sommerfeld is the natural second one.
 
 C and D would be additional engines that we may add later if needed
 — recorded as roadmap items but not on the current plan.
@@ -225,7 +248,7 @@ C and D would be additional engines that we may add later if needed
   compared automatically.
 - **typical parameter sweeps** run on the fast engine A; spot checks run
   on engine B as a safety verification.
-- **Frequency-dependent soil models** (Visacro, Alipio) can later be
+- **Frequency-dependent soil models** (Alipio & Visacro 2013) can later be
   bolted onto the Sommerfeld engine directly.
 
 ### What becomes harder
@@ -321,24 +344,66 @@ sources (`"point"`, as before wave 3; the author's decision of
 2026-11-15). The series itself (terms, truncation, `image_max_terms` /
 `image_series_tol`) is unchanged; see ADR-0015 (amendments wave 3 and W3A).
 
+## Corrections (2026-12-28)
+
+The places above are corrected in the text. The decision does not
+change.
+
+- **Option A, series.** The sum ran from $n = 0$ with four images per
+  term. That counted the source and its image in the soil surface twice
+  (a factor of two in homogeneous soil). Both now stand before the sum, as
+  in `solver/image_2layer.py`.
+- **Option A, number of terms.** "20–50 terms" for $|K| \le 0.99$ holds
+  only up to about $|K| = 0.8$; the table now names the numbers and the
+  criterion. The truncation of action item 1 ($|K|^n < 10^{-6}$ or 100
+  terms) was replaced in 0.11.0 by the tail bound of the table, with the
+  defaults $10^{-6}$ and 300 terms.
+- **Option B, integral.** The integrand held the direct term and one
+  reflected term $R(\lambda)\,e^{-(z+z_s)\lambda}$. The two terms of the
+  interface, the denominator of the multiple reflections and the factor
+  $\rho_1$ were missing. For $\rho_1 = \rho_2$ the reflected part does not
+  vanish either: the image in the soil surface remains.
+- **Option E.** The resistance of a mesh with rods was written as the sum
+  $R_g + R_t + R_m$. Two bonded electrodes are in parallel, so the
+  combination is that of Schwarz.
+- **Sources without an entry.** "Visacro 2017" stood for a paper of 2007
+  on lightning currents, which is no source of option B. A second
+  Sommerfeld reference (1949), Anderson (1979), Talman and Cooray had no
+  entry in the list. All of them are gone, and with them the sentence that
+  called the combination of the two engines established practice.
+- **Action item 2** calls `mom` a Galerkin method. It was point matching up
+  to 2026.11.0 ([ADR-0002](0002-engine-family.md)) and is a Galerkin method
+  with the line kernel, its default since 2026-12-26
+  ([ADR-0015](0015-line-source-kernel-default.md)).
+- **References.** Chow & Salama is a paper of 1994 in *IEEE Trans. PD*,
+  not of 1989 in *IEEE Trans. PAS*. It gives a closed formula for the
+  resistance of a grid. It is therefore no source of option B, and not
+  the paper on complex images that the heading of option C meant. That is
+  Chow, Yang & Srivastava (1992). Alipio & Visacro is of 2013 (volume
+  55), not of 2014. The trade-off analysis cited this paper and that of
+  2007 for errors in solver implementations. Both treat the response of
+  electrodes to lightning currents, so the sentence now stands without a
+  source.
+
 ## References
 
 - Dwight, H. B. (1936). *Calculation of Resistances to Ground*. AIEE
   Transactions, **55**, 1319–1328. — Primary source for the
   homogeneous limit, available in the repo under
   `groundfield.references.dwight1936`.
-- Tagg, G. F. (1964). *Earth Resistances*. Pitman.
+- Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London.
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
   Systems*. Dover.
 - Sommerfeld, A. (1909). *Über die Ausbreitung der Wellen in der
   drahtlosen Telegraphie*. Annalen der Physik, **28**, 665–736.
-- Chow, Y. L., Salama, M. M. A. (1989). *A simplified method for
+- Chow, Y. L., Yang, J. J., Srivastava, K. D. (1992). *Complex images of
+  a ground electrode in layered soils*. Journal of Applied Physics,
+  **71**(2), 569–574.
+- Chow, Y. L., Salama, M. M. A. (1994). *A simplified method for
   calculating the substation grounding grid resistance*. IEEE Trans.
-  PAS, **104**(2), 379–386.
-- Visacro, S. (2007). *A comprehensive approach to the grounding
-  response to lightning currents*. IEEE Trans. PD, **22**(1),
-  381–386.
-- Alipio, R., Visacro, S. (2014). *Frequency dependence of soil
+  PD, **9**(2), 736–742. — Closed formula for the resistance of a grid,
+  the class of option E.
+- Alipio, R., Visacro, S. (2013). *Frequency dependence of soil
   parameters: effect on the lightning response of grounding
-  electrodes*. IEEE Trans. EMC, **56**(1), 132–139.
+  electrodes*. IEEE Trans. EMC, **55**(1), 132–139.
 - IEEE Std 80-2013. *Guide for Safety in AC Substation Grounding*.

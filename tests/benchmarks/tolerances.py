@@ -75,7 +75,7 @@ BENCHMARKS: dict[str, Benchmark] = {
         reference=(
             "thin-wire limit 33.1957 Ω (independent analytic Galerkin solver, "
             "Richardson on 96/192 segments; reduced-kernel end effect "
-            "leaves ~0.2 % uncertainty); Sunde 33.4927 Ω for orientation"
+            "leaves ~0.2 % uncertainty); Dwight 33.4927 Ω for orientation"
         ),
         bounds={
             "image": Bound(1.2e-2, _REL, "+0.92 %", "uniform-current ansatz"),

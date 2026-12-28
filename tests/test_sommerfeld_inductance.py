@@ -1,32 +1,18 @@
 """Tests for the geometric Sommerfeld earth-return Green function (ADR-0006).
 
-Validation programme spelled out in ADR-0006 §"Validation":
+1. **Reflection coefficient**: 0 for σ → 0, 1 for σ → ∞; the layered form
+   equals the homogeneous one for one layer and for equal resistivities.
+2. **Limits of the kernel**: σ → 0 gives the free-space value
+   (Lipschitz–Hankel identity), σ → ∞ screens a buried pair.
+3. **Engine**: ``sommerfeld`` is the default; at 0 Hz it changes nothing, at
+   50 Hz it does.
+4. **Carson**: with a PEN of 30 m at 50 Hz the cluster impedances of
+   ``sommerfeld`` and ``carson_series`` agree within 10 %.
+5. **Layered earth**: no warning, and another impedance than in homogeneous
+   soil.
+6. **Cross-engine consistency**: image, mom, cim and bem agree within 10 %.
 
-1. **Limits**: σ→∞ collapses to ADR-0004 (perfect-mirror,
-   bit-exact); σ→0 collapses to free-space; ω→0 collapses to perfect
-   mirror.
-2. **Long-wire homogeneous limit**: cluster impedance with
-   ``earth_inductive_model="sommerfeld"`` agrees with
-   ``"carson_series"`` to within 5 % on a 1 km PEN at 50 Hz —
-   the Carson asymptote is recovered through the cluster solver.
-3. **Short-wire deviation**: at $L = 10\\,\\mathrm{m}$ the Sommerfeld
-   cluster impedance deviates from the Carson asymptote by ≥ 5 %.
-4. **Layered earth**: a TwoLayerSoil with $\\rho_2 / \\rho_1 = 10$
-   produces measurably different cluster impedance from the
-   homogeneous Sommerfeld baseline; the deviation is monotone with
-   frequency in the right direction.
-5. **Cross-engine consistency**: image, mom, cim, bem agree on the
-   cluster impedance with Sommerfeld active to within 5 %.
-6. **Reflection-coefficient correctness**: Γ(λ → 0) → 1,
-   Γ(λ → ∞) → 0; the (Γ - 1) integrand in the σ → 0 limit
-   reproduces the free-space Lipschitz–Hankel identity.
-
-Notes
------
-The Sommerfeld kernel evaluation uses ``scipy.special.j0`` and an
-adaptive λ-grid; tests below trust those numerics rather than
-re-deriving them, which is why the long-wire convergence target is
-≤ 5 % rather than machine precision.
+The accuracy of the kernel itself is tested in ``test_sommerfeld_accuracy.py``.
 """
 
 from __future__ import annotations
@@ -316,9 +302,8 @@ def test_engine_sommerfeld_changes_solution_at_50hz() -> None:
 
 def test_sommerfeld_matches_carson_on_long_pen_at_50hz() -> None:
     """For a 30 m PEN over 100 Ω·m homogeneous earth at 50 Hz
-    (deep in the Carson asymptotic regime), ``sommerfeld`` and
-    ``carson_series`` produce cluster impedances that agree to
-    within 10 %.
+    ``sommerfeld`` and ``carson_series`` produce cluster impedances
+    that agree to within 10 %.
 
     The bound is loose because the geometry is short by Carson
     standards (30 m vs δ = 712 m at 50 Hz, 100 Ω·m); the Sommerfeld

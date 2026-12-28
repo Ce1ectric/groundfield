@@ -79,8 +79,8 @@ __all__ = [
     "SoilLayer",
 ]
 
-#: Default relative permittivity of every soil model (mid-range value for
-#: soil, IEEE Std 80). Not used by any backend, see the module docstring.
+#: Default relative permittivity of every soil model, a mid-range value for soil.
+#: Not used by any backend, see the module docstring.
 _EPS_R_DEFAULT = 10.0
 
 

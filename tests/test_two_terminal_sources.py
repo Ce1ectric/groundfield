@@ -234,8 +234,8 @@ def test_station_potential_depends_on_the_auxiliary_distance() -> None:
 
 
 def test_fall_of_potential_follows_the_61_8_percent_rule() -> None:
-    """Tagg's rule: in homogeneous soil a probe at 61.8 % of the
-    auxiliary distance reads the remote impedance of a compact station,
+    """IEEE Std 81-2012, 8.2.2.4: in homogeneous soil a probe at 61.8 % of
+    the auxiliary distance reads the remote impedance of a compact station,
     while a probe at 50 % reads low by an error that falls like 1/d."""
     w = gf.create_world(soil=_soil())
     gf.create_electrode(w, "ring", name="st", center=(0.0, 0.0, 0.7), radius=2.0)

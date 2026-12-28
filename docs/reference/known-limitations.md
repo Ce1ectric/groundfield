@@ -59,7 +59,9 @@ solve.
     frequency with its values.
 
 - **Not computed:** the inductive reduction factor of cable screens and
-  earth wires; mutual impedances (`BranchType`) for groundinsight — one
+  earth wires (no function returns it; a world that contains the line and
+  its earthed screens, both with an `inductance_model`, includes the
+  effect); mutual impedances (`BranchType`) for groundinsight — one
   `BusType` describes one terminal.
 
 ## Coordinates
@@ -134,9 +136,15 @@ solve.
   multi-electrode clusters are not, because the real current crowds there.
 
     **How large:** impedances of rods and rings within about 1 % of the
-    per-segment `mom` solution, grids +0.4 … +0.7 %, stars +1.8 %
-    (3 arms) … +10.5 % (8 arms of 10 m). Touch / step voltage next to a
-    20 m × 20 m grid corner +5.2 % / −8.1 %, beyond a tip of a star with four
+    per-segment `mom` solution, grids +0.4 … +0.9 %, stars +1.8 %
+    (3 arms) … +10.5 % (8 arms of 10 m). Touch voltage 1 m outside the corner
+    of a 20 m × 20 m grid +5.2 %, step voltage from the corner outwards −11 %. In the
+    grids of IEEE Std 80 with sides of 61 … 105 m it is more at a corner without a rod:
+    touch voltage above the corner +26 … +48 % and 1 m outside +10 … +18 %, step voltage
+    from the corner outwards −16 … −29 %, the unsafe side; at a corner with a rod
+    −19 … +20 %, −4 … +8 % and −6 … +13 %
+    ([published networks](../explanation/published-networks.md#ieee-std-80-2013-annex-h-six-grids)).
+    Touch / step voltage beyond a tip of a star with four
     arms of 5 m +7.5 % / −10 %, between two of its arms touch −19 % and step
     +41 %. Above a bare PEN of 60 m that leaves a 10 m × 10 m grid the touch
     voltage 1 m outside is too low, the unsafe side: −5 / −13 / −23 % with pieces of
@@ -1175,7 +1183,11 @@ those at layer interfaces under [soil layers](#soil-layers).
   Table B.4 for fault durations from 50 ms to 10 s and clamped to 725 V
   below 50 ms; every duration beyond 10 s, including an uncleared fault
   (`math.inf`), gets 80 V (the curve of Figure 8 ends at 10 s), so the value
-  steps from 85 V at 10 s to 80 V just above.
+  steps from 85 V at 10 s to 80 V just above. The log-log interpolation
+  between the table values, the constant value below 50 ms and the 80 V
+  immediately above 10 s are choices of groundfield; the standard allows 80 V
+  for current durations considerably longer than 10 s. The limits are given
+  for AC up to 60 Hz, not for higher frequencies.
 
 - **Touch-voltage envelope** samples 24 equally spaced directions around
   the electrode's footprint and nine feet on the arc around every corner of
@@ -1184,7 +1196,7 @@ those at layer interfaces under [soil layers](#soil-layers).
   corner feet; there the equally spaced directions apply. Up to the final
   documentation pass of 2026.11.0 the directions alone were sampled, and
   they miss the corners of a non-square grid: a 60 m × 40 m grid read
-  12 … 28 % low (case study E03; `corners=False` reproduces it). With the
+  11 … 27 % low (case study E03; `corners=False` reproduces it). With the
   corner feet every probed outline (rectangles from 1 cm to 10 km, rotated,
   L- and U-shaped outlines, stars, at the origin and at projected
   coordinates) lies within 0.001 % of dense sampling. It

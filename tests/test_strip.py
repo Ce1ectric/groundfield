@@ -52,11 +52,12 @@ def test_strip_connection_point_is_start() -> None:
 
 
 def test_image_strip_matches_dwight_horizontal_wire() -> None:
-    """Single straight strip: image vs. Dwight Eq. (12).
+    """Single straight strip: image vs. Dwight's horizontal wire (Table I).
 
-    A canonical 10 m strip at 0.5 m depth, 5 mm wire radius. Tolerance
-    10 % to absorb the residual uniform-current bias of the image
-    backend.
+    A canonical 10 m strip at 0.5 m depth, 5 mm wire radius. Both sides
+    assume a uniform current and take the average potential, so they
+    agree to 0.01 %; the uniform-current bias (+0.9 % against ``mom``)
+    does not show here. The 10 % tolerance only catches gross errors.
     """
     L = 10.0
     a = 0.005

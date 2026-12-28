@@ -23,8 +23,9 @@ L_{ij} = \frac{\mu_0}{4\pi}\int_{\Gamma_i}\!\int_{\Gamma_j}
 \frac{\mathrm{d}\mathbf{l}_i\cdot\mathrm{d}\mathbf{l}_j}{\lvert\mathbf{r}_i - \mathbf{r}_j\rvert},
 $$
 
-the Neumann double-line integral (closed forms for parallel and touching
-segments, Gauss–Legendre otherwise) plus the internal inductance
+the Neumann double-line integral (closed forms for parallel segments and
+for segments that share an end point or follow one another on one axis,
+quadrature otherwise) plus the internal inductance
 $\mu_0\ell/(8\pi)$ on the diagonal. The earth enters twice: as an image
 term in $\mathbf{L}$ and as the frequency-dependent correction
 $\Delta\mathbf{Z}_\text{earth}$; the two are only meaningful together,
@@ -42,11 +43,14 @@ $$
 
 with $D = 2h$ (self) or the image distance of a pair (mutual) and
 $\delta = \sqrt{2/(\omega\mu_0\sigma)}$ the skin depth in the soil.
-$P, Q$ are evaluated by Carson's series ($a \le 0.25$), quadrature
-($0.25 < a \le 15$) and the asymptotic expansion ($a > 15$). The
-correction is per metre and scaled by the segment-pair length, so it is
-exact only for long parallel wires; for a layered soil the upper-layer
-resistivity is used with a warning.
+$P, Q$ are evaluated by Carson's series (his Eqs. 32 and 33,
+$a \le 0.25$), by quadrature of his integral (Eq. 29, $0.25 < a \le 15$)
+and by his asymptotic form (Eqs. 36 and 37, $a > 15$). The correction is
+per metre of long parallel wires. A horizontal segment gets it times its
+length and a nearly parallel pair times the length of its overlap; oblique
+pairs and inclined segments get the Sommerfeld correction of a homogeneous
+earth ([validity domain](../../explanation/earth-return.md#carson-on-its-own-baseline)).
+For a layered soil the upper-layer resistivity is used with a warning.
 
 **Sommerfeld / Pollaczek.** The quasi-static vector-potential Green's
 function of the layered half-space,
@@ -83,8 +87,11 @@ impedances, and the history of these models are on the
 ## Example
 
 The per-metre impedance of a conductor buried 0.7 m deep (wire radius
-5 mm, internal inductance included via $\mathrm{GMR} = a\,e^{-1/4}$),
-from the closed-form references the solver is validated against:
+$r_w$ = 5 mm, internal inductance included via
+$\mathrm{GMR} = r_w\,e^{-1/4}$),
+from two references that the solver is validated against: the
+[closed form with an equivalent depth](../../explanation/earth-return.md#closed-form-with-an-equivalent-depth)
+and Pollaczek's integral, also for two layers:
 
 ```python
 import math
@@ -93,13 +100,13 @@ from groundfield.references import earth_return, pollaczek
 
 gmr = 0.005 * math.exp(-0.25)
 for f in (50.0, 1000.0):
-    z_carson = earth_return.carson_self_impedance(100.0, f, gmr=gmr)       # Ω/m
+    z_closed = earth_return.carson_self_impedance(100.0, f, gmr=gmr)       # Ω/m
     z_buried = pollaczek.pollaczek_self_impedance(100.0, 100.0, 5.0, f, depth=0.7, gmr=gmr)
     z_layered = pollaczek.pollaczek_self_impedance(100.0, 1000.0, 5.0, f, depth=0.7, gmr=gmr)
-    # homogeneous soil: the buried (Pollaczek) and Carson line impedances agree
-    assert abs(z_buried - z_carson) / abs(z_carson) < 1e-3
+    # homogeneous soil: Pollaczek's integral and the closed form agree
+    assert abs(z_buried - z_closed) / abs(z_closed) < 1e-3
     # earth-return resistance omega*mu0/8: 49.3 mOhm/km at 50 Hz
-    assert abs(z_carson.real - earth_return.carson_earth_return_resistance(f)) < 1e-12
+    assert abs(z_closed.real - earth_return.carson_earth_return_resistance(f)) < 1e-12
     # 1000 Ohm m below 5 m of 100 Ohm m soil: about 9 % more reactance
     assert 1.08 < z_layered.imag / z_buried.imag < 1.10
 ```

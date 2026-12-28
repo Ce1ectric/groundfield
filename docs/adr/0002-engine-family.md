@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted — amended 2026-07-09 (audit WP-E) and 2026-07-30 (review pass 9, F17/F34/F39); see the amendments at the end of this document, which supersede the selection heuristic below; amended 2026.11 (review pass 10: deprecated names, point matching, fem experimental, benchmark suite); the kernel of `mom` changed on 2026-12-26 (note below) |
+| **Status** | Accepted — amended 2026-07-09 (audit WP-E) and 2026-07-30 (review pass 9, F17/F34/F39); see the amendments at the end of this document, which supersede the selection heuristic below; amended 2026.11 (review pass 10: deprecated names, point matching, fem experimental, benchmark suite); the kernel of `mom` changed on 2026-12-26 (note below); the integral of the layered kernel corrected and the references added 2026-12-28 |
 | **Date** | 2026-05-01 |
 | **Deciders** | Project maintainers |
 | **Scope** | `groundfield` |
@@ -51,15 +51,14 @@ A literature review of recent layered-soil grounding work
 Li 2006, Zou 2015, Dan 2021) yielded four method families that map
 cleanly onto the existing `groundfield` data model:
 
-- **Image-charge series** (Tagg/Sunde 2-layer; Stefanescu/Sunde n-layer).
+- **Image-charge series** (Tagg/Sunde 2-layer; Stefanesco/Sunde n-layer).
 - **Complex Image Method** (matrix-pencil or segmented-sampling
   least-squares fit of $\Gamma_1(\lambda)$).
 - **Direct Sommerfeld quadrature**, optionally with the Zou et al.
   complex integration path.
-- **Boundary-element method** (Colominas) and **finite-element
-  method** (Güemes), each adding either a different test-function
-  weighting (collocation vs. Galerkin) or a different problem form
-  (volume PDE vs. integral equation).
+- **Boundary-element method** (Colominas), an integral equation with
+  Galerkin weighting, and **finite-element method** (Güemes), a
+  different problem form (volume PDE instead of an integral equation).
 
 ## Decision
 
@@ -109,23 +108,33 @@ The selection heuristic *as decided in 2026-05* was:
 ## Mathematical / physical model
 
 All seven layered engines evaluate the same Sommerfeld integral of
-the quasi-static layered Green's function
+the quasi-static layered Green's function. With the source at the
+depth $z_s$ and the field point at the depth $z$, both in the upper
+layer ($z$ positive into the soil, $s$ the horizontal distance), it is
 
 $$
 \varphi(s, z) \;=\; \frac{\rho_1\, I}{4\pi}
-\int_0^{\infty} \bigl[
-  e^{-\lambda |z - z_s|}
-+ \Gamma_1(\lambda)\, e^{-\lambda (z + z_s)}
-\bigr]\, J_0(\lambda s)\, d\lambda,
+\int_0^{\infty} \frac{N(\lambda)}{D(\lambda)}\,
+J_0(\lambda s)\, d\lambda,
+$$
+
+$$
+\begin{aligned}
+N &= e^{-\lambda |z - z_s|} + e^{-\lambda (z + z_s)}
++ \Gamma_1(\lambda)\bigl[e^{-\lambda (2h_1 - |z - z_s|)}
++ e^{-\lambda (2h_1 - z - z_s)}\bigr], \\
+D &= 1 - \Gamma_1(\lambda)\, e^{-2\lambda h_1},
+\end{aligned}
 $$
 
 with the recursive upward reflection $\Gamma_1(\lambda)$ built bottom
 up from the per-interface Fresnel coefficients
-$K_i = (\rho_{i+1} - \rho_i)/(\rho_{i+1} + \rho_i)$. Differences
-between the engines lie purely in the numerical strategy used to
-evaluate the integral (real images, complex images, quadrature,
-volume PDE). The frequency band targeted by `groundfield` is
-$f < 1\,\text{kHz}$, where the quasi-static formulation is valid.
+$K_i = (\rho_{i+1} - \rho_i)/(\rho_{i+1} + \rho_i)$; for two layers
+$\Gamma_1 = K_1$. Differences between the engines lie purely in the
+numerical strategy used to evaluate the integral (real images, complex
+images, quadrature, volume PDE). The frequency band targeted by
+`groundfield` is $f < 1\,\text{kHz}$, where the quasi-static
+formulation is valid.
 
 ## Cross-validation envelope
 
@@ -309,7 +318,7 @@ amendments no longer described the code. Decisions of release 2026.11:
    `image_nlayer`'s routing is done by `image`. The complex-image fit
    (`fit_complex_images`) stays available as an analysis function and
    reports convergence only when its maximum error meets the tolerance
-   (10.49). The rationale for not implementing Stefanescu's $n \ge 3$
+   (10.49). The rationale for not implementing Stefanesco's $n \ge 3$
    series stands.
 2. **One point-matching scheme.** `mom` is collocation with pulse basis,
    delta testing and a point-source near field — not Galerkin (10.31) —
@@ -425,3 +434,61 @@ stated):
   equalising currents at one potential, its net current is exactly zero;
 - the solve costs the same: 1440 … 4200 segments of 40 … 100 m grids
   0.76 … 1.86 s and 235 … 505 MB with either owner model.
+
+## Corrections (2026-12-28)
+
+The places above are corrected in the text. The decision does not
+change.
+
+- **Integral of the layered kernel** ("Mathematical / physical model").
+  The integrand held the direct term and one image family
+  $\Gamma_1(\lambda)\,e^{-\lambda(z+z_s)}$ only. That is the incomplete
+  kernel that the amendment of 2026-07-09 (item 2) names as the error of
+  the old $n \ge 3$ path. The image in the soil surface, the two terms with
+  $2h_1$ and the denominator of the multiple reflections were missing. The
+  text now shows the kernel of `solver/_layered.py`; for two layers its
+  expansion in powers of $\Gamma_1 e^{-2\lambda h_1}$ is the image series
+  of [ADR-0001](0001-two-layer-method.md).
+- **Method of Colominas** ("Context"). The text set the boundary-element
+  method apart from the method of moments by collocation. Colominas uses
+  Galerkin weighting.
+- **References.** The works named in "Context" had no entries; the list
+  below gives them. The journal prints the name Stefanesco, not
+  Stefanescu.
+
+## References
+
+The works named in "Context". Tagg and Sunde stand in the list of
+[ADR-0001](0001-two-layer-method.md).
+
+- Stefanesco, S., Schlumberger, C., & Schlumberger, M. (1930). Sur la
+  distribution électrique potentielle autour d'une prise de terre
+  ponctuelle dans un terrain à couches horizontales, homogènes et
+  isotropes. *Journal de Physique et le Radium* 1(4), 132–140.
+- Dawalibi, F. P., & Barbeito, N. (1991). Measurements and computations of
+  the performance of grounding systems buried in multilayer soils. *IEEE
+  Transactions on Power Delivery* 6(4), 1483–1490.
+- Meliopoulos, A. P. S., Xia, F., Joy, E. B., & Cokkinides, G. J. (1993).
+  An advanced computer model for grounding system analysis. *IEEE
+  Transactions on Power Delivery* 8(1), 13–23.
+- Güemes, J. A., & Hernando, F. E. (2004). Method for calculating the
+  ground resistance of grounding grids using FEM. *IEEE Transactions on
+  Power Delivery* 19(2), 595–600.
+- Li, Z.-X., Chen, W., Fan, J.-B., & Lu, J. (2006). A novel mathematical
+  modeling of grounding system buried in multilayer earth. *IEEE
+  Transactions on Power Delivery* 21(3), 1267–1272.
+- Colominas, I., Navarrina, F., & Casteleiro, M. (2007). Numerical
+  simulation of transferred potentials in earthing grids considering
+  layered soil models. *IEEE Transactions on Power Delivery* 22(3),
+  1514–1522.
+- Colominas, I., París, J., Navarrina, F., & Casteleiro, M. (2012).
+  Improvement of the computer methods for grounding analysis in layered
+  soils by using high-efficient convergence acceleration techniques.
+  *Advances in Engineering Software* 44(1), 80–91.
+- Zou, J., Du, X., & Zhou, C. (2015). Fast calculation of the Green
+  function of a point current source in a horizontal layered soil with a
+  new complex path and its application in grounding system. *IEEE
+  Transactions on Magnetics* 51(3), 1–4.
+- Dan, Y., Zhang, Z., Duanmu, Z., Deng, J., & Li, Y. (2021). Segmented
+  sampling least squares algorithm for Green's function of arbitrary
+  layered soil. *IEEE Transactions on Power Delivery* 36(3), 1482–1490.

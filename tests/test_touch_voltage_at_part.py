@@ -10,7 +10,7 @@ feet on the circle of radius ``distance`` around the part, optionally only
 in given directions or outside the outlines where nobody can stand (the
 housing or building itself), and takes the potential of the electrode or
 junction the part is bonded to. A part bonded to a PEN junction far from
-the faulted earth carries a transferred potential (U_T,V).
+the faulted earth carries a transferred potential.
 """
 
 from __future__ import annotations
@@ -161,7 +161,7 @@ def test_part_on_a_wire_matches_touch_voltage_on_the_offset_curve() -> None:
 @pytest.mark.parametrize("distance", [0.5, 1.0, 2.5])
 def test_feet_stand_on_the_circle_around_the_part(distance: float) -> None:
     """Feet at ``position + distance (cos t_k, sin t_k)``, t_k = 2 pi k / n,
-    on the surface; U_T = U_part - phi(feet) at exactly these points."""
+    on the surface; U_vT = U_part - phi(feet) at exactly these points."""
     # user decision Q3
     w = _rod_world()
     res = _solve(w)
@@ -191,7 +191,7 @@ def test_feet_stand_on_the_circle_around_the_part(distance: float) -> None:
 @pytest.mark.finding("10.21")
 def test_part_at_a_rod_head_against_the_analytic_surface_potential() -> None:
     """A part above the rod head (a mast foot): every foot 1 m away has the
-    closed-form surface potential of the rod, so U_T is the same all round."""
+    closed-form surface potential of the rod, so U_vT is the same all round."""
     # user decision Q3
     current = 10.0
     w = _rod_world(current)
@@ -205,7 +205,7 @@ def test_part_at_a_rod_head_against_the_analytic_surface_potential() -> None:
 
 @pytest.mark.finding("10.21")
 def test_part_bonded_to_a_pen_junction_carries_the_transferred_potential() -> None:
-    """Transferred potential (U_T,V): a service connection box on the west wall
+    """Transferred potential: a service connection box on the west wall
     of a house 40 m from the station, bonded to the PEN that ends on a
     junction there; the fault current flows into the station earth.
 

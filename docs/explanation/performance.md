@@ -34,7 +34,7 @@ A solve of the image family has three parts:
    two-layer soil every pair carries the Tagg / Sunde series, so the cost
    grows with the number of image terms, which depends only on the
    contrast $\lvert K\rvert$ (20 terms at $\lvert K\rvert = 0.5$, 277 at
-   $\lvert K\rvert = 0.94$ for the default tolerance; table on the
+   $\lvert K\rvert = 0.942$ for the default tolerance; table on the
    [`image_2layer`](engines/image_2layer.md#validation) page). An electrode
    through the layer interface switches every pair to the spectral kernel
    of ADR-0007, which is slower and needs more memory per depth group.

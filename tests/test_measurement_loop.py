@@ -213,9 +213,9 @@ def test_in_line_leads_lie_side_by_side() -> None:
 
 
 def test_reading_approaches_the_station_impedance_at_61_8_percent() -> None:
-    """Fall-of-potential rule (Tagg): with the probe at 61.8 % of a remote
-    auxiliary electrode the reading equals the impedance of the network
-    against remote earth."""
+    """Fall-of-potential rule (Curdts 1958; IEEE Std 81-2012, 8.2.2.4): with
+    the probe at 61.8 % of a remote auxiliary electrode the reading equals
+    the impedance of the network against remote earth."""
     world = _world(d_aux=2000.0, probe_fraction=0.618)
     z_meas = measured_impedance(_solve(world))[0]
     reference = world.model_copy(deep=True)

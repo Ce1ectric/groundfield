@@ -2,7 +2,7 @@
 
 Validates that the backend agrees with the closed-form image backends
 on homogeneous and 2-layer soils within a 5 % envelope and that
-single-rod results match the Sunde / Dwight references. ``bem`` and
+single-rod results match the reference of Dwight (1936). ``bem`` and
 ``mom`` assemble the same system (10.31).
 """
 

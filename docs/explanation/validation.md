@@ -15,7 +15,7 @@ Each benchmark puts a world with a known answer in front of the backends. The re
 | ID | Benchmark | Case | Reference |
 |---|---|---|---|
 | B1 | Surface disc | disc b = 1 m on the surface (a coin 10 µm thick), homogeneous 100 Ω·m | ρ/(4b) = 25 Ω, Weber's disc, analytic |
-| B2 | Rod, homogeneous soil | rod L = 3 m, a = 8 mm, top at the surface, 100 Ω·m, ds ∈ {0.5, 0.25, 0.125} m | thin-wire limit 33.1957 Ω (independent analytic Galerkin solver, Richardson on 96/192 segments; reduced-kernel end effect leaves ~0.2 % uncertainty); Sunde 33.4927 Ω for orientation |
+| B2 | Rod, homogeneous soil | rod L = 3 m, a = 8 mm, top at the surface, 100 Ω·m, ds ∈ {0.5, 0.25, 0.125} m | thin-wire limit 33.1957 Ω (independent analytic Galerkin solver, Richardson on 96/192 segments; reduced-kernel end effect leaves ~0.2 % uncertainty); Dwight 33.4927 Ω for orientation |
 | B3 | Ring, homogeneous soil | ring r = 2 m, a = 8 mm, z = 0.8 m, 100 Ω·m, ds ∈ {0.5, 0.25, 0.125} m | uniformly loaded thin ring + air image, closed form with complete elliptic integrals: 12.4816 Ω (exact for the thin-wire model by symmetry; Dwight 12.5429 Ω) |
 | B4 | Two-layer Sommerfeld kernel | 1050 points: h_1 ∈ {0.05 … 30} m, ρ₂/ρ₁ ∈ {1/2000 … 2000}, s ∈ {0 … 5000} m, five depth pairs | exact Tagg/Sunde image series until \|K\|^m < 1e-17 |
 | B5 | Three-layer Sommerfeld kernel | duplicated stacks [ρ₁, ρ₂, ρ₂] and [ρ₁, ρ₁, ρ₂] (405 points each) and the genuine [100, 1000, 50] Ω·m, h = [2, 1] m | n = 2 series; mpmath.quadosc of the remainder (30 digits) |

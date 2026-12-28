@@ -467,7 +467,7 @@ These items concern Macs with Apple silicon, the platform of the benchmark.
 | Item (verbatim list below) | Status after 2026.11.0 |
 |---|---|
 | Vectorise the ADR-0007 cross-layer Sommerfeld path | done in 2026.11.0: the spectral amplitudes in closed form (1.6 … 2.0 × at the AP1 station, round-off); the path was grouped by depth since 2026-07-08, the remaining cost is the `J0` contraction |
-| Exact buried two-layer inductive kernel for `n ≥ 3` layers | done in 2026.11.0: the Sommerfeld kernel uses generalised reflection coefficients for any number of layers and any layer (10.35) |
+| Exact buried two-layer inductive kernel for `n ≥ 3` layers | done in 2026.11.0: the Sommerfeld kernel uses generalised reflection coefficients for any number of layers and any layer; a buried source no longer falls back to the single air image (10.35) |
 | FEM support for distributed conductors | done in 2026.11.0: isolated chains in both `fem` models, galvanic ones in the 3-D model (every leaking piece a port) |
 | Full-3-D FEM backend | done in 2026.11.0: the 3-D model of `fem` (scikit-fem + pyamg as the optional `fem3d` extra; no separate backend; user decisions Q37, D6) |
 | Scaling the integral solvers to ~10 000 segments | partly: the image-family kernels need memory linear in the segment count, the cross-layer path included (10.56); the dense LU solve remains. Measured on 2026-11-28: the image family solves 24 101 segments in 41 s within about 1 GB, `mom` needs 39 bytes · $N^2$ ([hardware benchmark](#performance-work-from-the-hardware-benchmark-2026-11-28)) |
@@ -482,8 +482,10 @@ These items concern Macs with Apple silicon, the platform of the benchmark.
 ## Roadmap as carried in the changelog up to 0.15.0
 
 The list below is the *Roadmap* section of `CHANGELOG.md` as it stood before
-2026.11.0, moved verbatim (reST roles rendered as code); its references to the
-`[Unreleased]` block are to that time.
+2026.11.0, moved verbatim (reST roles rendered as code). Its references to the
+`[Unreleased]` block and its statements on the code are of that time; the table
+above has the status. The fallback of a buried source in `n ≥ 3` layers to the
+single air image, for example, is gone since 2026.11.0.
 
 <!-- verbatim roadmap: begin -->
 

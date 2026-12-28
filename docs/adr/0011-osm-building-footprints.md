@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted — reference to DIN 18014 corrected 2026-12-28 (see the end) |
 | **Date** | 2026-05-14 |
 | **Deciders** | Project maintainers |
 | **Scope** | `groundfield.geo` (new subpackage); `generators.placement`,
@@ -355,11 +355,24 @@ layers and can ship as an additive change.
   v1.0.* https://opendatacommons.org/licenses/odbl/1-0/
 - **Overpass API** project documentation.
   https://wiki.openstreetmap.org/wiki/Overpass_API
-- **DIN 18014:2023-06.** *Fundamenterder — Planung, Ausführung
-  und Dokumentation.* DIN, Berlin. Defines the geometric and
-  electrical requirements that the `FoundationElectrodeSpec`
-  (perimeter strip at 0.5–1 m depth, ring or mesh) reflects.
+- **DIN 18014:2023-06.** *Erdungsanlagen für Gebäude — Planung,
+  Ausführung und Dokumentation.* DIN, Berlin. Defines the geometric
+  and electrical requirements that the `FoundationElectrodeSpec`
+  (perimeter strip, ring or mesh) reflects. The depth of 0.5–1 m it
+  names (6.1) belongs to electrodes in the soil.
 - **ADR-0009** — generator architecture; this ADR is the
   deferred OSM follow-up named there.
 - **ADR-0007** — cross-layer electrodes; ensures a foundation
   ring at 0.8 m straddling a thin top layer is solved correctly.
+
+## Corrections (2026-12-28)
+
+The reference to DIN 18014 above is corrected in the text. The decision
+does not change.
+
+- **Title.** The entry gave the edition of 2023 the title of the 2014
+  edition, *Fundamenterder — Planung, Ausführung und Dokumentation*.
+- **Depth.** The entry gave 0.5–1 m as the depth of the perimeter strip.
+  This is the frost-free depth of electrodes in the soil (6.1). A
+  foundation earth electrode lies in the concrete, at the depth of the
+  foundation; the generator default of 0.8 m stays.

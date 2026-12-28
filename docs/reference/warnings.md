@@ -647,7 +647,7 @@ affected less than the message says.
 alias.
 
 **What it means:** the name still works; the message names the
-replacement and the earliest removal (2027.5).
+replacement and the earliest removal.
 
 **What to do:** see [Deprecations](deprecations.md).
 
@@ -783,7 +783,8 @@ directions of the wires.
 **What it means:** the real current crowds to edges and tips, so the field
 values there are impedance-grade, not field-grade (against `mom`: a 20 m
 grid corner +5 % in the touch voltage 1 m outside and −8 % in the step from
-1 m to 2 m outside; a passive ring of 5 m radius down to −73 % in the surface
+1 m to 2 m outside, corners without a rod of 70 m grids up to +18 % and −22 %;
+a passive ring of 5 m radius down to −73 % in the surface
 potential 1 m outside it and up to +98 % in the touch voltage there; a ring of
 3 m radius with a bare PEN down to −48 % in the touch voltage above the
 connection, and a foundation of 40 m × 6 m down to −38 % in the one 1 m beside it,

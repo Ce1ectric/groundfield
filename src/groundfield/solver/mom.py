@@ -1143,8 +1143,8 @@ def _with_concrete_shells(
     coefficient $C_k$ (Ω·m) drops $C_k I_k / \\Delta s_k$ across its
     shell when it leaks $I_k$: the radial resistance of a cylindrical
     shell of $\\Delta s_k$, $\\rho_c \\ln(r_b/r_a) / (2\\pi\\Delta s_k)$
-    (Sunde 1968, §4.4). The shells of different segments do not couple, so
-    the term joins the diagonal only,
+    (IEEE Std 80-2013, Eq. (63), for a rod; Sunde 1968). The shells of
+    different segments do not couple, so the term joins the diagonal only,
 
     $$
     Z = K + \\operatorname{diag}(C_k / \\Delta s_k),

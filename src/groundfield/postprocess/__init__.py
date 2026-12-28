@@ -10,8 +10,9 @@ potential distribution:
   true-RMS touch voltage over a fault spectrum (:mod:`.safety`),
 - potential profiles along defined paths (measurement traverses),
 - current sharing onto return paths and the galvanic split factor per
-  source (:mod:`.current_balance`; the inductive *Reduktionsfaktor* is
-  on the roadmap),
+  source (:mod:`.current_balance`; no function returns the reduction
+  factor of a line, but a world that contains the line and its earthed
+  screens includes it),
 - parameter sweeps and convergence studies (:mod:`.sweep`,
   :mod:`.convergence`),
 - reduced rho-f models: vector fitting and the standard form

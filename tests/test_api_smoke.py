@@ -2,7 +2,7 @@
 
 Mirrors ``notebooks/01_smoke_test.ipynb`` and breaks the CI as soon as
 the user-facing API regresses or the image solution drifts too far
-from the analytical Sunde formula.
+from the closed form of Dwight (1936) for a rod.
 """
 
 from __future__ import annotations
@@ -131,8 +131,13 @@ def test_two_layer_soil_reflection_coefficient() -> None:
     "L, wire_radius",
     [(1.5, 0.005), (3.0, 0.005), (1.5, 0.01)],
 )
-def test_image_rod_matches_sunde(L: float, wire_radius: float) -> None:
-    """The image backend must agree with Sunde to within 10 %."""
+def test_image_rod_matches_dwight(L: float, wire_radius: float) -> None:
+    """A rod driven from the surface meets the closed form
+    rho/(2 pi L) (ln(4 L/a) - 1), a = wire radius, to 0.1 %.
+
+    Until 2026.12.0 this test read the diameter for the radius (10 to 13 %
+    too low) and hid it behind a head 0.5 m deep and a tolerance of 10 %.
+    """
     rho = 100.0
     soil = gf.HomogeneousSoil(resistivity=rho)
     world = gf.create_world(soil=soil)
@@ -140,7 +145,7 @@ def test_image_rod_matches_sunde(L: float, wire_radius: float) -> None:
         world,
         "rod",
         name="g1",
-        position=(0.0, 0.0, 0.5),
+        position=(0.0, 0.0, 0.0),
         length=L,
         wire_radius=wire_radius,
     )
@@ -149,11 +154,10 @@ def test_image_rod_matches_sunde(L: float, wire_radius: float) -> None:
     result = eng.solve(world)
 
     Z = result.grounding_impedance("g1")[0].real
-    d = 2.0 * wire_radius
-    R_sunde = rho / (2.0 * math.pi * L) * (math.log(4.0 * L / d) - 1.0)
-    rel_err = abs(Z - R_sunde) / R_sunde
-    assert rel_err < 0.10, (
-        f"Z = {Z:.2f} Ω deviates by > 10 % from Sunde = {R_sunde:.2f} Ω"
+    R_dwight = rho / (2.0 * math.pi * L) * (math.log(4.0 * L / wire_radius) - 1.0)
+    rel_err = abs(Z - R_dwight) / R_dwight
+    assert rel_err < 1e-3, (
+        f"Z = {Z:.3f} Ω deviates by > 0.1 % from Dwight = {R_dwight:.3f} Ω"
     )
 
 

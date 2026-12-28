@@ -1,5 +1,6 @@
 """Inductance formulas from Oeding/Oswald 2016, *Elektrische Kraftwerke
-und Netze*, chapter 9 (overhead lines) and chapter 16 (cables).
+und Netze*, chapter 9 (overhead lines) and appendix A.7 (mean geometric
+distances).
 
 This module collects the **per-unit-length** loop self- and mutual
 inductance formulas that the standard German power-engineering
@@ -17,9 +18,10 @@ All formulas assume:
   (uniform across the cross section, internal-field contribution
   $\\mu_0 / (8\\pi)$ per wire, see ``include_internal`` knobs).
 
-The earth-return path is *not* included here — those corrections
-(Carson, Pollaczek) live in their own reference modules in a later
-release.
+The earth-return path is *not* included here; it has its own reference
+modules :mod:`groundfield.references.earth_return`,
+:mod:`groundfield.references.pollaczek` and
+:mod:`groundfield.references.carson`.
 
 References
 ----------

@@ -2,16 +2,19 @@
 
 Validates :mod:`groundfield.postprocess.safety` against:
 
-- the closed-form Sunde solution for a single rod in homogeneous
+- the closed form of Dwight (1936) for a single rod in homogeneous
   soil (touch and step voltage have known order of magnitude),
-- physical monotonicities (U_T grows towards U_E far away from
-  the electrode, |U_S| decays towards remote earth),
+- physical monotonicities (the prospective touch voltage U_vT grows
+  towards U_E far away from the electrode, the step voltage |U_vS|
+  decays towards remote earth),
 - symmetry under cylindrically symmetric geometry,
 - the published values of EN 50522:2022, Table B.4 (permissible touch
   voltage U_Tp) and Table B.1 (permissible body current I_B), entered
-  here as literals,
-- the prospective (open-circuit) touch voltage of EN 50522:2022,
-  Annex B.4, and the true-RMS touch voltage over a fault spectrum.
+  here as literals, and the recomputation of the first from the second
+  with the body impedance of Table B.2,
+- the permissible prospective (open-circuit) touch voltage U_vTp of
+  EN 50522:2022, Equation (A.3), and the true-RMS touch voltage over a
+  fault spectrum.
 """
 
 from __future__ import annotations
@@ -56,6 +59,31 @@ _TABLE_B1 = (
     (5.00, 0.051),
     (10.00, 0.050),
 )
+# EN 50522:2022, Table B.2, 50 % column: touch voltage U_T in V -> total body
+# impedance Z_T (hand to hand) in Ohm.
+_TABLE_B2 = (
+    (25.0, 3250.0),
+    (50.0, 2500.0),
+    (75.0, 2000.0),
+    (100.0, 1725.0),
+    (125.0, 1550.0),
+    (150.0, 1400.0),
+    (175.0, 1325.0),
+    (200.0, 1275.0),
+    (225.0, 1225.0),
+    (400.0, 950.0),
+    (500.0, 850.0),
+    (700.0, 775.0),
+    (1000.0, 775.0),
+)
+# Current paths behind Table B.4: heart-current factor HF, body factor BF,
+# weight in the mean (U1 + U2 + U3 + 0.7 U4) / 4.
+_CURRENT_PATHS = (
+    (1.0, 0.75, 1.0),  # left hand to both feet
+    (0.8, 0.75, 1.0),  # right hand to both feet
+    (1.0, 0.50, 1.0),  # both hands to both feet
+    (0.4, 1.00, 0.7),  # hand to hand
+)
 
 
 # ---------------------------------------------------------------------
@@ -87,17 +115,17 @@ def _single_rod_world(
 
 
 def test_touch_voltage_positive_close_to_rod() -> None:
-    """U_T at 1 m around a current-injecting rod must be positive and below U_E."""
+    """U_vT at 1 m around a current-injecting rod must be positive and below U_E."""
     world, result = _single_rod_world()
     U_E = result.electrode_potentials["g1"][0].real
 
-    U_T = touch_voltage(result, world, electrode="g1", distance=1.0).real
-    assert U_T > 0.0
-    assert U_T < U_E
+    U_vT = touch_voltage(result, world, electrode="g1", distance=1.0).real
+    assert U_vT > 0.0
+    assert U_vT < U_E
 
 
 def test_touch_voltage_grows_with_distance_to_remote_earth() -> None:
-    """As the feet recede, U_T -> U_E (potential at the feet -> 0)."""
+    """As the feet recede, U_vT -> U_E (potential at the feet -> 0)."""
     world, result = _single_rod_world()
     U_E = result.electrode_potentials["g1"][0].real
 
@@ -180,7 +208,7 @@ def test_envelope_rejects_too_few_angles() -> None:
 
 
 def test_step_voltage_decays_to_remote_earth() -> None:
-    """|U_S| must decay monotonically with distance from the source."""
+    """|U_vS| must decay monotonically with distance from the source."""
     world, result = _single_rod_world()
     U_S_close = abs(
         step_voltage(result, position=(1.0, 0.0, 0.0), step=1.0, direction=(1, 0, 0))
@@ -192,18 +220,18 @@ def test_step_voltage_decays_to_remote_earth() -> None:
         step_voltage(result, position=(100.0, 0.0, 0.0), step=1.0, direction=(1, 0, 0))
     )
     assert U_S_close > U_S_mid > U_S_far
-    # 100 m away from a 1.5 m rod, |U_S| over 1 m must be tiny.
+    # 100 m away from a 1.5 m rod, |U_vS| over 1 m must be tiny.
     assert U_S_far < 1e-2 * U_S_close
 
 
 def test_step_voltage_sign_matches_potential_gradient() -> None:
-    """Stepping outward from the rod, U_S = phi(near) - phi(far) > 0."""
+    """Stepping outward from the rod, U_vS = phi(near) - phi(far) > 0."""
     _world, result = _single_rod_world()
-    U_S = step_voltage(
+    U_vS = step_voltage(
         result, position=(1.0, 0.0, 0.0), direction=(1.0, 0.0, 0.0), step=1.0
     )
     # phi(1, 0, 0) > phi(2, 0, 0) for an outward-pointing source field.
-    assert U_S.real > 0.0
+    assert U_vS.real > 0.0
 
 
 def test_step_voltage_rejects_invalid_step() -> None:
@@ -239,6 +267,46 @@ def test_en50522_matches_table_b4_literals(t_f: float, u_tp: float) -> None:
     log-log interpolation returns an anchor to within one ulp.
     """
     assert permissible_touch_voltage_en50522(t_f) == pytest.approx(u_tp, rel=1e-12)
+
+
+def _mean_permissible_touch_voltage(i_b: float) -> float:
+    """Mean of U_T = I_B / HF * Z_T(U_T) * BF over the four current paths.
+
+    EN 50522:2022, Equation (A.1), solved per path by fixed-point iteration
+    with Z_T interpolated linearly in Table B.2 and constant above 1000 V.
+    """
+    u_grid, z_grid = np.array(_TABLE_B2).T
+    total = 0.0
+    for hf, bf, weight in _CURRENT_PATHS:
+        u, u_old = 100.0, math.inf
+        for _ in range(200):
+            if abs(u - u_old) < 1e-6:
+                break
+            u, u_old = i_b / hf * bf * float(np.interp(u, u_grid, z_grid)), u
+        assert abs(u - u_old) < 1e-6, "the fixed-point iteration did not converge"
+        total += weight * u
+    return total / len(_CURRENT_PATHS)
+
+
+def test_en50522_table_b4_follows_from_body_current_and_impedance() -> None:
+    """U_Tp (Table B.4) from I_B (Table B.1) and Z_T (Table B.2), Eq. (A.1).
+
+    The recomputed mean over four current paths is 716 / 647 / 510 / 220 /
+    117 / 96 / 86 / 85 V, within -2.8 ... +1.8 % of the coded table. This ties
+    the two coded tables together: a single entry of either that is wrong by
+    7 % or more shows up.
+    """
+    from groundfield.postprocess.safety import (
+        permissible_prospective_touch_voltage_en50522 as u_vtp,
+    )
+
+    for t_f, _ in _TABLE_B4:
+        u_tp = permissible_touch_voltage_en50522(t_f)
+        i_b = (u_vtp(t_f, R_F1=1000.0) - u_tp) / 1000.0  # coded I_B, Eq. (A.3)
+        ratio = _mean_permissible_touch_voltage(i_b) / u_tp
+        assert 0.97 <= ratio <= 1.02, f"t_f = {t_f} s: ratio {ratio:.4f}"
+    # 750 mA instead of 800 mA at 0.1 s does not explain the 655 V (613 V).
+    assert _mean_permissible_touch_voltage(0.750) / 655.0 < 0.95
 
 
 @pytest.mark.finding("10.42")
@@ -362,7 +430,7 @@ def test_en50522_terminal_plateau_constant() -> None:
 
 
 # ---------------------------------------------------------------------
-# permissible_prospective_touch_voltage_en50522 (EN 50522:2022, B.4)
+# permissible_prospective_touch_voltage_en50522 (EN 50522:2022, A.2)
 # ---------------------------------------------------------------------
 
 
@@ -406,7 +474,10 @@ def test_prospective_touch_voltage_uses_table_b1_body_current(
 @pytest.mark.parametrize(
     ("t_f", "r_f1", "rho_s", "expected"),
     [
-        # Figure B.3 parameter sets of EN 50522:2022 (R_F = R_F1 + 1.5 m^-1 rho_s)
+        # Parameter sets of the curves of EN 50522:2022, Figure B.3
+        # (R_F = R_F1 + 1.5 m^-1 rho_s). The expected values come from
+        # Equation (A.3), 375 / 255 / 245 / 285 V; the printed curves read
+        # 380 / 247 / 240 / 280 V.
         (0.5, 0.0, 500.0, 225.0 + 0.200 * 750.0),
         (1.0, 1000.0, 500.0, 115.0 + 0.080 * 1750.0),
         (2.0, 1000.0, 1000.0, 95.0 + 0.060 * 2500.0),
@@ -447,8 +518,8 @@ def test_prospective_touch_voltage_validates_inputs() -> None:
 @pytest.mark.finding("10.42")
 @pytest.mark.parametrize("t_f", [20.0, 3600.0, math.inf])
 def test_prospective_touch_voltage_beyond_ten_seconds_uses_80_volt(t_f: float) -> None:
-    """B.4 with the U_Tp of Figure 8: beyond 10 s, 80 V plus the body current
-    of the last row of Table B.1 (50 mA) times R_A / HF."""
+    """Eq. (A.3) with the U_Tp of Figure 8: beyond 10 s, 80 V plus the body
+    current of the last row of Table B.1 (50 mA) times R_A / HF."""
     # user decision Q4
     from groundfield.postprocess.safety import (
         permissible_prospective_touch_voltage_en50522 as u_vtp,
@@ -478,7 +549,7 @@ def _rod_spectrum_world(frequencies: list[float]) -> tuple[gf.World, gf.FieldRes
 
 @pytest.mark.finding("10.52")
 def test_touch_voltage_spectrum_is_the_rms_of_the_scaled_harmonics() -> None:
-    """U_rms = sqrt(sum_k |U_T(f_k) I_k / I_src(f_k)|^2) at one foot position."""
+    """U_rms = sqrt(sum_k |U_vT(f_k) I_k / I_src(f_k)|^2) at one foot position."""
     from groundfield.postprocess.safety import touch_voltage_spectrum
 
     freqs = [50.0, 150.0, 250.0]
@@ -492,8 +563,8 @@ def test_touch_voltage_spectrum_is_the_rms_of_the_scaled_harmonics() -> None:
     expected = math.sqrt(sum(abs(u) ** 2 for u in per_harmonic))
     u_rms = touch_voltage_spectrum(res, world, electrode="g1", currents=currents)
     assert u_rms == pytest.approx(expected, rel=1e-12)
-    # Galvanic rod: U_T per ampere is frequency independent, so the RMS is
-    # U_T(1 A) times the RMS of the current spectrum.
+    # Galvanic rod: U_vT per ampere is frequency independent, so the RMS is
+    # U_vT(1 A) times the RMS of the current spectrum.
     u_1a = abs(touch_voltage(res, world, electrode="g1") / i_src)
     i_rms = math.sqrt(sum(abs(i) ** 2 for i in currents))
     assert u_rms == pytest.approx(u_1a * i_rms, rel=1e-9)

@@ -113,13 +113,14 @@ def equivalent_hemisphere_radius(electrode: "_ElectrodeBase", rho_top: float) ->
             depth=depth,
         )
     elif isinstance(electrode, GridMeshElectrode):
-        # Schwarz / Sverak / IEEE Std 80 (Sverak 1981) formula for a
-        # buried rectangular meshed grid:
+        # Sverak's equation for a buried grid, IEEE Std 80-2013, Eq. (57):
         #
-        #     R ≈ ρ / L_C + ρ / sqrt(20 A) · (1 + 1 / (1 + h sqrt(20/A)))
+        #     R = ρ / L_T + ρ / sqrt(20 A) · (1 + 1 / (1 + h sqrt(20/A)))
         #
-        # with L_C the total buried wire length, A the grid footprint
-        # area and h the burial depth. Captures the dependence on the
+        # with L_T the total buried conductor length, A the grid
+        # footprint area and h the burial depth. The electrode holds the
+        # grid wires only: L_C below counts them and leaves out ground
+        # rods, which belong to L_T. Captures the dependence on the
         # inner mesh density, which the simple strip-along-diagonal
         # approximation used for the legacy ``MeshElectrode`` misses.
         dx, dy = electrode.size
@@ -140,8 +141,8 @@ def equivalent_hemisphere_radius(electrode: "_ElectrodeBase", rho_top: float) ->
         diag = float(np.hypot(dx, dy))
         # horizontal_strip expects half-length L (total length 2*L),
         # a strip cross-section width and thickness. We model the
-        # mesh as one equivalent strip of width ≈ wire_radius and
-        # thickness ≈ wire_radius / 9 (so the b<a/8 guard passes).
+        # mesh as one equivalent strip as wide as the wire diameter (at
+        # least 1 cm) and a ninth of it thick (so the b<a/8 guard passes).
         a = max(2.0 * electrode.wire_radius, 0.01)
         b = a / 9.0
         R = dw.horizontal_strip(

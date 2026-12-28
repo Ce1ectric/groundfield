@@ -9,11 +9,11 @@ It provides three public functions:
   $L_\text{self} = (\mu_0\,\ell)/(2\pi)
    \bigl[\ln(2\ell/a) - 1\bigr]$.
 - :func:`parallel_segments_mutual` — closed-form mutual inductance
-  of two parallel coaxial segments of equal length $\ell$ at
-  perpendicular distance $d$.
-- :func:`neumann_mutual` — generic Neumann double-line integral via
-  two-point Gauss–Legendre quadrature, valid for any 3-D
-  segment-pair geometry.
+  of two parallel segments of equal length $\ell$, side by side at
+  the perpendicular distance $d$.
+- :func:`neumann_mutual` — Neumann double-line integral of any two
+  segments in space: closed forms for parallel and touching pairs,
+  16 x 16 Gauss–Legendre nodes otherwise.
 
 Earth-image contributions are handled by the caller: for a
 perfect-mirror earth the caller adds the integral against the
@@ -129,9 +129,7 @@ routine (audit round 2 of the calendar release, A2C-5).
 References
 ----------
 - Grover, F. W. (1946). *Inductance Calculations: Working Formulas
-  and Tables*. Dover (reprint 2004).
-- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
-  Systems*. Dover, ch. 7.
+  and Tables*. Van Nostrand, New York (reprint Dover, 2004).
 - Paul, C. R. (2010). *Inductance: Loop and Partial*. Wiley.
 """
 
@@ -271,10 +269,10 @@ def thin_wire_self_inductance(
 
 
 def parallel_segments_mutual(length: float, distance: float) -> float:
-    r"""Closed-form mutual inductance of two parallel coaxial segments.
+    r"""Closed-form mutual inductance of two parallel segments side by side.
 
-    For two segments of equal length $\ell$ that share the same
-    axis direction and are placed at perpendicular distance $d$,
+    For two segments of equal length $\ell$ that lie opposite each
+    other at the perpendicular distance $d$,
 
     $$
     M_\parallel(\ell, d) \;=\; \frac{\mu_0\,\ell}{2\pi}
@@ -3143,8 +3141,8 @@ def _carson_pair_plan(
     # branches, but be defensive.
     safe_lengths = np.where(lengths > 0.0, lengths, 1.0)
     unit_axes = axes / safe_lengths[:, None]
-    # Carson "height" h is the absolute value of the depth coordinate
-    # (Sunde-equivalent). For a wire at the surface (z = 0) the
+    # Carson "height" h is the absolute value of the depth coordinate,
+    # for a buried wire its depth. For a wire at the surface (z = 0) the
     # asymptote is logarithmic, regularised by the wire radius.
     heights = np.abs(midpoints[:, 2])
     heights = np.where(heights > 0.0, heights, np.maximum(radii, 1e-3))
@@ -3247,9 +3245,10 @@ _STRETCH_TOL = 1e-9
 #: of the mid-point value is then about (change / d)^2 / 24 of the entry,
 #: below 5e-5 for a ratio of 30. Measured (stream w3perf): with 30 the
 #: generated 100-house star keeps every entry (the stretch rule acts on no
-#: pair there; for every pair it would cost 5.5 s of QUADPACK per frequency
-#: for 1.8e-6 of X), and a core crossing its shield's axis adds up in pieces
-#: within 8.0e-6 of the loop reactance (ratio 10: 1.7e-5, 3: 8.7e-5).
+#: pair there; for every pair it cost 5.5 s per frequency with the quadrature
+#: of 2026.12.0, for 1.8e-6 of X), and a core crossing its shield's axis adds
+#: up in pieces within 8.0e-6 of the loop reactance (ratio 10: 1.7e-5, 3:
+#: 8.7e-5).
 _STRETCH_MIDPOINT_RATIO = 30.0
 _STRETCH_MIN_NODES = 4
 _STRETCH_NODES_PER_SCALE = 8.0
@@ -3630,8 +3629,8 @@ def build_carson_correction_matrix(
     ----------------------------------
     In ``groundfield`` the $z$-axis points *into* the soil. A wire
     above ground has $z < 0$ and ``height = -z > 0``. A wire just
-    below the surface has $z > 0$ and we use ``height = z`` as the
-    Sunde-equivalent depth (Carson's $h$).
+    below the surface has $z > 0$; its depth takes the place of
+    Carson's height, ``height = z``.
 
     Parameters
     ----------

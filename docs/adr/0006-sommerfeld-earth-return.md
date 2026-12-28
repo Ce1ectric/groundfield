@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted — kernel corrected to the genuine Pollaczek form 2026-07-09 (audit 2026-07-08, WP-C1; see the amendment at the end of this document); amended 2026.11 (review pass 10: image-free baseline, exact layered kernel, λ grid) |
+| **Status** | Accepted — kernel corrected to the genuine Pollaczek form 2026-07-09 (audit 2026-07-08, WP-C1; see the amendment at the end of this document); amended 2026.11 (review pass 10: image-free baseline, exact layered kernel, λ grid); skin depths, layered reflection coefficient and superseded passages corrected 2026-12-28 (last section) |
 | **Amended by** | [ADR-0017](0017-soil-kernel-at-frequency.md) (2026-12-26): in worlds with inductive conductors the leakage part of the soil kernel depends on frequency too |
 | **Date** | 2026-05-07 |
 | **Deciders** | Project maintainers |
@@ -29,9 +29,9 @@ matter for typical applications:
    wires whose length is comparable to the earth skin depth
    $\delta$, or for non-parallel / 3-D arrangements, the per-meter
    closed form does not capture end effects. The typical frequency
-   range ($f \le 1\,\mathrm{kHz}$) and soil resistivities
-   ($\rho_e \in [50, 5000]\,\Omega\,\mathrm{m}$) yield
-   $\delta \in [350\,\mathrm{m}, 35\,\mathrm{km}]$ — comparable to
+   range (50 Hz to 1 kHz) and soil resistivities
+   ($\rho_e \in [50, 5000]\,\Omega\,\mathrm{m}$) yield skin depths
+   from 113 m (1 kHz, 50 Ωm) to 5.0 km (50 Hz, 5000 Ωm) — comparable to
    or larger than typical TN low-voltage distances. Many electrodes
    and short connection wires therefore live in the regime
    $L \lesssim \delta$ where Carson is the wrong asymptote.
@@ -71,6 +71,11 @@ soil). The integrand has the structure
 exactly the same family as the **electric** Sommerfeld kernel
 already implemented in `solver/mom_sommerfeld.py`.
 
+*(First version of the kernel, superseded by the amendment 2026-07-09.
+For overhead wires the reflected part has the opposite sign, for buried
+wires the field is also attenuated in the soil. Both formulas are in the
+corrections at the end.)*
+
 The partial mutual impedance between two finite-length 3-D segments
 is then
 
@@ -85,6 +90,9 @@ This is the analogue of ADR-0004's Neumann integral, but with the
 σ-dependent kernel replacing the perfect-mirror $1/R + 1/R'$.
 
 ### Limit checks (built into the test suite)
+
+*(Limits of the first kernel. The corrected limit table of the amendment
+2026-07-09 replaces them.)*
 
 | Limit | Result | Validates |
 |---|---|---|
@@ -128,13 +136,25 @@ the recursive Tagg/Sunde-style formula
 
 $$
 \Gamma_\text{mag}^{(n)}(\lambda;\rho_1,\dots,\rho_n,h_1,\dots,h_{n-1};\omega) \;=\;
-\frac{u_1 - \lambda - (u_1+\lambda)\,\Gamma^{(n-1)}_2(\lambda)\,e^{-2u_1 h_1}}
-     {u_1 + \lambda - (u_1-\lambda)\,\Gamma^{(n-1)}_2(\lambda)\,e^{-2u_1 h_1}},
+\frac{u_1 - \lambda - (u_1+\lambda)\,\Gamma_2(\lambda)\,e^{-2u_1 h_1}}
+     {u_1 + \lambda - (u_1-\lambda)\,\Gamma_2(\lambda)\,e^{-2u_1 h_1}},
 $$
 
-with $u_k = \sqrt{\lambda^2 + j\omega\mu_0\sigma_k}$. For $n=2$
-(two-layer), this collapses to a closed form that the test suite
-can compare against.
+with $u_k = \sqrt{\lambda^2 + j\omega\mu_0\sigma_k}$. $\Gamma_2$ is the
+reflection coefficient of everything below the upper layer, seen from
+that layer. It is built from the deepest interface upwards:
+
+$$
+\Gamma_n = r_n, \qquad
+\Gamma_k = \frac{r_k + \Gamma_{k+1}\,e^{-2u_k h_k}}
+                {1 + r_k\,\Gamma_{k+1}\,e^{-2u_k h_k}}, \qquad
+r_k = \frac{u_{k-1} - u_k}{u_{k-1} + u_k}.
+$$
+
+For $n=2$ (two-layer) $\Gamma_2 = (u_1 - u_2)/(u_1 + u_2)$, a closed form
+that the test suite can compare against. This is the coefficient for wires
+above the ground; the amplitudes for wires in the soil are those of item 2
+of the amendment 2026.11.
 
 Implementation:
 
@@ -168,7 +188,8 @@ Default remains `"perfect_mirror"` — every existing notebook and
 test continues to produce its current bit-exact result. typical
 notebooks opt into `"sommerfeld"` for the production-grade
 runs; `"carson_series"` is preserved as the cheap asymptotic
-diagnostic and is documented as such.
+diagnostic and is documented as such. (Since 0.13.0 the default is
+`"sommerfeld"`.)
 
 ### Numerics — Sommerfeld quadrature
 
@@ -212,7 +233,9 @@ module.
 
 ## Validation
 
-`tests/test_sommerfeld_inductance.py`:
+`tests/test_sommerfeld_inductance.py`. *(Items 1 and 3 describe the first
+kernel. The corrected limit table of the amendment 2026-07-09 replaces
+them.)*
 
 1. **σ → ∞ collapses to ADR-0004**: with `sigma_earth = 1e9` and a
    buried PEN, the Sommerfeld solution agrees with the perfect-
@@ -224,17 +247,19 @@ module.
    vanishes; the full DC test suite from ADR-0003 must continue
    to pass.
 4. **Long-wire homogeneous limit recovers Carson**:
-   for a 1 km PEN at 50 Hz, $\rho_e = 100\,\Omega\,\mathrm{m}$,
-   `sommerfeld` and `carson_series` agree on the cluster
-   impedance to $\le 2\,\%$. For $L = 10\,\mathrm{km}$ the bound
-   sharpens to $\le 0.5\,\%$.
-5. **Short-wire deviation**: for $L = 10\,\mathrm{m}$ the
-   Sommerfeld result deviates from the per-m × $\ell$ Carson
-   approximation by $\ge 5\,\%$. The deviation grows with
-   $L/\delta \to 0$.
+   for a straight wire of 4 mm radius, 0.6 m deep, at 50 Hz and
+   $\rho_e = 100\,\Omega\,\mathrm{m}$, the series impedances under
+   `sommerfeld` and `carson_series` differ by 7 % for 1 km and by 0.8 %
+   for 10 km. The test compares the cluster impedance of two rods
+   joined by a 30 m PEN (within 10 %).
+5. **Short-wire deviation**: for $L = 10\,\mathrm{m}$ of the same wire the
+   series impedance under the per-m × $\ell$ Carson approximation is 62 %
+   off.
+   The deviation grows with $L/\delta \to 0$.
 6. **Cross-engine consistency at 50 Hz with `"sommerfeld"`
-   active**: `image`, `mom`, `cim`, `bem` agree on the cluster
-   impedance to within 5 %.
+   active**: `image` and `mom` agree on the cluster impedance to
+   within 10 % (`cim` and `bem` are names of these two since 2026.11,
+   [ADR-0002](0002-engine-family.md)).
 7. **Two-layer regression**: a `TwoLayerSoil` world with
    $\rho_2/\rho_1 = 10$ produces results that *differ* from the
    homogeneous Sommerfeld baseline by a controlled, frequency-
@@ -243,10 +268,11 @@ module.
 8. **Two-layer textbook check**: at the limit $\rho_2/\rho_1 = 1$
    the layered Sommerfeld solution reproduces the homogeneous
    Sommerfeld solution to within $10^{-9}$.
-9. **Field-point consistency**: the potentials reported by
-   `result.potential(...)` are unchanged when only the inductive
-   model switches — the electric Green's function is independent
-   of `earth_inductive_model`.
+9. **Field-point consistency**: for given electrode currents the
+   potentials reported by `result.potential(...)` are unchanged when only
+   the inductive model switches. Since
+   [ADR-0017](0017-soil-kernel-at-frequency.md) this holds for the
+   direct-current part of the electric Green's function only.
 
 ## Consequences
 
@@ -293,16 +319,14 @@ module.
   with ground return. *Bell Syst. Tech. J.* **5**(4), 539–554.
 - **Pollaczek, F.** (1926). Über das Feld einer unendlich langen
   wechselstromdurchflossenen Einfachleitung. *Elektrische
-  Nachrichtentechnik* 3(9), 339–360. Layered-earth extension.
-- **Wait, J. R.** (1972). *Electromagnetic Waves in Stratified
-  Media*, Pergamon. Ch. 3 — generalised reflection coefficients
-  $\Gamma^{(n)}_\text{mag}$.
-- **Tleis, N. D.** (2008). *Power Systems Modelling and Fault
-  Analysis*, Newnes. Ch. 3 — modern Sommerfeld kernel for
-  transmission-line modelling.
+  Nachrichtentechnik* 3(9), 339–359. Homogeneous earth.
+- **Wait, J. R.** (1970). *Electromagnetic Waves in Stratified
+  Media*, 2nd ed., Pergamon. Ch. II — reflection from horizontally
+  stratified media (generalised reflection coefficients
+  $\Gamma^{(n)}_\text{mag}$).
 - **Stratton, J. A.** (1941). *Electromagnetic Theory*,
-  McGraw-Hill. §9-10 — derivation of the half-space vector
-  potential.
+  McGraw-Hill. §§9.28–9.31 — effect of the earth on the propagation
+  of radio waves (Sommerfeld's solution).
 
 ---
 
@@ -371,7 +395,9 @@ $Z' = j(\omega\mu_0/2\pi)[\ln(2h/\mathrm{GMR}) + 2\int_0^\infty
 e^{-2h\,u_\text{eff}(\lambda)}/(\lambda + u_\text{eff}(\lambda))\,d\lambda]$,
 with the Tagg/Sunde/Wait effective vertical wavenumber
 $u_\text{eff} = u_1(u_2 + u_1\tanh u_1 h_1)/(u_1 + u_2\tanh u_1 h_1)$,
-$u_i = \sqrt{\lambda^2 + j\omega\mu_0/\rho_i}$.
+$u_i = \sqrt{\lambda^2 + j\omega\mu_0/\rho_i}$. *(Since 2026.11 the
+function evaluates the exact two-layer amplitude instead, item 5 of the
+amendment 2026.11.)*
 
 !!! note "Corrected in 0.15.0 (review pass 9, finding F09)"
 
@@ -387,17 +413,23 @@ $u_i = \sqrt{\lambda^2 + j\omega\mu_0/\rho_i}$.
     with depth. Both are the opposite of the correct behaviour. That
     inverted trend had been recorded as a physical nuance in the 0.14.0
     notes; it was the bug's signature.
+
 It is earth-return only (same convention as
-`references.earth_return.carson_self_impedance`), reduces to Carson in
-the homogeneous limit, and brackets between the two homogeneous Carson
-bounds otherwise (deep-layer dominated below ~1 kHz). It is the
+`references.earth_return.carson_self_impedance`) and reduces to the
+homogeneous value for $\rho_1 = \rho_2$. In two layers its reactance lies
+between the values of the two homogeneous soils while the upper layer is
+thinner than about 0.65 of its skin depth, close to that of the lower layer
+when it is much thinner. It is the
 **analytic per-unit-length companion** to this ADR's assembled kernel:
 the two are the same quasi-static earth-return physics reached two
-different ways, and a loop-closure test
-(`tests/test_earth_return_benchmark.py`) pins the assembled stack, the
-Pollaczek reference and the independent Tsiamitros (2005, Eq. 8)
-two-layer integral to within ~1 % on the Case V reactance at 1 kHz. See
-`docs/api/references.md` and `tests/test_pollaczek_reference.py`.
+different ways. A loop-closure test
+(`tests/test_earth_return_benchmark.py`) takes the two soils and the cable
+of Case V of Tsiamitros et al. (2005) at 1 kHz: what the assembled stack
+gains per metre between a line of 500 m and one of 1000 m agrees with the
+Pollaczek reference within $10^{-5}$ in the reactance and is 1.1 % low in
+the resistance. The reference itself agrees with an own quadrature of the
+two-layer integral of that paper (Eq. 8) within $10^{-6}$. See
+`docs/reference/api/references.md` and `tests/test_pollaczek_reference.py`.
 
 ---
 
@@ -510,4 +542,57 @@ Findings 10.35, 10.36, 10.45, 10.46 (F50, F52) and 10.60.
    impedance of that world is within 3.6e-7 (X) of a chain of 25 m pieces
    at 2 km, 1 kHz (2026.11.0: −2.0e-6, and its lumped value 2.9e-6 off in
    R). Five golden cases move by 8e-10 … 4.9e-7.
+
+## Corrections (2026-12-28)
+
+The places above are corrected in the text. No number of the code changes.
+
+- **Skin depth** ("Context"). The range was given as 350 m to 35 km. From
+  50 Hz to 1 kHz and 50 to 5000 Ωm it runs from 113 m to 5.0 km, as in
+  [ADR-0005](0005-carson-earth-return.md).
+- **First kernel.** The Green function of "Physical model", the limit
+  table below it and items 1 and 3 of the validation list describe the
+  first version. They now point to the amendment 2026-07-09. With
+  $\gamma = \sqrt{j\omega\mu_0\sigma_e}$ and
+  $\Gamma = (u_e - \lambda)/(u_e + \lambda)$ the kernel of a homogeneous
+  earth is, for two overhead and for two buried wires,
+
+    $$
+    \begin{aligned}
+    G_\text{overhead} &= \frac{1}{R} - \int_0^\infty \Gamma\,
+    e^{-\lambda(|z|+|z'|)}\,J_0(\lambda\rho)\,d\lambda, \\
+    G_\text{buried} &= \frac{e^{-\gamma R}}{R} + \int_0^\infty
+    \frac{\lambda}{u_e}\,\Gamma\,e^{-u_e(z+z')}\,
+    J_0(\lambda\rho)\,d\lambda .
+    \end{aligned}
+    $$
+
+- **Layered reflection coefficient** ("Pillar B"). $\Gamma_2$ was not
+  defined. Its sign is the one of the wavenumbers, $u_1 - u_2$: with the
+  definition now given the formula equals `reflection_coefficient_layered`
+  for two, three and four layers.
+- **Validation.** The bounds of item 4 (2 % for 1 km, 0.5 % for 10 km)
+  were never tested and do not hold for the series impedance. The test of
+  item 6 allows 10 %, not 5 %. Item 9 did not say that the potentials
+  follow the electrode currents, which do change with the model.
+- **Two-layer line formula** (amendment 2026-07-20). It was replaced in
+  2026.11, which the text did not say. The reactance does not always lie
+  between the values of the two homogeneous soils: with an upper layer
+  thicker than about 0.7 of its skin depth it overshoots that of the upper
+  soil by up to 6 % of the difference.
+- **Pollaczek 1926** treats a homogeneous earth. The list named it as the
+  layered extension.
+- **Loop-closure test** (amendment 2026-07-20). It compared a line of 500 m,
+  whose self terms hold the internal inductance of the wire, with references
+  without it, and its bound was 2 %, not 1 %. The 0.8 % it found came from
+  the length of the line: the difference grew to 2.9 % for 4 km. With the
+  mean radius $a\,e^{-1/4}$ in the references, and without the end effect,
+  both agree as now stated.
+- **Wait 1970** ("References"). The list gave the year 1972 and chapter 3.
+  The second edition is of 1970, and the reflection from horizontally
+  stratified media is its chapter II.
+- **Tleis 2008 and Stratton 1941** ("References"). A Sommerfeld kernel in
+  chapter 3 of Tleis could not be confirmed; the entry is gone. The section
+  given for Stratton, 9-10, is about plane sheets; Sommerfeld's solution is
+  in 9.28 to 9.31.
 

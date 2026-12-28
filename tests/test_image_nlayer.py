@@ -66,8 +66,8 @@ def test_image_nlayer_n3_raises() -> None:
         eng.solve(_world(soil))
 
 
-def test_image_nlayer_rod_sunde() -> None:
-    """A single rod in homogeneous soil reproduces Sunde (within 5 %)."""
+def test_image_nlayer_rod_dwight() -> None:
+    """A single rod in homogeneous soil reproduces Dwight (within 5 %)."""
     soil = gf.HomogeneousSoil(resistivity=100.0)
     eng = gf.create_engine(backend="image_nlayer", segment_length=SEG)
     Z = eng.solve(_world(soil)).cluster_impedance("g1")[0].real

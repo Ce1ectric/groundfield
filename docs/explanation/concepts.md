@@ -145,7 +145,12 @@ $$
 with the resistance $k_0$ that does not scale with $\rho$ (the share of a
 lower soil layer, or the series resistance of conductors), the spreading
 resistance $k_1\rho$, the soil-independent loop terms $k_2 f$, $k_3 f$
-and Carson-type earth-return terms $k_4 f\rho$, $k_5 f\rho$. In layered soil the
+and two empirical terms $k_4 f\rho$, $k_5 f\rho$, which let the frequency
+dependence change linearly with $\rho$ over the fitted range. These two are a
+regression basis, not Carson's earth return: the resistance of that return,
+$\omega\mu_0/8$ per metre at low frequency, does not depend on $\rho$ and
+belongs to $k_2 f$, and its reactance grows with $\rho$ only like
+$\ln\sqrt{\rho/f}$. In layered soil the
 leakage part at frequency enters $k_2 \ldots k_5$ as well; $k_2$ can be negative
 then, and $k_3$ is no longer the inductance of the loop. The form is fitted
 by weighted linear least squares to a family of solves that spans both

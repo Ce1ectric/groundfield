@@ -144,17 +144,19 @@ assert u_tp == 225.0
 - The **earth potential rise** (EPR) is the potential of the grid against
   remote earth: here $4.77\,\Omega \times 100\,\mathrm{A}$ (`mom` reads the
   impedance 0.6 % below `image`).
-- The **touch voltage** $U_T = U_E - \varphi(\text{feet})$ is the EPR
+- The **touch voltage** $U_{vT} = U_E - \varphi(\text{feet})$ is the EPR
   $U_E$ of the touched metal minus the surface potential where a person
-  stands, 1 m away. `touch_voltage_envelope` puts the feet 1 m outside the
+  stands, 1 m away. It is the prospective value of EN 50522: nobody
+  touches yet. `touch_voltage_envelope` puts the feet 1 m outside the
   grid's footprint, on 24 directions and on the arc around each corner; the
   largest value lies off the corners.
 - The **step voltage** is the difference of the surface potential over
   1 m; here from the point above a corner outwards.
 - The comparison with the permissible touch voltage of EN 50522 (Figure 8,
-  Table B.4; 225 V for 0.5 s) leaves out body, footwear and surface-layer
-  resistances, which is conservative;
-  `permissible_prospective_touch_voltage_en50522` adds them.
+  Table B.4; 225 V for 0.5 s) is on the safe side: the voltage drops below
+  $U_{vT}$ as soon as a body current flows. The permissible value contains
+  the body impedance, but no resistance of footwear or surface layer;
+  `permissible_prospective_touch_voltage_en50522` adds these.
 
 With the default `image` engine the same envelope reads 8 % higher and the
 call warns with `UniformCurrentFieldWarning`. For impedances the two engines

@@ -54,8 +54,12 @@ of the stack; its phase is zero for homogeneous soil.
 Where it is exact, and its error
 --------------------------------
 - **Homogeneous soil:** $p = 1/\gamma$ and $\rho_\text{eq} = \rho$, i.e.
-  the formulas of Dubanton and Deri themselves (which approximate Carson's
-  integral to a few per cent at most, worst near $|\gamma| D \approx 1$).
+  the formulas of Dubanton and Deri themselves. Their earth-return
+  correction (the impedance less the term of a perfectly conducting earth)
+  deviates from Carson's integral by at most 2.5 % for a single wire and
+  by at most 3.1 % for two wires whose image distance $D$ is inclined by up
+  to 60° to the vertical. The maximum over all geometries is 13.3 %, for
+  two wires at the surface 2.5 skin depths apart ($|\gamma| D = 3.5$).
 - **Large separation and low frequency:** the term of $\Gamma$ that the
   formula misses is $O(\lambda^3)$, so the mutual impedance is reproduced
   asymptotically for $x \to \infty$ (the $1/x^2$ term depends on $p$ and

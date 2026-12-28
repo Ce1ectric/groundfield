@@ -16,24 +16,29 @@ regimes:
   reflection between the air boundary and the layer interface gives
   the **Tagg / Sunde series**
   $$
-  \\varphi(s, z) \\;=\\; \\frac{\\rho_1\\, I}{4\\pi}\\,
-  \\sum_{n=0}^{\\infty} K_1^{n}\\,
+  \\varphi(s, z) \\;=\\; \\frac{\\rho_1\\, I}{4\\pi}\\,\\Bigl[
+  \\tfrac{1}{r_0^{+}} + \\tfrac{1}{r_0^{-}}
+  + \\sum_{n=1}^{\\infty} K_1^{n}\\,
   \\Bigl(\\tfrac{1}{r_n^{++}} + \\tfrac{1}{r_n^{+-}}
-       + \\tfrac{1}{r_n^{-+}} + \\tfrac{1}{r_n^{--}}\\Bigr).
+       + \\tfrac{1}{r_n^{-+}} + \\tfrac{1}{r_n^{--}}\\Bigr)\\Bigr]
   $$
+  with the distances of :mod:`groundfield.solver.image_2layer`; the
+  source and its image in the surface ($r_0^{\\pm}$) count once.
 For $n \\ge 3$ the upward reflection $\\Gamma_1(\\lambda)$
 becomes a non-trivial function of $\\lambda$ (see
 :func:`groundfield.solver._layered.reflection_gamma`). Expanding it
 as a closed-form *real* image-charge series exists in principle
-(Stefanescu / Sunde 1968, ch. 3.5) but the implementation is fragile
+(Stefanesco et al. 1930, Sunde 1968) but the implementation is fragile
 for hard contrasts because of the doubly-nested geometric expansion.
 Within the ``groundfield`` engine family this regime is therefore
 covered by
 
-- ``cim`` — Complex Image Method (closed form, complex images).
 - ``mom_sommerfeld`` — direct numerical Sommerfeld quadrature
-  (reference engine).
-- ``bem`` — boundary-element collocation with CIM kernel.
+  (reference engine; electrodes in the top layer);
+- ``fem`` — finite elements (experimental).
+
+``cim`` and ``bem`` are deprecated names of ``image`` and ``mom`` and
+reject three layers as well.
 
 Dispatch behaviour
 ------------------
@@ -45,7 +50,7 @@ n_layers   actual backend   note
 =========  ===============  ===========================
 1          ``image``        homogeneous case
 2          ``image_2layer`` Tagg / Sunde geometric series
-≥ 3        — (raises)       use ``cim`` / ``mom_sommerfeld`` / ``bem``
+≥ 3        — (raises)       use ``mom_sommerfeld`` / ``fem``
 =========  ===============  ===========================
 
 The backend tag of the returned :class:`FieldResult` is rewritten to
@@ -55,13 +60,19 @@ identifier per backend selection.
 Validity
 --------
 - Quasi-static, $f < 1\\,\\mathrm{kHz}$.
-- All electrodes must lie inside the upper layer.
+- Electrodes in, below and across the interface of two layers, as in
+  :mod:`groundfield.solver.image_2layer`.
 
 References
 ----------
-- Sunde 1968, ch. 3.5; Tagg 1964, ch. 5.
-- Stefanescu, S. & Schlumberger, C. (1930).
-- Dawalibi, F. P. & Barbeito, N. (1991).
+- Sunde 1968; Tagg 1964.
+- Stefanesco, S., Schlumberger, C., & Schlumberger, M. (1930). Sur la
+  distribution électrique potentielle autour d'une prise de terre
+  ponctuelle dans un terrain à couches horizontales, homogènes et
+  isotropes, Journal de Physique et le Radium 1(4), 132–140.
+- Dawalibi, F. P., & Barbeito, N. (1991). Measurements and computations
+  of the performance of grounding systems buried in multilayer soils,
+  IEEE PWRD 6(4), 1483–1490.
 """
 
 from __future__ import annotations

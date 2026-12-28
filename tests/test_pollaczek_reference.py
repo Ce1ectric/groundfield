@@ -1,9 +1,8 @@
 """Regression tests for the layered Pollaczek earth-return reference.
 
-Drop into ``tests/test_pollaczek_reference.py``. Pins the layered
-per-unit-length belab against the homogeneous Carson reference already in
-the repo (:func:`groundfield.references.earth_return.carson_self_impedance`),
-the two-layer limiting cases, and the input guards.
+Pins the layered impedance per unit length against the homogeneous reference
+(:func:`groundfield.references.earth_return.carson_self_impedance`), the
+two-layer limiting cases, and the input guards.
 """
 
 import math
@@ -45,18 +44,18 @@ def test_homogeneous_resistance_approaches_carson_from_above(rho, freq):
     """Earth-return resistance sits slightly *above* omega*mu0/8.
 
     Changed in 0.15.0 (finding F09): up to 0.14.1 this test asserted
-    ``z_poll.real <= omega*mu0/8``, i.e. the resistance approached the
-    Carson constant *from below*. That was the signature of a bug — the
-    integral used Carson's air kernel ``exp(-2 h lam)`` instead of the
+    ``z_poll.real <= omega*mu0/8``, i.e. the resistance approached this
+    value *from below*. That was the signature of a bug — the integral
+    used Carson's air kernel ``exp(-2 h lam)`` instead of the
     buried-conductor kernel ``exp(-2 h u_eff)`` — and not a property of
-    the exact Pollaczek solution. ``omega*mu0/8`` is Carson's
-    low-frequency, surface-return limit; a conductor buried at depth ``h``
-    drives its return current through more soil, so its earth-return
-    resistance is *larger*, and the excess grows with depth and frequency.
+    the exact Pollaczek solution. ``omega*mu0/8`` is the first term of
+    Carson's series, the value of a wire at the surface at low frequency.
+    The earth-return resistance of a conductor buried at the depth ``h``
+    is *larger*, and the excess grows with depth and frequency.
     """
     z_poll = pollaczek_self_impedance(rho, rho, 10.0, freq, depth=DEPTH, gmr=GMR)
     r_carson = 2.0 * math.pi * freq * MU_0 / 8.0
-    assert z_poll.real >= r_carson * (1.0 - 1e-9)  # never below the Carson limit
+    assert z_poll.real >= r_carson * (1.0 - 1e-9)  # never below the first term
     assert z_poll.real == pytest.approx(r_carson, rel=2e-2)  # within 2 %
 
 
@@ -65,7 +64,7 @@ def test_homogeneous_resistance_approaches_carson_from_above(rho, freq):
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize("rho_1,rho_2", [(100.0, 1000.0), (1000.0, 30.0)])
 def test_thick_upper_layer_recovers_upper_resistivity(rho_1, rho_2):
-    """h_1 -> infinity: the two-layer belab collapses onto the upper layer."""
+    """h_1 -> infinity: the two-layer impedance tends to that of the upper soil."""
     z_2l = pollaczek_self_impedance(rho_1, rho_2, 1e6, 50.0, depth=DEPTH, gmr=GMR)
     z_up = pollaczek_self_impedance(rho_1, rho_1, 10.0, 50.0, depth=DEPTH, gmr=GMR)
     assert z_2l.imag == pytest.approx(z_up.imag, rel=1e-3)
@@ -73,7 +72,7 @@ def test_thick_upper_layer_recovers_upper_resistivity(rho_1, rho_2):
 
 @pytest.mark.parametrize("rho_1,rho_2", [(100.0, 1000.0), (1000.0, 30.0)])
 def test_vanishing_upper_layer_recovers_lower_resistivity(rho_1, rho_2):
-    """h_1 -> 0: the two-layer belab collapses onto the lower layer."""
+    """h_1 -> 0: the two-layer impedance tends to that of the lower soil."""
     z_2l = pollaczek_self_impedance(rho_1, rho_2, 1e-3, 50.0, depth=DEPTH, gmr=GMR)
     z_lo = pollaczek_self_impedance(rho_2, rho_2, 10.0, 50.0, depth=DEPTH, gmr=GMR)
     assert z_2l.imag == pytest.approx(z_lo.imag, rel=1e-3)
@@ -91,7 +90,11 @@ def test_vanishing_upper_layer_recovers_lower_resistivity(rho_1, rho_2):
 )
 @pytest.mark.parametrize("freq", [50.0, 250.0, 1000.0])
 def test_two_layer_reactance_within_carson_bracket(rho_1, rho_2, h_1, freq):
-    """The layered reactance lies within [Carson(rho_1), Carson(rho_2)]."""
+    """Here the layered reactance lies between the values of the two soils.
+
+    It need not: with an upper layer thicker than about 0.65 of its skin depth it
+    can overshoot the value of the upper soil.
+    """
     x = pollaczek_self_impedance(rho_1, rho_2, h_1, freq, depth=DEPTH, gmr=GMR).imag
     lo, hi = sorted(
         (
@@ -194,9 +197,9 @@ def test_loop_real_conductors_at_power_frequency():
 
 
 def test_loop_two_layer_shifts_reactance_deep_layer_dominated():
-    """A two-layer earth moves the loop *reactance* (the earth-return part,
-    within the Carson bracket, deep-layer dominated at 50 Hz) while the
-    internal-resistance part of R'_loop is unchanged."""
+    """A two-layer earth moves the loop *reactance* (the earth-return part, here
+    between the values of the two soils and closer to that of the lower one) while
+    the internal-resistance part of R'_loop is unchanged."""
     kw = dict(depth=DEPTH, gmr=GMR_PEN, r_internal=R_PEN)
     z_hom = loop_impedance_conductor_earth(100.0, 100.0, 10.0, 50.0, **kw)
     z_res_over_cond = loop_impedance_conductor_earth(1000.0, 30.0, 3.0, 50.0, **kw)

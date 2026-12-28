@@ -49,11 +49,11 @@ References
 ----------
 - Colominas, I., Navarrina, F., & Casteleiro, M. (2007). Numerical
   simulation of transferred potentials in earthing grids considering
-  layered soil models. *IEEE PWRD* 22(3).
+  layered soil models. *IEEE PWRD* 22(3), 1514–1522.
 - Colominas, I., París, J., Navarrina, F., & Casteleiro, M. (2012).
-  Improvement of computer methods for grounding analysis in layered
+  Improvement of the computer methods for grounding analysis in layered
   soils by using high-efficient convergence acceleration techniques.
-  *Adv. Eng. Soft.* 44.
+  *Adv. Eng. Soft.* 44(1), 80–91.
 """
 
 from __future__ import annotations

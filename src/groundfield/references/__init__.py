@@ -4,9 +4,9 @@ This subpackage collects closed-form expressions from the classical
 literature on grounding-resistance computation in **homogeneous** soil.
 They serve two purposes:
 
-1. **Plausibility checks for the numerical backends** — every new
-   electrode geometry should ship with at least one comparison test
-   against a closed-form formula.
+1. **Plausibility checks for the numerical backends** — a new
+   electrode geometry with a closed-form formula should ship with a
+   comparison test against it.
 2. **Sanity checks on 2-layer models that are nearly homogeneous**
    ($\\rho_1 \\approx \\rho_2$): the numerical result must converge to
    the homogeneous limit of the corresponding reference formula.
@@ -26,26 +26,28 @@ oeding
     the segment-based Neumann implementation in
     :mod:`groundfield.coupling.inductance`.
 carson
-    Worked examples and tabulated values from Carson 1926
-    (Bell STJ 5(4)) plus modern textbook reference points
-    (Tleis 2008). Used to validate the Carson earth-return
+    The five worked examples printed in Carson 1926 (Bell Syst. Tech.
+    J. 5(4), pp. 552–554) and four values of his integral from an own
+    quadrature. Used to validate the Carson earth-return
     correction in :mod:`groundfield.coupling.carson` (ADR-0005).
 earth_return
-    Carson's engineering-level (Ω/km) earth-return **line impedance**
-    — self and mutual series impedance with the equivalent-depth
+    Engineering-level (Ω/km) earth-return **line impedance** in closed
+    form — self and mutual series impedance with the equivalent-depth
     :math:`D_e` reactance and the soil-independent
-    :math:`\\omega\\mu_0/8` resistance. Benchmarks the assembled
-    Sommerfeld/Pollaczek inductive stack
+    :math:`\\omega\\mu_0/8` resistance: the first terms of Carson's
+    series, written as in IEC 60909-3:2009, Equations (34) to (36).
+    Benchmarks the assembled Sommerfeld/Pollaczek inductive stack
     (``earth_inductive_model="sommerfeld"``).
 pollaczek
-    Rigorous **layered** (Pollaczek/Sunde) earth-return line impedance
-    — the two-layer, buried-conductor **self** impedance per unit
-    length :math:`z'(f)` as a spectral integral with the Tagg/Sunde/Wait
-    effective vertical wavenumber :math:`u_\\text{eff}(\\lambda)`. The
-    layered, buried companion to ``earth_return`` (Carson): it reduces to
+    Earth-return line impedance of conductors **buried in two-layer
+    soil** — the **self** impedance per unit length :math:`z'(f)` as an
+    exact quasi-static spectral integral. Pollaczek (1926) treats the
+    homogeneous earth; the two-layer amplitude is the one of Tsiamitros
+    et al. (2005), Eq. 8, and the direct field enters as a
+    :math:`K_0` term. The layered, buried companion to ``earth_return``:
+    for :math:`\\rho_1 = \\rho_2` its reactance agrees with the closed form
     :func:`~groundfield.references.earth_return.carson_self_impedance`
-    when :math:`\\rho_1 = \\rho_2`, brackets between the two homogeneous
-    Carson bounds otherwise, and supplies the scalar per-unit-length
+    to better than 1 %, and it supplies the scalar per-unit-length
     series impedance that the assembled Sommerfeld/Pollaczek PEEC stack
     (a segment inductance matrix) does not expose directly.
     ``loop_impedance_conductor_earth`` adds the earthing conductor's own
@@ -57,10 +59,10 @@ pollaczek
     together with two self impedances forms the :math:`2\\times2` loop
     impedance matrix of the coupled pair.
 ieee80
-    Sverak's grid grounding-resistance formula from IEEE Std 80
-    (*IEEE Guide for Safety in AC Substation Grounding*, 2000
-    Eq. 57 / 2013 Eq. 53). Benchmarks the image backend's grid
-    resistance against the industry-standard engineering estimate.
+    Sverak's grid grounding-resistance formula, IEEE Std 80-2013
+    (*IEEE Guide for Safety in AC Substation Grounding*), Eq. 57.
+    Benchmarks the image backend's grid resistance against the
+    industry-standard engineering estimate.
 """
 
 from __future__ import annotations

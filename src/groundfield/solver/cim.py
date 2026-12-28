@@ -113,9 +113,10 @@ References
   to estimate the parameters of a sum of complex exponentials, IEEE
   Antennas & Propagation Magazine 37(1).
 - Li, Z.-X. et al. (2006). A novel mathematical modeling of grounding
-  system buried in multilayer earth, IEEE PWRD 21(3).
+  system buried in multilayer earth, IEEE PWRD 21(3), 1267–1272.
 - Dan, Y. et al. (2021). Segmented sampling least squares algorithm
-  for Green's function of arbitrary layered soil, IEEE PWRD 36(3).
+  for Green's function of arbitrary layered soil, IEEE PWRD 36(3),
+  1482–1490.
 """
 
 from __future__ import annotations
