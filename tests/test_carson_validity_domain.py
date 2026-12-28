@@ -126,7 +126,7 @@ def test_overhead_wire_over_buried_wire_matches_the_transmitted_field(
     "h, d, x, f, rho",
     [
         (1.0, 0.7, 0.0, 50.0, 10.0),
-        (0.1, 0.7, 0.5, 50.0, 3000.0),  # tiny q: QUADPACK's Fourier rule fails here
+        (0.1, 0.7, 0.5, 50.0, 3000.0),  # tiny q: QUADPACK's Fourier rule failed here
         (10.0, 10.0, 0.0, 5000.0, 10.0),  # remainder 38 % of Carson's J
         (1.0, 3.0, 200.0, 1000.0, 10.0),  # 82 oscillation panels
         (0.01, 0.05, 0.0, 1000.0, 100.0),
