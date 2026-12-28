@@ -5360,7 +5360,8 @@ meaning.</p>
 <p><strong>When:</strong> raised by <code>Engine.solve</code> before any numerics when the backend
 cannot represent the world: a number of soil layers it does not support
 (three or more distinct layers for every engine but <code>mom_sommerfeld</code> and
-<code>fem</code>), a world outside the axisymmetric
+<code>fem</code>), an electrode or a bare conductor that goes below the top one of
+three or more layers (<code>mom_sommerfeld</code>), a world outside the axisymmetric
 model of <code>fem</code> with <code>FemOptions.model="axisymmetric"</code>, a world the 3-D
 model of <code>fem</code> refuses before meshing (see the
 <a href="../../explanation/engines/fem/#guards">fem engine page</a>), or a wire that runs
@@ -5376,7 +5377,8 @@ junctions, voltage sources, an explicitly requested <code>Engine.kernel</code> o
 that can solve the world.</p>
 <p><strong>What to do:</strong> choose one of them (see the
 <a href="../api/registry/">backend registry</a>); three or more distinct layers need
-<code>mom_sommerfeld</code>.</p>
+<code>mom_sommerfeld</code>, or <code>fem</code> where an electrode or a bare conductor goes below
+the top layer.</p>
 <h3 id="backendcapabilitywarning"><code>BackendCapabilityWarning</code><a class="headerlink" href="#backendcapabilitywarning" title="Permanent link">&para;</a></h3>
 <p><code>groundfield.solver.BackendCapabilityWarning</code>.</p>
 <p><strong>When:</strong> emitted when the backend solves the world with a documented
@@ -5915,11 +5917,18 @@ replacement and the earliest removal.</p>
 <h3 id="inertconfigurationwarning"><code>InertConfigurationWarning</code><a class="headerlink" href="#inertconfigurationwarning" title="Permanent link">&para;</a></h3>
 <p><code>groundfield.utils.InertConfigurationWarning</code>.</p>
 <p><strong>When:</strong> emitted when a public setting is stored but read by no backend:
-a non-default <code>BoundaryConditions</code> field or a soil <code>relative_permittivity</code>
-(also in the generator soil specs).</p>
+a non-default <code>BoundaryConditions</code> field, a soil <code>relative_permittivity</code>
+(also in the generator soil specs), <code>lumped_series_resistance_ohm</code> or
+<code>inductance_model</code> of a conductor without a <code>cross_section</code>, or
+<code>inductance_model</code> of a conductor with a series resistance of 10⁻⁶ Ω or less.</p>
 <p><strong>What it means:</strong> the setting has no effect. Every backend uses the
-quasi-static conduction-current model with remote earth as reference.</p>
-<p><strong>What to do:</strong> remove the setting.</p>
+quasi-static conduction-current model with remote earth as reference. A
+conductor without a <code>cross_section</code>, or with 10⁻⁶ Ω or less, is an ideal bond
+of its two ends.</p>
+<p><strong>What to do:</strong> remove the setting. To give the conductor its resistance and
+inductance, set its <code>cross_section</code>, for example <code>"from_radius"</code>. For an
+inductance without losses set <code>lumped_series_resistance_ohm</code> a little above
+the limit as well, for example to <code>1e-5</code>.</p>
 <h3 id="crosssectionunitwarning"><code>CrossSectionUnitWarning</code><a class="headerlink" href="#crosssectionunitwarning" title="Permanent link">&para;</a></h3>
 <p><code>groundfield.conductors.CrossSectionUnitWarning</code>.</p>
 <p><strong>When:</strong> emitted for a conductor <code>cross_section</code> above 10⁻² m².</p>

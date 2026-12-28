@@ -5166,7 +5166,10 @@ point kernel. Nothing to do.</p>
 <h2 id="soil-layers">Soil layers<a class="headerlink" href="#soil-layers" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
-<p><strong>Three or more layers</strong> are solved only by <code>mom_sommerfeld</code> (and <code>fem</code>).
+<p><strong>Three or more layers</strong> are solved only by <code>mom_sommerfeld</code> and <code>fem</code>.
+  <code>mom_sommerfeld</code> takes electrodes and bare conductors in the top layer only: one
+  that goes below the first interface raises <code>BackendCapabilityError</code>. Insulated
+  conductors may lie in any layer.
   <code>FieldResult.potential</code> — and with it touch and step voltages, potential
   plots, potential-path CSV and the VTK field export — supports
   homogeneous and two-layer soil only and raises <code>NotImplementedError</code> for
@@ -5177,10 +5180,13 @@ point sources, so what counts there is the distance of a segment midpoint from
 the second interface: below 0.6 segment lengths the solve warns with
 <a href="../warnings/#pointkernelinterfacewarning"><code>PointKernelInterfaceWarning</code></a>,
 below 0.387 it raises <code>BackendCapabilityError</code>.</p>
-<p><strong>Instead:</strong> read impedances, electrode potentials and currents of such
-a solve from the result; only the field evaluation after the solve is
-missing. Near the second interface take segments of at most 1.6 times the
-distance to it.</p>
+<p><strong>Instead:</strong> for an electrode below the first interface take <code>fem</code>: the
+axisymmetric model for coaxial rods and rings, the 3-D model for all others,
+with a larger <code>source_radius</code> and <code>growth</code> for more than about 40 m of wire
+(<a href="../../explanation/published-networks/#electrodes-in-two-to-eight-layers">example</a>).
+Read impedances, electrode potentials and currents from the result; only the
+field evaluation after the solve is missing. With <code>mom_sommerfeld</code>, near the
+second interface, take segments of at most 1.6 times the distance to it.</p>
 </li>
 <li>
 <p><strong>Wire ends at a layer interface.</strong> The thin-wire model has no end face,
@@ -5553,7 +5559,10 @@ disc is smaller, or it is refused.</p>
 mesh; the solve adds about 2.9 GB per million) refuses larger meshes
 before they are built, the house mesh of the generators (60 m) at the
 defaults included (it solves at <code>source_radius = 0.1</code>, <code>growth = 0.6</code>:
-1.5 million nodes, 1.5 minutes, 4.6 GB). More than
+1.5 million nodes, 1.5 minutes, 4.6 GB). Grids of 20 m × 20 m, 3 m deep and more,
+solve at <code>source_radius = 0.5</code>, <code>growth = 1.0</code>: 0.5 … 0.7 million nodes with
+120 m of wire, 0.7 … 0.9 million with 200 m, half a minute to two minutes, up to
+2.5 GB. More than
 <code>FemOptions.max_ports_3d</code> ports (100; every leaking piece of a galvanic
 distributed conductor is one) are refused before meshing
 (<code>ResourceLimitError</code>).</p>

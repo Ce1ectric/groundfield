@@ -4660,7 +4660,11 @@ changelog start here.</p>
 <p>Examples are a non-default <a class="autorefs autorefs-internal" title="BoundaryConditions (groundfield.boundary.BoundaryConditions)" href="../boundary/#groundfield.boundary.BoundaryConditions"><code>BoundaryConditions</code></a>
 field or a soil <code>relative_permittivity</code>: every backend uses the
 quasi-static conduction-current formulation with remote-earth
-boundary conditions, so these values do not change any result.
+boundary conditions, so these values do not change any result. A
+<code>lumped_series_resistance_ohm</code> or an <code>inductance_model</code> of a
+conductor without a <code>cross_section</code>, which is an ideal bond, has no
+effect either, nor has the <code>inductance_model</code> of a conductor with a
+series resistance of at most 1e-6 Ω.
 Filter it like any warning category, e.g.
 <code>warnings.simplefilter("ignore", InertConfigurationWarning)</code>.</p>
 
@@ -5144,11 +5148,7 @@ is warned.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundfield/utils/deprecation.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-106">106</a></span>
-<span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-107">107</a></span>
-<span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-108">108</a></span>
-<span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-109">109</a></span>
-<span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-110">110</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-110">110</a></span>
 <span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-111">111</a></span>
 <span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-112">112</a></span>
 <span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-113">113</a></span>
@@ -5165,28 +5165,32 @@ is warned.</p>
 <span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-124">124</a></span>
 <span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-125">125</a></span>
 <span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-126">126</a></span>
-<span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-127">127</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.utils.warn_deprecated--source--__codelineno-0-106" name="groundfield.utils.warn_deprecated--source--__codelineno-0-106"></a><span class="k">def</span><span class="w"> </span><span class="nf">warn_deprecated</span><span class="p">(</span><span class="n">old</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-107" name="groundfield.utils.warn_deprecated--source--__codelineno-0-107"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Emit a :class:`DeprecationWarning` for a renamed or replaced name.</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-108" name="groundfield.utils.warn_deprecated--source--__codelineno-0-108"></a>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-109" name="groundfield.utils.warn_deprecated--source--__codelineno-0-109"></a><span class="sd">    Parameters</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-110" name="groundfield.utils.warn_deprecated--source--__codelineno-0-110"></a><span class="sd">    ----------</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-111" name="groundfield.utils.warn_deprecated--source--__codelineno-0-111"></a><span class="sd">    old</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-112" name="groundfield.utils.warn_deprecated--source--__codelineno-0-112"></a><span class="sd">        What the caller used, e.g. ``&quot;HomogeneousSoil: &#39;resistivity&#39;&quot;``.</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-113" name="groundfield.utils.warn_deprecated--source--__codelineno-0-113"></a><span class="sd">    new</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-114" name="groundfield.utils.warn_deprecated--source--__codelineno-0-114"></a><span class="sd">        Its replacement, e.g. ``&quot;&#39;rho&#39;&quot;``.</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-115" name="groundfield.utils.warn_deprecated--source--__codelineno-0-115"></a>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-116" name="groundfield.utils.warn_deprecated--source--__codelineno-0-116"></a><span class="sd">    Notes</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-117" name="groundfield.utils.warn_deprecated--source--__codelineno-0-117"></a><span class="sd">    -----</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-118" name="groundfield.utils.warn_deprecated--source--__codelineno-0-118"></a><span class="sd">    The message states the replacement and the earliest removal</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-119" name="groundfield.utils.warn_deprecated--source--__codelineno-0-119"></a><span class="sd">    release (:data:`REMOVAL_VERSION`). See the module docstring for who</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-120" name="groundfield.utils.warn_deprecated--source--__codelineno-0-120"></a><span class="sd">    is warned.</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-121" name="groundfield.utils.warn_deprecated--source--__codelineno-0-121"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-122" name="groundfield.utils.warn_deprecated--source--__codelineno-0-122"></a>    <span class="n">_emit</span><span class="p">(</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-123" name="groundfield.utils.warn_deprecated--source--__codelineno-0-123"></a>        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">old</span><span class="si">}</span><span class="s2"> is deprecated since groundfield </span><span class="si">{</span><span class="n">DEPRECATED_SINCE</span><span class="si">}</span><span class="s2">; use </span><span class="si">{</span><span class="n">new</span><span class="si">}</span><span class="s2"> &quot;</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-124" name="groundfield.utils.warn_deprecated--source--__codelineno-0-124"></a>        <span class="sa">f</span><span class="s2">&quot;instead. The old name will be removed in groundfield &quot;</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-125" name="groundfield.utils.warn_deprecated--source--__codelineno-0-125"></a>        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">REMOVAL_VERSION</span><span class="si">}</span><span class="s2"> at the earliest.&quot;</span><span class="p">,</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-126" name="groundfield.utils.warn_deprecated--source--__codelineno-0-126"></a>        <span class="ne">DeprecationWarning</span><span class="p">,</span>
-<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-127" name="groundfield.utils.warn_deprecated--source--__codelineno-0-127"></a>    <span class="p">)</span>
+<span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-127">127</a></span>
+<span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-128">128</a></span>
+<span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-129">129</a></span>
+<span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-130">130</a></span>
+<span class="normal"><a href="#groundfield.utils.warn_deprecated--source--__codelineno-0-131">131</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.utils.warn_deprecated--source--__codelineno-0-110" name="groundfield.utils.warn_deprecated--source--__codelineno-0-110"></a><span class="k">def</span><span class="w"> </span><span class="nf">warn_deprecated</span><span class="p">(</span><span class="n">old</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-111" name="groundfield.utils.warn_deprecated--source--__codelineno-0-111"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Emit a :class:`DeprecationWarning` for a renamed or replaced name.</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-112" name="groundfield.utils.warn_deprecated--source--__codelineno-0-112"></a>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-113" name="groundfield.utils.warn_deprecated--source--__codelineno-0-113"></a><span class="sd">    Parameters</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-114" name="groundfield.utils.warn_deprecated--source--__codelineno-0-114"></a><span class="sd">    ----------</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-115" name="groundfield.utils.warn_deprecated--source--__codelineno-0-115"></a><span class="sd">    old</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-116" name="groundfield.utils.warn_deprecated--source--__codelineno-0-116"></a><span class="sd">        What the caller used, e.g. ``&quot;HomogeneousSoil: &#39;resistivity&#39;&quot;``.</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-117" name="groundfield.utils.warn_deprecated--source--__codelineno-0-117"></a><span class="sd">    new</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-118" name="groundfield.utils.warn_deprecated--source--__codelineno-0-118"></a><span class="sd">        Its replacement, e.g. ``&quot;&#39;rho&#39;&quot;``.</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-119" name="groundfield.utils.warn_deprecated--source--__codelineno-0-119"></a>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-120" name="groundfield.utils.warn_deprecated--source--__codelineno-0-120"></a><span class="sd">    Notes</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-121" name="groundfield.utils.warn_deprecated--source--__codelineno-0-121"></a><span class="sd">    -----</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-122" name="groundfield.utils.warn_deprecated--source--__codelineno-0-122"></a><span class="sd">    The message states the replacement and the earliest removal</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-123" name="groundfield.utils.warn_deprecated--source--__codelineno-0-123"></a><span class="sd">    release (:data:`REMOVAL_VERSION`). See the module docstring for who</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-124" name="groundfield.utils.warn_deprecated--source--__codelineno-0-124"></a><span class="sd">    is warned.</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-125" name="groundfield.utils.warn_deprecated--source--__codelineno-0-125"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-126" name="groundfield.utils.warn_deprecated--source--__codelineno-0-126"></a>    <span class="n">_emit</span><span class="p">(</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-127" name="groundfield.utils.warn_deprecated--source--__codelineno-0-127"></a>        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">old</span><span class="si">}</span><span class="s2"> is deprecated since groundfield </span><span class="si">{</span><span class="n">DEPRECATED_SINCE</span><span class="si">}</span><span class="s2">; use </span><span class="si">{</span><span class="n">new</span><span class="si">}</span><span class="s2"> &quot;</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-128" name="groundfield.utils.warn_deprecated--source--__codelineno-0-128"></a>        <span class="sa">f</span><span class="s2">&quot;instead. The old name will be removed in groundfield &quot;</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-129" name="groundfield.utils.warn_deprecated--source--__codelineno-0-129"></a>        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">REMOVAL_VERSION</span><span class="si">}</span><span class="s2"> at the earliest.&quot;</span><span class="p">,</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-130" name="groundfield.utils.warn_deprecated--source--__codelineno-0-130"></a>        <span class="ne">DeprecationWarning</span><span class="p">,</span>
+<a id="groundfield.utils.warn_deprecated--source--__codelineno-0-131" name="groundfield.utils.warn_deprecated--source--__codelineno-0-131"></a>    <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -5243,25 +5247,25 @@ has no effect.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/groundfield/utils/deprecation.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-130">130</a></span>
-<span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-131">131</a></span>
-<span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-132">132</a></span>
-<span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-133">133</a></span>
-<span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-134">134</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-134">134</a></span>
 <span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-135">135</a></span>
 <span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-136">136</a></span>
 <span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-137">137</a></span>
 <span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-138">138</a></span>
-<span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-139">139</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.utils.warn_inert--source--__codelineno-0-130" name="groundfield.utils.warn_inert--source--__codelineno-0-130"></a><span class="k">def</span><span class="w"> </span><span class="nf">warn_inert</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="groundfield.utils.warn_inert--source--__codelineno-0-131" name="groundfield.utils.warn_inert--source--__codelineno-0-131"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Emit an :class:`InertConfigurationWarning` with ``message``.</span>
-<a id="groundfield.utils.warn_inert--source--__codelineno-0-132" name="groundfield.utils.warn_inert--source--__codelineno-0-132"></a>
-<a id="groundfield.utils.warn_inert--source--__codelineno-0-133" name="groundfield.utils.warn_inert--source--__codelineno-0-133"></a><span class="sd">    Parameters</span>
-<a id="groundfield.utils.warn_inert--source--__codelineno-0-134" name="groundfield.utils.warn_inert--source--__codelineno-0-134"></a><span class="sd">    ----------</span>
-<a id="groundfield.utils.warn_inert--source--__codelineno-0-135" name="groundfield.utils.warn_inert--source--__codelineno-0-135"></a><span class="sd">    message</span>
-<a id="groundfield.utils.warn_inert--source--__codelineno-0-136" name="groundfield.utils.warn_inert--source--__codelineno-0-136"></a><span class="sd">        Complete sentence(s) naming the setting, its value and why it</span>
-<a id="groundfield.utils.warn_inert--source--__codelineno-0-137" name="groundfield.utils.warn_inert--source--__codelineno-0-137"></a><span class="sd">        has no effect.</span>
-<a id="groundfield.utils.warn_inert--source--__codelineno-0-138" name="groundfield.utils.warn_inert--source--__codelineno-0-138"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="groundfield.utils.warn_inert--source--__codelineno-0-139" name="groundfield.utils.warn_inert--source--__codelineno-0-139"></a>    <span class="n">_emit</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">InertConfigurationWarning</span><span class="p">)</span>
+<span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-139">139</a></span>
+<span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-140">140</a></span>
+<span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-141">141</a></span>
+<span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-142">142</a></span>
+<span class="normal"><a href="#groundfield.utils.warn_inert--source--__codelineno-0-143">143</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="groundfield.utils.warn_inert--source--__codelineno-0-134" name="groundfield.utils.warn_inert--source--__codelineno-0-134"></a><span class="k">def</span><span class="w"> </span><span class="nf">warn_inert</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="groundfield.utils.warn_inert--source--__codelineno-0-135" name="groundfield.utils.warn_inert--source--__codelineno-0-135"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Emit an :class:`InertConfigurationWarning` with ``message``.</span>
+<a id="groundfield.utils.warn_inert--source--__codelineno-0-136" name="groundfield.utils.warn_inert--source--__codelineno-0-136"></a>
+<a id="groundfield.utils.warn_inert--source--__codelineno-0-137" name="groundfield.utils.warn_inert--source--__codelineno-0-137"></a><span class="sd">    Parameters</span>
+<a id="groundfield.utils.warn_inert--source--__codelineno-0-138" name="groundfield.utils.warn_inert--source--__codelineno-0-138"></a><span class="sd">    ----------</span>
+<a id="groundfield.utils.warn_inert--source--__codelineno-0-139" name="groundfield.utils.warn_inert--source--__codelineno-0-139"></a><span class="sd">    message</span>
+<a id="groundfield.utils.warn_inert--source--__codelineno-0-140" name="groundfield.utils.warn_inert--source--__codelineno-0-140"></a><span class="sd">        Complete sentence(s) naming the setting, its value and why it</span>
+<a id="groundfield.utils.warn_inert--source--__codelineno-0-141" name="groundfield.utils.warn_inert--source--__codelineno-0-141"></a><span class="sd">        has no effect.</span>
+<a id="groundfield.utils.warn_inert--source--__codelineno-0-142" name="groundfield.utils.warn_inert--source--__codelineno-0-142"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="groundfield.utils.warn_inert--source--__codelineno-0-143" name="groundfield.utils.warn_inert--source--__codelineno-0-143"></a>    <span class="n">_emit</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">InertConfigurationWarning</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

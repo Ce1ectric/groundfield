@@ -4723,9 +4723,10 @@ G_{ll}(\vec r,\vec r') &amp; z, z_s&gt;h_1 \quad\text{(both lower)}
 \end{cases}
 \]</div>
 <p>With <span class="arithmatex">\(G_{ul} = G_{lu}\)</span> by reciprocity. Each of the four kernels
-has a closed-form Tagg/Sunde image-series representation
-<em>and</em> a direct Sommerfeld-quadrature representation, both
-documented in Sunde 1968 and Tagg 1964. With
+has a closed-form image-series representation <em>and</em> a direct
+Sommerfeld-quadrature representation. For source and observer
+at the surface both are printed in Sunde 1968 (Eqs. (2.38) and
+(2.39), p. 51). With
 <span class="arithmatex">\(K = (\rho_2 - \rho_1)/(\rho_2 + \rho_1)\)</span> the limits are:</p>
 <ul>
 <li><span class="arithmatex">\(\rho_2 = \rho_1\)</span> (<span class="arithmatex">\(K = 0\)</span>): all four collapse to the homogeneous
@@ -4804,7 +4805,7 @@ as a sanity check.</p>
    wall-clock speedup ≥ 30x.</li>
 </ol>
 <p><strong>Status</strong>: deferred to a focused follow-up where the
-derivation can be cross-checked against Sunde 1968 and Tagg 1964
+derivation can be cross-checked against published
 worked examples. For production-grade single-frequency runs at <span class="arithmatex">\(\lesssim
 500\)</span> segments, the Phase A path is acceptable (a few seconds per
 solve); Phase B becomes essential for the <strong>parameter-sweep
@@ -4812,8 +4813,9 @@ phase</strong> of large parameter studies (many EFH counts × multiple soil
 models × multiple frequencies).</p>
 <h4 id="phase-c-n-ge-3-layers-deferred">Phase C — <code>n \ge 3</code> layers (deferred)<a class="headerlink" href="#phase-c-n-ge-3-layers-deferred" title="Permanent link">&para;</a></h4>
 <p>The <code>MultiLayerSoil</code> case generalises the 2-layer image series
-to a recursive Tagg-Sunde stack with reflection coefficients
-<span class="arithmatex">\(\Gamma_k(\lambda)\)</span> at each interface. This is consistent with
+to a recursion over the layers (Sunde 1968, Eqs. (2.46) and (2.47))
+with reflection coefficients <span class="arithmatex">\(\Gamma_k(\lambda)\)</span> at each interface.
+This is consistent with
 the existing <code>image_nlayer</code> dispatcher and the Sommerfeld
 formulation in <code>solver/cim.py</code> / <code>solver/bem.py</code>. Phase C is a
 straightforward extension once Phase A is stable.</p>
@@ -4901,9 +4903,10 @@ straightforward extension once Phase A is stable.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Sunde, E. D.</strong> (1968). <em>Earth Conduction Effects in
-  Transmission Systems</em>, Dover.</li>
-<li><strong>Tagg, G. F.</strong> (1964). <em>Earth Resistances</em>, George Newnes.
-  Two-layer image series for source/observer in either layer.</li>
+  Transmission Systems</em>, Dover. Two layers: 2.5, Eqs. (2.27) to (2.39);
+  any number of layers: 2.7, Eqs. (2.44) to (2.50). Source and
+  observer at the surface.</li>
+<li><strong>Tagg, G. F.</strong> (1964). <em>Earth Resistances</em>, George Newnes.</li>
 <li><strong>Wait, J. R.</strong> (1970). <em>Electromagnetic Waves in Stratified
   Media</em>, 2nd ed., Pergamon. Ch. II — general
   reflection-coefficient algebra.</li>
@@ -5156,15 +5159,21 @@ of the code do not change.</p>
   layers, which exists neither in the code nor in the tests. Items 1, 4 and
   5 gave bounds and counts that are not tested, item 4 with the segments of
   the two layers interchanged. The list now says what the tests check;
-  item 7 is a notebook that no longer exists. The rod of the old item 6 (3 m long, radius 10 mm, head at 0.5 m,
-  300 / 50 Ω·m, <span class="arithmatex">\(h_1\)</span> = 1 m) has 18.1 Ω with <code>image_2layer</code> and 18.0 Ω with
-  <code>mom</code> and <code>mom_sommerfeld</code>; in homogeneous soil it has 15.4 Ω in 50 Ω·m
-  and 92.7 Ω in 300 Ω·m.</li>
-<li><strong>References.</strong> The chapter, section and equation numbers of Sunde
-  (chapter 3, §3.5–3.7, eqs. 3.32–3.34) could not be confirmed and are
-  gone. So is the entry of Tleis (2008), cited for a layered Green's
-  function that could not be confirmed either. The book of Wait was cited
-  with the year 1972; the second edition is of 1970.</li>
+  item 7 is a notebook that no longer exists. The rod of the old item 6
+  (3 m long, radius 10 mm, head at 0.5 m, 300 / 50 Ω·m, <span class="arithmatex">\(h_1\)</span> = 1 m) has
+  18.1 Ω with <code>image_2layer</code> and 18.0 Ω with <code>mom</code> and <code>mom_sommerfeld</code>; in
+  homogeneous soil it has 15.4 Ω in 50 Ω·m and 92.7 Ω in 300 Ω·m.</li>
+<li><strong>References.</strong> The sections of Sunde that the list named (3.5 to 3.7)
+  and the equations named in Phase B ((3.32) to (3.34)) treat electrodes in
+  uniform soil. The layered soil is in 2.5 and 2.7, with source and observer
+  at the surface only. The text credited all four kernels to Sunde and Tagg;
+  the series for buried points follow by the same method of images and are
+  checked against the quadrature. Phase C credited the recursion over the
+  layers to Tagg as well, which could not be confirmed; Tagg's book was not
+  at hand. The entry of Tleis (2008),
+  cited for a layered Green's function that could not be confirmed, is
+  gone. The book of Wait was cited with the year 1972; the second edition is
+  of 1970.</li>
 </ul>
 
 

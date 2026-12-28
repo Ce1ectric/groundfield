@@ -4787,7 +4787,7 @@ online.</p>
 </code></pre></div>
 <h4 id="pillar-b-layered-earth-same-adr-planned-for-the-typical-sweep">Pillar B — Layered earth (same ADR, planned for the typical sweep)<a class="headerlink" href="#pillar-b-layered-earth-same-adr-planned-for-the-typical-sweep" title="Permanent link">&para;</a></h4>
 <p>For an <code>n</code>-layer earth, the reflection coefficient is built from
-the recursive Tagg/Sunde-style formula</p>
+a recursive formula (in another form Sunde 1968, Eqs. (4.58) to (4.61))</p>
 <div class="arithmatex">\[
 \Gamma_\text{mag}^{(n)}(\lambda;\rho_1,\dots,\rho_n,h_1,\dots,h_{n-1};\omega) \;=\;
 \frac{u_1 - \lambda - (u_1+\lambda)\,\Gamma_2(\lambda)\,e^{-2u_1 h_1}}
@@ -4953,6 +4953,9 @@ them.)</em></p>
 <li><strong>Pollaczek, F.</strong> (1926). Über das Feld einer unendlich langen
   wechselstromdurchflossenen Einfachleitung. <em>Elektrische
   Nachrichtentechnik</em> 3(9), 339–359. Homogeneous earth.</li>
+<li><strong>Sunde, E. D.</strong> (1968). <em>Earth Conduction Effects in Transmission
+  Systems</em>, Dover. Buried wires: Eq. (4.44), p. 113; any number of
+  layers: Eqs. (4.58) to (4.61), pp. 120 and 121.</li>
 <li><strong>Wait, J. R.</strong> (1970). <em>Electromagnetic Waves in Stratified
   Media</em>, 2nd ed., Pergamon. Ch. II — reflection from horizontally
   stratified media (generalised reflection coefficients
@@ -5037,7 +5040,7 @@ the rigorous <strong>two-layer, buried-conductor</strong> self impedance per uni
 length in the closed Pollaczek/Sunde spectral-integral form
 <span class="arithmatex">\(Z' = j(\omega\mu_0/2\pi)[\ln(2h/\mathrm{GMR}) + 2\int_0^\infty
 e^{-2h\,u_\text{eff}(\lambda)}/(\lambda + u_\text{eff}(\lambda))\,d\lambda]\)</span>,
-with the Tagg/Sunde/Wait effective vertical wavenumber
+with the effective vertical wavenumber of Sunde and Wait
 <span class="arithmatex">\(u_\text{eff} = u_1(u_2 + u_1\tanh u_1 h_1)/(u_1 + u_2\tanh u_1 h_1)\)</span>,
 <span class="arithmatex">\(u_i = \sqrt{\lambda^2 + j\omega\mu_0/\rho_i}\)</span>. <em>(Since 2026.11 the
 function evaluates the exact two-layer amplitude instead, item 5 of the
@@ -5212,6 +5215,9 @@ J_0(\lambda\rho)\,d\lambda .
   definition now given the formula equals <code>reflection_coefficient_layered</code>
   for two, three and four layers.</p>
 </li>
+<li><strong>Recursion over the layers</strong> ("Pillar B" and amendment 2026-07-20). It
+  was also credited to Tagg, which could not be confirmed. Sunde (1968) has
+  it on pp. 120 and 121.</li>
 <li><strong>Validation.</strong> The bounds of item 4 (2 % for 1 km, 0.5 % for 10 km)
   were never tested and do not hold for the series impedance. The test of
   item 6 allows 10 %, not 5 %. Item 9 did not say that the potentials

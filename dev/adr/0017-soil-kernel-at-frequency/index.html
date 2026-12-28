@@ -4466,14 +4466,20 @@ K(r;z,z';\omega) = \frac{1}{2\pi}\int_0^\infty
   within 2 % with rings of 0.6 m radius for the wire ends.</li>
 <li>The closed form for homogeneous soil, the far limit <span class="arithmatex">\(\rho_c/(2\pi r)\)</span> and a
   second implementation with adaptive quadrature.</li>
+<li>Sunde's integrands of <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(K\)</span> (there <span class="arithmatex">\(Q\)</span>) for two layers, without
+  displacement currents, points at the surface: within 1e-14 and 1e-9 in five
+  soils from 50 Hz to 100 kHz (added 2026-12-28).</li>
 <li>A network solver written for the comparison that shares no code with
   groundfield: input impedance within 0.4 %, touch voltages at 1 kHz within 2 %.</li>
 </ul>
 <p>Tests: <code>tests/test_frequency_term.py</code>,
-<code>tests/benchmarks/test_published_networks.py</code>.</p>
+<code>tests/benchmarks/test_published_networks.py</code>, <code>tests/test_sunde_benchmark.py</code>.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
-<li>E. D. Sunde, <em>Earth Conduction Effects in Transmission Systems</em>, Dover, 1968.</li>
+<li>E. D. Sunde, <em>Earth Conduction Effects in Transmission Systems</em>, Dover, 1968.
+  Eqs. (4.25) and (4.26), p. 105: <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(Q\)</span> for two layers; Eqs. (4.27) to
+  (4.31), pp. 105 and 106: the mutual impedance of two earthed lines; Eqs. (4.71)
+  and (4.72), p. 123: homogeneous soil.</li>
 <li>K. A. Michalski and J. R. Mosig, "Multilayered media Green's functions in
   integral equation formulations", <em>IEEE Trans. Antennas Propag.</em> 45 (1997)
   508–519.</li>

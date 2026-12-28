@@ -4985,10 +4985,10 @@ guaranteed (see <a href="#numerics">Numerics</a>).</p>
 leaks through its shell surface <span class="arithmatex">\(r_b\)</span> = <code>wire_radius</code>: every metre adds the
 radial resistance <span class="arithmatex">\(C\)</span>, applied locally as the surface conductance
 <span class="arithmatex">\(1/(2\pi r_b C)\)</span> per unit area between the metal and the soil at each point
-of the surface. That is Sunde's cylindrical shell, exact for a shell thin
-against the scale on which the leakage current varies; the current may
-redistribute, so the shell adds at least <span class="arithmatex">\(C/L\)</span> to a wire of length <span class="arithmatex">\(L\)</span>
-(for a ring <span class="arithmatex">\(C/(2\pi r)\)</span>), as in <code>mom</code>.</p>
+of the surface. That is exact for a cylindrical shell thin against the
+scale on which the leakage current varies; the current may redistribute,
+so the shell adds at least <span class="arithmatex">\(C/L\)</span> to a wire of length <span class="arithmatex">\(L\)</span> (for a ring
+<span class="arithmatex">\(C/(2\pi r)\)</span>), as in <code>mom</code>.</p>
 <h3 id="discretisation-of-the-axisymmetric-model">Discretisation of the axisymmetric model<a class="headerlink" href="#discretisation-of-the-axisymmetric-model" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Graded tensor mesh.</strong> Vertical lines <span class="arithmatex">\(s = s_i\)</span> and horizontal lines
@@ -5243,11 +5243,11 @@ meshing
 the exact field: for two parallel wires the exact correction is below
 <span class="arithmatex">\(10^{-3}\)</span> of the self term from <span class="arithmatex">\(1.5\,R\)</span> on, and the surface image of a
 horizontal wire (<span class="arithmatex">\(2z \ge 2.5\,R\)</span> away) never counts. Far inside a straight
-wire <span class="arithmatex">\(\Delta C\)</span> is Sunde's radial resistance
-<span class="arithmatex">\(\frac{\rho}{2\pi}\ln(r_\eta/a)\)</span> of the soil between the wire and the disc;
-near an end, a corner or a junction it carries the 3-D geometry. The
-squared distance from a piece's axis is taken from the cross product,
-which stays accurate on long pieces off the coordinate axes.</p>
+wire <span class="arithmatex">\(\Delta C\)</span> is the radial resistance <span class="arithmatex">\(\frac{\rho}{2\pi}\ln(r_\eta/a)\)</span>
+of the soil between the wire and the disc; near an end, a corner or a
+junction it carries the 3-D geometry. The squared distance from a piece's
+axis is taken from the cross product, which stays accurate on long pieces
+off the coordinate axes.</p>
 <details class="note">
 <summary>Measurements: the turn rule</summary>
 <p>The blended turn rule against the earlier rule of a 120° direction
@@ -5977,7 +5977,7 @@ interface and +22 % for a rod with its tip on the interface.</p>
 <tr>
 <td>encased 3 m rod, head at 0 / 0.5 m</td>
 <td>rise 1.0086 / 1.0005 <span class="arithmatex">\(C/L\)</span></td>
-<td>Sunde's decomposition with Dwight's rod (uniform current): −0.96 % / −5.2 %</td>
+<td>the formula of Fagan and Lee (uniform current, rod from the surface): −0.96 % / −5.2 %, the second mostly because the formula does not know the depth of the head (uniform current at that depth: −1.5 %)</td>
 <td><code>image</code> +1.1 / +1.6 %, <code>mom</code> (0.25 m) +0.65 / +1.2 %</td>
 </tr>
 </tbody>
@@ -6472,7 +6472,7 @@ errors are described in the <a href="../../../reference/warnings/">warnings refe
 <td>Mesh size</td>
 <td><code>max_nodes</code> (about 8 GB), <code>max_nodes_3d</code> (about 6 GB), 2 000 000 nodes each</td>
 <td><code>ResourceLimitError</code> before the mesh is built</td>
-<td>raise the limit with the memory at hand</td>
+<td>raise the limit with the memory at hand; long wires in the 3-D model: a larger <code>source_radius</code> and <code>growth</code></td>
 </tr>
 <tr>
 <td>Resolved concrete (3-D)</td>
@@ -6677,10 +6677,10 @@ they meet beyond the interface, have at least 2.5 times its length there.</p>
 </ul>
 <h2 id="literature">Literature<a class="headerlink" href="#literature" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission Systems</em>.
-  Dover, New York.</li>
-<li>IEEE Std 80-2013. <em>IEEE Guide for Safety in AC Substation Grounding</em>
-  (Eq. (63), after Fagan &amp; Lee: rod in a cylinder of concrete).</li>
+<li>Fagan, E. J., &amp; Lee, R. H. (1970). The use of concrete-enclosed
+  reinforcing rods as grounding electrodes. <em>IEEE Transactions on Industry
+  and General Applications</em> IGA-6(4), 337–348 (p. 345: rod in a cylinder of
+  concrete; Eq. (63) of IEEE Std 80-2013).</li>
 <li>Weber, H. (1873). Ueber die Besselschen Functionen und ihre Anwendung
   auf die Theorie der elektrischen Ströme. <em>J. reine angew. Math.</em> 75,
   75–105 (the disc electrode, <span class="arithmatex">\(R = \rho/(4b)\)</span>).</li>

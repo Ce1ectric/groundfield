@@ -4286,31 +4286,36 @@ current on the wires, in accuracy and in cost.</p>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>│
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── three or more ─────────────────────────────────────────▶ mom_sommerfeld
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│                                                             (impedances only:
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│                                                              no field quantities)
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>└── one or two
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    │
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    ├── touch, step or mesh voltages within about 5 m of a
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    │   grid, a star, a strip end or a bonded group of
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    │   electrodes; the current distribution along wires ─────▶ mom
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    │
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    └── everything else: impedances, networks, frequency
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        sweeps, rho-f samples, potentials away from the wires ─▶ image (default;
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>                                                                 two layers run
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>                                                                 image_2layer)
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>Check a result once with a second method:
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    image  next to  mom              same kernels, other current model
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    mom    next to  mom_sommerfeld   same discretisation, other Green&#39;s function
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    fem                              independent reference for one cluster
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│                                                              no field quantities;
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│                                                              fem if an electrode or
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│                                                              a bare conductor goes
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>│                                                              below the top layer)
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>└── one or two
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    │
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    ├── touch, step or mesh voltages within about 5 m of a
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    │   grid, a star, a strip end or a bonded group of
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    │   electrodes; the current distribution along wires ─────▶ mom
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    │
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    └── everything else: impedances, networks, frequency
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        sweeps, rho-f samples, potentials away from the wires ─▶ image (default;
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>                                                                 two layers run
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>                                                                 image_2layer)
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>Check a result once with a second method:
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    image  next to  mom              same kernels, other current model
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    mom    next to  mom_sommerfeld   same discretisation, other Green&#39;s function
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    fem                              independent reference for one cluster
 </code></pre></div>
 <p><code>image</code> is the right engine for most work: it is exact for its model, the
 cheapest for large networks, and its model error is about 1 % on
 impedances. That model, one uniform current per straight wire, misplaces
 the current along a wire, so surface potentials next to the ends and
 corners of extended electrodes need <code>mom</code>. Three or more layers need the
-numerical Green's function of <code>mom_sommerfeld</code>. <code>fem</code> shares nothing with
-the integral engines but the network solve; it is the independent check of
-a single earthing system, not a tool for networks.</p>
+numerical Green's function of <code>mom_sommerfeld</code> or, where an electrode or a
+bare conductor goes below the top layer, <code>fem</code>. Apart from that case <code>fem</code>
+is the independent check of a single earthing system, because it shares
+nothing with the integral engines but the network solve; it is not a tool
+for networks.</p>
 <table>
 <thead>
 <tr>
@@ -4334,6 +4339,11 @@ a single earthing system, not a tool for networks.</p>
 <td>Three or more distinct layers</td>
 <td><code>mom_sommerfeld</code></td>
 <td>the only integral engine with that Green's function</td>
+</tr>
+<tr>
+<td>Three or more distinct layers, an electrode or a bare conductor goes below the top one</td>
+<td><code>fem</code> (experimental)</td>
+<td>finite elements take wires in any layer; <code>mom_sommerfeld</code> takes only insulated conductors there</td>
 </tr>
 <tr>
 <td>Is the uniform current ansatz good enough here?</td>
@@ -4438,8 +4448,8 @@ rows are in the next section.</p>
 <p>Every engine is compared with references that do not use a groundfield
 solver (closed forms, an independent thin-wire solver, high-precision
 quadrature, the solid electrodes of <code>fem</code>) in the benchmark suite B1–B13 of
-the <a href="../validation/">validation page</a>. Examples and figures of standards and
-values of other programs are compared on the page
+the <a href="../validation/">validation page</a>. Examples and figures of standards,
+textbooks and articles and values of other programs are compared on the page
 <a href="../published-networks/">published earthing networks</a>. Typical deviations,
 signed where the sign is known:</p>
 <table>
@@ -4807,10 +4817,10 @@ limits of the image family (<code>InterfaceContactWarning</code>).</p>
 <td>— (impedances only)</td>
 </tr>
 <tr>
-<td>wires below the top layer with three or more layers</td>
+<td>electrodes or bare conductors below the top one of three or more layers</td>
 <td>not supported</td>
 <td><code>BackendCapabilityError</code></td>
-<td>3-D <code>fem</code></td>
+<td><code>fem</code></td>
 </tr>
 <tr>
 <td>two layers of extreme contrast or a top layer thinner than 0.2 m</td>
@@ -5179,8 +5189,9 @@ removed no earlier than 2027.5.</p>
   the same reaction matrix as <code>mom</code> (to 4e-16) and now runs <code>mom</code>.</li>
 <li><strong><code>image_nlayer</code></strong> routed a layered soil with one or two distinct layers
   to <code>image</code> / <code>image_2layer</code> and rejected three. <code>image</code> does the routing
-  itself; a real image series for <span class="arithmatex">\(n \ge 3\)</span> (Stefanesco's construction)
-  is not implemented (ADR-0002), use <code>mom_sommerfeld</code>.</li>
+  itself; a series of real images for three or more layers (Stefanesco et al.
+  1930 give one for three) is not implemented (ADR-0002), use
+  <code>mom_sommerfeld</code>.</li>
 </ul>
 <p>Layer stacks are canonicalised before they reach a backend: zero-thickness
 layers are dropped and adjacent layers of equal resistivity merged, so
@@ -5196,7 +5207,9 @@ homogeneous soil they are (benchmark B9).</p>
   isotropes. <em>Journal de Physique et le Radium</em> 1(4), 132–140.</li>
 <li>Tagg, G. F. (1964). <em>Earth Resistances</em>. George Newnes, London.</li>
 <li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission Systems</em>.
-  Dover, New York (first edition Van Nostrand, 1949).</li>
+  Dover, New York (first edition Van Nostrand, 1949). Eq. (2.39), p. 51:
+  image series of two layers; Eqs. (2.46) and (2.47), p. 55: any number of
+  layers; both for source and field point at the surface.</li>
 <li>Harrington, R. F. (1968). <em>Field Computation by Moment Methods</em>.
   Macmillan, New York.</li>
 <li>Li, Z.-X., Chen, W., Fan, J.-B., &amp; Lu, J. (2006). A novel mathematical

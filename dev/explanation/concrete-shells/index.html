@@ -4472,8 +4472,8 @@ it radially through the shell: at the radius <span class="arithmatex">\(r\)</spa
 <span class="arithmatex">\(I'/(2\pi r)\)</span> and the field <span class="arithmatex">\(\rho_c I'/(2\pi r)\)</span>, so the voltage across
 the shell is <span class="arithmatex">\(\int_{r_a}^{r_b}\rho_c I'/(2\pi r)\,\mathrm dr\)</span>. In this
 cylindrically symmetric limit the shell and the soil add in series along
-the radius (IEEE Std 80-2013, Eq. (63), for a rod; Sunde 1968), and per
-metre of wire the shell contributes</p>
+the radius (for a rod: Fagan and Lee 1970, p. 345; IEEE Std 80-2013,
+Eq. (63)), and per metre of wire the shell contributes</p>
 <div class="arithmatex">\[
 R'_\text{shell} = \frac{\rho_c}{2\pi}\,\ln\frac{r_b}{r_a} \equiv C
 \qquad\text{(in } \Omega\cdot\text{m)},
@@ -4552,8 +4552,8 @@ uniform-current value of the bare wire at <span class="arithmatex">\(C = 3.8\cdo
   circulant), so its current stays uniform and the shell adds exactly
   <span class="arithmatex">\(C/(2\pi r)\)</span>: <code>mom</code> and <code>mom_sommerfeld</code> give it to <span class="arithmatex">\(10^{-14}\)</span> in
   homogeneous, two-layer and three-layer soil for <span class="arithmatex">\(C\)</span> = 11 … 382 Ω·m. For
-  a 3 m rod from the surface in 100 Ω·m the reference is Sunde's
-  decomposition with Dwight's rod formula,
+  a 3 m rod from the surface in 100 Ω·m the reference is the formula of
+  Fagan and Lee,
   <span class="arithmatex">\(R = C/L + \frac{\rho}{2\pi L}\bigl(\ln\frac{4L}{r_b} - 1\bigr)\)</span>: the
   image family's uniform current lies 0.05 … 0.18 % above it and rises by
   exactly <span class="arithmatex">\(C/L\)</span>; <code>mom</code>, whose current crowds at the rod ends, lies
@@ -4572,11 +4572,11 @@ uniform-current value of the bare wire at <span class="arithmatex">\(C = 3.8\cdo
   W2R2-09). That is the agreement of its Sommerfeld quadrature with the
   Tagg/Sunde series of <code>mom</code> without a shell.</li>
 <li>
-<p><strong>The rod against Sunde and Dwight.</strong> Both formulas assume a uniform
-  current. The current of <code>mom</code> crowds at the rod ends, so it lies below
-  them, and shorter segments follow the crowding further. The shell evens
-  the current out, so the encased rod is closer and rises by more than
-  <span class="arithmatex">\(C/L\)</span>:</p>
+<p><strong>The rod against the formula.</strong> The formula assumes a uniform
+  current. The current of <code>mom</code> crowds at the rod ends, so <code>mom</code> lies
+  below it, and shorter segments follow the crowding further. The shell
+  evens the current out, so the encased rod is closer and rises by more
+  than <span class="arithmatex">\(C/L\)</span>:</p>
 <table>
 <thead>
 <tr>
@@ -5240,8 +5240,6 @@ wire.</p>
 </table>
 <h2 id="literature">Literature<a class="headerlink" href="#literature" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission Systems</em>.
-  Dover, New York.</li>
 <li>IEEE Std 80-2013. <em>IEEE Guide for Safety in AC Substation Grounding</em>
   (Eq. (63), after Fagan &amp; Lee: rod in a cylinder of concrete).</li>
 <li>Ufer, H. G. (1964). Investigation and testing of footing-type grounding
@@ -5249,10 +5247,9 @@ wire.</p>
   Apparatus and Systems</em> 83(10), 1042–1048.</li>
 <li>Fagan, E. J., &amp; Lee, R. H. (1970). The use of concrete-enclosed
   reinforcing rods as grounding electrodes. <em>IEEE Transactions on Industry
-  and General Applications</em> IGA-6(4), 337–348.</li>
+  and General Applications</em> IGA-6(4), 337–348 (formula for the rod, p. 345).</li>
 <li>DIN 18014:2023-06. <em>Erdungsanlagen für Gebäude — Planung, Ausführung
   und Dokumentation</em>. DIN, Berlin.</li>
-<li>Tagg, G. F. (1964). <em>Earth Resistances</em>. George Newnes, London.</li>
 </ul>
 <p>Architecture decision: <a href="../../adr/0012-foundation-concrete-encasement/">ADR-0012</a>
 and its 2026.11 amendment.</p>

@@ -4486,7 +4486,7 @@ that is enough. Two outstanding issues motivate this ADR:</p>
 Li 2006, Zou 2015, Dan 2021) yielded four method families that map
 cleanly onto the existing <code>groundfield</code> data model:</p>
 <ul>
-<li><strong>Image-charge series</strong> (Tagg/Sunde 2-layer; Stefanesco/Sunde n-layer).</li>
+<li><strong>Image-charge series</strong> (Tagg/Sunde for two layers, Stefanesco for three).</li>
 <li><strong>Complex Image Method</strong> (matrix-pencil or segmented-sampling
   least-squares fit of <span class="arithmatex">\(\Gamma_1(\lambda)\)</span>).</li>
 <li><strong>Direct Sommerfeld quadrature</strong>, optionally with the Zou et al.
@@ -4785,8 +4785,8 @@ amendments no longer described the code. Decisions of release 2026.11:</p>
    <code>image_nlayer</code>'s routing is done by <code>image</code>. The complex-image fit
    (<code>fit_complex_images</code>) stays available as an analysis function and
    reports convergence only when its maximum error meets the tolerance
-   (10.49). The rationale for not implementing Stefanesco's <span class="arithmatex">\(n \ge 3\)</span>
-   series stands.</li>
+   (10.49). The rationale for not implementing a series of real images for
+   three or more layers stands.</li>
 <li><strong>One point-matching scheme.</strong> <code>mom</code> is collocation with pulse basis,
    delta testing and a point-source near field — not Galerkin (10.31) —
    and <code>mom_sommerfeld</code> shares that discretisation; agreement between the
@@ -4916,7 +4916,9 @@ change.</p>
   Galerkin weighting.</li>
 <li><strong>References.</strong> The works named in "Context" had no entries; the list
   below gives them. The journal prints the name Stefanesco, not
-  Stefanescu.</li>
+  Stefanescu. A series of real images for more than two layers was credited
+  to Sunde as well. The book has the recursion of the integral for any
+  number of layers (Eqs. (2.46) and (2.47), p. 55), no such series.</li>
 </ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <p>The works named in "Context". Tagg and Sunde stand in the list of
@@ -4925,7 +4927,9 @@ change.</p>
 <li>Stefanesco, S., Schlumberger, C., &amp; Schlumberger, M. (1930). Sur la
   distribution électrique potentielle autour d'une prise de terre
   ponctuelle dans un terrain à couches horizontales, homogènes et
-  isotropes. <em>Journal de Physique et le Radium</em> 1(4), 132–140.</li>
+  isotropes. <em>Journal de Physique et le Radium</em> 1(4), 132–140. — Source and
+  observer at the surface of three layers: kernel p. 136, series of images
+  pp. 137 and 138.</li>
 <li>Dawalibi, F. P., &amp; Barbeito, N. (1991). Measurements and computations of
   the performance of grounding systems buried in multilayer soils. <em>IEEE
   Transactions on Power Delivery</em> 6(4), 1483–1490.</li>

@@ -4417,7 +4417,7 @@
 <tbody>
 <tr>
 <td><strong>Status</strong></td>
-<td>Accepted — part A (axisymmetric model) and part B (three-dimensional model, user decision Q40 on the shell overlap) 2026-11-15; reference to Sunde corrected 2026-12-28</td>
+<td>Accepted — part A (axisymmetric model) and part B (three-dimensional model, user decision Q40 on the shell overlap) 2026-11-15; source of the shell formula corrected 2026-12-28</td>
 </tr>
 <tr>
 <td><strong>Date</strong></td>
@@ -4466,9 +4466,9 @@ resistance <span class="arithmatex">\(C\)</span> = <code>concrete_shell_coeffici
 locally, as the surface conductance <span class="arithmatex">\(g = 1/(2\pi r_b C)\)</span> between the metal
 potential and the soil at every point of the electrode surface, so the
 current may redistribute along the electrode. For a cylindrical shell that
-is exact (Sunde's decomposition) and needs neither <span class="arithmatex">\(\rho_c\)</span> nor <span class="arithmatex">\(r_a\)</span>,
-which the electrode does not carry; resolving the concrete as a volume is
-left to part B, where the overlap at junctions (Q40) needs it.</p>
+is exact and needs neither <span class="arithmatex">\(\rho_c\)</span> nor <span class="arithmatex">\(r_a\)</span>, which the electrode does not
+carry; resolving the concrete as a volume is left to part B, where the
+overlap at junctions (Q40) needs it.</p>
 <h3 id="2-axisymmetric-discretisation-part-a">2. Axisymmetric discretisation (part A)<a class="headerlink" href="#2-axisymmetric-discretisation-part-a" title="Permanent link">&para;</a></h3>
 <p>A world whose electrodes are rods on one vertical axis and horizontal rings
 centred on it is a body of revolution and reduces to the meridian
@@ -4631,7 +4631,7 @@ applies (bit for bit) and takes the 3-D model otherwise; <code>"3d"</code> force
   fw4fem3d). The first version counted the surface images and every wire
   within <span class="arithmatex">\(20\,R\)</span>, with the observer's current: shallow wires read up to
   +1.9e-3 high and two rings 10 cm apart +4.6e-3, above their error
-  estimate (audit W4B-01). Far inside a straight wire <span class="arithmatex">\(\Delta C\)</span> is Sunde's
+  estimate (audit W4B-01). Far inside a straight wire <span class="arithmatex">\(\Delta C\)</span> is
   <span class="arithmatex">\(\frac{\rho}{2\pi}\ln(r_\eta/a)\)</span>. The result depends little on <span class="arithmatex">\(R\)</span>
   (evidence <code>e07</code> of stream w4fem3d, re-measured as <code>f05</code> of stream
   fw4fem3d: a 3 m rod and a ring at <span class="arithmatex">\(R\)</span> = 4, 6 and 10 cm against part A).
@@ -4857,15 +4857,15 @@ applies (bit for bit) and takes the 3-D model otherwise; <code>"3d"</code> force
   result by less than 1e-5 and needs no special elements.</li>
 </ul>
 <h2 id="corrections-2026-12-28">Corrections (2026-12-28)<a class="headerlink" href="#corrections-2026-12-28" title="Permanent link">&para;</a></h2>
-<p>Only the reference list is corrected. It named chapter 2 and §4.4 of Sunde,
-which could not be confirmed. The radial resistance of the concrete shell
-is the one of IEEE Std 80-2013, Eq. (63).</p>
+<p>The radial resistance of a cylindrical shell was credited to Sunde (1968),
+chapter 2 and section 4.4. The book does not contain it. The source is Fagan
+and Lee (1970).</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission Systems</em>.
-  Dover.</li>
-<li>IEEE Std 80-2013. <em>IEEE Guide for Safety in AC Substation Grounding</em>,
-  Eq. (63) (rod in a cylinder of concrete, after Fagan and Lee).</li>
+<li>Fagan, E. J., &amp; Lee, R. H. (1970). The use of concrete-enclosed
+  reinforcing rods as grounding electrodes. <em>IEEE Transactions on Industry
+  and General Applications</em> IGA-6(4), 337–348 (rod in a cylinder of
+  concrete, p. 345; Eq. (63) of IEEE Std 80-2013).</li>
 <li>Givoli, D. (1992). <em>Numerical Methods for Problems in Infinite Domains</em>.
   Elsevier.</li>
 <li>Strang, G., &amp; Fix, G. (2008). <em>An Analysis of the Finite Element
