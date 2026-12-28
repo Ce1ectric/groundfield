@@ -3,10 +3,12 @@
 Source
 ------
 Dwight, H. B.: *Calculation of Resistances to Ground*. Electrical
-Engineering / AIEE Transactions, Vol. 55, No. 12, December 1936,
-pp. 1319-1328 (Paper 36-129). In particular the summary Table I on
-p. 1325. IEEE Std 142-2007 prints the same formulas and coefficients as
-Table 4-5 (p. 167).
+Engineering (AIEE Transactions, Vol. 55), December 1936, pp. 1319-1328.
+In particular the summary Table I on p. 1325. Every coefficient below was
+compared with the paper. Table I and the text differ in one place: in the
+eight-point star the table prints $3.26\\,s^2/L^3$, the text (p. 1324)
+$3.26\\,s^2/L^2$, which is used here. IEEE Std 142-2007 prints the same
+formulas and coefficients as Table 4-5 (p. 167).
 
 Conventions
 -----------
@@ -28,11 +30,14 @@ Range of validity
 -----------------
 All formulas assume **homogeneous soil** in the low-frequency
 (quasi-static) regime. They follow Howe's average-potential method: the
-current leaves the wire evenly along its length. IEEE Std 142-2007 calls
-them approximations (p. 164) and gives no error for the single formulas.
-Against a solution with one current per segment the ``rod`` formula reads
-about 1 % high, the star formulas (Eqs. 23 to 26) 2, 4, 7 and 11 % for
-3, 4, 6 and 8 arms.
+current leaves the wire evenly along its length. Dwight states the error
+of the method: 2 to 3 per mille for a long wire (p. 1319), less than 1 %
+for a rod (p. 1320), a few per cent for the stars (p. 1325) and 8 % for a
+round plate (p. 1326), whose own part is therefore the exact
+$\\rho/(8a)$. The formulas read too high. Against a solution with one
+current per segment the ``rod`` formula reads about 1 % high, the star
+formulas (Eqs. 23 to 26) 2, 4, 7 and 11 % for 3, 4, 6 and 8 arms of 5 m
+and 1.5, 2.8, 5.7 and 8.5 % in Dwight's own example with arms of 100 ft.
 
 Notes
 -----
@@ -481,8 +486,8 @@ def horizontal_round_plate(rho: float, radius: float, depth: float) -> float:
                     + \\tfrac{33 a^4}{40 s^4}\\Bigr)
     $$
     Assumption: plate plane parallel to the soil surface; image
-    distance $s = 2\\,t$ ≫ plate radius $a$ for the series
-    to converge.
+    distance $s = 2\\,t$ ≫ plate radius $a$. Dwight calls the
+    series usable up to about $a/s = 1/2$ (p. 1327).
 
     Parameters
     ----------
@@ -569,7 +574,7 @@ def hemisphere(rho: float, radius: float) -> float:
     $$
     R = \\frac{\\rho}{2\\pi A}
     $$
-    (Dwight, p. 1320: hemisphere + image = full sphere,
+    (Dwight, p. 1321: hemisphere + image = full sphere,
     $C_{\\text{full sphere}} = A$, hence
     $R = \\rho/(2\\pi C) = \\rho/(2\\pi A)$.)
 
