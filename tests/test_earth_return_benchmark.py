@@ -11,11 +11,12 @@ Two independent quantities, with very different convergence behaviour:
 
 * **Reactance** :math:`X'` — the earth-return reactance
   :math:`(\omega\mu_0/2\pi)\ln(D_e/\mathrm{GMR})` with the
-  equivalent depth :math:`D_e`. It converges quickly with the modelled
-  line length and the assembled value matches the closed form to about
-  1 %. This is the headline result: groundfield reproduces the frequency-
-  and soil-dependent earth-return **depth** :math:`D_e`, not just the
-  naive geometric image at :math:`2h`.
+  equivalent depth :math:`D_e`. A finite line reads low at its ends, by an
+  amount that does not depend on its length. The difference of two lengths
+  is free of it and matches Pollaczek's integral to 0.01 % and the closed
+  form to 0.3 %. This is the headline result: groundfield reproduces the
+  frequency- and soil-dependent earth-return **depth** :math:`D_e`, not just
+  the naive geometric image at :math:`2h`.
 * **Resistance** :math:`R' = \omega\mu_0/8` — soil-independent. The
   *kernel* is correct (pinned at the per-metre level by
   ``tests/test_audit_inductive_stack.py::
@@ -24,7 +25,12 @@ Two independent quantities, with very different convergence behaviour:
   (:math:`\delta = 503\sqrt{\rho/f}`), so a finite modelled line
   **under-counts** :math:`R'` and approaches the value of the infinite
   line only from below as the line lengthens. It is checked here as a
-  bounded, monotone convergence rather than a tight match.
+  bounded, monotone convergence, and to 2.5 % from the difference of two
+  lengths.
+
+The self term of the assembled stack contains the internal inductance
+:math:`\mu_0/8\pi` of a solid wire. The references are external to the
+conductor and take it in through :math:`\mathrm{GMR} = a\,e^{-1/4}`.
 
 To keep the O(M²) Sommerfeld assembly affordable the operating points use
 a low soil resistivity / high frequency, so :math:`D_e` and
@@ -46,6 +52,10 @@ from groundfield.coupling.sommerfeld_inductance import (
 )
 from groundfield.references import earth_return as er
 from groundfield.references.pollaczek import pollaczek_self_impedance
+
+#: GMR of a solid round wire over its radius: it stands for the internal
+#: inductance mu0 / 8 pi, which every self term of the assembled stack holds.
+_SOLID_WIRE = math.exp(-0.25)
 
 
 # ---------------------------------------------------------------------
@@ -151,22 +161,50 @@ def _assemble_self_per_metre(
     return (1j * omega * L.sum() + dz.sum()) / (2.0 * half_length)
 
 
+def _without_ends(per_metre, *, half_length: float, n_seg: int) -> complex:
+    """Impedance per metre that a line gains when its length doubles.
+
+    ``per_metre(half_length=..., n_seg=...)`` is the impedance of a finite
+    line over its length. Its two ends change the impedance by an amount
+    that does not depend on the length, so the difference of the two lines
+    over the added length is the value of an infinite line.
+    """
+    short = per_metre(half_length=half_length, n_seg=n_seg)
+    long = per_metre(half_length=2.0 * half_length, n_seg=2 * n_seg)
+    return 2.0 * long - short
+
+
 @pytest.mark.parametrize("rho,frequency", [(10.0, 1000.0), (30.0, 1000.0)])
 def test_assembled_self_reactance_matches_carson(rho, frequency) -> None:
-    """The assembled earth-return **reactance** reproduces the value of
-    the closed form with an equivalent depth to ~1 % — i.e. groundfield
-    recovers the frequency/soil-dependent earth-return depth D_e."""
+    """The assembled stack recovers the earth-return depth D_e.
+
+    Lines of 360 m and 720 m, 1 m deep. Measured against Pollaczek's
+    integral: X' within 5e-5, R' -0.6 and -1.8 %. Measured against the
+    closed form with the equivalent depth, which omits the higher terms of
+    Carson's series: X' -0.29 and -0.15 %. One line of 360 m alone reads X'
+    1.5 and 2.5 % low. Up to 2026.12.0 the closed form took the outer radius
+    as its GMR and the line of 360 m came within about 1 % of it by accident:
+    its ends and the internal inductance, which only the stack held, cancelled.
+    """
     radius, height = 0.01, 1.0
-    z = _assemble_self_per_metre(
-        rho,
-        frequency,
-        height=height,
-        radius=radius,
-        half_length=180.0,
-        n_seg=22,
-    )
-    ref = er.carson_self_impedance(rho, frequency, gmr=radius)
-    assert z.imag == pytest.approx(ref.imag, rel=0.03), f"X' {z.imag} vs {ref.imag}"
+
+    def per_metre(*, half_length: float, n_seg: int) -> complex:
+        return _assemble_self_per_metre(
+            rho,
+            frequency,
+            height=height,
+            radius=radius,
+            half_length=half_length,
+            n_seg=n_seg,
+        )
+
+    z = _without_ends(per_metre, half_length=180.0, n_seg=11)
+    gmr = radius * _SOLID_WIRE
+    closed = er.carson_self_impedance(rho, frequency, gmr=gmr)
+    assert z.imag == pytest.approx(closed.imag, rel=5e-3)
+    exact = pollaczek_self_impedance(rho, rho, 10.0, frequency, depth=height, gmr=gmr)
+    assert z.imag == pytest.approx(exact.imag, rel=1e-4)
+    assert z.real == pytest.approx(exact.real, rel=0.025)
 
 
 def test_assembled_self_resistance_converges_from_below() -> None:
@@ -208,7 +246,7 @@ def test_assembled_self_resistance_converges_from_below() -> None:
 # 3. Two-layer (and by extension multi-layer) earth-return impedance.
 # ---------------------------------------------------------------------
 def _assemble_earth(
-    earth: "LayeredEarth",
+    earth: LayeredEarth,
     frequency: float,
     *,
     height: float = 1.0,
@@ -343,24 +381,45 @@ def test_reflection_layered_reduces_to_halfspace_limits() -> None:
     assert np.max(np.abs(thick - ref1)) < 1e-9
 
 
+def _case_v_line(frequency: float) -> complex:
+    """Impedance per metre of the Case V cable from the assembled stack.
+
+    Lines of 500 m and 1000 m in segments of 50 m; segments of 25 m change
+    X' by less than 1e-5.
+    """
+    earth = LayeredEarth(rhos=(_CV["rho1"], _CV["rho2"]), thicknesses=(_CV["d"],))
+
+    def per_metre(*, half_length: float, n_seg: int) -> complex:
+        return _assemble_earth(
+            earth,
+            frequency,
+            height=_CV["height"],
+            radius=_CV["radius"],
+            half_length=half_length,
+            n_seg=n_seg,
+        )
+
+    return _without_ends(per_metre, half_length=250.0, n_seg=10)
+
+
 def test_two_layer_self_reactance_matches_eq8() -> None:
-    """Assembled two-layer earth-return reactance matches the Tsiamitros
-    2005 Eq.(8) reference to a few percent (the same accuracy the
-    homogeneous assembly reaches — the earlier layered kernel was ~8 %
-    off with the wrong layer weighting)."""
+    """The assembled two-layer earth return matches Tsiamitros 2005 Eq.(8).
+
+    Case V at 10 kHz: X' within 2e-5, R' 0.1 % low. The earlier layered
+    kernel was ~8 % off with the wrong layer weighting.
+    """
     f = 1.0e4
-    z = _assemble_earth(
-        LayeredEarth(rhos=(_CV["rho1"], _CV["rho2"]), thicknesses=(_CV["d"],)),
-        f,
-        height=_CV["height"],
-        radius=_CV["radius"],
-        half_length=250.0,
-        n_seg=30,
-    )
+    z = _case_v_line(f)
     ref = _eq8_two_layer_self(
-        f, _CV["rho1"], _CV["rho2"], _CV["d"], _CV["height"], _CV["radius"]
+        f,
+        _CV["rho1"],
+        _CV["rho2"],
+        _CV["d"],
+        _CV["height"],
+        _CV["radius"] * _SOLID_WIRE,
     )
-    assert z.imag == pytest.approx(ref.imag, rel=0.05), f"X' {z.imag} vs {ref.imag}"
+    assert z.imag == pytest.approx(ref.imag, rel=1e-4), f"X' {z.imag} vs {ref.imag}"
+    assert z.real == pytest.approx(ref.real, rel=5e-3), f"R' {z.real} vs {ref.real}"
 
 
 @pytest.mark.parametrize("frequency", [1.0e2, 1.0e3, 1.0e5, 1.0e6])
@@ -442,35 +501,32 @@ def test_assembled_stack_matches_pollaczek_reference_two_layer() -> None:
     (the exact two-layer amplitude with a ``K_0`` head term, since review
     pass 10), and the independent quadrature of Tsiamitros 2005, Eq.(8),
     must all agree on the Case V two-layer
-    earth-return **reactance** :math:`X'` at 1 kHz — the power-/audio-
+    earth return at 1 kHz — the power-/audio-
     frequency regime the dissertation works in. This ties the PEEC stack,
     which cannot expose a per-unit-length impedance directly, to the scalar
     ``z'(f)`` that a reduced nodal earthing network consumes: the two are
     the same physics reached two different ways, and both land on Eq.(8).
+
+    Measured, stack against reference: X' within 1e-5, R' -1.1 %. Up to
+    2026.12.0 the references took the outer radius as their GMR and one line
+    of 500 m stood for the infinite one. It read 0.8 % high by accident; the
+    difference grew to 2.9 % for 4 km.
     """
     f = 1.0e3
-    z_stack = _assemble_earth(
-        LayeredEarth(rhos=(_CV["rho1"], _CV["rho2"]), thicknesses=(_CV["d"],)),
-        f,
-        height=_CV["height"],
-        radius=_CV["radius"],
-        half_length=250.0,
-        n_seg=30,
-    )
+    gmr = _CV["radius"] * _SOLID_WIRE
+    z_stack = _case_v_line(f)
     z_poll = pollaczek_self_impedance(
-        _CV["rho1"],
-        _CV["rho2"],
-        _CV["d"],
-        f,
-        depth=_CV["height"],
-        gmr=_CV["radius"],
+        _CV["rho1"], _CV["rho2"], _CV["d"], f, depth=_CV["height"], gmr=gmr
     )
     z_eq8 = _eq8_two_layer_self(
-        f, _CV["rho1"], _CV["rho2"], _CV["d"], _CV["height"], _CV["radius"]
+        f, _CV["rho1"], _CV["rho2"], _CV["d"], _CV["height"], gmr
     )
     # Assembled PEEC stack vs the analytic per-unit-length reference.
-    assert z_stack.imag == pytest.approx(z_poll.imag, rel=0.02), (
+    assert z_stack.imag == pytest.approx(z_poll.imag, rel=1e-4), (
         f"stack X' {z_stack.imag} vs pollaczek {z_poll.imag}"
+    )
+    assert z_stack.real == pytest.approx(z_poll.real, rel=0.02), (
+        f"stack R' {z_stack.real} vs pollaczek {z_poll.real}"
     )
     # The reference vs the independent Eq.(8) integral: the same amplitude in
     # another form, so both parts agree to the accuracy of the quadrature
