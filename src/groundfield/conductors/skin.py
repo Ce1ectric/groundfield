@@ -23,12 +23,27 @@ Examples (review pass 10, finding 10.37): 150 mm² Al has
 $R_\text{ac}/R_\text{dc} = 1.23$ at 550 Hz and $1.55$ at 1 kHz, and its
 internal inductance drops to $0.74\times$ the DC value at 1 kHz.
 
+IEC 60287-1-1 approximates the ratio by $R_\text{ac}/R_\text{dc} = 1 + y_s$
+with
+
+$$
+y_s = \frac{x_s^4}{192 + 0.8\,x_s^4}, \qquad
+x_s^2 = \frac{8\pi f}{R'_\text{dc}}\,10^{-7}\,k_s
+$$
+
+for $x_s \le 2.8$ ($R'_\text{dc}$ in Ω/m, $k_s = 1$ for a solid round
+conductor), with $y_s = -0.136 - 0.0177\,x_s + 0.0563\,x_s^2$ up to
+$x_s = 3.8$ and $y_s = 0.354\,x_s - 0.733$ beyond. In these three ranges
+the ratio lies within 0.11, 0.41 and 0.57 % of the Bessel solution, which
+this module evaluates. 150 mm² Al leaves the first range at 586 Hz; at
+1 kHz ($x_s = 3.66$) the second equation is 0.15 % high.
+
 References
 ----------
 - Schelkunoff, S. A. (1934). The electromagnetic theory of coaxial
   transmission lines and cylindrical shields. *Bell Syst. Tech. J.*
   **13**(4), 532–579.
-- IEC 60287-1-1:2023, §5.1.2 (skin-effect factor of round conductors).
+- IEC 60287-1-1:2023, §5.1.3 (skin-effect factor $y_s$).
 """
 
 from __future__ import annotations

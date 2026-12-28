@@ -89,7 +89,9 @@ See ADR-0016.
 References
 ----------
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
-  Systems*, Dover, ch. 2 and §4.4 (concrete shell).
+  Systems*, Dover.
+- IEEE Std 80-2013. *IEEE Guide for Safety in AC Substation Grounding*,
+  Eq. (63), after Fagan & Lee (rod in a cylinder of concrete).
 - Givoli, D. (1992). *Numerical Methods for Problems in Infinite
   Domains*, Elsevier — Dirichlet-to-Neumann truncation; the monopole map
   is its lowest mode.

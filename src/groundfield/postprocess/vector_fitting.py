@@ -34,8 +34,12 @@ Implementation
 This module implements a clean, dependency-free version of vector
 fitting in NumPy:
 
-1. Initial pole guess: linearly spaced on the negative real axis
-   between the smallest and largest sampled frequencies.
+1. Initial pole guess: complex-conjugate pairs
+   $-0.01\\,\\omega_k \\pm j\\,\\omega_k$ with $\\omega_k$ spaced
+   geometrically between the smallest and the largest sampled angular
+   frequency; an odd ``n_poles`` adds one real pole at the lower end.
+   With ``complex_poles=False`` or a single pole: real poles, spaced
+   linearly on the negative real axis over the same range.
 2. Pole relocation via Sanathanan-Koerner-style least squares with
    a shared denominator (the canonical Gustavsen iteration).
 3. Residue solve given the converged poles.
@@ -199,10 +203,17 @@ def _initial_poles(
 ) -> np.ndarray:
     """Initial pole placement for vector fitting.
 
-    Linearly distributed real poles on $[-\\omega_\\max, -\\omega_\\min]$
-    (``complex_conj=False``), or complex-conjugate pairs with real
-    parts spread the same way and imaginary parts geometrically
-    distributed (``complex_conj=True``).
+    $\\omega_\\min$ and $\\omega_\\max$ are the smallest and the largest
+    sampled angular frequency, raised if necessary to $10^{-3}$ rad/s
+    and to $10\\,\\omega_\\min$ respectively.
+
+    - ``complex_conj=True`` and ``n_poles >= 2``: conjugate pairs
+      $-0.01\\,\\omega_k \\pm j\\,\\omega_k$ with $\\omega_k$ spaced
+      geometrically from $\\omega_\\min$ to $\\omega_\\max$ (a single
+      pair at $\\omega_\\min$); an odd ``n_poles`` adds the real pole
+      $-\\omega_\\min$.
+    - otherwise: real poles spaced linearly from $-\\omega_\\min$ to
+      $-\\omega_\\max$ (a single pole at $-\\omega_\\min$).
     """
     omega = 2.0 * math.pi * frequencies
     omega_min = max(float(np.min(omega)), 1e-3)

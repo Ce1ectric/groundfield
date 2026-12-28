@@ -9,14 +9,17 @@ EN 50522 assesses the **touch voltage** $U_T$ between an accessible
 conductive part and the feet of a person who touches it, standing 1 m
 away from the part, against the **permissible touch voltage**
 $U_{Tp}(t_f)$ of the fault duration $t_f$. groundfield returns the
-prospective (open-circuit) value
+**prospective touch voltage** $U_{vT}$, the open-circuit value while
+nobody touches the part (EN 50522, 3.4),
 
 $$
-U_T = U_\text{part} - \varphi(\text{feet}),
+U_{vT} = U_\text{part} - \varphi(\text{feet}),
 $$
 
 the potential of the touched part less the soil potential at the feet, as
-a phasor in V for the source current of the solve.
+a phasor in V for the source current of the solve. $U_{vT}$ is always
+larger than $U_T$, the voltage that is left while the body current flows,
+so comparing it with $U_{Tp}$ is on the safe side.
 
 **Prerequisites:** the basic workflow of tutorial
 [T01](../tutorials/T01_first_grounding_impedance.ipynb). The steps define
@@ -176,9 +179,12 @@ segments). Keep the default for generated foundations.
 EN 50522:2022 up to 10 s and returns 80 V beyond, the value the standard
 allows for current-flow durations considerably longer than 10 s. Pass
 `math.inf` for an earth fault that is not cleared, as in a
-resonant-earthed network. With footwear or a resistive surface layer,
-`permissible_prospective_touch_voltage_en50522` adds the body current
-times the additional resistances (Annex B.4):
+resonant-earthed network. Footwear or a resistive surface layer raises
+the limit: `permissible_prospective_touch_voltage_en50522` returns
+$U_{vTp}$, that is $U_{Tp}$ plus the body current times the additional
+resistances of hand, footwear and surface layer (Equation (A.3) in A.2 of
+the standard, repeated in B.4). The body impedance is already contained in
+$U_{Tp}$.
 
 ```python
 u_tp_cleared = gf.permissible_touch_voltage_en50522(0.5)  # cleared after 0.5 s

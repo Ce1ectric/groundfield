@@ -116,12 +116,14 @@ Limit checks (in the test suite)
 --------------------------------
 - $\\rho_2 = \\rho_1$: all four pair kernels reduce to the
   homogeneous Green's function $\\rho/(4\\pi r) + \\rho/(4\\pi r')$.
-- $\\rho_2 \\to \\infty$ (PEC bottom): for source in upper layer,
-  $G_{ul} \\to 0$ (no penetration into the lower layer);
-  $G_{uu} \\to G_{uu}^{K \\to 1}$ — image structure with
-  $K \\to 1$.
-- $\\rho_2 \\to 0$ (sink): $G_{uu} \\to G_{uu}^{K \\to -1}$,
-  spreading resistance drops dramatically.
+- $\\rho_2 \\to \\infty$ (insulating bottom, $K \\to 1$): no current
+  enters the lower layer, but the potential there does not vanish.
+  The current has to leave sideways through the upper layer, so
+  $G_{uu}$ and $G_{ul}$ both grow without bound, like
+  $\\rho_1/(2\\pi h_1)\\,\\ln(\\rho_2/\\rho_1)$.
+- $\\rho_2 \\to 0$ (perfectly conducting bottom, $K \\to -1$):
+  $G_{ul} \\to 0$, and $G_{uu}$ tends to the image series with
+  $K = -1$; the spreading resistance drops.
 - Source/observer in upper layer: bit-exact match to the
   Tagg/Sunde image series in
   :func:`groundfield.solver.image_2layer.solve_image_2layer`.
@@ -129,10 +131,10 @@ Limit checks (in the test suite)
 References
 ----------
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
-  Systems*, Dover, Ch. 3.
+  Systems*, Dover.
 - Tagg, G. F. (1964). *Earth Resistances*, Newnes.
-- Wait, J. R. (1972). *Electromagnetic Waves in Stratified Media*,
-  Pergamon.
+- Wait, J. R. (1970). *Electromagnetic Waves in Stratified Media*,
+  2nd ed., Pergamon, Ch. II.
 """
 
 from __future__ import annotations

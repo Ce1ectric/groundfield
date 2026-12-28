@@ -14,10 +14,12 @@ Layout
 2. **`test_image_backend_against_dwight`** — for every geometry that
    ``groundfield`` currently supports, compare the numerical result
    from the image backend with the corresponding Dwight formula.
-   Tolerance: 10 % for the image vs. Dwight comparison. Dwight
-   himself reports "several per cent" accuracy for the star formulas;
-   the image backend additionally suffers ~5 % from the point-source
-   approximation. The result must still be consistent with Dwight.
+   Tolerance: 10 % for the image vs. Dwight comparison (15 % for the
+   ring). Both sides take a uniform current and the average potential,
+   so the image backend with its default line kernel stays within 0.3 %
+   of the formulas in every case below. The error of that assumption does
+   not show here: against ``mom`` the star formulas lie 2 % (3 arms) to
+   11 % (8 arms) high.
 
 How to extend
 -------------
@@ -43,7 +45,7 @@ from groundfield.references import dwight1936 as dw
 
 def test_dwight_horizontal_wire_paper_example() -> None:
     """Dwight 1936, p. 1323: horizontal wire 200 ft, 10 ft deep,
-    No. 4/0, rho = 200,000 Ω·cm³ → R = 57.6 Ω."""
+    No. 4/0, rho = 200,000 Ω·cm → R = 57.6 Ω."""
     R = dw.horizontal_wire(rho=2000.0, length=30.48, radius=0.005842, depth=3.048)
     assert R == pytest.approx(57.6, abs=0.2)
 
@@ -179,7 +181,7 @@ def test_image_buried_ring_vs_dwight() -> None:
 def test_image_horizontal_wire_vs_dwight(
     total_length: float, wire_radius: float, depth: float
 ) -> None:
-    """Buried straight horizontal wire (StripElectrode) vs. Dwight Eq. (12).
+    """Buried straight horizontal wire (StripElectrode) vs. Dwight, Table I.
 
     Dwight's ``horizontal_wire`` formula uses the half-length ``L``
     (total length is ``2 L``). The image backend must agree to within

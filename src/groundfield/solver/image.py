@@ -26,8 +26,9 @@ electrodes at low frequencies (cf. Sunde 1968, Tagg 1964).
 
 The input impedance of an electrode is computed as the average of the
 potential along its own segments, with the point kernel on their
-midpoints (average-potential method). For a single driven rod the backend
-reproduces the Sunde formula within a few per cent.
+midpoints (average-potential method). For a driven rod the default line
+kernel meets the closed form $\\rho/(2\\pi L)\\,(\\ln(4L/a) - 1)$ within
+0.1 %; the point kernel settles about 2 % below it.
 
 Further properties of this backend:
 
@@ -47,7 +48,7 @@ References
 ----------
 .. [1] E. D. Sunde, *Earth Conduction Effects in Transmission
        Systems*, Dover, 1968.
-.. [2] G. F. Tagg, *Earth Resistances*, Pitman, 1964.
+.. [2] G. F. Tagg, *Earth Resistances*, George Newnes, London, 1964.
 """
 
 from __future__ import annotations

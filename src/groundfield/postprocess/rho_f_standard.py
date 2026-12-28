@@ -1,7 +1,6 @@
 """Standard-form rho-f model for the ``groundinsight`` bridge.
 
-The reduced grounding-cluster impedance uses the
-**physically-motivated standard form**
+The reduced grounding-cluster impedance uses the **standard form**
 
 $$
 Z(\\rho, f) \\;=\\; k_0 \\;+\\; k_1 \\rho \\;+\\; (k_2 + j k_3)\\,f
@@ -10,8 +9,9 @@ $$
 
 with $\\rho$ a soil-resistivity parameter (typically the upper-layer
 $\\rho_1$ in a fixed-structure 2-layer setup) and $f$ the
-frequency. The real coefficients have direct physical
-interpretation:
+frequency. The form is a regression basis, linear in its six real
+coefficients. $k_0$ to $k_3$ have a direct physical interpretation,
+$k_4$ and $k_5$ are empirical:
 
 - $k_0$             — resistance that does not scale with $\\rho$
   in $\\Omega$: the share of the lower layer in a $\\rho_1$ sweep
@@ -22,15 +22,22 @@ interpretation:
 - $k_1\\,\\rho$       — DC spreading resistance (Dwight-class
   scaling with the dominant local soil resistivity).
 - $k_2\\,f$           — soil-independent **resistive** frequency
-  dependence in $\\Omega/\\mathrm{Hz}$ (skin/proximity losses of the
-  metallic parts; negligible in most quasi-static typical studies).
+  dependence in $\\Omega/\\mathrm{Hz}$ (earth-return resistance of long
+  conductors, skin/proximity losses of the metallic parts).
 - $k_3\\,f$           — soil-independent **reactive** coupling in
   $\\Omega/\\mathrm{Hz}$, i.e. the loop-inductance term of a
   metallic path; the equivalent inductance is
   $L = k_3 / (2\\pi)$ in H.
-- $k_4\\,f\\,\\rho$   — Carson-type earth-return resistance: scales
-  with both frequency and soil resistivity.
-- $k_5\\,f\\,\\rho$   — Carson-type earth-return reactance.
+- $k_4\\,f\\,\\rho$, $k_5\\,f\\,\\rho$ — interaction terms: the
+  frequency slopes of resistance and reactance change linearly with
+  $\\rho$ over the fitted range; $k_4$ can have either sign.
+
+The $f\\rho$ terms are not Carson's earth return. Its resistance per
+metre, $\\omega\\mu_0/8$ at low frequency, does not depend on $\\rho$ and
+goes into $k_2$. Its reactance grows with $\\rho$ only like
+$\\ln\\sqrt{\\rho/f}$, which the regression spreads over $k_3$ and
+$k_5$. The form therefore holds within the fitted range of $\\rho$ and
+$f$ and not beyond it.
 
 In layered soil the leakage part of the soil kernel depends on frequency
 too (ADR-0017) and enters $k_2 \\ldots k_5$: over a more resistive lower
@@ -142,8 +149,8 @@ class RhoFStandardFit:
         $\\Omega/(\\Omega\\,\\mathrm{m})$; ``k2`` (real) and ``k3``
         (imaginary) are the soil-independent resistive resp.
         reactive frequency slopes in $\\Omega/\\mathrm{Hz}$; ``k4``
-        (real) and ``k5`` (imaginary) are the Carson-type
-        earth-return resistance resp. reactance slopes in
+        (real) and ``k5`` (imaginary) are the empirical changes of
+        these slopes with $\\rho$ in
         $\\Omega/(\\mathrm{Hz}\\,\\Omega\\,\\mathrm{m})$.
     rms_error
         Root-mean-square residual error in $\\Omega$ over the input

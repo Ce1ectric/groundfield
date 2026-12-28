@@ -3,12 +3,13 @@
 This module turns a :class:`groundfield.solver.result.FieldResult` into
 the engineering quantities used in the grounding-system safety
 verification according to EN 50522:2022 (DIN EN 50522 (VDE 0101-2):
-2023-10) / IEC 61936-1: the **touch voltage** :math:`U_T` and the
-**step voltage** :math:`U_S`. It also provides the **permissible**
-values :math:`U_{Tp}(t_f)` of EN 50522:2022, Table B.4 (the curve of
-Figure 8), the permissible **prospective** (open-circuit) touch voltage
-:math:`U_{vTp}` of Annex B.4, and the true-RMS touch voltage over a
-fault-current spectrum.
+2023-10) / IEC 61936-1: the **prospective touch voltage**
+:math:`U_{vT}` and the **prospective step voltage** :math:`U_{vS}`. It
+also provides the **permissible** touch voltage :math:`U_{Tp}(t_f)` of
+EN 50522:2022, Table B.4 (the curve of Figure 8), the **permissible
+prospective** touch voltage :math:`U_{vTp}` of Equation (A.3) (in A.2,
+repeated in B.4), and the true-RMS touch voltage over a fault-current
+spectrum.
 
 Mathematical / physical content
 -------------------------------
@@ -27,7 +28,14 @@ voltage is
 
 .. math::
 
-    U_T \\;=\\; U_E \\;-\\; \\varphi(\\mathbf{r}_\\text{feet}).
+    U_{vT} \\;=\\; U_E \\;-\\; \\varphi(\\mathbf{r}_\\text{feet}).
+
+This is the open-circuit value: nobody touches the part and no body
+current flows (EN 50522:2022, 3.4). While a person touches it, the voltage
+:math:`U_T` (3.2) is smaller (Annex H), so comparing the computed
+:math:`U_{vT}` with the permissible touch voltage :math:`U_{Tp}` is on the
+safe side. When footwear or a surface layer is counted, compare it with
+:math:`U_{vTp}`.
 
 The touched parts are the accessible metal parts above ground: a
 station housing or its door, a mast, a fence, a service connection box.
@@ -54,11 +62,13 @@ ring, the analogue of the IEEE Std 80 *mesh voltage*, and
 ``interior=True`` also the inside of a closed polyline.
 
 For a *step* voltage the body bridges two surface points at the
-typical step distance :math:`d_\\text{step} = 1\\,\\mathrm{m}`:
+typical step distance :math:`d_\\text{step} = 1\\,\\mathrm{m}`. The
+prospective value, again without body current (Figure 1 of the standard),
+is
 
 .. math::
 
-    U_S \\;=\\; \\varphi(\\mathbf{r}_1) \\;-\\;
+    U_{vS} \\;=\\; \\varphi(\\mathbf{r}_1) \\;-\\;
               \\varphi(\\mathbf{r}_1 + d_\\text{step}\\,\\hat{\\mathbf e}).
 
 Both quantities are returned as complex phasors per frequency
@@ -106,17 +116,23 @@ Validity envelope
   :math:`50\\,\\mathrm{ms} \\le t_f \\le 10\\,\\mathrm{s}`, clamps to
   725 V below 50 ms and returns 80 V for every :math:`t_f > 10\\,\\mathrm{s}`
   including an uncleared fault (the value the standard allows for
-  current-flow durations considerably longer than 10 s).
+  current-flow durations considerably longer than 10 s). The log-log
+  interpolation between the table values, the constant 725 V below 50 ms,
+  where the table begins, and the 80 V immediately above 10 s are choices
+  of ``groundfield``. The limits are given for AC up to 60 Hz, not for
+  higher frequencies.
 
 References
 ----------
 - EN 50522:2022 — Earthing of power installations exceeding 1 kV a.c.,
-  Annex B (Table B.1 body current, Table B.4 permissible touch voltage,
-  B.4 prospective touch voltage). German edition DIN EN 50522
+  Annex A (Equation (A.3) in A.2, permissible prospective touch voltage)
+  and Annex B (Table B.1 body current, Table B.4 permissible touch
+  voltage, Equation (A.3) again in B.4). German edition DIN EN 50522
   (VDE 0101-2):2023-10.
 - IEC 60479-1:2018 — Effects of current on human beings and livestock
   (curve c2, body impedance).
-- IEC 61936-1:2021 — Power installations exceeding 1 kV a.c.
+- IEC 61936-1:2021 — Power installations exceeding 1 kV AC and 1,5 kV DC —
+  Part 1: AC.
 - IEEE Std 80-2013 — Guide for safety in AC substation grounding.
 """
 
@@ -666,7 +682,8 @@ def touch_voltage(
 ) -> complex:
     """Touch voltage at a single point on the soil surface.
 
-    Evaluates :math:`U_T = U_E - \\varphi(\\mathbf{r}_\\text{feet})`,
+    Evaluates the prospective touch voltage
+    :math:`U_{vT} = U_E - \\varphi(\\mathbf{r}_\\text{feet})`,
     where :math:`U_E` is the cluster potential of the touched electrode.
     With the default ``anchor="footprint"`` the feet stand ``distance``
     metres (horizontally) from the nearest wire of the electrode, on the
@@ -727,7 +744,8 @@ def touch_voltage(
     Returns
     -------
     complex
-        Phasor :math:`U_T(f) = U_E(f) - \\varphi(\\mathbf{r}_\\text{feet}, f)`
+        Phasor
+        :math:`U_{vT}(f) = U_E(f) - \\varphi(\\mathbf{r}_\\text{feet}, f)`
         in V.
 
     Raises
@@ -802,10 +820,10 @@ def touch_voltage_envelope(
     the 30° and 45° rays of the default 24, and that envelope read 12 …
     28 % low in two-layer soil (case study E03). With ``corners=True``
     (the default) the feet also stand on the arc around every corner of
-    the convex hull of the wires, nine per corner. The maximum of ``|U_T|`` is the conservative
-    envelope used in safety verification when the touched parts are not
-    known; where they are, :func:`touch_voltage_at_part` puts the feet
-    around each part.
+    the convex hull of the wires, nine per corner. The maximum of
+    :math:`|U_{vT}|` is the conservative envelope used in safety
+    verification when the touched parts are not known; where they are,
+    :func:`touch_voltage_at_part` puts the feet around each part.
 
     By default nothing inside the footprint is sampled: there stands the
     station, the house, the steel structure or the mast. Over an open-air
@@ -872,7 +890,7 @@ def touch_voltage_envelope(
         read the interior points alone, call once more with
         ``corners=False``: they then start at index ``n_angles``.
     voltages : np.ndarray, shape (n,), dtype complex
-        Touch-voltage phasor :math:`U_T` in V at every foot position.
+        Touch-voltage phasor :math:`U_{vT}` in V at every foot position.
     points : np.ndarray, shape (n, 3)
         Foot positions in m; only with ``return_points=True``.
 
@@ -986,7 +1004,7 @@ def touch_voltage_at_part(
 
         \\mathbf r_k = \\mathbf p + d\\,(\\cos\\theta_k, \\sin\\theta_k),
         \\qquad
-        U_{T,k} = U_\\text{part} - \\varphi(\\mathbf r_k),
+        U_{vT,k} = U_\\text{part} - \\varphi(\\mathbf r_k),
 
     at ``n_angles`` equally spaced azimuths
     :math:`\\theta_k = 2\\pi k / n`, or only in the given ``directions``;
@@ -994,8 +1012,8 @@ def touch_voltage_at_part(
     building itself, where nobody can stand) are dropped. A part bonded
     to a node far from the faulted earth — a service connection box on the
     PEN junction of a house, a cable screen led out of a station —
-    carries a transferred potential; ``U_T`` is then most of the earth
-    potential rise.
+    carries a transferred potential; :math:`U_{vT}` is then most of the
+    earth potential rise.
 
     Parameters
     ----------
@@ -1040,7 +1058,7 @@ def touch_voltage_at_part(
         Azimuth in radians in :math:`[0, 2\\pi)` of each remaining foot
         position, seen from the part and measured from ``+x``.
     voltages : np.ndarray, shape (n,), dtype complex
-        Touch-voltage phasor :math:`U_T` in V at every foot position.
+        Touch-voltage phasor :math:`U_{vT}` in V at every foot position.
     points : np.ndarray, shape (n, 3)
         Foot positions in m; only with ``return_points=True``.
 
@@ -1073,7 +1091,7 @@ def touch_voltage_at_part(
     For a part on a wire of the electrode with the feet pointing away
     from it, the foot position is the one of :func:`touch_voltage` and so
     is the value. The voltage is the prospective (open-circuit) touch
-    voltage; compare its magnitude with
+    voltage :math:`U_{vT}`; compare its magnitude with
     :func:`permissible_touch_voltage_en50522`, or with
     :func:`permissible_prospective_touch_voltage_en50522` when footwear or
     a surface layer adds resistance.
@@ -1125,7 +1143,8 @@ def step_voltage(
 ) -> complex:
     """Step voltage between two surface points.
 
-    Evaluates :math:`U_S = \\varphi(\\mathbf{r}_1) -
+    Evaluates the prospective step voltage
+    :math:`U_{vS} = \\varphi(\\mathbf{r}_1) -
     \\varphi(\\mathbf{r}_1 + d_\\text{step}\\,\\hat{\\mathbf{e}})`
     on the soil surface.
 
@@ -1161,7 +1180,7 @@ def step_voltage(
     Returns
     -------
     complex
-        Phasor :math:`U_S(f)` in V.
+        Phasor :math:`U_{vS}(f)` in V.
 
     Raises
     ------
@@ -1262,14 +1281,14 @@ def touch_voltage_spectrum(
 
     The field problem is linear, so the touch voltage of harmonic
     :math:`k` scales with the fault current :math:`I_k` of that
-    harmonic. With :math:`U_T(f_k)` from a solve with source current
+    harmonic. With :math:`U_{vT}(f_k)` from a solve with source current
     :math:`I_\\text{src}(f_k)`, the touch voltage at the fixed foot
     position of :func:`touch_voltage` is
 
     .. math::
 
-        U_{T,\\text{rms}} \\;=\\; \\sqrt{\\sum_k
-        \\left|U_T(f_k)\\,\\frac{I_k}{I_\\text{src}(f_k)}\\right|^2},
+        U_{vT,\\text{rms}} \\;=\\; \\sqrt{\\sum_k
+        \\left|U_{vT}(f_k)\\,\\frac{I_k}{I_\\text{src}(f_k)}\\right|^2},
 
     the RMS value of the superposed harmonics (they are orthogonal over
     a period).
@@ -1300,7 +1319,7 @@ def touch_voltage_spectrum(
     Returns
     -------
     float
-        RMS touch voltage :math:`U_{T,\\text{rms}}` in V.
+        RMS touch voltage :math:`U_{vT,\\text{rms}}` in V.
 
     Raises
     ------
@@ -1313,10 +1332,11 @@ def touch_voltage_spectrum(
 
     Notes
     -----
-    EN 50522's permissible touch voltage is a 50 Hz curve; comparing a
-    spectrum RMS with :math:`U_{Tp}` ignores the frequency factors of
-    IEC 60479-2 (the body tolerates more current at higher frequencies),
-    which is conservative.
+    EN 50522 gives its permissible touch voltage for AC up to 60 Hz.
+    Comparing a spectrum RMS with :math:`U_{Tp}` is an approximation. It
+    ignores that the body tolerates more current at higher frequencies
+    (IEC 60479-2), and also that its impedance falls with the frequency,
+    so that the same voltage drives more current.
     """
     results: list[FieldResult] = (
         [cast("FieldResult", result)]  # it has frequencies: not a sequence
@@ -1437,7 +1457,8 @@ _EN50522_IB_GRID: tuple[tuple[float, float], ...] = (
 #: Permissible touch voltage in V for fault durations beyond the 10 s end
 #: of Figure 8 / Table B.4: EN 50522:2022 allows 80 V for current-flow
 #: durations considerably longer than 10 s (note to Figure 8 in 5.4.1; B.3
-#: after Table B.4). User decision Q4: used for every t_f > 10 s.
+#: after Table B.4). User decision Q4: used for every t_f > 10 s, a choice
+#: of groundfield.
 _EN50522_TP_LONG_DURATION = 80.0
 
 #: End of the curve of Figure 8 / Table B.4 in s.
@@ -1480,16 +1501,18 @@ def permissible_touch_voltage_en50522(t_clear_s: float) -> float:
         (0.50, 225),\\ (1.00, 115),\\ (2.00, 95),\\
         (5.00, 85),\\ (10.0, 85)\\},
 
-    in s and V (rounded to 5 V in the standard), interpolated linearly in
-    :math:`\\log t`–:math:`\\log U` between the anchors and clamped to
-    725 V below 50 ms. Beyond the end of the curve,
+    in s and V (rounded to 5 V in the standard). ``groundfield`` interpolates
+    linearly in :math:`\\log t`–:math:`\\log U` between the anchors and
+    returns 725 V below 50 ms, where the table begins; both are its own
+    choices. Beyond the end of the curve,
 
     .. math::
 
         U_{Tp}(t_f) \\;=\\; 80\\,\\mathrm{V}
         \\qquad \\text{for } t_f > 10\\,\\mathrm{s},
 
-    including an earth fault that is not cleared (``math.inf``).
+    including an earth fault that is not cleared (``math.inf``). The limits
+    are given for AC up to 60 Hz.
 
     Parameters
     ----------
@@ -1514,6 +1537,9 @@ def permissible_touch_voltage_en50522(t_clear_s: float) -> float:
     * 5.4.1, Figure 8: :math:`U_{Tp}` as a function of the fault
       duration; Annex B, B.3, Table B.4: the values of that curve from
       0.05 s to 10 s. The curve is not defined beyond 10 s.
+    * The values contain the total body impedance: Equation (A.1) with
+      the body current of Table B.1 and the body impedance of Table B.2,
+      as a mean over four current paths, gives them within 3 %.
     * The note to Figure 8 (5.4.1) and the paragraph after Table B.4
       (B.3): for a current-flow duration considerably longer than 10 s,
       80 V may be used as the permissible touch voltage.
@@ -1523,7 +1549,8 @@ def permissible_touch_voltage_en50522(t_clear_s: float) -> float:
       fault for hours, which is where the 80 V value matters.
 
     The helper uses 80 V for every :math:`t_f > 10\\,\\mathrm{s}` instead
-    of continuing the 85 V end value of Table B.4: 80 V is below 85 V,
+    of continuing the 85 V end value of Table B.4. This threshold is a
+    choice of ``groundfield``; the standard sets none. 80 V is below 85 V,
     on the safe side where the curve gives no value. Hence the step from
     85 V at 10 s to 80 V just above. Up to the 2026.11 development
     snapshots an opt-in keyword selected the 80 V and the default
@@ -1555,12 +1582,12 @@ def permissible_prospective_touch_voltage_en50522(
     rho_s: float | None = None,
     HF: float = 1.0,
 ) -> float:
-    """Permissible prospective touch voltage :math:`U_{vTp}` (EN 50522:2022, B.4).
+    """Permissible prospective touch voltage :math:`U_{vTp}` (EN 50522:2022, A.2).
 
     The prospective (open-circuit) touch voltage may exceed the
     permissible touch voltage across the body by the drop of the body
     current over the additional resistances (equivalent circuit of
-    Figure B.2, Equation (A.3) of the standard):
+    Figure B.2; Equation (A.3) in A.2 of the standard, repeated in B.4):
 
     .. math::
 
@@ -1576,7 +1603,8 @@ def permissible_prospective_touch_voltage_en50522(
     :math:`I_B(t_f)` of Table B.1 (0.05 s: 900 mA, 0.1 s: 800 mA,
     0.2 s: 600 mA, 0.5 s: 200 mA, 1 s: 80 mA, 2 s: 60 mA, 5 s: 51 mA,
     10 s: 50 mA; interpolated log-log, 900 mA below 50 ms, and held at
-    50 mA beyond 10 s).
+    50 mA beyond 10 s). The body impedance is not part of :math:`R_A`: it
+    is already contained in :math:`U_{Tp}`.
 
     Parameters
     ----------
@@ -1593,8 +1621,9 @@ def permissible_prospective_touch_voltage_en50522(
         Ω·m; ``None`` (default) omits the standing-position resistance
         :math:`R_{F2}`.
     HF
-        Heart-current factor of the current path, ``> 0``; 1 for left
-        hand to feet, the path the standard uses here.
+        Heart-current factor of the current path, ``> 0``; 1 (default)
+        for left hand to feet, the path of the body currents of Table B.1.
+        :math:`U_{Tp}` of Table B.4 is a mean over four current paths.
 
     Returns
     -------
@@ -1610,8 +1639,9 @@ def permissible_prospective_touch_voltage_en50522(
 
     Examples
     --------
-    Figure B.3 of the standard, 0.5 s, no footwear, 500 Ω·m gravel
-    (:math:`R_F = 750\\,\\Omega`): 225 V + 0.2 A · 750 Ω = 375 V.
+    A curve of Figure B.3 of the standard, 0.5 s, no footwear, 500 Ω·m at
+    the surface (:math:`R_F = 750\\,\\Omega`): 225 V + 0.2 A · 750 Ω =
+    375 V (the printed curve reads about 380 V).
 
     >>> permissible_prospective_touch_voltage_en50522(0.5, rho_s=500.0)
     375.0

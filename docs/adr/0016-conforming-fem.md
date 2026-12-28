@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted — part A (axisymmetric model) and part B (three-dimensional model, user decision Q40 on the shell overlap) 2026-11-15 |
+| **Status** | Accepted — part A (axisymmetric model) and part B (three-dimensional model, user decision Q40 on the shell overlap) 2026-11-15; reference to Sunde corrected 2026-12-28 |
 | **Date** | 2026-11-15 |
 | **Deciders** | Project maintainers (user decision Q37 of 2026-11-14) |
 | **Scope** | `groundfield.solver.fem` (now a package), the `fem` entry of the backend registry, `FemOptions`, the optional `fem3d` extra |
@@ -446,10 +446,18 @@ applies (bit for bit) and takes the 3-D model otherwise; `"3d"` forces it,
   Robin condition on a box a thousand electrode lengths away moves the
   result by less than 1e-5 and needs no special elements.
 
+## Corrections (2026-12-28)
+
+Only the reference list is corrected. It named chapter 2 and §4.4 of Sunde,
+which could not be confirmed. The radial resistance of the concrete shell
+is the one of IEEE Std 80-2013, Eq. (63).
+
 ## References
 
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, ch. 2 and §4.4.
+  Dover.
+- IEEE Std 80-2013. *IEEE Guide for Safety in AC Substation Grounding*,
+  Eq. (63) (rod in a cylinder of concrete, after Fagan and Lee).
 - Givoli, D. (1992). *Numerical Methods for Problems in Infinite Domains*.
   Elsevier.
 - Strang, G., & Fix, G. (2008). *An Analysis of the Finite Element

@@ -100,14 +100,16 @@ References
   Systems*, Dover.
 - Dawalibi, F. P., & Barbeito, N. (1991). Measurements and computations
   of the performance of grounding systems buried in multilayer soils,
-  IEEE PWRD 6(4).
+  IEEE PWRD 6(4), 1483–1490.
 - Li, Z.-X. et al. (2006). A novel mathematical modeling of grounding
-  system buried in multilayer earth, IEEE PWRD 21(3).
+  system buried in multilayer earth, IEEE PWRD 21(3), 1267–1272.
 - Zou, J. et al. (2015). Fast calculation of the Green function of a
   point current source in a horizontal layered soil with a new complex
-  path, IEEE Trans. Magn. 51(3).
+  path and its application in grounding system, IEEE Trans. Magn. 51(3),
+  1–4.
 - Dan, Y. et al. (2021). Segmented sampling least squares algorithm
-  for Green's function of arbitrary layered soil, IEEE PWRD 36(3).
+  for Green's function of arbitrary layered soil, IEEE PWRD 36(3),
+  1482–1490.
 """
 
 from __future__ import annotations

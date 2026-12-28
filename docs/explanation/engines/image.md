@@ -14,7 +14,7 @@ voltages next to a grid, a star or a bonded cluster.
     | Current model | one uniform leakage current per straight wire (user decision Q30) |
     | Kernel | exact line source in Galerkin form (default); `kernel="point"` for the midpoint point source |
     | Unknowns | one current per straight wire, node potentials, branch currents |
-    | Accuracy | exact for its model; impedances about 1 % from per-segment `mom` on grids, a few per cent on stars; near-field quantities up to tens of per cent ([Validation](#validation)) |
+    | Accuracy | exact for its model; impedances about 1 % from per-segment `mom` on grids, 2 … 11 % on stars of three to eight arms; near-field quantities up to tens of per cent ([Validation](#validation)) |
     | Status | default engine; `cim` and `image_nlayer` are deprecated names that run it |
 
 ## What it solves
@@ -227,7 +227,7 @@ second engine on the same world: `compare_engines` with `mom`, or
 Two effects make up the accuracy of `image`, and they differ in size:
 
 - **Impedances.** Against `mom` on the same segments (one current per
-  segment, same line kernel) grids read 0.4 … 0.7 % high and stars 2 % (three
+  segment, same line kernel) grids read 0.4 … 0.9 % high and stars 2 % (three
   arms) to 11 % (eight arms). A ring is exact by symmetry; a 3 m rod lies
   0.9 % above the thin-wire solution.
 - **Field quantities next to the electrode** (touch, step and mesh
@@ -356,7 +356,8 @@ the warnings: [warnings reference](../../reference/warnings.md).
   PAS-98(6), 1978–1989 (why the uniform-current ansatz misplaces surface
   potentials).
 - IEEE Std 80-2013. *IEEE Guide for Safety in AC Substation Grounding*
-  (mesh and step voltage of grids; `groundfield.references.ieee80`).
+  (Eq. (57), resistance of a grid: `groundfield.references.ieee80`; its grids and
+  measurements against the engines: [published networks](../published-networks.md)).
 
 Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 [ADR-0015](../../adr/0015-line-source-kernel-default.md) (line kernel),

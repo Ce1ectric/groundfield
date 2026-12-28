@@ -173,14 +173,14 @@ def test_the_formula_rejects_wires_on_both_sides_and_bad_input() -> None:
 
 def test_self_impedance_of_a_wire_matches_carson() -> None:
     """The self impedance (distance = radius) in homogeneous soil: the
-    complex-depth formula against Carson, within 2 % (Deri's accuracy)."""
+    complex-depth formula against Carson, 0.6 % apart here."""
     f, h, r = 50.0, 10.0, 0.01
     om = 2.0 * math.pi * f
     pd = gf.penetration_depth(gf.HomogeneousSoil(rho=100.0), [f])
     z_cd = pd.mutual_impedance(-h, -h, r)[0]
     z_carson = 1j * om * MU0 / (2.0 * math.pi) * math.log(2.0 * h / r)
     z_carson += carson_mutual_correction(om, h, h, 0.0, 0.01)
-    assert z_cd == pytest.approx(z_carson, rel=0.02)
+    assert z_cd == pytest.approx(z_carson, rel=0.01)
 
 
 # audit W3B-11

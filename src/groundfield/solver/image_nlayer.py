@@ -16,16 +16,19 @@ regimes:
   reflection between the air boundary and the layer interface gives
   the **Tagg / Sunde series**
   $$
-  \\varphi(s, z) \\;=\\; \\frac{\\rho_1\\, I}{4\\pi}\\,
-  \\sum_{n=0}^{\\infty} K_1^{n}\\,
+  \\varphi(s, z) \\;=\\; \\frac{\\rho_1\\, I}{4\\pi}\\,\\Bigl[
+  \\tfrac{1}{r_0^{+}} + \\tfrac{1}{r_0^{-}}
+  + \\sum_{n=1}^{\\infty} K_1^{n}\\,
   \\Bigl(\\tfrac{1}{r_n^{++}} + \\tfrac{1}{r_n^{+-}}
-       + \\tfrac{1}{r_n^{-+}} + \\tfrac{1}{r_n^{--}}\\Bigr).
+       + \\tfrac{1}{r_n^{-+}} + \\tfrac{1}{r_n^{--}}\\Bigr)\\Bigr]
   $$
+  with the distances of :mod:`groundfield.solver.image_2layer`; the
+  source and its image in the surface ($r_0^{\\pm}$) count once.
 For $n \\ge 3$ the upward reflection $\\Gamma_1(\\lambda)$
 becomes a non-trivial function of $\\lambda$ (see
 :func:`groundfield.solver._layered.reflection_gamma`). Expanding it
 as a closed-form *real* image-charge series exists in principle
-(Stefanescu / Sunde 1968, ch. 3.5) but the implementation is fragile
+(Stefanesco et al. 1930, Sunde 1968) but the implementation is fragile
 for hard contrasts because of the doubly-nested geometric expansion.
 Within the ``groundfield`` engine family this regime is therefore
 covered by
@@ -59,9 +62,14 @@ Validity
 
 References
 ----------
-- Sunde 1968, ch. 3.5; Tagg 1964, ch. 5.
-- Stefanescu, S. & Schlumberger, C. (1930).
-- Dawalibi, F. P. & Barbeito, N. (1991).
+- Sunde 1968; Tagg 1964, ch. 5.
+- Stefanesco, S., Schlumberger, C., & Schlumberger, M. (1930). Sur la
+  distribution électrique potentielle autour d'une prise de terre
+  ponctuelle dans un terrain à couches horizontales, homogènes et
+  isotropes, Journal de Physique et le Radium 1(4), 132–140.
+- Dawalibi, F. P., & Barbeito, N. (1991). Measurements and computations
+  of the performance of grounding systems buried in multilayer soils,
+  IEEE PWRD 6(4), 1483–1490.
 """
 
 from __future__ import annotations

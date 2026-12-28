@@ -3,7 +3,7 @@
 Validates :mod:`groundfield.postprocess.convergence` against:
 
 - monotone refinement (n_segments grows as ``segment_length`` shrinks),
-- convergence of the cluster impedance towards Sunde for a single rod,
+- the resistance of a driven rod against its closed form (Sunde),
 - the engine is **cloned** (not mutated) by the helper,
 - the ``segment_lengths`` validation error paths,
 - the plot helper smoke tests with and without a reference line.
@@ -33,14 +33,16 @@ from groundfield.postprocess.convergence import (  # noqa: E402
 # ---------------------------------------------------------------------
 
 
-def _single_rod_world(*, rho: float = 100.0, length: float = 1.5) -> gf.World:
+def _single_rod_world(
+    *, rho: float = 100.0, length: float = 1.5, head_depth: float = 0.5
+) -> gf.World:
     soil = gf.HomogeneousSoil(resistivity=rho)
     world = gf.create_world(soil=soil)
     gf.create_electrode(
         world,
         "rod",
         name="g1",
-        position=(0.0, 0.0, 0.5),
+        position=(0.0, 0.0, head_depth),
         length=length,
         wire_radius=0.005,
     )
@@ -65,31 +67,29 @@ def test_convergence_study_n_segments_grows_with_refinement() -> None:
     assert df["n_segments"].iloc[-1] > df["n_segments"].iloc[0]
 
 
-def test_convergence_study_approaches_sunde() -> None:
-    """For a single rod the cluster impedance must converge towards
-    Sunde's analytical formula as segment_length shrinks."""
-    rho, L, d = 100.0, 1.5, 0.01  # diameter = 2 * wire_radius (5 mm)
-    R_sunde = rho / (2.0 * math.pi * L) * (math.log(4.0 * L / d) - 1.0)
+def test_convergence_study_of_a_driven_rod_against_sunde() -> None:
+    """Rod from the surface: rho/(2 pi L) (ln(4 L/a) - 1), a = wire radius.
 
-    world = _single_rod_world(rho=rho, length=L)
-    eng = gf.create_engine(kernel="point", backend="image", segment_length=0.5)
-    df = convergence_study(
-        world,
-        eng,
-        segment_lengths=[0.5, 0.2, 0.1, 0.05, 0.02],
-    )
+    The line kernel meets the closed form at every segment length. The
+    point kernel does not converge to it: refined, it settles just under
+    2 % below (ADR-0015). Until 2026.12.0 this test compared a rod with its
+    head 0.5 m deep with the formula of a rod from the surface, read the
+    diameter for the radius, and took the result for convergence.
+    """
+    rho, L, a = 100.0, 1.5, 0.005
+    R_sunde = rho / (2.0 * math.pi * L) * (math.log(4.0 * L / a) - 1.0)
+    world = _single_rod_world(rho=rho, length=L, head_depth=0.0)
 
-    df = df.sort_values("segment_length_m", ascending=False).reset_index(drop=True)
-    Zs = df["abs_Z"].to_numpy()
-    # The finest run must be within 5 % of Sunde.
-    rel_err = abs(Zs[-1] - R_sunde) / R_sunde
-    assert rel_err < 0.05, (
-        f"Z_finest = {Zs[-1]:.3f} Ω, R_sunde = {R_sunde:.3f} Ω, "
-        f"rel error = {rel_err * 100:.1f} %"
-    )
-    # And the error must decrease monotonically with refinement.
-    rel_errs = np.abs(Zs - R_sunde) / R_sunde
-    assert (np.diff(rel_errs) <= 1e-6).all(), f"convergence is not monotone: {rel_errs}"
+    def deviations(kernel: str) -> np.ndarray:
+        eng = gf.create_engine(kernel=kernel, backend="image", segment_length=0.5)
+        df = convergence_study(world, eng, segment_lengths=[0.5, 0.2, 0.1, 0.05, 0.02])
+        df = df.sort_values("segment_length_m", ascending=False)
+        return df["abs_Z"].to_numpy() / R_sunde - 1.0
+
+    np.testing.assert_allclose(deviations("line"), 0.0, atol=5e-4)
+    steps = np.diff(deviations("point"))
+    assert (steps < 0.0).all() and (np.diff(steps) > 0.0).all(), steps
+    assert -0.02 < deviations("point")[-1] < -0.015
 
 
 def test_convergence_study_does_not_mutate_engine() -> None:

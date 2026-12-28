@@ -400,9 +400,9 @@ class BuildingFootprint(BaseModel):
 
         Physical interpretation
         -----------------------
-        The OMBR is the canonical projection of an arbitrary
-        building outline onto a *Streifenfundament* (DIN 18014):
-        the foundation ring follows the OMBR's perimeter, so its
+        The OMBR replaces the outline of a building by a rectangle
+        for its foundation earth electrode (*Fundamenterder*): the
+        foundation ring follows the OMBR's perimeter, so its
         side lengths fix the conductor length that contributes to
         the galvanic spreading admittance, and the orientation
         fixes the angle relative to the PEN trunk for the

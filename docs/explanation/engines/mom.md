@@ -255,15 +255,15 @@ the warnings: [warnings reference](../../reference/warnings.md).
   Macmillan, New York.
 - Meliopoulos, A. P. S., Xia, F., Joy, E. B., & Cokkinides, G. J. (1993).
   An advanced computer model for grounding system analysis. *IEEE
-  Transactions on Power Delivery* 8(1).
+  Transactions on Power Delivery* 8(1), 13–23.
 - Heppe, R. J. (1979). Computation of potential at surface above an
   energized grid or other electrode, allowing for non-uniform current
   distribution. *IEEE Transactions on Power Apparatus and Systems*
   PAS-98(6), 1978–1989.
 - Colominas, I., Navarrina, F., & Casteleiro, M. (2007). Numerical
   simulation of transferred potentials in earthing grids considering
-  layered soil models. *IEEE Transactions on Power Delivery* 22(3)
-  (Galerkin boundary elements for earthing grids).
+  layered soil models. *IEEE Transactions on Power Delivery* 22(3),
+  1514–1522 (Galerkin boundary elements for earthing grids).
 
 Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 [ADR-0002](../../adr/0002-engine-family.md),

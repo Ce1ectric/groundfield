@@ -111,6 +111,11 @@ def rod_thin_wire_limit(length: float, radius: float, rho: float) -> float:
     ``rho / (2 pi L) [ln(4 L / a) - 1]`` (which assumes a uniform line
     current) and 33.3254 Ω for the Galerkin solution at ``ds = 0.5 m``.
 
+    The value is certain to about 0.1 %: once the segments are only a few
+    radii long, the Galerkin values keep falling by about 0.016 Ω with every
+    halving (33.1692 Ω with 768 segments), because the thin-wire kernel does
+    not resolve the flat ends of the rod.
+
     Returns
     -------
     float

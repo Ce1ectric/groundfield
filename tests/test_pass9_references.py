@@ -5,17 +5,20 @@ Covers the findings fixed in 0.15.0:
 * **F09** — :func:`groundfield.references.pollaczek.pollaczek_self_impedance`
   and :func:`~groundfield.references.pollaczek.pollaczek_mutual_impedance`
   evaluated the earth-return correction integral with Carson's *air*
-  kernel :math:`e^{-2h\lambda}` instead of the buried-conductor
-  (Pollaczek/Sunde) kernel :math:`e^{-2h\,u_\text{eff}}`. The air kernel is
+  kernel :math:`e^{-2h\lambda}` instead of the kernel of a buried
+  conductor, in homogeneous earth :math:`e^{-2hu}` (Pollaczek 1926) with
+  :math:`u = \sqrt{\lambda^2 + j\omega\mu_0/\rho}`. The air kernel is
   the :math:`\gamma \to 0` limit that holds *above* the interface only;
-  below it the vertical decay of the reflected field is set by
-  :math:`u = \sqrt{\lambda^2 + j\omega\mu_0/\rho}`. Consequences of the
-  bug: :math:`R'` was under-counted (0.5 % at 50 Hz / 1 m, 2.1 % at
-  1 kHz / 1 m, 5.8 % at 1 kHz / 3 m) and — the qualitative giveaway —
-  :math:`R'` *fell* with burial depth and stayed *below* Carson's
-  :math:`\omega\mu_0/8`, whereas a buried conductor's earth-return
-  resistance must *rise* with depth and lie *above* that surface-return
-  limit.
+  below it :math:`u` sets the vertical decay of the reflected field.
+  Consequences of the bug: :math:`R'` was under-counted (0.5 % at
+  50 Hz / 1 m, 2.1 % at 1 kHz / 1 m, 5.8 % at 1 kHz / 3 m) and — the
+  qualitative giveaway — :math:`R'` *fell* with burial depth and stayed
+  *below* :math:`\omega\mu_0/8`, whereas a buried conductor's
+  earth-return resistance must *rise* with depth and lie *above* that
+  value, its limit at low frequency. 0.15.0 used the kernel with the
+  surface wavenumber :math:`u_\text{eff}` of the layered earth and a
+  logarithmic head term; since review pass 10 (finding 10.45) the module
+  evaluates the exact two-layer amplitude with :math:`K_0` terms.
 * **F37** — :func:`groundfield.references.dwight1936.horizontal_strip`
   carried the round-wire constant :math:`-2` instead of the strip
   constant :math:`-1` (~10 % low).
@@ -62,10 +65,10 @@ GMR = 0.7788 * math.sqrt(150e-6 / math.pi)
 
 
 # =====================================================================
-# F09 — buried-conductor (Pollaczek/Sunde) kernel exp(-2 h u)
+# F09 — kernel exp(-2 h u) of a buried conductor
 # =====================================================================
 def _reference_self(
-    rho: float, freq: float, depth: float, gmr: float, *, head: str = "log"
+    rho: float, freq: float, depth: float, gmr: float, *, head: str = "k0"
 ) -> complex:
     r"""Independent homogeneous Pollaczek self impedance (Ω/m).
 
@@ -76,10 +79,10 @@ def _reference_self(
              + 2\int_0^\infty \frac{e^{-2hu}}{\lambda+u}\,d\lambda\Bigr],
         \quad u = \sqrt{\lambda^2+\gamma^2},\ \gamma^2 = j\omega\mu_0/\rho.
 
-    ``head="log"`` replaces the :math:`K_0` pair by its small-argument
-    form :math:`\ln(2h/\mathrm{GMR})`, which is what the module uses —
-    that isolates the kernel under test from the head-term
-    approximation. ``head="k0"`` is the full textbook form.
+    ``head="k0"`` is the full textbook form, which the module uses since
+    review pass 10. ``head="log"`` replaces the :math:`K_0` pair by its
+    small-argument form :math:`\ln(2h/\mathrm{GMR})`, the head term of
+    release 0.15.0.
     """
     omega = 2.0 * math.pi * freq
     g2 = 1j * omega * MU_0 / rho
@@ -139,18 +142,19 @@ def test_self_uses_buried_kernel_not_carson_air_kernel(freq, depth):
 
 
 @pytest.mark.parametrize("freq", [50.0, 500.0, 1000.0])
-def test_self_matches_full_k0_textbook_form_inside_validity_envelope(freq):
-    """Within the documented envelope (|gamma| 2h << 1, f <= 1 kHz, h = 1 m)
-    the module also matches the *full* K0-head textbook form to 0.1 %.
+def test_self_has_the_k0_head_and_not_its_logarithmic_form(freq):
+    """At 1 m depth the module follows the K0 head to round-off.
 
-    The residual is the small-argument head approximation, not the kernel;
-    with the 0.14.1 air kernel the deviation was 0.5 % (50 Hz) to 2.1 %
-    (1 kHz) and had the opposite sign convention in depth.
+    The logarithmic head of 0.15.0 is 3e-5 (50 Hz) to 5e-4 (1 kHz) low in
+    R' here, which the bound of 1e-6 tells apart. With the 0.14.1 air
+    kernel the deviation was 0.5 % (50 Hz) to 2.1 % (1 kHz).
     """
     z = pollaczek_self_impedance(100.0, 100.0, 5.0, freq, depth=1.0, gmr=GMR)
     z_ref = _reference_self(100.0, freq, 1.0, GMR, head="k0")
-    assert z.real == pytest.approx(z_ref.real, rel=1e-3)
-    assert z.imag == pytest.approx(z_ref.imag, rel=1e-3)
+    assert z.real == pytest.approx(z_ref.real, rel=1e-6)
+    assert z.imag == pytest.approx(z_ref.imag, rel=1e-6)
+    z_log = _reference_self(100.0, freq, 1.0, GMR, head="log")
+    assert z_log.real / z_ref.real - 1.0 < -3e-5
 
 
 @pytest.mark.parametrize("rho", [30.0, 100.0, 1000.0])
@@ -169,8 +173,8 @@ def test_self_resistance_rises_with_burial_depth(rho, freq):
 @pytest.mark.parametrize("rho", [30.0, 100.0, 1000.0])
 @pytest.mark.parametrize("freq", [50.0, 250.0, 1000.0])
 def test_self_resistance_exceeds_carson_surface_limit(rho, freq):
-    """R' lies above omega*mu0/8 — Carson's low-frequency surface-return
-    limit — and the excess grows with frequency.
+    """R' lies above omega*mu0/8, its limit at low frequency (the first
+    term of Carson's series), and the excess grows with frequency.
 
     This inverts the pre-0.15.0 claim (docstrings, docs and
     ``tests/test_pollaczek_reference.py``) that R' approaches
@@ -220,7 +224,8 @@ def test_self_pinned_values_1khz():
 @pytest.mark.parametrize("x", [0.5, 4.0, 10.0])
 def test_mutual_uses_buried_kernel(freq, x):
     """The mutual coupling matches the exp(-(h_i+h_j) u) K0-form reference
-    to 0.1 % in both R' and X' (measured worst case 0.048 % in R').
+    in both R' and X' (measured 3e-9; 0.048 % in R' with the logarithmic
+    head of 0.15.0).
 
     With the 0.14.1 air kernel R' was 0.47 % low at 50 Hz and 2.0 % low at
     1 kHz — and the existing ``test_mutual_matches_k0_reference_*`` only
@@ -230,8 +235,8 @@ def test_mutual_uses_buried_kernel(freq, x):
         100.0, 100.0, 10.0, freq, depth_i=0.8, depth_j=1.2, separation=x
     )
     z_ref = _reference_mutual(100.0, freq, 0.8, 1.2, x)
-    assert z.real == pytest.approx(z_ref.real, rel=1e-3)
-    assert z.imag == pytest.approx(z_ref.imag, rel=1e-3)
+    assert z.real == pytest.approx(z_ref.real, rel=1e-6)
+    assert z.imag == pytest.approx(z_ref.imag, rel=1e-6)
 
 
 @pytest.mark.parametrize("freq", [250.0, 1000.0])
@@ -248,12 +253,46 @@ def test_mutual_resistance_rises_with_burial_depth(freq):
 
 
 def test_self_reactance_still_matches_carson_after_kernel_fix():
-    """Guard: fixing R' must not move X' away from Carson (X' shifts by
-    only ~0.1 % at 1 kHz), so the reactance benchmark still holds."""
+    """Guard: fixing R' must not move X' away from the closed form with the
+    equivalent depth (X' shifts by only ~0.1 % at 1 kHz), so the reactance
+    benchmark still holds."""
     for freq in (50.0, 250.0, 1000.0):
         z = pollaczek_self_impedance(100.0, 100.0, 10.0, freq, depth=0.7, gmr=GMR)
         z_c = carson_self_impedance(100.0, freq, gmr=GMR)
         assert z.imag == pytest.approx(z_c.imag, rel=5e-3)
+
+
+@pytest.mark.parametrize(
+    "rho_1,rho_2", [(100.0, 1000.0), (1000.0, 100.0), (100.0, 50.0)]
+)
+def test_two_layer_reactance_relative_to_the_homogeneous_values(rho_1, rho_2):
+    """The two-layer X' against the values of the two homogeneous soils.
+
+    While the upper layer is thinner than about 0.65 of its skin depth, X'
+    lies between them, near the value of the lower soil for a thin layer.
+    With a thicker layer it overshoots the value of the upper soil by at
+    most 6 % of the difference and then settles on it (statement of the
+    module docstring).
+    """
+    freq = 50.0
+    skin = math.sqrt(rho_1 / (math.pi * freq * MU_0))
+
+    def reactance(r_1, r_2, h_1):
+        return pollaczek_self_impedance(r_1, r_2, h_1, freq, depth=0.8, gmr=GMR).imag
+
+    upper = reactance(rho_1, rho_1, 10.0)
+    lower = reactance(rho_2, rho_2, 10.0)
+
+    def share_of_lower(h_1):
+        return (reactance(rho_1, rho_2, h_1) - upper) / (lower - upper)
+
+    thin = [share_of_lower(q * skin) for q in (0.01, 0.1, 0.3, 0.65)]
+    assert all(b < a for a, b in zip(thin, thin[1:], strict=False)), thin
+    assert 0.0 < thin[-1] < thin[0] < 1.0, thin
+    assert thin[0] > 0.95, thin
+    thick = [share_of_lower(q * skin) for q in (0.75, 1.0, 1.5)]
+    assert all(-0.06 < w < 0.0 for w in thick), thick
+    assert abs(share_of_lower(5.0 * skin)) < 1e-3
 
 
 # =====================================================================

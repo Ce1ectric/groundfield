@@ -5,7 +5,8 @@ Source
 Dwight, H. B.: *Calculation of Resistances to Ground*. Electrical
 Engineering / AIEE Transactions, Vol. 55, No. 12, December 1936,
 pp. 1319-1328 (Paper 36-129). In particular the summary Table I on
-p. 1325.
+p. 1325. IEEE Std 142-2007 prints the same formulas and coefficients as
+Table 4-5 (p. 167).
 
 Conventions
 -----------
@@ -27,9 +28,10 @@ Range of validity
 -----------------
 All formulas assume **homogeneous soil** in the low-frequency
 (quasi-static) regime. Dwight quotes a few-percent accuracy for most
-expressions (Howe's average-potential method). The ``rod`` formula is
-within < 1 %; the star geometries within a few percent
-(Dwight 1936, p. 1324, "equations 23 to 26").
+expressions (Howe's average-potential method: the current leaves the wire
+evenly along its length). Against a solution with one current per segment
+the ``rod`` formula reads about 1 % high, the star formulas
+(Eqs. 23 to 26) 2, 4, 7 and 11 % for 3, 4, 6 and 8 arms.
 
 Notes
 -----
@@ -104,8 +106,9 @@ def two_rods_far(rho: float, length: float, radius: float, spacing: float) -> fl
                     + \\tfrac{2 L^4}{5 s^4}\\Bigr)
     $$
     Assumption: ``spacing`` is the horizontal axis-to-axis distance.
-    The series is an expansion for large ``s/L`` and is usable for
-    $s/L \\gtrsim 1$.
+    The series is an expansion for large $s/L$. With the current spread
+    evenly along the rods it is 0.3 % high at $s = 1.5\\,L$ and 3.4 % at
+    $s = L$; closer rods need :func:`two_rods_close`.
 
     Parameters
     ----------
@@ -144,7 +147,8 @@ def two_rods_close(rho: float, length: float, radius: float, spacing: float) -> 
         + \\ln\\tfrac{4L}{s} - 2 + \\tfrac{s}{2L}
         - \\tfrac{s^2}{16 L^2} + \\tfrac{s^4}{512 L^4}\\Bigr)
     $$
-    Suitable for closely-spaced rods, $s \\ll L$.
+    An expansion for small $s/L$. With the current spread evenly along the
+    rods it holds within 0.02 % up to $s = 1.5\\,L$ and 0.1 % at $2\\,L$.
 
     Parameters
     ----------

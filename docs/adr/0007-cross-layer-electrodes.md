@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted — step 1 (interface split), layer-aware post-processing and the mom lift implemented 2026-07-09 (audit WP-D; see the amendment at the end); amended 2026.11 (review pass 10: one owner per layer, slivers, reciprocity; wave 3), 2026-12 (line form of the field, cut conductors) and 2026-12-26 (the limits of the point form next to $h_1$ concern `kernel="point"` only) |
+| **Status** | Accepted — step 1 (interface split), layer-aware post-processing and the mom lift implemented 2026-07-09 (audit WP-D; see the amendment at the end); amended 2026.11 (review pass 10: one owner per layer, slivers, reciprocity; wave 3), 2026-12 (line form of the field, cut conductors) and 2026-12-26 (the limits of the point form next to $h_1$ concern `kernel="point"` only); limits of $\rho_2$, number of image terms and validation list corrected 2026-12-28 (last section) |
 | **Date** | 2026-05-07 |
 | **Deciders** | Project maintainers |
 | **Scope** | `groundfield` |
@@ -65,10 +65,19 @@ $$
 With $G_{ul} = G_{lu}$ by reciprocity. Each of the four kernels
 has a closed-form Tagg/Sunde image-series representation
 *and* a direct Sommerfeld-quadrature representation, both
-documented in Sunde 1968 ch. 3 and Tagg 1964. In the limit
-$\rho_2 = \rho_1$ all four collapse to the homogeneous kernel
-(K=0); in the limit $\rho_2 \to \infty$ they collapse to "PEC at
-$z = h_1$" (no current can enter the lower layer).
+documented in Sunde 1968 and Tagg 1964. With
+$K = (\rho_2 - \rho_1)/(\rho_2 + \rho_1)$ the limits are:
+
+- $\rho_2 = \rho_1$ ($K = 0$): all four collapse to the homogeneous
+  kernel.
+- $\rho_2 \to \infty$ ($K \to 1$), an **insulating** bottom: no current
+  enters the lower layer, but the potential there does not vanish. The
+  factor $2\rho_1\rho_2/(\rho_1 + \rho_2)$ of $G_{ul}$ tends to
+  $2\rho_1$. The current has to leave sideways through the upper layer,
+  so $G_{uu}$ and $G_{ul}$ both grow without bound, like
+  $\rho_1/(2\pi h_1)\,\ln(\rho_2/\rho_1)$.
+- $\rho_2 \to 0$ ($K \to -1$), a perfectly **conducting** bottom:
+  $G_{ul} \to 0$, and $G_{uu}$ tends to the image series with $K = -1$.
 
 ### Implementation strategy — three phases
 
@@ -105,17 +114,19 @@ The Tagg/Sunde image series for $G_{ll}$ uses the lower-to-upper
 reflection coefficient $-K$ and an image structure analogous to
 the $uu$ series; the $ul$ case carries a transmission factor
 $(1 + K)$ and progressively deeper "transmitted-then-reflected"
-images. Both are derivable in closed form (Sunde 1968, eqs.
-3.32–3.34) and will replace the slower spectral-quadrature path
-in `_layered_green_kernel` for typical worlds with many cross-layer
-segments.
+images. Both are derivable in closed form and will replace the
+slower spectral-quadrature path in `_layered_green_kernel` for
+typical worlds with many cross-layer segments.
 
 **Speedup target**: Phase A's geometric Sommerfeld quadrature is
 $\mathcal{O}(N_\lambda)$ per pair (≈ 128 spectral evaluations
 per pair × 9 line-line samples = 1 152 evaluations per diagonal
 entry, 128 per off-diagonal). Phase B's truncated image series
-truncates at $|K|^n < \text{tol}$, typically 10–30 terms, with
-each term being a cheap $1/r$ — speedup factor ≈ **30–100x**.
+stops, like the $uu$ series of the code, at the tail bound
+$|K|^{n+1}/(1 - |K|) < \text{tol}$: after 20 terms for $|K| = 0.5$, 77
+for 0.818 (contrast 10) and 277 for 0.942 (1000 / 30 Ω·m) at the default
+$\text{tol} = 10^{-6}$. Each term is a cheap $1/r$ — speedup factor ≈
+**30–100x**, estimated with 10–30 terms.
 
 **API contract**: no public API change. The dispatcher in
 `_two_layer_self_kernel_factory(allow_cross_layer=True)` will
@@ -171,30 +182,36 @@ straightforward extension once Phase A is stable.
 
 ## Validation
 
-`tests/test_cross_layer.py`:
+`tests/test_cross_layer.py`, unless another file is named:
 
-1. **Homogeneous limit** ($\rho_1 = \rho_2$): for every backend
-   and every layer-pair case, the cross-layer kernel reproduces
-   the existing homogeneous kernel to within $10^{-9}$.
-2. **PEC limit** ($\rho_2 \to \infty$): for source in upper and
-   $\rho_2 / \rho_1 = 10^6$, the spreading resistance approaches
-   the *upper-layer-only* hemispherical asymptote.
-3. **Sink limit** ($\rho_2 \to 0$): for source in upper and
-   $\rho_2 / \rho_1 = 10^{-6}$, spreading resistance drops by
-   the textbook factor.
-4. **Discretiser split**: a 3-m rod at $z = 0.5$ over a 2-layer
-   soil with $h_1 = 1.5$ m is split into 2 segments inside layer
-   1 and 1 segment inside layer 2; segment count and per-segment
-   layer indices are checked explicitly.
-5. **Cross-engine consistency** at 50 Hz: image_2layer,
-   mom_sommerfeld, cim, bem agree on the cluster impedance of a
-   rod-through-interface within 5 %.
-6. **driven rod**: 3-m rod, $h_1 = 1$ m, $\rho_1 = 300$,
-   $\rho_2 = 50\,\Omega\,\mathrm{m}$ — sanity check on the
-   cluster impedance against the Dwight 1936 formula adapted
-   for 2-layer (Dwight + correction factor).
-7. **Notebook 16 layered sweep** runs through every $h_1 \in
-   \{0.5, 1.0, 2.0, 5.0, 10.0\}$ without error.
+1. **Homogeneous limit** ($\rho_1 = \rho_2$): the cross-layer kernel
+   reproduces the homogeneous kernel (within 1 %; at equal depths within
+   $10^{-8}$, `tests/test_pass9_layered_green.py`), and a rod through
+   $h_1$ has the impedance of the homogeneous backend to round-off
+   (`tests/test_cross_layer_owners.py`).
+2. **Insulating limit** ($\rho_2 \to \infty$): every tenfold $\rho_2$
+   raises $G_{uu}$ and $G_{ul}$ by $\rho_1 \ln 10/(2\pi h_1)$, within
+   $10^{-3}$.
+3. **Conducting limit** ($\rho_2 \to 0$): $G_{ul}$ vanishes, and $G_{uu}$
+   equals the image series with $K = -1$ within $10^{-5}$.
+4. **Discretiser split**: no segment of a rod through $h_1$ lies in both
+   layers (`tests/test_audit_layer2.py`). With `segment_length` = 1 m a 3 m
+   rod with its head at 0.5 m and $h_1 = 1.5$ m has one segment in layer 1
+   and two in layer 2.
+5. **Cross-engine consistency** for a rod through the interface: the
+   image family is within 2 % of `mom`
+   (`tests/test_cross_layer_owners.py`). `cim` and `bem` are names of
+   these two since 2026.11 ([ADR-0002](0002-engine-family.md)).
+6. **Driven rod**: the resistance of a 2 m rod through $h_1 = 1$ m in
+   100 / 1000 Ω·m lies between the values of the same rod in either soil
+   alone. Also checked are the potential, which is continuous at $h_1$
+   (`tests/test_audit_layer2.py`), and the reciprocity of the kernel and,
+   in `tests/test_reciprocity.py`, of the reaction matrix and of the
+   transfer impedances. There is no closed formula for a rod in two layers
+   in the tests.
+7. **Layered sweep**: a notebook of that time, which is not in the
+   repository, ran through every $h_1 \in \{0.5, 1.0, 2.0, 5.0, 10.0\}$
+   without error.
 8. **DC reproducibility regression**: every old test that uses
    `z_max < h_1` continues to pass bit-exact.
 
@@ -235,11 +252,12 @@ straightforward extension once Phase A is stable.
 ## References
 
 - **Sunde, E. D.** (1968). *Earth Conduction Effects in
-  Transmission Systems*, Dover. Chapter 3, §3.5–3.7.
+  Transmission Systems*, Dover.
 - **Tagg, G. F.** (1964). *Earth Resistances*, George Newnes.
   Two-layer image series for source/observer in either layer.
-- **Wait, J. R.** (1972). *Electromagnetic Waves in Stratified
-  Media*, Pergamon. General reflection-coefficient algebra.
+- **Wait, J. R.** (1970). *Electromagnetic Waves in Stratified
+  Media*, 2nd ed., Pergamon. Ch. II — general
+  reflection-coefficient algebra.
 - **Tleis, N. D.** (2008). *Power Systems Modelling and Fault
   Analysis*, Newnes. Modern transmission-line interpretation of
   the layered Green's function.
@@ -489,3 +507,29 @@ form refuses at every piece length, reads −0.02 … +0.19 % with pieces of 1 m
 In three or more layers the images of `mom_sommerfeld` in the deeper interfaces
 stay points. There the limits 0.387 (`BackendCapabilityError`) and 0.6
 (`PointKernelInterfaceWarning`) hold at the second interface.
+
+## Corrections (2026-12-28)
+
+The places above are corrected in the text. The decision and the numbers
+of the code do not change.
+
+- **Limits of $\rho_2$** ("Physical model", items 2 and 3 of the validation
+  list). The limit $\rho_2 \to \infty$ was called a perfect conductor at
+  $z = h_1$ to which all four kernels collapse. It is an insulating bottom.
+  In 100 Ω·m with $h_1$ = 2 m every tenfold $\rho_2$ adds 18.3 Ω to $G_{uu}$
+  and to $G_{ul}$. The perfect conductor is the limit $\rho_2 \to 0$.
+- **Number of image terms** (Phase B). The text gave the criterion
+  $|K|^n < \text{tol}$ and 10–30 terms as typical. At the default tolerance
+  30 terms are enough only up to about $|K| = 0.6$.
+- **Validation list.** Item 6 named a formula of Dwight adapted to two
+  layers, which exists neither in the code nor in the tests. Items 1, 4 and
+  5 gave bounds and counts that are not tested, item 4 with the segments of
+  the two layers interchanged. The list now says what the tests check;
+  item 7 is a notebook that no longer exists. The rod of the old item 6 (3 m long, radius 10 mm, head at 0.5 m,
+  300 / 50 Ω·m, $h_1$ = 1 m) has 18.1 Ω with `image_2layer` and 18.0 Ω with
+  `mom` and `mom_sommerfeld`; in homogeneous soil it has 15.4 Ω in 50 Ω·m
+  and 92.7 Ω in 300 Ω·m.
+- **References.** The chapter, section and equation numbers of Sunde
+  (chapter 3, §3.5–3.7, eqs. 3.32–3.34) could not be confirmed and are
+  gone. The book of Wait was cited with the year 1972; the second edition
+  is of 1970.

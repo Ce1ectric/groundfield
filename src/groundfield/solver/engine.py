@@ -222,8 +222,8 @@ EarthGalvanicModel = Literal["frequency", "dc"]
 
 # ADR-0005 / ADR-0006: how the earth contributes to the inductive coupling.
 EarthInductiveModel = Literal[
-    "perfect_mirror",  # ADR-0004 default — sigma_earth -> infinity
-    "carson_series",  # ADR-0005 — Carson 1926 per-m asymptotic correction
+    "perfect_mirror",  # ADR-0004 — image in a perfect magnetic mirror
+    "carson_series",  # ADR-0005 — Carson 1926, correction per metre
     "sommerfeld",  # ADR-0006 — geometric Sommerfeld kernel integration
 ]
 """Earth-return models of the inductive coupling.
@@ -450,8 +450,8 @@ class Engine(BaseModel):
           default). Limits: $\\sigma \\to 0$ → free space (no image);
           $\\sigma \\to \\infty$ → screened (buried) / anti-parallel
           PEC image (overhead). Validated against Pollaczek's
-          analytic $K_0$ mutual and Carson's line impedance
-          (``tests/test_earth_return_benchmark.py``). **The default
+          analytic $K_0$ mutual and the first terms of Carson's
+          series (``tests/test_earth_return_benchmark.py``). **The default
           since 0.13.0** — the rigorous choice whenever a quantitative
           ``Z(f)`` matters.
     earth_galvanic_model

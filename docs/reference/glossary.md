@@ -86,19 +86,19 @@ $\rho_\text{eff} = \rho$.
 | electrode impedance | Erdungsimpedanz eines Erders | | cluster potential over one electrode's leakage current (`grounding_impedance`) |
 | grounding resistance, spreading resistance | Erdungswiderstand, Ausbreitungswiderstand | $R_E$, $R_A$ | real part of the grounding impedance at low frequency |
 | mutual grounding impedance | Koppelimpedanz | $Z_{ij}$ | potential of cluster $i$ per ampere leaking from cluster $j$ (`solve_mutual_matrix`) |
-| touch voltage | Berührungsspannung | $U_T$ | potential of the touched part minus the surface potential 1 m from it (`touch_voltage_at_part`; `touch_voltage` with the electrode as the touched part) |
+| touch voltage | Berührungsspannung | $U_T$ | voltage between a touched part and the feet of the person 1 m from it while the body current flows (EN 50522, 3.2); groundfield computes the prospective value $U_{vT}$ |
 | touch point | Berührungspunkt | | an accessible metal part above ground bonded to the earthing system: station housing or door, mast, fence, cable cabinet, service connection box (`touch_voltage_at_part`) |
 | transferred potential | Potentialverschleppung | | potential of an earthing system carried by a connected conductor (cable screen, PEN, pipe) into an area of low potential rise (EN 50522, 3.6; `touch_voltage_at_part(bonded_to=<junction>)`) |
-| prospective touch voltage | Leerlauf-Berührungsspannung (prospektive B.) | $U_{vT}$ | open-circuit touch voltage, before body and footwear resistances (EN 50522, Annex B) |
-| permissible touch voltage | zulässige Berührungsspannung | $U_{Tp}$ | EN 50522 Figure 8 / Table B.4 up to 10 s of fault duration, 80 V beyond |
-| permissible prospective touch voltage | zulässige Leerlauf-Berührungsspannung | $U_{vTp}$ | $U_{Tp}$ plus the drop of the body current over hand, footwear and surface-layer resistances (EN 50522, Annex B; `permissible_prospective_touch_voltage_en50522`) |
+| prospective touch voltage | Leerlauf-Berührungsspannung (prospektive B.) | $U_{vT}$ | open-circuit value, nobody touches (EN 50522, 3.4): potential of the part minus the surface potential 1 m from it, always larger than $U_T$ (`touch_voltage_at_part`; `touch_voltage` with the electrode as the touched part) |
+| permissible touch voltage | zulässige Berührungsspannung | $U_{Tp}$ | EN 50522 Figure 8 / Table B.4 up to 10 s of fault duration, 80 V beyond; contains the body impedance (`permissible_touch_voltage_en50522`) |
+| permissible prospective touch voltage | zulässige Leerlauf-Berührungsspannung | $U_{vTp}$ | $U_{Tp}$ plus the drop of the body current over hand, footwear and surface-layer resistances (EN 50522, Equation (A.3) in A.2, repeated in B.4; `permissible_prospective_touch_voltage_en50522`) |
 | touch-voltage envelope | | | touch voltages on a ring of directions 1 m outside an electrode's footprint, a proxy where the touched parts are not known (`touch_voltage_envelope`) |
 | mesh voltage | Maschenspannung (IEEE Std 80) | $E_m$ | the largest touch voltage inside a mesh of a grid, near the mesh centre (`touch_voltage_envelope(interior="meshes")`) |
-| step voltage | Schrittspannung | $U_S$ | surface potential difference over one step of 1 m (`step_voltage`) |
-| fault duration | Fehlerdauer | $t_F$ | s |
+| step voltage | Schrittspannung | $U_S$ | voltage over one step of 1 m on the surface while the body current flows; groundfield computes the prospective value $U_{vS}$, the surface potential difference without body current (`step_voltage`) |
+| fault duration | Fehlerdauer | $t_f$ | s |
 | current sharing | Stromaufteilung | | currents of the electrodes and conductors (`cluster_current_balance`) |
 | split factor | Aufteilungsfaktor | $s$ | share of a source current that leaves the feeding cluster through the soil (`split_factor`) |
-| reduction factor | Reduktionsfaktor | $r$ | share of an earth-fault current that returns through the soil instead of cable screens and earth wires (inductive; not computed) |
+| reduction factor | Reduktionsfaktor | $r$ | share $I_E/(3 I_0)$ of the earth-fault current $3 I_0$ of a line that returns through the soil instead of cable screens and earth wires (EN 50522, 3.13); 1 without inductive coupling between them and the line; no function returns it, but a model of the line with its earthed screens includes it |
 | rho-f model | ρ-f-Modell, ρ-f-Funktion | $Z(\rho, f)$ | reduced model of an earthing system over resistivity and frequency, exported to groundinsight |
 | characteristic matrix | charakteristische Matrix | $(\mathbf{Y}_L + \mathbf{Y}_G)\,\mathbf{u} = \mathbf{i}$ | nodal description of an LV network: line admittances plus the inverse of the mutual grounding-impedance matrix |
 

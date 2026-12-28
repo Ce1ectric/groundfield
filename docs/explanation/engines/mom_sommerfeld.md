@@ -224,16 +224,17 @@ the warnings: [warnings reference](../../reference/warnings.md).
 - Watson, G. N. (1944). *A Treatise on the Theory of Bessel Functions*,
   2nd ed. Cambridge University Press, §13.2 (Lipschitz' integral).
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York, sect. 3.5 (the layered-earth integral and its
-  recursive reflection coefficient).
+  Dover, New York (the layered-earth integral and its recursive
+  reflection coefficient).
 - Lucas, S. K., & Stone, H. A. (1995). Evaluating infinite integrals
   involving Bessel functions of arbitrary order. *Journal of Computational
   and Applied Mathematics* 64 (panel quadrature between the zeros of
   $J_0$).
 - Zou, J., Du, X., & Zhou, C. (2015). Fast calculation of the Green
   function of a point current source in a horizontal layered soil with a
-  new complex path. *IEEE Transactions on Magnetics* 51(3) (a complex
-  contour, an alternative to the analytic extraction; not implemented).
+  new complex path and its application in grounding system. *IEEE
+  Transactions on Magnetics* 51(3), 1–4 (a complex contour, an
+  alternative to the analytic extraction; not implemented).
 
 Architecture decisions: [ADR-0002](../../adr/0002-engine-family.md),
 [ADR-0006](../../adr/0006-sommerfeld-earth-return.md) (the inductive

@@ -40,9 +40,8 @@ Format details (review pass 10, 10.10)
 References
 ----------
 - Schroeder, W., Martin, K., Lorensen, B. (2006). *The
-  Visualization Toolkit*, 4th ed., Kitware. Section 19.5
-  (Legacy file format).
-- VTK File Formats reference:
+  Visualization Toolkit*, 4th ed., Kitware.
+- VTK File Formats (the legacy format and its header):
   https://vtk.org/wp-content/uploads/2015/04/file-formats.pdf
 """
 

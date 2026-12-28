@@ -1135,10 +1135,12 @@ What the dispatch and the axisymmetric model check before they solve:
 ## Literature
 
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York, ch. 2 and §4.4 (concrete shell).
+  Dover, New York.
+- IEEE Std 80-2013. *IEEE Guide for Safety in AC Substation Grounding*
+  (Eq. (63), after Fagan & Lee: rod in a cylinder of concrete).
 - Weber, H. (1873). Ueber die Besselschen Functionen und ihre Anwendung
-  auf die Theorie der elektrischen Ströme. *J. reine angew. Math.* 75
-  (the disc electrode, $R = \rho/(4b)$).
+  auf die Theorie der elektrischen Ströme. *J. reine angew. Math.* 75,
+  75–105 (the disc electrode, $R = \rho/(4b)$).
 - Givoli, D. (1992). *Numerical Methods for Problems in Infinite Domains*.
   Elsevier (Dirichlet-to-Neumann truncation; the monopole map is its
   lowest mode).

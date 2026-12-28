@@ -97,9 +97,9 @@ $$
 
 with $\sigma, \tau \in \{+1, -1\}$ and $r_0^{\pm} = \sqrt{s^2 + (z \mp z_s)^2}$:
 the source and its air image, plus four images of weight $K^n$ per order
-$n$ at the depths $\pm 2nh_1 \pm z_s$ (Stefanescu 1930; Tagg 1964; Sunde
-1968). Each order is one more round trip of the current field between the
-surface and the interface. For $K = 0$ only the $n = 0$ pair remains and
+$n$ at the depths $\pm 2nh_1 \pm z_s$ (Stefanesco et al. 1930; Tagg 1964;
+Sunde 1968). Each order is one more round trip of the current field between
+the surface and the interface. For $K = 0$ only the $n = 0$ pair remains and
 the result is that of `image` bit for bit.
 
 ### Electrodes in the top layer
@@ -175,9 +175,10 @@ bounded by $\lvert K\rvert^{n+1}/(1 - \lvert K\rvert)$. The series (one
 `solve_mutual_*`) stops at the first $n$ whose tail bound is below
 `Engine.image_series_tol` (default $10^{-6}$), or at
 `Engine.image_max_terms` (default 300) with a `SeriesTruncationWarning`.
-The number of terms depends only on $\lvert K\rvert$, about
-$\ln(\text{tol})/\ln\lvert K\rvert$; the generated table in the
-[validation section](#validation) lists it for typical contrasts — the
+The number of terms depends only on $\lvert K\rvert$ and the tolerance: it is
+the integer part of
+$\ln[\text{tol}\,(1 - \lvert K\rvert)]/\ln\lvert K\rvert$; the generated table
+in the [validation section](#validation) lists it for typical contrasts — the
 default cap covers the AP1 corner soil 1000 / 30 Ω·m.
 `metadata["series"]` records the controls of the solve, and the post-solve
 field evaluation uses the same controls.
@@ -295,7 +296,7 @@ Kernel check — signed deviation from the exact uniform-current resistance:
 | Condition | Limit | Behaviour outside |
 |---|---|---|
 | Soil | two distinct layers; $\rho_1 = \rho_2$ is solved as homogeneous | `BackendCapabilityError` for three distinct layers (use `mom_sommerfeld`) |
-| Contrast | $\lvert K\rvert < 1$; terms grow like $\ln(\text{tol}) / \ln\lvert K\rvert$ | `SeriesTruncationWarning` at `image_max_terms` |
+| Contrast | $\lvert K\rvert < 1$; terms grow like $\ln[\text{tol}\,(1 - \lvert K\rvert)] / \ln\lvert K\rvert$ | `SeriesTruncationWarning` at `image_max_terms` |
 | Electrodes | anywhere in the soil; at or through $h_1$ via the slower Sommerfeld path | — |
 | Rod ends | head and tip more than one wire radius from $h_1$ | `InterfaceContactWarning` |
 | Horizontal wires next to $h_1$ | axis outside the reach of the interface (3.9 wire radii at contrast 33) | `InterfaceContactWarning` |
@@ -380,23 +381,23 @@ default line kernel takes every distance and every angle.
 
 ## Literature
 
-- Stefanescu, S. S., & Schlumberger, C. (1930). Sur la distribution
-  électrique potentielle autour d'une prise de terre ponctuelle dans un
-  terrain à couches horizontales, homogènes et isotropes. *Journal de
-  Physique et le Radium* 1.
+- Stefanesco, S., Schlumberger, C., & Schlumberger, M. (1930). Sur la
+  distribution électrique potentielle autour d'une prise de terre
+  ponctuelle dans un terrain à couches horizontales, homogènes et
+  isotropes. *Journal de Physique et le Radium* 1(4), 132–140.
 - Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London, ch. 5
   (the image series in engineering form).
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York, sect. 3.5 (Sommerfeld integral of the layered earth and
-  its two-layer reduction).
+  Dover, New York (Sommerfeld integral of the layered earth and its
+  two-layer reduction).
 - Dawalibi, F. P., & Barbeito, N. (1991). Measurements and computations of
   the performance of grounding systems buried in multilayer soils. *IEEE
-  Transactions on Power Delivery* 6(4).
+  Transactions on Power Delivery* 6(4), 1483–1490.
 - Colominas, I., París, J., Navarrina, F., & Casteleiro, M. (2012).
-  Improvement of computer methods for grounding analysis in layered soils
-  by using high-efficient convergence acceleration techniques. *Advances in
-  Engineering Software* 44 (acceleration of the series for
-  $\lvert K\rvert \to 1$, not used here).
+  Improvement of the computer methods for grounding analysis in layered
+  soils by using high-efficient convergence acceleration techniques.
+  *Advances in Engineering Software* 44(1), 80–91 (acceleration of the
+  series for $\lvert K\rvert \to 1$, not used here).
 
 Architecture decisions: [ADR-0001](../../adr/0001-two-layer-method.md),
 [ADR-0007](../../adr/0007-cross-layer-electrodes.md),

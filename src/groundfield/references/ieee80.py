@@ -2,11 +2,11 @@
 
 Source
 ------
-IEEE Std 80, *IEEE Guide for Safety in AC Substation Grounding*. The
-grid grounding-resistance estimate implemented here is **Sverak's
-equation**, IEEE Std 80-2000 Eq. (57) — identical to IEEE Std 80-2013
-Eq. (53) — which refines the earlier Laurent–Niemann expression by an
-explicit burial-depth term.
+IEEE Std 80-2013 (with Corrigendum 1-2015), *IEEE Guide for Safety in AC
+Substation Grounding*. The grid grounding-resistance estimate implemented
+here is **Sverak's equation**, Eq. (57) of that edition. It refines the
+expression of Laurent and Niemann, Eq. (56), by an explicit burial-depth
+term.
 
 Conventions
 -----------
@@ -17,11 +17,12 @@ Conventions
 
 Range of validity
 -----------------
-Sverak's formula assumes **uniform soil** and a horizontal grid. IEEE
-Std 80 states it for burial depths $0.25\\,\\mathrm{m} \\le h \\le
-2.5\\,\\mathrm{m}$ and quotes an accuracy of a few percent for typical
-substation grids; the ``groundfield`` image backend reproduces it to
-well under 1 % (``tests/test_ieee80_benchmark.py``).
+Sverak's formula assumes **uniform soil** and a horizontal grid. The
+standard states no accuracy for it. The function reproduces the printed
+hand calculations of Annex B. For the 70 m grid of example B-1 it lies
+4 % above the ``image`` backend and 5 % above ``mom``
+(``tests/test_ieee80_benchmark.py``); for small grids the difference is
+larger.
 
 Notes
 -----
@@ -43,7 +44,7 @@ def grid_resistance_sverak(
     area: float,
     depth: float,
 ) -> float:
-    r"""Grid grounding resistance after Sverak (IEEE Std 80 Eq. 57).
+    r"""Grid grounding resistance after Sverak (IEEE Std 80-2013, Eq. 57).
 
     $$
     R_g = \rho\left[\frac{1}{L_T}
@@ -61,8 +62,7 @@ def grid_resistance_sverak(
     area
         Area $A$ of ground occupied by the grid in m².
     depth
-        Burial depth $h$ of the grid in metres. IEEE Std 80 states the
-        formula for $0.25 \le h \le 2.5$ m.
+        Burial depth $h$ of the grid in metres.
 
     Returns
     -------
@@ -78,8 +78,9 @@ def grid_resistance_sverak(
     Notes
     -----
     In the two limits the formula behaves as expected: $h \to \infty$
-    removes the second bracket term (deep grid, no surface image boost)
-    while $h \to 0$ doubles it (grid at the surface). The $1/L_T$ term
+    removes the last term (deep grid, no surface image boost); for
+    $h \to 0$ it becomes 1 and doubles the area term
+    $1/\sqrt{20A}$ (grid at the surface). The $1/L_T$ term
     is the conductor's own spreading contribution and vanishes for a
     very dense grid.
     """

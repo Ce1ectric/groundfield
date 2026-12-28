@@ -151,9 +151,10 @@ References
   Math.* 64 — panel quadrature between the zeros of $J_0$.
 - Zou, J., Du, X., & Zhou, C. (2015). Fast calculation of the Green
   function of a point current source in a horizontal layered soil
-  with a new complex path. *IEEE Trans. Magn.* 51(3). A complex
-  contour is an *alternative* to the analytic extraction used here;
-  it is not implemented.
+  with a new complex path and its application in grounding system.
+  *IEEE Trans. Magn.* 51(3), 1–4. A complex contour is an
+  *alternative* to the analytic extraction used here; it is not
+  implemented.
 """
 
 from __future__ import annotations

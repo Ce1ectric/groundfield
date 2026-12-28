@@ -82,8 +82,10 @@ rows are in the next section.
 Every engine is compared with references that do not use a groundfield
 solver (closed forms, an independent thin-wire solver, high-precision
 quadrature, the solid electrodes of `fem`) in the benchmark suite B1–B13 of
-the [validation page](../validation.md). Typical deviations, signed where
-the sign is known:
+the [validation page](../validation.md). Examples and figures of standards and
+values of other programs are compared on the page
+[published earthing networks](../published-networks.md). Typical deviations,
+signed where the sign is known:
 
 | Case and reference | `image`, line kernel | `mom` | `fem` |
 |---|---|---|---|
@@ -162,7 +164,7 @@ What the table and the [performance page](../performance.md) show:
   9 626 segments. With inductive conductors it factorises once per frequency
   (twice the time of `image` for 11 frequencies above).
 - **`image_2layer` pays for contrast and thin top layers.** The image
-  series needs 20 terms at $\lvert K\rvert$ = 0.5 and 277 at 0.94; a
+  series needs 20 terms at $\lvert K\rvert$ = 0.5 and 277 at 0.942; a
   40-house network of the [performance page](../performance.md) takes 3.2 s
   in 500 / 100 Ω·m with $h_1$ = 5 m and 4.0 s in 1000 / 30 Ω·m with
   $h_1$ = 1.5 m, where `Engine.image_far_field = "point"` brings it to 2.0 s
@@ -349,8 +351,9 @@ coefficient of the stack below the first interface, built bottom-up from
 the interface coefficients $K_i = (\rho_{i+1}-\rho_i)/(\rho_{i+1}+\rho_i)$.
 For one layer $\Gamma_1 = 0$ and $G$ is the point source plus its air
 image; for two layers $\Gamma_1 = K_1$ is constant and the denominator
-expands into the Tagg / Sunde image series; for three and more layers no
-closed form exists and the integral is evaluated numerically. The engines
+expands into the Tagg / Sunde image series; for three and more layers
+$\Gamma_1$ depends on $\lambda$, the images multiply with every layer, and the
+integral is evaluated numerically. The engines
 differ in how they evaluate $G$ and in how they discretise the electrodes.
 
 ### Two current models
@@ -368,7 +371,7 @@ interfaces). They then differ in the unknowns:
   handful per electrode, the reaction matrix is reduced with length
   weights to a wire-by-wire multiport matrix, and the solve is cheap. The
   ansatz is exact for a ring by symmetry and good for impedances of
-  compact electrodes (grids 0.4 … 0.7 % above one current per segment); it
+  compact electrodes (grids 0.4 … 0.9 % above one current per segment); it
   misplaces current along each wire — towards the tips of a star and the
   ends of a strip — which matters for surface potentials near the
   electrode (touch and step voltages) more than for impedances.
@@ -485,7 +488,7 @@ removed no earlier than 2027.5.
   the same reaction matrix as `mom` (to 4e-16) and now runs `mom`.
 - **`image_nlayer`** routed a layered soil with one or two distinct layers
   to `image` / `image_2layer` and rejected three. `image` does the routing
-  itself; a real image series for $n \ge 3$ (Stefanescu's construction)
+  itself; a real image series for $n \ge 3$ (Stefanesco's construction)
   is not implemented (ADR-0002), use `mom_sommerfeld`.
 
 Layer stacks are canonicalised before they reach a backend: zero-thickness
@@ -497,10 +500,10 @@ homogeneous soil they are (benchmark B9).
 
 - Sommerfeld, A. (1909). Über die Ausbreitung der Wellen in der drahtlosen
   Telegraphie. *Annalen der Physik* 28(4), 665–736.
-- Stefanescu, S. S., & Schlumberger, C. (1930). Sur la distribution
-  électrique potentielle autour d'une prise de terre ponctuelle dans un
-  terrain à couches horizontales, homogènes et isotropes. *Journal de
-  Physique et le Radium* 1.
+- Stefanesco, S., Schlumberger, C., & Schlumberger, M. (1930). Sur la
+  distribution électrique potentielle autour d'une prise de terre
+  ponctuelle dans un terrain à couches horizontales, homogènes et
+  isotropes. *Journal de Physique et le Radium* 1(4), 132–140.
 - Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London.
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
   Dover, New York (first edition Van Nostrand, 1949).
@@ -508,8 +511,8 @@ homogeneous soil they are (benchmark B9).
   Macmillan, New York.
 - Li, Z.-X., Chen, W., Fan, J.-B., & Lu, J. (2006). A novel mathematical
   modeling of grounding system buried in multilayer earth. *IEEE
-  Transactions on Power Delivery* 21(3) (quasi-static complex images, the
-  method behind the deprecated `cim`).
+  Transactions on Power Delivery* 21(3), 1267–1272 (quasi-static complex
+  images, the method behind the deprecated `cim`).
 - Hua, Y., & Sarkar, T. K. (1990). Matrix pencil method for estimating
   parameters of exponentially damped/undamped sinusoids in noise. *IEEE
   Transactions on Acoustics, Speech, and Signal Processing* 38(5) (the fit

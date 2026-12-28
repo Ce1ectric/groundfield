@@ -141,7 +141,7 @@ class CrossSectionUnitWarning(UserWarning):
 # A conductor whose series resistance is below this threshold (in Ω)
 # is treated as an *ideal* galvanic short by the solver. The threshold
 # is well below typical low-voltage cable resistances (a 30 m run of
-# 50 mm² Al has R ≈ 16 mΩ) and well above floating-point noise.
+# 50 mm² Al has R ≈ 17 mΩ) and well above floating-point noise.
 _IDEAL_RESISTANCE_THRESHOLD = 1e-6
 
 

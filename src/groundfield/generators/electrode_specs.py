@@ -318,8 +318,9 @@ class FoundationElectrodeSpec(_ElectrodeSpecBase):
         default=None,
         description=(
             "Resistivity of the concrete encasement in Ω·m (typical "
-            "ranges: 30-80 wet/fresh, 80-200 earth-moist, "
-            "200-2 000 cycling, 5 000-50 000 dry). ``None`` (default) "
+            "ranges for Portland cement: 30-80 wet/fresh, 80-200 "
+            "earth-moist, 200-2 000 cycling, dry 3 000 and more). "
+            "``None`` (default) "
             "keeps the historic behaviour: wire sits directly in soil "
             "— right for ring/strip/rod electrodes which always run "
             "in trenches, wrong for foundation electrodes which sit "
@@ -342,12 +343,10 @@ class FoundationElectrodeSpec(_ElectrodeSpecBase):
         description=(
             "Radial thickness of the concrete shell around the wire, "
             "in metres. Only honoured when ``concrete_rho_ohm_m`` is "
-            "not ``None``. Default 50 mm matches a typical 30 cm wide "
-            "Streifenfundament with the conductor on its central "
-            "axis; for the more conservative 'edge of the strip' "
-            "placement, use 15 mm; for industrial pad foundations "
-            "with the conductor on a reinforcement mat, 100-200 mm "
-            "is appropriate."
+            "not ``None``. Default 50 mm is the minimum cover of "
+            "DIN 18014:2023-06 (6.5.1) on every side of the conductor. "
+            "A conductor on the axis of a 30 cm wide strip foundation "
+            "has about 145 mm of concrete around it."
         ),
     )
     concrete_model: Literal["lumped", "distributed"] = Field(

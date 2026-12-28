@@ -171,8 +171,8 @@ References
   §9-10 — derivation of the half-space vector potential.
 - Sommerfeld, A. (1909). Über die Ausbreitung der Wellen in der
   drahtlosen Telegraphie. *Ann. Phys.* **28**(4), 665–736.
-- Wait, J. R. (1972). *Electromagnetic Waves in Stratified
-  Media*, Pergamon. Ch. 3.
+- Wait, J. R. (1970). *Electromagnetic Waves in Stratified
+  Media*, 2nd ed., Pergamon. Ch. II.
 - Chew, W. C. (1995). *Waves and Fields in Inhomogeneous Media*,
   IEEE Press, §2.1 (generalised reflection coefficients).
 - Tsiamitros, D. A. et al. (2005). Earth return path impedances of

@@ -2,10 +2,10 @@
 
 The fit form is
 
-    Z(rho, f) = k1·rho + (k2 + j·k3)·f + (k4 + j·k5)·f·rho
+    Z(rho, f) = k0 + k1·rho + (k2 + j·k3)·f + (k4 + j·k5)·f·rho
 
-— five real unknowns, linear LSQ in the real and imaginary
-halves separately.
+— six real unknowns, linear LSQ in the real and imaginary
+halves separately. The synthetic data below have k0 = 0.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ def _synthetic_Z(rho, f, k1, k2, k3, k4, k5):
 
 
 def test_recovers_exact_coefficients() -> None:
-    """For noise-free synthetic data, all five coefficients are
+    """For noise-free synthetic data, the coefficients k1 to k5 are
     recovered to machine precision."""
     rhos = [50.0, 100.0, 200.0, 500.0, 1000.0]
     freqs = np.geomspace(1.0, 1000.0, 12)

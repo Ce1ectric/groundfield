@@ -2,11 +2,11 @@
 
 Validates :mod:`groundfield.postprocess.current_balance` against:
 
-- KCL on the source cluster (single rod ⇒ ``r = 1``,
-  multi-electrode ideally bonded cluster ⇒ ``r = 1`` regardless of
+- KCL on the source cluster (single rod ⇒ split factor ``s = 1``,
+  multi-electrode ideally bonded cluster ⇒ ``s = 1`` regardless of
   member count),
 - the AP1 measurement scenario with a metallic feed line in
-  parallel to the soil return path (``r < 1`` and the conductor
+  parallel to the soil return path (``s < 1`` and the conductor
   current makes up the remainder),
 - the per-cluster summary (members complete, share-of-cluster
   rows sum to 100 %, sort order),

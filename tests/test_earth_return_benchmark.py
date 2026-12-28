@@ -1,29 +1,30 @@
-r"""Carson earth-return line-impedance benchmark.
+r"""Earth-return line-impedance benchmark.
 
 Validates groundfield's assembled Sommerfeld/Pollaczek earth-return stack
 (``build_inductance_matrix`` + ``build_sommerfeld_correction_matrix``,
-i.e. ``earth_inductive_model="sommerfeld"``) against Carson's closed-form
-per-unit-length line impedance
+i.e. ``earth_inductive_model="sommerfeld"``) against the closed-form
+per-unit-length line impedance with an equivalent earth-return depth, the
+first terms of Carson's series
 (:mod:`groundfield.references.earth_return`).
 
 Two independent quantities, with very different convergence behaviour:
 
 * **Reactance** :math:`X'` — the earth-return reactance
-  :math:`(\omega\mu_0/2\pi)\ln(D_e/\mathrm{GMR})` with Carson's
+  :math:`(\omega\mu_0/2\pi)\ln(D_e/\mathrm{GMR})` with the
   equivalent depth :math:`D_e`. It converges quickly with the modelled
-  line length and the assembled value matches Carson to about 1 %. This
-  is the headline result: groundfield reproduces the frequency- and
-  soil-dependent earth-return **depth** :math:`D_e`, not just the naive
-  geometric image at :math:`2h`.
+  line length and the assembled value matches the closed form to about
+  1 %. This is the headline result: groundfield reproduces the frequency-
+  and soil-dependent earth-return **depth** :math:`D_e`, not just the
+  naive geometric image at :math:`2h`.
 * **Resistance** :math:`R' = \omega\mu_0/8` — soil-independent. The
   *kernel* is correct (pinned at the per-metre level by
   ``tests/test_audit_inductive_stack.py::
   test_buried_pair_reproduces_pollaczek_mutual``), but the earth-return
   current closes over roughly one skin depth
   (:math:`\delta = 503\sqrt{\rho/f}`), so a finite modelled line
-  **under-counts** :math:`R'` and approaches :math:`\omega\mu_0/8` only
-  from below as the line lengthens. It is checked here as a bounded,
-  monotone convergence rather than a tight match.
+  **under-counts** :math:`R'` and approaches the value of the infinite
+  line only from below as the line lengthens. It is checked here as a
+  bounded, monotone convergence rather than a tight match.
 
 To keep the O(M²) Sommerfeld assembly affordable the operating points use
 a low soil resistivity / high frequency, so :math:`D_e` and
@@ -37,6 +38,7 @@ import math
 import numpy as np
 import pytest
 
+from groundfield.coupling.carson import carson_self_correction
 from groundfield.coupling.inductance import build_inductance_matrix
 from groundfield.coupling.sommerfeld_inductance import (
     LayeredEarth,
@@ -70,6 +72,30 @@ def test_equivalent_depth_scaling() -> None:
     assert er.carson_equivalent_depth(100.0, 1000.0) < er.carson_equivalent_depth(
         100.0, 50.0
     )
+    # The constant is 2 exp(1/2 - gamma) / sqrt(2 pi mu_0) = 658.87.
+    exact = 2.0 * math.exp(0.5 - np.euler_gamma) / math.sqrt(2.0 * math.pi * er.MU_0)
+    assert er.carson_equivalent_depth(1.0, 1.0) == pytest.approx(exact, abs=0.005)
+
+
+@pytest.mark.parametrize("r, excess", [(0.01, 0.0059), (0.1, 0.0572)])
+def test_closed_form_holds_the_first_terms_of_carsons_series(r, excess) -> None:
+    """The closed form is what remains of Carson's impedance for small ``r``.
+
+    Reactance over a perfectly conducting earth plus Carson's correction
+    against the closed form with the equivalent depth, for one wire with
+    ``r = 2 h sqrt(omega mu_0 / rho)``. The omitted terms make the
+    resistance of the closed form 0.6 % too high at ``r = 0.01`` and 5.7 %
+    at ``r = 0.1`` (module docstring); the reactance is less affected.
+    """
+    rho, frequency = 100.0, 50.0
+    omega = 2.0 * math.pi * frequency
+    height = 0.5 * r / math.sqrt(omega * er.MU_0 / rho)
+    radius = 1e-3 * height
+    image = 1j * omega * er.MU_0 / (2.0 * math.pi) * math.log(2.0 * height / radius)
+    full = image + carson_self_correction(omega, height, 1.0 / rho)
+    closed = er.carson_self_impedance(rho, frequency, gmr=radius)
+    assert closed.real / full.real - 1.0 == pytest.approx(excess, abs=1e-4)
+    assert closed.imag == pytest.approx(full.imag, rel=5e-3)
 
 
 def test_self_reactance_increases_with_soil_resistivity() -> None:
@@ -110,7 +136,7 @@ def _assemble_self_per_metre(
     A length ``2·half_length`` wire at depth ``height`` is split into
     ``n_seg`` segments carrying a common (series) current; the total
     series impedance ``jω·ΣL + Σ dZ_sommerfeld`` divided by the length is
-    the per-metre value that Carson's formula predicts for an infinite
+    the per-metre value that the closed form predicts for an infinite
     line.
     """
     edges = np.linspace(-half_length, half_length, n_seg + 1)
@@ -127,9 +153,9 @@ def _assemble_self_per_metre(
 
 @pytest.mark.parametrize("rho,frequency", [(10.0, 1000.0), (30.0, 1000.0)])
 def test_assembled_self_reactance_matches_carson(rho, frequency) -> None:
-    """The assembled earth-return **reactance** reproduces Carson's
-    equivalent-depth value to ~1 % — i.e. groundfield recovers the
-    frequency/soil-dependent earth-return depth D_e."""
+    """The assembled earth-return **reactance** reproduces the value of
+    the closed form with an equivalent depth to ~1 % — i.e. groundfield
+    recovers the frequency/soil-dependent earth-return depth D_e."""
     radius, height = 0.01, 1.0
     z = _assemble_self_per_metre(
         rho,
@@ -148,7 +174,7 @@ def test_assembled_self_resistance_converges_from_below() -> None:
     infinite-line Pollaczek value and grows toward it as the modelled
     line lengthens (the finite-line truncation the docstring describes).
 
-    Review pass 10 (R3-15, finding 10.46): the bound used to be Carson's
+    Review pass 10 (R3-15, finding 10.46): the bound used to be
     ω μ0 / 8. For a *buried* line the limit is Pollaczek's R', which lies
     above ω μ0 / 8 (here 1.031×); the old assertion only held because
     the line is short.
@@ -411,10 +437,11 @@ def test_assembled_stack_matches_pollaczek_reference_two_layer() -> None:
     """Close the loop between the assembled stack and the scalar reference.
 
     The assembled Sommerfeld PEEC stack (a segment inductance matrix summed
-    to a per-metre value), the closed-form layered Pollaczek reference
+    to a per-metre value), the per-unit-length reference
     :func:`~groundfield.references.pollaczek.pollaczek_self_impedance`
-    (a Sunde/``u_eff`` spectral integral), and the independent Tsiamitros
-    2005 Eq.(8) quadrature must all agree on the Case V two-layer
+    (the exact two-layer amplitude with a ``K_0`` head term, since review
+    pass 10), and the independent quadrature of Tsiamitros 2005, Eq.(8),
+    must all agree on the Case V two-layer
     earth-return **reactance** :math:`X'` at 1 kHz — the power-/audio-
     frequency regime the dissertation works in. This ties the PEEC stack,
     which cannot expose a per-unit-length impedance directly, to the scalar
@@ -441,11 +468,16 @@ def test_assembled_stack_matches_pollaczek_reference_two_layer() -> None:
     z_eq8 = _eq8_two_layer_self(
         f, _CV["rho1"], _CV["rho2"], _CV["d"], _CV["height"], _CV["radius"]
     )
-    # Assembled PEEC stack vs the analytic per-unit-length Pollaczek belag.
+    # Assembled PEEC stack vs the analytic per-unit-length reference.
     assert z_stack.imag == pytest.approx(z_poll.imag, rel=0.02), (
         f"stack X' {z_stack.imag} vs pollaczek {z_poll.imag}"
     )
-    # The Pollaczek reference vs the independent Tsiamitros Eq.(8) integral.
-    assert z_poll.imag == pytest.approx(z_eq8.imag, rel=0.02), (
+    # The reference vs the independent Eq.(8) integral: the same amplitude in
+    # another form, so both parts agree to the accuracy of the quadrature
+    # (measured 2e-7 in R', 4e-9 in X').
+    assert z_poll.imag == pytest.approx(z_eq8.imag, rel=1e-6), (
         f"pollaczek X' {z_poll.imag} vs Eq.(8) {z_eq8.imag}"
+    )
+    assert z_poll.real == pytest.approx(z_eq8.real, rel=1e-5), (
+        f"pollaczek R' {z_poll.real} vs Eq.(8) {z_eq8.real}"
     )
