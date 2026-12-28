@@ -983,7 +983,7 @@ errors are described in the [warnings reference](../../reference/warnings.md).
 | 3-D wire next to an interface | axis outside the reach of the interface (3.9 wire radii at a contrast of 33) | `InterfaceContactWarning`; thin-wire error (+9.2e-3 at 3 radii, 1000 / 30 Ω·m) | the axisymmetric model where it applies |
 | Soil | any number of horizontal layers; any contrast in the axisymmetric model, up to about 300 tested in the 3-D model | 3-D: `BackendCapabilityError` when its conjugate gradients do not converge | the axisymmetric model or the integral engines |
 | 3-D ports | at most `max_ports_3d` = 100 (electrodes and leaking pieces of galvanic conductors) | `ResourceLimitError` before meshing | coarser `discretize_segment_length`, or raise the limit |
-| Mesh size | `max_nodes` (about 8 GB), `max_nodes_3d` (about 6 GB), 2 000 000 nodes each | `ResourceLimitError` before the mesh is built | raise the limit with the memory at hand |
+| Mesh size | `max_nodes` (about 8 GB), `max_nodes_3d` (about 6 GB), 2 000 000 nodes each | `ResourceLimitError` before the mesh is built | raise the limit with the memory at hand; long wires in the 3-D model: a larger `source_radius` and `growth` |
 | Resolved concrete (3-D) | straight wires along x, y or z; concrete in the soil; a cover the smoothed source reaches beyond | `BackendCapabilityError` | `concrete_resistivity=None` |
 | Per-wire concrete shells | every wire, both models | — | — |
 | Conductors | lumped, inductive, skin effect, isolated distributed chains; galvanic distributed chains in the 3-D model | — | — |

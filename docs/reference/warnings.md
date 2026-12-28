@@ -80,7 +80,8 @@ meaning.
 **When:** raised by `Engine.solve` before any numerics when the backend
 cannot represent the world: a number of soil layers it does not support
 (three or more distinct layers for every engine but `mom_sommerfeld` and
-`fem`), a world outside the axisymmetric
+`fem`), a wire that reaches below the top one of three or more layers
+(`mom_sommerfeld`), a world outside the axisymmetric
 model of `fem` with `FemOptions.model="axisymmetric"`, a world the 3-D
 model of `fem` refuses before meshing (see the
 [fem engine page](../explanation/engines/fem.md#guards)), or a wire that runs
@@ -98,7 +99,7 @@ that can solve the world.
 
 **What to do:** choose one of them (see the
 [backend registry](api/registry.md)); three or more distinct layers need
-`mom_sommerfeld`.
+`mom_sommerfeld`, or `fem` where a wire reaches below the top layer.
 
 ### `BackendCapabilityWarning`
 
@@ -657,15 +658,15 @@ replacement and the earliest removal.
 
 **When:** emitted when a public setting is stored but read by no backend:
 a non-default `BoundaryConditions` field, a soil `relative_permittivity`
-(also in the generator soil specs), or `lumped_series_resistance_ohm` of a
-conductor without a `cross_section`.
+(also in the generator soil specs), or `lumped_series_resistance_ohm` or
+`inductance_model` of a conductor without a `cross_section`.
 
 **What it means:** the setting has no effect. Every backend uses the
 quasi-static conduction-current model with remote earth as reference. A
 conductor without a `cross_section` is an ideal bond of its two ends.
 
-**What to do:** remove the setting. To put the resistance between the ends of
-the conductor, set its `cross_section`, for example `"from_radius"`.
+**What to do:** remove the setting. To give the conductor its resistance and
+inductance, set its `cross_section`, for example `"from_radius"`.
 
 ### `CrossSectionUnitWarning`
 

@@ -525,7 +525,9 @@ def create_conductor(
         branches of every inductive conductor — the segments of a
         distributed conductor, or one branch from start to end for a
         lumped one (ADR-0004, review pass 10, 10.24) — and the system
-        becomes frequency-dependent and complex per frequency.
+        becomes frequency-dependent and complex per frequency. Needs a
+        ``cross_section`` (an ideal bond has no inductance;
+        :class:`~groundfield.utils.InertConfigurationWarning`).
     lumped_series_resistance_ohm
         Series resistance of the whole conductor in Ω in place of
         $\\rho L / A$. Needs a ``cross_section``: without one the conductor

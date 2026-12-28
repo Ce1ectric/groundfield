@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import functools
 import math
-import warnings
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, Union
 
@@ -761,12 +760,14 @@ class PolylineElectrode(_ElectrodeBase):
                     "vertex at the end (the closing edge is implicit)."
                 )
         if self.closed and n == 2:
-            warnings.warn(
+            # Local import: the solver package imports this module.
+            from groundfield.solver.registry import warn_external
+
+            warn_external(
                 "PolylineElectrode(closed=True) needs at least three "
                 "vertices to form a ring; with two vertices it is treated "
                 "as an open wire (no closing edge is added).",
                 UserWarning,
-                stacklevel=2,
             )
         _require_longer_than_radius(self, self.min_feature_length(), "shortest edge")
         return self

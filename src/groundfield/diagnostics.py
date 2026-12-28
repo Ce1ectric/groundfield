@@ -1776,6 +1776,22 @@ def _inert_findings(world: "World") -> list[Diagnostic]:
                     {"coupling_to_soil": c.coupling_to_soil},
                 )
             )
+        idle = c._settings_without_effect()
+        if attached and idle:
+            out.append(
+                Diagnostic(
+                    "inert",
+                    "warning",
+                    (c.name,),
+                    f"conductor '{c.name}': {' and '.join(idle)} "
+                    f"{'have' if len(idle) > 1 else 'has'} no effect without a "
+                    "cross_section; the conductor is an ideal bond.",
+                    {
+                        "lumped_series_resistance_ohm": c.lumped_series_resistance_ohm,
+                        "inductance_model": c.inductance_model,
+                    },
+                )
+            )
         if attached:
             continue
         out.append(
@@ -2000,7 +2016,8 @@ def diagnose(
         Settings the solve ignores: conductors not attached at both ends,
         bare conductors without ``discretize_segment_length`` (they leak
         nothing, and :meth:`World.solve <groundfield.world.World.solve>`
-        refuses them),
+        refuses them), a lumped resistance or an inductance model of a
+        conductor without ``cross_section`` (an ideal bond),
         the deprecated concrete-shell registry, non-default boundary
         conditions, a non-default soil permittivity.
     ``series``

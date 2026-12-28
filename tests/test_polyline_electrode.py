@@ -79,13 +79,14 @@ def test_closed_ring_repeating_first_vertex_is_rejected() -> None:
 
 
 def test_closed_with_two_vertices_warns_and_is_open() -> None:
-    with pytest.warns(UserWarning, match="at least three"):
+    with pytest.warns(UserWarning, match="at least three") as caught:
         pl = PolylineElectrode(
             name="p",
             wire_radius=0.01,
             vertices=[(0.0, 0.0, 0.5), (1.0, 0.0, 0.5)],
             closed=True,
         )
+    assert [w.filename for w in caught] == [__file__]  # not a line of pydantic
     # No closing edge is added, so it behaves as an open single wire.
     assert len(pl.edges) == 1
 

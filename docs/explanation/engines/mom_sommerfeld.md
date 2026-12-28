@@ -16,7 +16,7 @@ want the kernel reference for two-layer soil.
     | Source kernel | line (default) or point, as in [`mom`](mom.md#method-of-moments-line-kernel-and-point-kernel) |
     | Options | `MomSommerfeldOptions`: `lambda_max_factor`, `epsabs`, `epsrel`, `max_osc_panels`, `tabulate` |
     | Accuracy | the kernel to $10^{-9}$ or better; impedances as `mom` |
-    | Status | current; the only engine for three or more distinct layers |
+    | Status | current; the only integral engine for three or more distinct layers |
 
 ## What it solves
 

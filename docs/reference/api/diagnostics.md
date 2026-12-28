@@ -71,6 +71,9 @@ The checks guard the assumptions of the thin-wire model (see
   `discretize_segment_length` leaks nothing; category `inert`, a warning, and
   the solve refuses such a conductor between two nodes. A conductor with a
   free end is listed as inert and solved as before.
+- **Impedance without a section.** Without a `cross_section` a conductor is an
+  ideal bond of its two ends, and its `lumped_series_resistance_ohm` or
+  `inductance_model` has no effect; category `inert`, a warning.
 - **Interface contact.** The thin-wire model has no end face. A rod
   whose head or tip, or a bare conductor steeper than 1 in 10 whose free end,
   lies within one wire radius of a layer interface is

@@ -4,13 +4,13 @@
   pp. 2, 6 and 7: a wire, the electrode of a mast and a grid. Reference: the program
   CDEGS, as printed there.
 * Dawalibi, Ma and Southey, *IEEE Trans. Power Delivery* 9(1), 1994, Tables 1 to 3,
-  pp. 335 and 338, and pp. 336 and 337: two grids in the top one of three and six
-  layers. The radius of the wires is not printed there but in Zou, Du and Zhou, *IEEE
-  Trans. Magnetics* 51(3), 2015, 7201204, who solve the same grids.
+  pp. 335 and 338, and pp. 336 and 337: two grids in three and six layers. The radius of
+  the wires is not printed there but in Zou, Du and Zhou, *IEEE Trans. Magnetics* 51(3),
+  2015, 7201204, who solve the same grids.
 * Li et al., *IEEE Trans. Power Delivery* 21(3), 2006, Table I, p. 1270: a thick wire
-  over two layers. Reference: the values of Rancic et al. (1996), as printed there.
+  in two-layer soil. Reference: the values of Rancic et al. (1996), as printed there.
 * Güemes and Hernando, *IEEE Trans. Power Delivery* 19(2), 2004, p. 598: a grid with
-  six rods under a dry surface layer, finite elements and a measurement.
+  six rods under a resistive surface layer, finite elements and a measurement.
 
 All cases are solved at direct current.
 """
@@ -22,6 +22,7 @@ import math
 import pytest
 
 import groundfield as gf
+from groundfield.solver import FemOptions
 
 
 def _world(rhos, thicknesses) -> gf.World:
@@ -82,9 +83,9 @@ DAN = {
 def test_wire_mast_and_grid_of_dan(electrode, soil) -> None:
     """``mom_sommerfeld`` within 0.6 % of CDEGS in two, four and eight layers.
 
-    A wire of 10 m; a square of 5 m with an arm of 10 m from each corner along the
-    diagonal (the article prints the angle at one arm only); a grid of 12 m with nine
-    meshes.
+    A wire of 10 m; a square of 5 m with an arm of 10 m from each corner outwards along
+    the diagonal (the article prints the angle at one arm only); a grid of 12 m with
+    nine meshes.
     """
     world, z, wire = _world(*DAN_SOILS[soil]), 0.8, {"wire_radius": 6e-3}
     if electrode == "wire":
@@ -129,6 +130,7 @@ DAWALIBI_SOILS = {
     [
         ("a", 1.5, 2, 24.46),
         ("a", 1.5, 4, 19.40),
+        # 2.65 and 2.57 kV on pp. 336 and 337; by Table 2 this grid takes 1000 A
         ("b", 0.1, 4, 2.65),
         ("b", 0.5, 4, 2.57),
         ("b", 1.5, 2, 2.57),
@@ -139,12 +141,8 @@ DAWALIBI_SOILS = {
         ("d", 1.0, 4, 6.86),
     ],
 )
-def test_grids_of_dawalibi(soil, depth, meshes, printed) -> None:
-    """``mom_sommerfeld`` within 0.7 % for grids with 4 and 16 meshes.
-
-    The 40 values for grids in a deeper layer are left out: in three or more layers
-    ``mom_sommerfeld`` takes wires in the top layer only.
-    """
+def test_grids_of_dawalibi_in_the_top_layer(soil, depth, meshes, printed) -> None:
+    """``mom_sommerfeld`` within 0.7 % for grids with 4 and 16 meshes."""
     world = _world(*DAWALIBI_SOILS[soil])
     _grid(world, (20.0, 20.0), (meshes, meshes), depth, 0.01)
     segment = 1.0 if depth < 1.0 else 2.0
@@ -152,8 +150,25 @@ def test_grids_of_dawalibi(soil, depth, meshes, printed) -> None:
     assert solved == pytest.approx(printed, rel=0.0075)
 
 
+@pytest.mark.slow
+def test_a_grid_of_dawalibi_in_the_second_of_three_layers() -> None:
+    """The 3-D ``fem`` takes the grids in deeper layers, this one within 0.4 %.
+
+    ``mom_sommerfeld`` takes wires in the top layer only. The default mesh of the 3-D
+    model is too large for 120 m of wire, so this one is coarser. Run once with it, the
+    40 grids that the article has in deeper layers lie within 0.6 %.
+    """
+    pytest.importorskip("skfem")
+    pytest.importorskip("pyamg")
+    world = _world(*DAWALIBI_SOILS["b"])
+    _grid(world, (20.0, 20.0), (2, 2), 4.5, 0.01)
+    options = {"fem": FemOptions(source_radius=0.5, growth=1.0)}
+    solved = _resistance(world, backend="fem", options=options)
+    assert solved == pytest.approx(8.67, rel=0.0075)
+
+
 # ---------------------------------------------------------------------
-# Li et al. (2006): 20 m of wire, 0.16 m thick in radius, 1 m deep
+# Li et al. (2006): 20 m of wire with a radius of 0.16 m, 1 m deep
 # ---------------------------------------------------------------------
 
 #: resistivity in Ω·m below 2 m of 100 Ω·m: resistance in Ω
@@ -170,10 +185,10 @@ LI = {
 
 @pytest.mark.parametrize("rho_2", list(LI))
 def test_thick_wire_of_li(rho_2) -> None:
-    """The reference lies between ``mom`` and ``image_2layer``.
+    """``mom`` lies 0.6 to 1.2 % below the reference.
 
-    ``mom`` is 0.6 to 1.2 % below it, ``image_2layer`` with its even current 0.1 % below
-    to 2.3 % above it.
+    ``image_2layer`` with its even current lies 0.1 % below it over 10 Ω·m and up to
+    2.3 % above it over 1000 Ω·m.
     """
     solved = {}
     for backend in ("mom", "image_2layer"):
@@ -196,7 +211,7 @@ def test_thick_wire_of_li(rho_2) -> None:
     ids=["mom", "image_2layer"],
 )
 def test_grid_with_rods_of_guemes(options, upper) -> None:
-    """Between 0.988 Ω (finite elements) and 1 Ω (measured), or close above.
+    """Between 0.988 Ω (from finite elements) and 1 Ω (measured), or close above.
 
     A frame of 12 m by 8 m with a middle wire, 0.6 m deep, and rods of 2 m at its six
     corners and ends. The article prints the diameter as 0.016 mm; 16 mm is meant. Where

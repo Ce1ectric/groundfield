@@ -24,7 +24,9 @@ How many distinct soil layers?
 │
 ├── three or more ─────────────────────────────────────────▶ mom_sommerfeld
 │                                                             (impedances only:
-│                                                              no field quantities)
+│                                                              no field quantities;
+│                                                              fem if a wire reaches
+│                                                              below the top layer)
 └── one or two
     │
     ├── touch, step or mesh voltages within about 5 m of a

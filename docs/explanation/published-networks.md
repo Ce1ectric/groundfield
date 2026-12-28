@@ -14,7 +14,7 @@ comparisons between the engines.
 | [Worked examples of grids](#ieee-std-80-2013-annex-b-the-worked-examples) | EPRI program in IEEE Std 80, Annex B | resistance: B-1 to B-4 `image` −0.1 … −0.5 %, `mom` −0.8 … −1.2 %; B-6 +3 … +4 %; B-5 −15 … −16 %, its printed data and results do not fit together; touch voltage: `mom` −6 … −10 %, B-5 −12 % |
 | [Potentials over model grids](#ieee-std-80-2013-annex-g-a-measurement-in-an-electrolytic-tank) | a measurement, in IEEE Std 80, Annex G | `mom`: −3.4 … +3.2 percentage points in four of five grids, the fifth is left out |
 | [Ring in up to four layers](#a-ring-in-two-three-and-four-layers) | Mombello et al. (1996) | `mom_sommerfeld` and `fem`: −0.03 … −0.01 % |
-| [Electrodes in two to eight layers](#electrodes-in-two-to-eight-layers) | CDEGS, printed by Dan et al. (2021); Dawalibi et al. (1994); Li et al. (2006); Güemes and Hernando (2004), with a measurement | `mom_sommerfeld`: −0.6 … +0.7 %; `mom`: −1.2 … −0.6 % and +0.9 % |
+| [Electrodes in two to eight layers](#electrodes-in-two-to-eight-layers) | Dan et al. (2021), values of CDEGS; Dawalibi et al. (1994); Li et al. (2006), values of an earlier paper; Güemes and Hernando (2004), finite elements and a measurement | electrodes in the top layer, `mom_sommerfeld`: −0.6 … +0.7 %; grids in deeper layers, `fem`: −0.3 … +0.6 %; two layers, `mom`: thick wire −1.2 … −0.6 %, grid with rods 0.997 Ω against 0.988 Ω (finite elements) and 1 Ω (measured) |
 | [Rod through three layers](#a-rod-through-three-layers) | finite volumes, program `Earthing_System` | `fem`: +0.03 … +0.07 % |
 | [Long horizontal conductor](#en-505222022-figures-j4-and-j5-a-long-horizontal-conductor) | curves of EN 50522, Annex J; Sunde's formulas for a long wire | `mom`: +3 … +13.5 % against the curves, −1.1 … −1.4 % against the formulas at the ends of the curves |
 | [Low-voltage district](#a-low-voltage-district-with-three-stations) with 36 rings, 37 rods and pipes | Cafaro et al. (2015) | `mom`: potentials of the stations −0.6 … +0.2 %, their currents −0.8 … −0.2 % |
@@ -41,9 +41,10 @@ What the cases say about the choice of an engine:
   `image_2layer` do the same and fit most of them better than `mom`. That is no sign of a
   higher accuracy. For a star take `mom`: with arms of 30 m `image` reads 2 … 3 % higher
   for 4 arms, 8 % for 8 and 13 % for 12.
-- **Three or more layers.** `mom_sommerfeld` for electrodes in the top layer, `fem` for
-  coaxial rods and rings in any layer. For a grid below the top layer there is no practical
-  engine yet.
+- **Three or more layers.** `mom_sommerfeld` for electrodes in the top layer. Deeper, `fem`
+  (experimental): its axisymmetric model for coaxial rods and rings, its 3-D model (extra
+  `fem3d`) for everything else. A grid with more than about 40 m of wire needs a
+  [coarser mesh](#electrodes-in-two-to-eight-layers) there than the default.
 - **Conductors of some 100 m.** They need a model with a
   [voltage drop](#en-505222022-figures-j4-and-j5-a-long-horizontal-conductor).
 
@@ -51,11 +52,11 @@ The comparisons run as tests: `tests/test_*_benchmark.py`, `tests/test_dwight_re
 `tests/test_skin_effect.py` and `tests/benchmarks/test_published_networks.py`. They hold the
 inputs and segment lengths that the text does not name. Some numbers come from further runs
 of the same models and have no test, for example those for other segment lengths and
-diameters, rods in one line, the fifth grid of Annex G, a cable of 20 km, neighbouring cables
-and frequencies above 1 kHz in two-layer soil, and the points of the EN 50522 curves that the
-table does not list. Electrodes alone are solved at direct current. The numbers of the
-standards, the textbooks, the articles and the dissertation are those printed in the editions
-listed [below](#literature).
+diameters, rods in one line, the fifth grid of Annex G, all grids in deeper layers but one, a
+cable of 20 km, neighbouring cables and frequencies above 1 kHz in two-layer soil, and the
+points of the EN 50522 curves that the table does not list. Electrodes alone and the low-voltage district are solved at direct
+current. The numbers of the standards, the textbooks, the articles and the dissertation are
+those printed in the editions listed [below](#literature).
 
 ## Mathematical and physical context
 
@@ -306,40 +307,55 @@ groundfield computes no potentials of the surface
 | Electrode | Soil A | Soil B | Soil C |
 |---|---|---|---|
 | wire of 10 m | 12.19 / 12.12 | 21.98 / 21.86 | 20.41 / 20.31 |
-| mast: square of 5 m, from each corner 10 m of wire along the diagonal | 2.91 / 2.92 | 5.50 / 5.50 | 7.50 / 7.49 |
-| grid of 12 m × 12 m with 9 meshes | 2.61 / 2.62 | 5.40 / 5.42 | 8.08 / 8.05 |
+| mast: square of 5 m, from each corner 10 m of wire outwards along the diagonal | 2.91 / 2.92 | 5.50 / 5.50 | 7.50 / 7.49 |
+| grid of 12 m × 12 m with 9 meshes | 2.61 / 2.62 | 5.40 / 5.41 | 8.08 / 8.05 |
 
 Soil A has 2 m of 100 Ω·m over 50 Ω·m. Soil B has 150, 500 and 200 Ω·m (2, 1.5 and 2 m) over
 50 Ω·m. Soil C has 100, 550, 250, 190, 30, 900 and 350 Ω·m (2, 10, 30, 130, 50, 350 and
 450 m) over 50 Ω·m.
 
 **Grids of 20 m × 20 m.** Dawalibi et al. (1994) vary the depth of two grids in four soils.
-In the top layer `mom_sommerfeld` solves both; each cell gives article / `mom_sommerfeld` in
-Ω.
+Each cell gives article / groundfield in Ω. The first depth of each soil lies in the top layer
+(`mom_sommerfeld`), the others lie deeper (3-D `fem`).
 
-| Layers in Ω·m (thickness) | Depth | 4 meshes | 16 meshes |
+| Layers in Ω·m (thickness of all but the last) | Depth | 4 meshes | 16 meshes |
 |---|---|---|---|
-| 2000 / 100 / 1000 (3 m each) | 1.5 m | 24.46 / 24.37 | 19.40 / 19.41 |
-| 50 / 1000 / 100 (3 m each) | 1.5 m | 2.57 / 2.58 | 2.51 / 2.51 |
-| 1000 / 750 / 500 / 250 / 150 / 100 (2 m each) | 1.0 m | 12.95 / 12.98 | 10.48 / 10.55 |
-| 100 / 150 / 250 / 500 / 750 / 1000 (2 m each) | 1.0 m | 7.01 / 7.02 | 6.86 / 6.87 |
+| 2000 / 100 / 1000 (3 m) | 1.5 m | 24.46 / 24.37 | 19.40 / 19.41 |
+| | 4.5 m | 7.99 / 7.97 | 7.86 / 7.85 |
+| | 15 m | 16.16 / 16.15 | 13.86 / 13.87 |
+| 50 / 1000 / 100 (3 m) | 1.5 m | 2.57 / 2.58 | 2.51 / 2.51 |
+| | 4.5 m | 8.67 / 8.70 | 6.15 / 6.19 |
+| | 15 m | 1.85 / 1.85 | 1.63 / 1.63 |
+| 1000 / 750 / 500 / 250 / 150 / 100 (2 m) | 1 m | 12.95 / 12.98 | 10.48 / 10.55 |
+| | 5 m | 6.06 / 6.07 | 4.87 / 4.88 |
+| | 15 m | 1.97 / 1.97 | 1.75 / 1.75 |
+| 100 / 150 / 250 / 500 / 750 / 1000 (2 m) | 1 m | 7.01 / 7.02 | 6.86 / 6.87 |
+| | 5 m | 8.01 / 8.00 | 7.50 / 7.50 |
+| | 15 m | 15.48 / 15.47 | 13.16 / 13.17 |
 
 The wires have a radius of 1 cm. The article does not state it; Zou et al. (2015) do, who
-solve the same grids. The other 40 resistances of the article belong to grids in a deeper
-layer. In three or more layers `mom_sommerfeld` takes wires in the top layer only, and the
-3-D `fem` would need millions of nodes for a grid of this size.
+solve the same grids.
 
-**A thick wire over two layers.** Li et al. (2006) quote the resistance of a wire of 20 m,
-1 m deep, with a radius of 16 cm, in 2 m of 100 Ω·m over 10 … 1000 Ω·m from an earlier
-paper. The seven values lie between the two ways to treat the current: `mom` reads them
-0.6 … 1.2 % too low (segments of 1 m), `image_2layer` between 0.1 % too low and 2.3 % too
-high. The new model of the article itself is up to 10 % off its reference.
+In three or more layers `mom_sommerfeld` takes wires in the top layer only. The 3-D `fem` takes
+them in any layer, but its default mesh would have 6 and 10 million nodes for these two grids,
+more than the limit of 2 million. The wires lie at least 1 m from every interface, so a coarser
+mesh is possible: with `FemOptions(source_radius=0.5, growth=1.0)` it has about 0.5 and
+0.7 million nodes, and a solve takes one to two minutes and up to 2.5 GB. `fem` then meets all 40
+resistances that the article prints for deeper layers, down to 50 m, within −0.3 … +0.6 %.
+
+**A thick wire in two-layer soil.** Li et al. (2006) quote from an earlier paper the
+resistance of a wire of 20 m with a radius of 16 cm, 1 m deep in 2 m of 100 Ω·m over
+10 … 1000 Ω·m. `mom` reads the seven values 0.6 … 1.2 % too low (segments of 1 m).
+`image_2layer` with its even current reads them from 0.1 % too low over 10 Ω·m to 2.3 % too
+high over 1000 Ω·m. The new model of the article itself is up to 10 % off its reference.
 
 **A measured grid.** Güemes and Hernando (2004) report a grid of 12 m × 8 m with one middle
-wire and six rods of 2 m, 0.6 m deep in 22 Ω·m under 0.2 m of 3000 Ω·m; wires and rods are
-16 mm thick. The measurement gave 1 Ω, their finite elements 0.988 Ω. `mom` finds 0.997 Ω,
-`image_2layer` 1.006 Ω. The article does not say where the rods begin; here they begin at the
-grid. Rods that begin at the surface would give 1.03 and 1.05 Ω.
+wire and six rods of 2 m, 0.6 m deep in 22 Ω·m under 0.2 m of 3000 Ω·m. They measured 1 Ω,
+without saying how, and extrapolate 0.988 Ω from finite-element models of three sizes
+(0.69 … 0.83 Ω). `mom` finds 0.997 Ω, `image_2layer` 1.006 Ω. The article prints a diameter
+of 0.016 mm for wires and rods; 16 mm is taken here, because 0.016 mm would give 1.41 Ω. It
+does not say where the rods begin; here they begin at the grid. Rods that begin at the
+surface would give 1.03 and 1.05 Ω.
 
 ## A rod through three layers
 
@@ -407,29 +423,41 @@ for 1 km in 100 Ω·m.
 
 ## A low-voltage district with three stations
 
-Cafaro et al. (2015) ask how far the neutral conductor of a low-voltage network joins the
-earthing of its stations to one system. In 100 Ω·m lie the ring electrodes of 36 buildings
-(15 m × 15 m, 0.5 m deep), three of them stations, and three water pipes. A fault feeds
+Cafaro et al. (2015) compute how far the neutral conductor of a low-voltage network joins
+the earthing systems of its MV/LV substations (here: stations) into one global earthing
+system. In 100 Ω·m lie three water pipes and the ring electrodes of 36 buildings
+(15 m × 15 m, 0.5 m deep); numbers 2, 16 and 21 of the paper are the stations. A fault feeds
 100 A into the ring of station 21, first without a neutral, then with one that connects the
-three stations and 37 rods of 1.5 m. The rings of the other 33 buildings (TT system) are
-connected to nothing.
+three stations and is earthed by 37 rods of 1.5 m, which exist only in this case. The rings
+of the other 33 buildings (TT system) are connected to nothing.
 
-| | Paper | `mom` |
-|---|---|---|
-| Without neutral: potential of station 21, 2 and 16 | 379.2, 19.6 and 13.6 V | 379.1, 19.6 and 13.6 V |
-| largest potential of another building, in percent of station 21 | 18.70 % | 18.71 % |
-| With neutral: potential of station 21, 2 and 16 | 86.2, 84.5 and 84.1 V | 86.0, 84.0 and 83.6 V |
-| current from the rings of station 21, 2 and 16 into the soil | 18.4, 18.3 and 18.6 A | 18.4, 18.2 and 18.5 A |
-| largest potential of another building, in percent of station 21 | 35.01 % | 35.07 % |
+| Neutral | Quantity | Paper | `mom` | `image` |
+|---|---|---|---|---|
+| without | potentials of stations 21, 2 and 16 | 379.2, 19.6 and 13.6 V | 379.1, 19.6 and 13.6 V | 379.7, 19.6 and 13.6 V |
+| without | largest potential of the other 33 buildings, in percent of station 21 | 18.70 % | 18.71 % | 18.73 % |
+| with | potentials of stations 21, 2 and 16 | 86.2, 84.5 and 84.1 V | 86.0, 84.0 and 83.6 V | 86.0, 84.1 and 83.7 V |
+| with | currents from their rings into the soil | 18.4, 18.3 and 18.6 A | 18.36, 18.21 and 18.45 A | 18.35, 18.19 and 18.44 A |
+| with | largest potential of the other 33 buildings, in percent of station 21 | 35.01 % | 35.07 % | 35.12 % |
 
-`image` agrees as well. The positions of the buildings, rods and pipes are measured in a
-figure without dimensions. The paper does not say whether the neutral is insulated, whether
-the pipes are bonded where they cross and where the rods begin. Taken here: insulated, not
-bonded, and 0.5 m deep, the depth of the rings.
+The segments are 1.5 m long, so a rod carries an even current. With 0.3 m `mom` reads the
+potentials with the neutral up to 0.8 % and the currents up to 1.1 % below the paper.
 
-The rings and rods are electrodes, the pipes galvanic conductors with their resistance, and
-the neutral is a chain of conductors with `lumped_series_resistance_ohm`. This value needs a
-`cross_section` next to it: without one a conductor is an ideal bond.
+The positions of buildings, rods and pipes and the lengths of the pipes and of the neutral
+are read from a figure of the paper that gives no dimensions. The neutral is insulated: the
+currents that the paper prints along it fall only by what the rods and rings take. Two inputs
+are not in the paper, and the choice made here is the one that fits its values: the pipes are
+not bonded where they cross, and the rods begin 0.5 m deep, like the rings. With bonded pipes
+station 16 would be at 15.2 V instead of 13.6 V without a neutral. Rods that begin at the
+surface would raise the potentials with the neutral to 2 % above the paper.
+
+The paper solves at power frequency and gives the neutral 0.393 + j0.101 Ω/km. Here the
+resistance alone enters, at direct current; the reactance would only turn the phases, by at
+most 0.3°.
+
+The rings and rods are electrodes and the pipes galvanic conductors with their resistance.
+The neutral is made of 39 conductors from node to node, each with its
+`lumped_series_resistance_ohm`. This value needs a `cross_section` next to it: without one a
+conductor is an ideal bond.
 
 ## Reduction factor of cable sheaths and earth wires
 

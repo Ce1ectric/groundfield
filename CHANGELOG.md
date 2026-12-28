@@ -140,14 +140,16 @@ defaults and the golden cases do not move.
     - *Fagan and Lee (1970)*, a rod in concrete, Table VII: `image` +0.9 … +3.0 %, `mom`
       −1.9 … +3.0 % (`tests/test_fagan_lee1970_benchmark.py`).
     - *Dan et al. (2021)*, a wire, the electrode of a mast and a grid in two, four and eight
-      layers, and *Dawalibi et al. (1994)*, two grids in three and six layers:
-      `mom_sommerfeld` −0.6 … +0.7 %. *Li et al. (2006)*, a thick wire over two layers:
-      `mom` −1.2 … −0.6 %. *Güemes and Hernando (2004)*, a grid with rods under a dry
-      surface layer: `mom` 0.997 Ω, measured 1 Ω
-      (`tests/test_layered_electrodes_benchmark.py`).
-    - *Cafaro et al. (2015)*, 36 ring electrodes, three of them of stations, 37 rods and
-      three pipes with and without a low-voltage neutral: potentials of the stations
-      −0.6 … +0.2 % (`tests/test_cafaro2015_benchmark.py`).
+      layers, against the values of CDEGS printed there, and *Dawalibi et al. (1994)*, two
+      grids in the top one of three and six layers: `mom_sommerfeld` −0.6 … +0.7 %. The 40
+      grids that the second article has in deeper layers: 3-D `fem` −0.3 … +0.6 %.
+      *Li et al. (2006)*, a thick wire in two-layer soil, against the values of an earlier
+      paper printed there: `mom` −1.2 … −0.6 %. *Güemes and Hernando (2004)*, a grid with
+      rods under 0.2 m of 3000 Ω·m: `mom` 0.997 Ω, from finite elements 0.988 Ω, measured
+      1 Ω (`tests/test_layered_electrodes_benchmark.py`).
+    - *Cafaro et al. (2015)*, 36 ring electrodes, three of them of stations, and three pipes,
+      without and with a low-voltage neutral that is earthed by 37 rods: `mom` finds the
+      potentials of the stations −0.6 … +0.2 % off (`tests/test_cafaro2015_benchmark.py`).
 - The permissible touch voltages of EN 50522 (Table B.4) in `postprocess.safety` follow
   from the body currents (Table B.1) and body impedances (Table B.2) of the standard
   within 3 %. Test:
@@ -207,12 +209,13 @@ defaults and the golden cases do not move.
     - *References.* Wrong years, pages and titles, and statements for which the named
       source could not be confirmed.
 
-- **A lumped resistance without a cross section warns.** A conductor with
-  `lumped_series_resistance_ohm` but without a `cross_section` is an ideal bond, and the
-  resistance has no effect. It did not say so; now `InertConfigurationWarning` does. The
-  docstring of `create_conductor` called the value an additional resistance; it stands in
-  place of $\rho\ell/A$. No result changes. Test:
-  `tests/test_conductor_validation.py::test_lumped_resistance_without_cross_section_warns`.
+- **A resistance or an inductance without a cross section warns.** A conductor without a
+  `cross_section` is an ideal bond of its two ends, so its `lumped_series_resistance_ohm`
+  and its `inductance_model` have no effect. Only the description of the first field said
+  so; now `InertConfigurationWarning` does for both, and `diagnose` lists the conductor as
+  `inert`. The docstring of `create_conductor` called the lumped value an additional
+  resistance; it stands in place of $\rho\ell/A$. No result changes. Test:
+  `tests/test_conductor_validation.py::test_impedance_without_cross_section_warns`.
 
 - **Sharper test of the earth return.** `tests/test_earth_return_benchmark.py` compared a
   line of 360 or 500 m, whose self terms hold the internal inductance of the wire, with
@@ -252,6 +255,15 @@ defaults and the golden cases do not move.
 - `references.carson.REGRESSION_ANCHORS` holds six decimals. $Q$ at $a$ = 6 and 45° was
   0.0863 instead of 0.085390; the tolerance of the test hid it. Test:
   `tests/test_carson_coupling.py::test_regression_anchors_are_the_rounded_integral`.
+- Two warnings name the line of your code instead of one inside pydantic: a cross section
+  given in mm² (`CrossSectionUnitWarning`) and a closed polyline of two vertices. Python
+  shows the same message only once per line, so a second conductor with the same value
+  stayed silent. Tests:
+  `tests/test_conductor_validation.py::test_cross_section_in_mm2_warns`,
+  `tests/test_polyline_electrode.py::test_closed_with_two_vertices_warns_and_is_open`.
+- The error for a distributed conductor without a `cross_section` no longer calls a lumped
+  resistance of 10 Ω too small. Test: `tests/test_conductor_validation.py`,
+  `test_ideal_distributed_conductor_raises_with_parameter_name`.
 
 ---
 

@@ -31,36 +31,47 @@ def test_cross_section_in_mm2_warns() -> None:
     """cross_section=50 (mm² meant) was a silent ideal short of 6.7 nΩ."""
     from groundfield.conductors import CrossSectionUnitWarning
 
-    with pytest.warns(CrossSectionUnitWarning, match="mm²"):
+    with pytest.warns(CrossSectionUnitWarning, match="mm²") as caught:
         gf.create_conductor(_world(), start="a", end="b", cross_section=50.0)
+    [unit] = [w for w in caught if w.category is CrossSectionUnitWarning]
+    assert unit.filename == __file__  # the user's line, not pydantic's
     with warnings.catch_warnings():
         warnings.simplefilter("error", CrossSectionUnitWarning)
         gf.create_conductor(_world(), start="a", end="b", cross_section=50e-6)
 
 
-def test_lumped_resistance_without_cross_section_warns() -> None:
+@pytest.mark.parametrize(
+    "setting",
+    [{"lumped_series_resistance_ohm": 10.0}, {"inductance_model": "neumann"}],
+    ids=["resistance", "inductance"],
+)
+def test_impedance_without_cross_section_warns(setting) -> None:
     """It has no effect there: the conductor is an ideal bond."""
     from groundfield.utils import InertConfigurationWarning
 
     drop = {}
     for section in (None, "from_radius"):
         world = _world()
-        options = {"cross_section": section, "lumped_series_resistance_ohm": 10.0}
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            gf.create_conductor(world, name="ab", start="a", end="b", **options)
-        said = [
-            str(w.message) for w in caught if w.category is InertConfigurationWarning
-        ]
-        assert [("'ab'" in text and "cross_section" in text) for text in said] == (
-            [True] if section is None else []
-        )
+            gf.create_conductor(
+                world, name="ab", start="a", end="b", cross_section=section, **setting
+            )
+        inert = [w for w in caught if w.category is InertConfigurationWarning]
+        assert len(inert) == (1 if section is None else 0)
+        for warning in inert:
+            text = str(warning.message)
+            assert "'ab'" in text and next(iter(setting)) in text
+            assert warning.filename == __file__  # the user's line, not pydantic's
+        listed = [f.subjects for f in gf.diagnose(world).by_category("inert")]
+        assert listed == ([("ab",)] if section is None else [])
+
         gf.create_source(world, attached_to="a", magnitude=1.0)
-        result = world.solve(gf.create_engine(frequencies=[0.0]))
-        near, far = (abs(result.electrode_potentials[name][0]) for name in "ab")
-        drop[section] = near - far
+        result = world.solve(gf.create_engine(frequencies=[1000.0]))
+        near, far = (result.electrode_potentials[name][0] for name in "ab")
+        drop[section] = abs(near - far)
     assert drop[None] == pytest.approx(0.0, abs=1e-9)
-    assert drop["from_radius"] > 1.0
+    assert drop["from_radius"] > 0.05
 
 
 @pytest.mark.finding("10.67")
@@ -83,15 +94,21 @@ def test_nonfinite_end_point_raises() -> None:
 @pytest.mark.finding("10.43")
 @pytest.mark.parametrize("coupling", ["isolated", "galvanic"])
 def test_ideal_distributed_conductor_raises_with_parameter_name(coupling: str) -> None:
-    """v0.15.0: LinAlgError: Singular matrix at solve time."""
-    with pytest.raises(ValueError, match="cross_section"):
-        gf.create_conductor(
-            _world(),
-            start="a",
-            end="b",
-            discretize_segment_length=5.0,
-            coupling_to_soil=coupling,
-        )
+    """v0.15.0: LinAlgError: Singular matrix at solve time.
+
+    A lumped resistance does not help without a ``cross_section``, and the message must
+    not call it too small.
+    """
+    for resistance in (None, 10.0):
+        with pytest.raises(ValueError, match="cross_section is None, which makes it"):
+            gf.create_conductor(
+                _world(),
+                start="a",
+                end="b",
+                discretize_segment_length=5.0,
+                coupling_to_soil=coupling,
+                lumped_series_resistance_ohm=resistance,
+            )
 
 
 @pytest.mark.finding("10.43")

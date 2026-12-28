@@ -164,6 +164,7 @@ def test_w3b_03_cables_drawn_at_the_touching_distance_are_not_an_overlap() -> No
                 start_electrode=f"a{k}",
                 end_electrode=f"b{k}",
                 wire_radius=0.005,
+                cross_section="from_radius",
                 coupling_to_soil="isolated",
                 inductance_model="neumann",
             )
@@ -244,6 +245,7 @@ def test_w3r2b_02_cables_at_the_touching_distance_at_projected_coordinates(
                 start_electrode=f"a{k}",
                 end_electrode=f"b{k}",
                 wire_radius=0.005,
+                cross_section="from_radius",
                 coupling_to_soil="isolated",
                 inductance_model="neumann",
             )

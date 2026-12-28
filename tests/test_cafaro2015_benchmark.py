@@ -6,9 +6,12 @@ G. Cafaro et al., "Influence of LV neutral grounding on global earthing systems"
 station 21, first without and then with a neutral conductor that connects the rings of the
 stations 2, 16 and 21 and 37 rods. Reference: Tables II and IV and Figure 6 of the paper.
 
-Lengths, radii and depths are printed. The positions are measured in Figure 3, which has
-no dimensions. Not printed and taken here: the neutral is insulated from the soil, the
-pipes are not bonded where they cross, and the rods begin 0.5 m deep.
+The side and depth of the rings, the length of the rods, the depth of the pipes and all
+radii are printed. The positions and the lengths of the pipes and of the neutral are read
+from Figure 3, which has no dimensions. The neutral is insulated from the soil: in Figure 6
+the rods and the rings of the stations take all the current that it carries. Not printed, and
+taken here because it fits the printed values: the pipes are not bonded where they cross, and
+the rods begin 0.5 m deep. Solved at direct current.
 """
 
 from __future__ import annotations
@@ -74,7 +77,10 @@ def _district(neutral: bool) -> gf.World:
 
 
 def _add_neutral(world: gf.World) -> None:
-    """Rods and the neutral with 0.393 Ω/km; its reactance only turns the phase."""
+    """Rods and the neutral with 0.393 Ω/km.
+
+    The reactance of 0.101 Ω/km is left out; it would turn the phases by 0.3° at most.
+    """
     node = {}
     for y in NODE_Y:
         for x in NODE_X:
@@ -122,15 +128,18 @@ def _add_neutral(world: gf.World) -> None:
 def test_stations_with_and_without_neutral(
     neutral, potentials, ring, transferred, backend
 ) -> None:
-    """Potentials of the stations in V within 0.7 %, the largest transferred one in %.
+    """Potentials of the stations in V and the largest of the other rings in %.
 
-    With the neutral also the currents that the rings of the stations leak: 18.3, 18.6
-    and 18.4 A of 100 A, within 0.9 %.
+    The latter is given in percent of station 21 and occurs at the printed ring. With the
+    neutral also the currents that the rings of the stations leak: 18.3, 18.6 and 18.4 A
+    of 100 A. The limit of 1 % is the accuracy that the paper names for its own method. A
+    rod is one segment here; segments of 0.3 m lower the values with the neutral by 0.2 to
+    0.3 %.
     """
     engine = gf.create_engine(backend=backend, segment_length=1.5, frequencies=[0.0])
     result = _district(neutral).solve(engine)
     solved = [abs(result.electrode_potentials[f"ring{k}"][0]) for k in STATIONS]
-    assert solved == pytest.approx(potentials, rel=0.007)
+    assert solved == pytest.approx(potentials, rel=0.01)
 
     share = {
         k: 100.0 * abs(result.electrode_potentials[f"ring{k}"][0]) / solved[-1]
@@ -138,7 +147,7 @@ def test_stations_with_and_without_neutral(
         if k not in STATIONS
     }
     assert max(share, key=share.get) == ring
-    assert share[ring] == pytest.approx(transferred, rel=0.004)
+    assert share[ring] == pytest.approx(transferred, rel=0.01)
     if neutral:
         leaked = [abs(result.electrode_currents[f"ring{k}"][0]) for k in STATIONS]
-        assert leaked == pytest.approx((18.3, 18.6, 18.4), rel=0.009)
+        assert leaked == pytest.approx((18.3, 18.6, 18.4), rel=0.01)
