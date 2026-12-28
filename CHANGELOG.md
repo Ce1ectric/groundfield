@@ -56,6 +56,7 @@ give the details.
 
 | Release | What moved | Size of the change, or of the error it removed | Who is affected |
 |---|---|---|---|
+| unreleased | the earth return of `carson_series` between two wires almost, but not exactly, above each other | it was left out, or its resistance was: two overhead wires 20 and 26 m high and 2 cm out of line, 1 kHz, 100 Ω·m: mutual impedance 0.81 + j4.68 instead of 0 + j2.56 Ω/km | `earth_inductive_model="carson_series"` and the functions of `coupling.carson` |
 | 2026.12.0 | every result of `mom` and `mom_sommerfeld` (line instead of point kernel), impedances and potentials above 0 Hz of worlds with inductive conductors, potentials of sources in the lower soil layer, bare conductors through a layer interface, horizontal and sloping wires with the point kernel once a wire reaches $h_1$, bare conductors without a piece length (now an error), the 3-D `fem` for encased wires, rods and sloping conductors at an interface, `references.pollaczek` for close wires | potentials beside bare conductors up to 131 % off with 10 m pieces, 9 % with 2 m, 1.5 % with 1 m; `mom`: impedance up to 2 %, networks with bare conductors in pieces of 20 / 10 m up to 19 / 7 %, a rod that ends between 5 cm and one segment length below $h_1$ up to 6 %, touch voltage up to 3 %, wires closer than a segment length or shallower than a quarter of one much more; networks with inductive conductors over a more resistive lower layer: a network of 21 rings over 1000 Ω·m 0.1 … 46 % too high at 50 Hz and 1 … 111 % at 1 kHz, the more the more conductive and the thicker the top layer; impedances of worlds with a sloping or vertical bare conductor in one piece −17 … +556 % off, in 2 … 6 pieces up to 12 %; point kernel up to 22 %; 3-D `fem` below 0.1 %, short rod ends up to 3 %, short ends of sloping conductors up to 23 %, surface potentials beside bare down-leads up to 7 % | every study with `mom`, `mom_sommerfeld` or `bem`, studies of $Z(f)$ in layered soil with the rho-f and vector fits, BusTypes and reduced networks made from them, touch voltages above 50 Hz, two-layer studies with conductors or electrodes below $h_1$, sloping or steep bare conductors, 3-D `fem` in layered or resistive soil |
 | 2026.11.0 | default line-source kernel, return currents and measurement loop, electrodes through and at a layer interface, concrete shells, floating passive clusters, `solve_mutual_matrix` (galerkin off-diagonal), touch voltages and the permissible touch voltage beyond 10 s, rho-f fits and exports, `carson_series` and other inductive kernels, the tabulated Sommerfeld assembly, `fem`, generator geometry and PEN routing | from round-off to a complete change of simulated measurement readings (see *Numbers that change* below) | nearly every study: AP1 catalogue, touch-voltage assessments, rho-f exports, inductive and measurement studies |
 | 0.15.0 | `fem`, layered `mom_sommerfeld`, `coupling.layered_green`, the `image` family for unequal segment lengths, `references.pollaczek`, two `references.dwight1936` formulas, `rho_f_standard` with dead frequencies | `fem` errors up to −79 % removed; image family up to +12 %; `mom_sommerfeld` kernels of the wrong sign removed | layered and `fem` studies, mixed-length geometries, reference comparisons |
@@ -65,6 +66,125 @@ give the details.
 | 0.5.0 | order of `FieldResult.frequencies` for a non-increasing frequency list | order only | sweeps over unsorted frequency lists |
 
 ## [Unreleased]
+
+groundfield is compared with the standards, books and articles themselves instead of
+with second sources, and the documentation is corrected where it did not say what they
+print. One defect of the Carson option turned up on the way.
+
+### Numbers that change
+
+⚠ Only the functions of `coupling.carson` and results with
+`earth_inductive_model="carson_series"` move, and only for two wires almost, but not
+exactly, above each other. The defaults and the golden cases do not move.
+
+| What moves | Size | Who is affected | Old numbers |
+|---|---|---|---|
+| the earth return between two parallel wires whose horizontal distance is between 1e-9 and about 1e-3 of the sum of their heights (or depths), where that sum is 0.18 … 10.6 skin depths of the soil | its resistance was 0, below 6.3e-4 of the sum its reactance as well. Two overhead wires 20 and 26 m high and 2 cm out of line, 1 kHz, 100 Ω·m: mutual impedance 0.81 + j4.68 instead of 0 + j2.56 Ω/km | lines with wires above each other, at harmonics or in conductive soil | no switch |
+| every other pair | at most 3e-10 in Carson's $P$ and $Q$, at rare points 2e-6 | – | no switch |
+
+### Added
+
+- **Comparison with standards, books and articles.** The reference values are those
+  printed in the documents, each given with its page, table or figure. The page
+  *Published earthing networks* of the documentation shows all cases, names what a source
+  leaves open and says which engine fits which question.
+    - *IEEE Std 80-2013* (`tests/test_ieee80_benchmark.py`). Annex H, six grids: of 34
+      values that the standard prints from CDEGS and WinIGS, `mom` finds 29 between the
+      two programs or at most 0.2 % outside, four at most 2 % outside, and one 4.4 %.
+      Annex G, potentials that Koch measured over model grids in an electrolytic tank:
+      `mom` −3.4 … +3.2 percentage points. Annex B, worked examples: `mom` finds the
+      resistance of B-1 to B-4 0.8 … 1.2 % lower, that of B-6 3 % higher and that of B-5
+      16 % lower, whose printed data and results do not fit together (see the page), and
+      touch voltages 6 … 10 % lower. Also the soil measurements of Annex H and a rod in
+      concrete (Eq. (63): `mom` −0.9 … 0 %). Examples B-3 and B-4 come from the standard
+      now, not from the tests of another program.
+    - *EN 50522:2022*, Figures J.4 and J.5, a horizontal conductor of 0.1 … 10 km: `mom`
+      +3 … +13.5 %, and the length beyond which it no longer helps
+      (`tests/test_en50522_benchmark.py`).
+    - *IEC 60909-3:2009*, reduction factors of the sheaths of two cables (within 0.04 %)
+      and of a steel earth wire (`tests/test_iec60909_3_benchmark.py`).
+    - *IEEE Std 81-2012*, apparent resistivity and place of the potential probe over two
+      layers, and *IEEE Std 142-2007*, rods in parallel (`tests/test_ieee81_benchmark.py`,
+      `tests/test_ieee142_benchmark.py`).
+    - *Oeding and Oswald (2016)*, reduction factor of an overhead earth wire and earth
+      return of short lines (`tests/test_oeding_oswald_benchmark.py`).
+    - *Mombello et al. (1996)*, a ring in three and four layers: `mom_sommerfeld` and
+      `fem` within 0.03 % (`tests/test_mombello1996_benchmark.py`).
+    - *Küchler (2024)*, cables and PEN conductors near a fault, 50 … 350 Hz: −0.4 … +0.7 %
+      (`tests/test_kuechler2024_benchmark.py`).
+    - *CIGRE Technical Brochure 880*, skin effect of five conductors: within 0.02 %
+      (`tests/test_skin_effect.py`).
+    - *Carson (1926)*, all five printed examples and 15 points of his Figures 2 and 3
+      (`tests/test_carson_coupling.py`, `tests/test_carson_pq.py`).
+- The permissible touch voltages of EN 50522 (Table B.4) in `postprocess.safety` follow
+  from the body currents (Table B.1) and body impedances (Table B.2) of the standard
+  within 3 %. Test:
+  `tests/test_safety.py::test_en50522_table_b4_follows_from_body_current_and_impedance`.
+- `references.carson.RAILWAY_25HZ_RAIL` and `RAILWAY_25HZ_1000_OHM_M`, the two printed
+  examples of Carson that were missing. `all_examples()` returns nine entries instead of
+  seven, and `REGRESSION_ANCHORS` is a public name.
+
+### Changed
+
+- **Documentation and docstrings corrected** where they did not say what the standards
+  and papers print. No code, default or result changes with these points.
+    - *Touch and step voltages.* What groundfield computes are the prospective values of
+      EN 50522:2022, $U_{vT}$ and $U_{vS}$, with nobody touching. They lie above those
+      with body current, so a comparison with $U_{Tp}$ is on the safe side. $U_{vTp}$ adds
+      the resistances of hands, footwear and surface layer only (Eq. (A.3)); the body
+      impedance is contained in $U_{Tp}$ already. The interpolation between the values of
+      Table B.4 and the 80 V right above 10 s are named as choices of groundfield.
+    - *Reduction factor.* Without inductive coupling $r = I_E/(3 I_0)$ is 1, not 0. A model
+      of the line with its earthed screens contains the reduction; the split factor
+      multiplies it.
+    - *Potential probe.* The default of `MeasurementProbeConfig` (probe at 60 m, auxiliary
+      electrode at 200 m) stands at 30 % of the distance, not at the 62 % point. A small
+      electrode reads 0.23 Ω per 100 Ω·m too low there.
+    - *Foundation electrodes.* DIN 18014:2023-06 has its correct title. The resistivities
+      of concrete follow IEEE Std 80-2013 and RILEM TC 154-EMC; for dry concrete
+      3 000 Ω·m and more replace 5 000 … 50 000 Ω·m. The shell radius lowers the soil part
+      of a foundation loop by 15 … 20 %, not by a few percent; the shell coefficient
+      accounts for it.
+    - *Earth return.* Carson's equation numbers. The closed form with an equivalent depth
+      is that of IEC 60909-3, Eqs. (34) to (36), not Carson's. `deri_semlyen_correction`
+      returns the whole external impedance, not a correction.
+    - *Standard rho-f form.* The terms with $f\rho$ are an empirical regression basis, not
+      the earth return after Carson, whose resistance per length does not depend on
+      $\rho$.
+    - *Harmonics.* Comparing the RMS value of `touch_voltage_spectrum` with $U_{Tp}$ is an
+      approximation, not a comparison on the safe side: more current is tolerated at
+      higher frequencies, but the body impedance falls as well.
+    - *Skin effect.* IEC 60287-1-1 has three equations by the range of $x_s$. They lie
+      within 0.6 % of the exact solution that groundfield takes.
+    - *Architecture decisions* 0001 to 0007, 0011, 0012 and 0016: formulas, numbers and
+      references. Each record says under "Corrections (2026-12-28)" what was wrong. No
+      decision changes.
+    - *References.* Wrong years, pages and titles, and statements for which the named
+      source could not be confirmed.
+
+### Deprecated
+
+- `references.carson.WAVE_ANTENNA_HIGH_RHO` and `WAVE_ANTENNA_LOW_RHO`, whose names had
+  the resistivity the wrong way round. Use `WAVE_ANTENNA_10_OHM_M` and
+  `WAVE_ANTENNA_1000_OHM_M`, the same cases with the same $a$, $\theta$, $P$ and $Q$ and
+  narrower tolerances. The old names stay until 2027.7 at the earliest, but
+  `from groundfield.references.carson import *` does not bring them any more.
+
+### Fixed
+
+- ⚠ **Carson's integral for two wires almost above each other.** With one wire and the
+  image of the other 0.18 … 10.6 skin depths apart ($0.25 < a \le 15$) and angles from
+  1e-9 to about 1e-3 rad `carson_p_q` returned $P = 0$, below 6.3e-4 rad $Q = 0$ as well:
+  the nodes of the adaptive Fourier integrator missed the integrand. The integral now
+  runs along two rays in the complex plane, on which nothing oscillates. It agrees with
+  the closed form in Struve and Neumann functions to 1e-14 at every angle and takes
+  about a tenth of the time. Tests:
+  `tests/test_carson_pq.py::test_two_wires_almost_above_each_other`,
+  `::test_quadrature_matches_the_closed_form_at_every_angle`,
+  `::test_quadrature_far_from_the_wire`.
+- `references.carson.REGRESSION_ANCHORS` holds six decimals. $Q$ at $a$ = 6 and 45° was
+  0.0863 instead of 0.085390; the tolerance of the test hid it. Test:
+  `tests/test_carson_coupling.py::test_regression_anchors_are_the_rounded_integral`.
 
 ---
 
