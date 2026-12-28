@@ -4696,9 +4696,9 @@ r_n^{\sigma\tau} = \sqrt{s^2 + (z - \sigma\,2nh_1 - \tau z_s)^2},
 \]</div>
 <p>with <span class="arithmatex">\(\sigma, \tau \in \{+1, -1\}\)</span> and <span class="arithmatex">\(r_0^{\pm} = \sqrt{s^2 + (z \mp z_s)^2}\)</span>:
 the source and its air image, plus four images of weight <span class="arithmatex">\(K^n\)</span> per order
-<span class="arithmatex">\(n\)</span> at the depths <span class="arithmatex">\(\pm 2nh_1 \pm z_s\)</span> (Stefanescu 1930; Tagg 1964; Sunde
-1968). Each order is one more round trip of the current field between the
-surface and the interface. For <span class="arithmatex">\(K = 0\)</span> only the <span class="arithmatex">\(n = 0\)</span> pair remains and
+<span class="arithmatex">\(n\)</span> at the depths <span class="arithmatex">\(\pm 2nh_1 \pm z_s\)</span> (Stefanesco et al. 1930; Tagg 1964;
+Sunde 1968). Each order is one more round trip of the current field between
+the surface and the interface. For <span class="arithmatex">\(K = 0\)</span> only the <span class="arithmatex">\(n = 0\)</span> pair remains and
 the result is that of <code>image</code> bit for bit.</p>
 <h3 id="electrodes-in-the-top-layer">Electrodes in the top layer<a class="headerlink" href="#electrodes-in-the-top-layer" title="Permanent link">&para;</a></h3>
 <p>Every segment carries the source, the air image and the image series.
@@ -4766,9 +4766,10 @@ bounded by <span class="arithmatex">\(\lvert K\rvert^{n+1}/(1 - \lvert K\rvert)\
 <code>solve_mutual_*</code>) stops at the first <span class="arithmatex">\(n\)</span> whose tail bound is below
 <code>Engine.image_series_tol</code> (default <span class="arithmatex">\(10^{-6}\)</span>), or at
 <code>Engine.image_max_terms</code> (default 300) with a <code>SeriesTruncationWarning</code>.
-The number of terms depends only on <span class="arithmatex">\(\lvert K\rvert\)</span>, about
-<span class="arithmatex">\(\ln(\text{tol})/\ln\lvert K\rvert\)</span>; the generated table in the
-<a href="#validation">validation section</a> lists it for typical contrasts — the
+The number of terms depends only on <span class="arithmatex">\(\lvert K\rvert\)</span> and the tolerance: it is
+the integer part of
+<span class="arithmatex">\(\ln[\text{tol}\,(1 - \lvert K\rvert)]/\ln\lvert K\rvert\)</span>; the generated table
+in the <a href="#validation">validation section</a> lists it for typical contrasts — the
 default cap covers the AP1 corner soil 1000 / 30 Ω·m.
 <code>metadata["series"]</code> records the controls of the solve, and the post-solve
 field evaluation uses the same controls.</p>
@@ -5014,7 +5015,7 @@ solid-rod and a solid-torus model (<a href="#validity-range">Validity range</a>)
 </tr>
 <tr>
 <td>Contrast</td>
-<td><span class="arithmatex">\(\lvert K\rvert &lt; 1\)</span>; terms grow like <span class="arithmatex">\(\ln(\text{tol}) / \ln\lvert K\rvert\)</span></td>
+<td><span class="arithmatex">\(\lvert K\rvert &lt; 1\)</span>; terms grow like <span class="arithmatex">\(\ln[\text{tol}\,(1 - \lvert K\rvert)] / \ln\lvert K\rvert\)</span></td>
 <td><code>SeriesTruncationWarning</code> at <code>image_max_terms</code></td>
 </tr>
 <tr>
@@ -5171,23 +5172,23 @@ horizontal on (51° with every wire above <span class="arithmatex">\(h_1\)</span
 default line kernel takes every distance and every angle.</p>
 <h2 id="literature">Literature<a class="headerlink" href="#literature" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Stefanescu, S. S., &amp; Schlumberger, C. (1930). Sur la distribution
-  électrique potentielle autour d'une prise de terre ponctuelle dans un
-  terrain à couches horizontales, homogènes et isotropes. <em>Journal de
-  Physique et le Radium</em> 1.</li>
-<li>Tagg, G. F. (1964). <em>Earth Resistances</em>. George Newnes, London, ch. 5
-  (the image series in engineering form).</li>
+<li>Stefanesco, S., Schlumberger, C., &amp; Schlumberger, M. (1930). Sur la
+  distribution électrique potentielle autour d'une prise de terre
+  ponctuelle dans un terrain à couches horizontales, homogènes et
+  isotropes. <em>Journal de Physique et le Radium</em> 1(4), 132–140.</li>
+<li>Tagg, G. F. (1964). <em>Earth Resistances</em>. George Newnes, London (the image
+  series in engineering form).</li>
 <li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission Systems</em>.
-  Dover, New York, sect. 3.5 (Sommerfeld integral of the layered earth and
-  its two-layer reduction).</li>
+  Dover, New York (Sommerfeld integral of the layered earth and its
+  two-layer reduction).</li>
 <li>Dawalibi, F. P., &amp; Barbeito, N. (1991). Measurements and computations of
   the performance of grounding systems buried in multilayer soils. <em>IEEE
-  Transactions on Power Delivery</em> 6(4).</li>
+  Transactions on Power Delivery</em> 6(4), 1483–1490.</li>
 <li>Colominas, I., París, J., Navarrina, F., &amp; Casteleiro, M. (2012).
-  Improvement of computer methods for grounding analysis in layered soils
-  by using high-efficient convergence acceleration techniques. <em>Advances in
-  Engineering Software</em> 44 (acceleration of the series for
-  <span class="arithmatex">\(\lvert K\rvert \to 1\)</span>, not used here).</li>
+  Improvement of the computer methods for grounding analysis in layered
+  soils by using high-efficient convergence acceleration techniques.
+  <em>Advances in Engineering Software</em> 44(1), 80–91 (acceleration of the
+  series for <span class="arithmatex">\(\lvert K\rvert \to 1\)</span>, not used here).</li>
 </ul>
 <p>Architecture decisions: <a href="../../../adr/0001-two-layer-method/">ADR-0001</a>,
 <a href="../../../adr/0007-cross-layer-electrodes/">ADR-0007</a>,

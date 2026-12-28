@@ -3583,6 +3583,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reference-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference values
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#checking-the-list" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4249,6 +4260,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reference-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference values
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#checking-the-list" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4284,9 +4306,9 @@
 parameter or behaviour keeps working and emits a <code>DeprecationWarning</code>
 that names its replacement and the earliest release in which it may be
 removed. It is removed no earlier than two releases <strong>and</strong> six months
-after the release that announced it. Everything below was announced in
-<strong>2026.11.0</strong> and may be removed in <strong>2027.5</strong> at the earliest
-(<code>groundfield.utils.REMOVAL_VERSION</code>). Files written by 0.15.0 (world,
+after the release that announced it. Unless a section says otherwise, the
+names below were announced in <strong>2026.11.0</strong> and may be removed in <strong>2027.5</strong>
+at the earliest (<code>groundfield.utils.REMOVAL_VERSION</code>). Files written by 0.15.0 (world,
 engine, result and generator-configuration JSON) still load; old JSON
 keys are mapped with a warning.</p>
 <p>Find deprecated names in your code by running it with
@@ -4497,13 +4519,37 @@ library API: the console scripts <code>release</code> and
 <code>scripts</code> (finding 10.02; run <code>python scripts/release.py</code> from a
 checkout), and the commands <code>major|minor|patch</code> of the release tool
 (replaced by <code>calver</code> and <code>set</code>).</p>
+<h2 id="reference-values">Reference values<a class="headerlink" href="#reference-values" title="Permanent link">&para;</a></h2>
+<p>Announced in the release after 2026.12.0; removal in <strong>2027.7</strong> at the
+earliest.</p>
+<table>
+<thead>
+<tr>
+<th>Deprecated</th>
+<th>Replacement</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>references.carson.WAVE_ANTENNA_HIGH_RHO</code></td>
+<td><code>WAVE_ANTENNA_10_OHM_M</code></td>
+<td>the same case; the old name had the resistivity the wrong way round</td>
+</tr>
+<tr>
+<td><code>references.carson.WAVE_ANTENNA_LOW_RHO</code></td>
+<td><code>WAVE_ANTENNA_1000_OHM_M</code></td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
 <h2 id="checking-the-list">Checking the list<a class="headerlink" href="#checking-the-list" title="Permanent link">&para;</a></h2>
 <p>The deprecated names of this page are exercised by the test suite:
 <code>tests/test_soil_models.py</code>, <code>tests/test_engine_options.py</code>,
 <code>tests/test_solve_entry_points.py</code>, <code>tests/test_concrete_shell_registry.py</code>,
-<code>tests/test_engine_aliases.py</code>, <code>tests/test_generator_naming.py</code> and
-<code>tests/test_foundation_owners.py</code>. A
-quick check of one entry per group:</p>
+<code>tests/test_engine_aliases.py</code>, <code>tests/test_generator_naming.py</code>,
+<code>tests/test_foundation_owners.py</code> and <code>tests/test_carson_coupling.py</code>. A
+quick check of three entries:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">groundfield</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gf</span>

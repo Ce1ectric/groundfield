@@ -2024,6 +2024,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#closed-form-with-an-equivalent-depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Closed form with an equivalent depth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#equivalent-depth-of-layered-soil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4366,6 +4377,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#closed-form-with-an-equivalent-depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Closed form with an equivalent depth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#equivalent-depth-of-layered-soil" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4496,8 +4518,11 @@ the angular frequency <span class="arithmatex">\(\omega = 2\pi f\)</span>. Its t
   <span class="arithmatex">\(L_{ij} = \frac{\mu_0}{4\pi}\int_i\int_j \frac{\mathrm d\mathbf l_i\cdot\mathrm d\mathbf l_j}{r}\)</span>,
   the magnetic flux that a unit current in one branch links with the other
   (<span class="arithmatex">\(\mu_0\)</span> the permeability of free space, <span class="arithmatex">\(r\)</span> the distance of the two
-  line elements). <code>groundfield</code> evaluates it in closed form for parallel,
-  skew, touching and coaxial pairs (Grover 1946). The self terms are those
+  line elements). <code>groundfield</code> evaluates it in closed form for parallel
+  pairs, for pairs that share an end point and for pairs that follow one
+  another on one axis (Grover 1946). All other pairs, skew and crossing
+  ones included, are integrated numerically
+  (<a href="#conductor-details">conductor details</a>). The self terms are those
   of a thin wire with the DC internal inductance <span class="arithmatex">\(\mu_0\ell/(8\pi)\)</span> of a
   solid round conductor of length <span class="arithmatex">\(\ell\)</span> (none for a cable shield,
   <code>conductor_type="cable_shield"</code>, a thin-walled tube). To <span class="arithmatex">\(L\)</span> belongs the
@@ -4772,8 +4797,8 @@ short lines, which stays; with the term the network above is 2.8 % off at
 30 / 1000, 30 / 200 and 1000 / 30 Ω·m against <code>empymod</code> 2.7.0 (exact
 layered half-space): the change of the mutual impedance from 0 to 50 Hz
 and 1 kHz agrees within 2 %. With <code>"dc"</code> its reactance is
-1.7 to 2.7 times too high over a conductive top layer and 15 … 18 % too
-low in 1000 / 30 Ω·m
+1.7 to 2.7 times the true one over a conductive top layer and 15 … 18 %
+too low in 1000 / 30 Ω·m
 (<code>tests/benchmarks/test_published_networks.py::test_lines_over_layered_soil_against_empymod</code>).</p>
 </details>
 <details class="note">
@@ -4945,8 +4970,9 @@ earth-return resistance of about <span class="arithmatex">\(\omega\mu_0/8\)</spa
 <p>Carson (1926) derived the earth-return impedance of a line over
 homogeneous earth as a correction to the impedance of the line and its
 <strong>anti-parallel</strong> image in a perfectly conducting plane. The correction is
-<span class="arithmatex">\((\omega\mu_0/\pi)(P + jQ)\)</span> per metre, where Carson's series <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(Q\)</span>
-depend on the dimensionless parameter <span class="arithmatex">\(a = D\sqrt{\omega\mu_0\sigma}\)</span> —
+<span class="arithmatex">\((\omega\mu_0/\pi)(P + jQ)\)</span> per metre, where <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(Q\)</span>, the real and the
+imaginary part of Carson's integral (his Eq. 29), depend on the
+dimensionless parameter <span class="arithmatex">\(a = D\sqrt{\omega\mu_0\sigma}\)</span> (his <span class="arithmatex">\(r\)</span>) —
 <span class="arithmatex">\(D\)</span> the distance between conductor and image, <span class="arithmatex">\(2h\)</span> for a self term at
 height or depth <span class="arithmatex">\(h\)</span> — and on the angle of the image direction. It is a
 per-metre result for infinitely long parallel horizontal wires, so
@@ -4990,13 +5016,20 @@ where it is accurate; for oblique or short conductors use <code>sommerfeld</code
 <p>On this baseline a 1 km isolated PEN reproduces <span class="arithmatex">\(l\,X'_\text{Carson}\)</span>
 within 1 %
 (<code>tests/test_inductive_solver_integration.py::test_carson_series_reactance_matches_carson</code>).
-Carson's small-<span class="arithmatex">\(a\)</span> series is evaluated to <span class="arithmatex">\(a^{12}\)</span> and the self-term
-quadrature at <span class="arithmatex">\(\theta = 0\)</span> to round-off, so the regime boundaries are
-continuous; the asymptotic expansion is used for <span class="arithmatex">\(a &gt; 15\)</span>.</p>
+<span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(Q\)</span> come from Carson's series (Eqs. 32 and 33, summed to
+<span class="arithmatex">\(a^{12}\)</span>) up to <span class="arithmatex">\(a = 0.25\)</span>, from a quadrature of the integral up to
+<span class="arithmatex">\(a = 15\)</span> and from his asymptotic form (Eqs. 36 and 37) above; image
+directions more than 80° off the vertical stay with the quadrature. Carson
+gives the asymptotic form for <span class="arithmatex">\(a &gt; 5\)</span> with terms up to <span class="arithmatex">\(a^{-5}\)</span>; the later
+switch and one more term, <span class="arithmatex">\(a^{-7}\)</span>, are choices of <code>groundfield</code>. <span class="arithmatex">\(P\)</span> and
+<span class="arithmatex">\(Q\)</span> are continuous at both limits to <span class="arithmatex">\(10^{-7}\)</span>. Up to 2026.12.0 the
+quadrature gave <span class="arithmatex">\(P = 0\)</span>, and mostly <span class="arithmatex">\(Q = 0\)</span> as well, for two wires whose
+horizontal distance is not zero but below about <span class="arithmatex">\(10^{-3}\)</span> of the sum of their
+heights: almost above each other, or side by side a few centimetres apart.</p>
 <p><code>carson_series</code> remains an approximation for short, inclined or buried
-conductors and for layered soil (an effective homogeneous conductivity
-is used); it is the fast choice for long parallel lines over homogeneous
-earth, not a replacement of <code>sommerfeld</code> in general.</p>
+conductors and for layered soil (it takes the resistivity <span class="arithmatex">\(\rho_1\)</span> of the
+upper layer and warns); it is the fast choice for long parallel lines over
+homogeneous earth, not a replacement of <code>sommerfeld</code> in general.</p>
 <p><strong>Networks of short cables.</strong> Tiled over the pieces of service drops
 that are shorter than the skin depth (30 … 60 m against 159 m at 1 kHz
 in 100 Ω·m), Carson's infinite-line correction overstates the earth
@@ -5054,6 +5087,26 @@ possibly with the opposite sign. Use <code>sommerfeld</code> for LV networks.</p
   −21.6 / −18.9 % (reference −18.9 %).</li>
 </ul>
 </details>
+<h3 id="closed-form-with-an-equivalent-depth">Closed form with an equivalent depth<a class="headerlink" href="#closed-form-with-an-equivalent-depth" title="Permanent link">&para;</a></h3>
+<p>For small <span class="arithmatex">\(a\)</span> Carson's series begins with <span class="arithmatex">\(P = \pi/8\)</span> and
+<span class="arithmatex">\(Q = \tfrac12\bigl(\tfrac12 - \gamma_E + \ln\tfrac{2}{a}\bigr)\)</span>, where
+<span class="arithmatex">\(\gamma_E = 0.5772\)</span> is Euler's constant (Eqs. 34 and 35). With these terms
+alone the height cancels against the image term, and the impedance per
+metre becomes</p>
+<div class="arithmatex">\[
+Z' = \frac{\omega\mu_0}{8} + j\,\frac{\omega\mu_0}{2\pi}\ln\frac{D_e}{d},
+\qquad
+D_e = 2\,e^{1/2 - \gamma_E}\sqrt{\frac{\rho}{\omega\mu_0}}
+= 658.87\,\sqrt{\frac{\rho}{f}}\ \text{m},
+\]</div>
+<p>with <span class="arithmatex">\(d\)</span> the geometric mean radius of a wire or the distance of two wires,
+<span class="arithmatex">\(\rho\)</span> in Ω·m and <span class="arithmatex">\(f\)</span> in Hz. <span class="arithmatex">\(D_e\)</span> is the equivalent earth-return depth.
+Carson's paper gives the series but no such depth; this form is the one of
+IEC 60909-3:2009, Equations (34) to (36), which writes <span class="arithmatex">\(\delta\)</span> for <span class="arithmatex">\(D_e\)</span>
+and rounds the factor <span class="arithmatex">\(2\,e^{1/2-\gamma_E} = 1.85138\)</span> to 1.851. The omitted
+terms make the resistance of one wire 0.6 % too high at <span class="arithmatex">\(a = 0.01\)</span> and 6 %
+at <span class="arithmatex">\(a = 0.1\)</span>. <code>groundfield.references.earth_return</code> evaluates the formula;
+the solver's models do not use it.</p>
 <h3 id="equivalent-depth-of-layered-soil">Equivalent depth of layered soil<a class="headerlink" href="#equivalent-depth-of-layered-soil" title="Permanent link">&para;</a></h3>
 <p>The complex-depth formulas of Dubanton and Deri replace a homogeneous
 earth by a perfectly conducting plane at the complex depth
@@ -5065,10 +5118,11 @@ impedance of the stack over <span class="arithmatex">\(j\omega\mu_0\)</span>, wh
 surface reflection coefficient to second order in the horizontal
 wavenumber. Over the 39 soils of the AP1 grid, 50 Hz … 1 kHz and 0.1 …
 1000 m, the earth-return correction of two overhead or buried wires is
-reproduced within a median of 2.2 % (the formula's own median error in
-homogeneous soil: 2.4 %), at most 28 … 33 % where the separation
-approaches <span class="arithmatex">\(\lvert p\rvert\)</span>; the homogeneous depth of <span class="arithmatex">\(\rho_1\)</span> is off by up
-to 2800 %. Method and numbers: <a href="../../reference/api/soil/#penetration-depth">Soil</a>.
+reproduced within a median of 2.2 % (the formula's own error in
+homogeneous soil: median 2.4 %, at most 13 %), at most 28 … 33 % where the
+separation approaches <span class="arithmatex">\(\lvert p\rvert\)</span>; the homogeneous depth of <span class="arithmatex">\(\rho_1\)</span> is
+off by up to 2800 %. Method and numbers:
+<a href="../../reference/api/soil/#penetration-depth">Soil</a>.
 The solver's models do not use it.</p>
 <h3 id="perfect-mirror">Perfect mirror<a class="headerlink" href="#perfect-mirror" title="Permanent link">&para;</a></h3>
 <p><code>perfect_mirror</code> treats the earth as a perfect magnetic mirror (additive
@@ -5210,9 +5264,10 @@ relative to the DC convention (<span class="arithmatex">\(R'_\text{dc}\)</span> 
 <span class="arithmatex">\(\mu_0/(8\pi)\)</span> already in <span class="arithmatex">\(L\)</span>). For 150 mm² aluminium the resistance rises
 by the factors 1.056, 1.231 and 1.550 at 250, 550 and 1000 Hz and the
 internal inductance falls to 0.740 of its DC value at 1 kHz
-(<code>tests/test_skin_effect.py</code>); the IEC 60287-1-1 skin factor agrees to
-about 1 %. A conductor without an <code>inductance_model</code> has no inductance
-at all, so only the resistance part applies to it. The default
+(<code>tests/test_skin_effect.py</code>). The skin factor of IEC 60287-1-1, three
+equations by the range of its argument <span class="arithmatex">\(x_s\)</span>, agrees with these values
+within 0.15 %. A conductor without an <code>inductance_model</code> has no
+inductance at all, so only the resistance part applies to it. The default
 <code>resistance_model="dc"</code> keeps the numbers and the JSON of earlier
 releases.</p>
 <details class="note">
@@ -5222,14 +5277,26 @@ releases.</p>
 <h2 id="validation">Validation<a class="headerlink" href="#validation" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Carson:</strong> the solver's 1 km PEN against <span class="arithmatex">\(l\,X'_\text{Carson}\)</span>
-  (test above); Carson's <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(Q\)</span> against an independent
-  <code>mpmath</code> quadrature across all regimes (<code>tests/test_carson_pq.py</code>).</li>
+  (test above). <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(Q\)</span> against the five examples (pp. 552–554) and
+  the curves (Figures 2 and 3) of the paper, against an independent
+  quadrature for <span class="arithmatex">\(a = 0.01\)</span> … 6, and against the closed form of the integral
+  in Struve and Neumann functions for <span class="arithmatex">\(a = 0.26\)</span> … 90 and angles from
+  <span class="arithmatex">\(10^{-9}\)</span> to 1.5707 rad; the asymptotic form against the quadrature at
+  <span class="arithmatex">\(a = 5\)</span> and 15 (<code>tests/test_carson_coupling.py</code>, <code>tests/test_carson_pq.py</code>).</li>
+<li><strong>Closed form with an equivalent depth:</strong> <code>references.earth_return</code>
+  against the first terms of Carson's series
+  (<code>tests/test_earth_return_benchmark.py</code>) and against Table 2 and the
+  examples of IEC 60909-3 (<code>tests/test_iec60909_3_benchmark.py</code>,
+  <a href="../published-networks/#reduction-factor-of-cable-sheaths-and-earth-wires">published networks</a>).</li>
 <li><strong>Sommerfeld against Pollaczek:</strong> benchmark B13 takes the per-metre
   series impedance of an isolated line from the difference of a 1600 m
   and an 800 m line (which cancels the end effects) and compares it with
   the conductor-earth loop impedance of <code>references.pollaczek</code>; the
   generated numbers are on the <a href="../validation/">validation page</a> (rows
-  <code>pollaczek_x</code>, <code>pollaczek_r</code>). Distant pair entries against an
+  <code>pollaczek_x</code>, <code>pollaczek_r</code>). <code>tests/test_earth_return_benchmark.py</code>
+  does the same with the assembled matrices of lines of 360 … 1000 m in
+  homogeneous and in two-layer soil: the reactance agrees within
+  <span class="arithmatex">\(10^{-4}\)</span>, the resistance is up to 1.8 % low. Distant pair entries against an
   independent quadrature: <code>tests/test_sommerfeld_accuracy.py</code>.</li>
 <li><strong><code>references.pollaczek</code></strong> itself uses the exact two-layer amplitude
   and the <span class="arithmatex">\(K_0\)</span> head and agrees with an independent boundary-value
@@ -5252,7 +5319,7 @@ finding 10.71.</p>
   return. <em>Bell System Technical Journal</em> 5(4), 539–554.</li>
 <li>Pollaczek, F. (1926). Über das Feld einer unendlich langen
   wechselstromdurchflossenen Einfachleitung. <em>Elektrische
-  Nachrichtentechnik</em> 3(9), 339–360.</li>
+  Nachrichtentechnik</em> 3(9), 339–359.</li>
 <li>Schelkunoff, S. A. (1934). The electromagnetic theory of coaxial
   transmission lines and cylindrical shields. <em>Bell System Technical
   Journal</em> 13(4), 532–579 (internal impedance of round conductors).</li>
@@ -5261,16 +5328,31 @@ finding 10.71.</p>
 <li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission Systems</em>.
   Dover, New York (mutual impedance of earthed lines: part per length and
   part of the ends).</li>
-<li>Wait, J. R. (1972). <em>Electromagnetic Waves in Stratified Media</em>.
-  Pergamon, Oxford (reflection coefficients of layered media).</li>
+<li>Dubanton, C. (1969). Calcul approché des paramètres primaires et
+  secondaires d'une ligne de transport, valeurs homopolaires. <em>EDF
+  Bulletin de la Direction des Études et Recherches</em>, série B, 1, 53–62.</li>
+<li>Wait, J. R. (1970). <em>Electromagnetic Waves in Stratified Media</em>, 2nd ed.
+  Pergamon, Oxford, ch. II (reflection coefficients of layered media).</li>
+<li>Deri, A., Tevan, G., Semlyen, A., &amp; Castanheira, A. (1981). The complex
+  ground return plane: a simplified model for homogeneous and multi-layer
+  earth return. <em>IEEE Trans. Power Apparatus and Systems</em> 100(8),
+  3686–3693.</li>
 <li>Dommel, H. W. (1986). <em>EMTP Theory Book</em>. Bonneville Power
   Administration, Portland (Carson's series coefficients and sign rule).</li>
+<li>Tsiamitros, D. A., Papagiannis, G. K., Labridis, D. P., &amp; Dokopoulos,
+  P. S. (2005). Earth return path impedances of underground cables for the
+  two-layer earth case. <em>IEEE Trans. Power Delivery</em> 20(3), 2174–2181
+  (two-layer amplitude of <code>references.pollaczek</code>, Eq. 8).</li>
 <li>Oeding, D., &amp; Oswald, B. R. (2016). <em>Elektrische Kraftwerke und Netze</em>,
   8th ed. Springer, Berlin (earth-return conductors; inductance
   references of <code>references.oeding</code>).</li>
-<li>IEC 60287-1-1. <em>Electric cables — Calculation of the current rating —
-  Part 1-1: Current rating equations (100 % load factor) and calculation
-  of losses — General</em>.</li>
+<li>IEC 60287-1-1:2023. <em>Electric cables — Calculation of the current
+  rating — Part 1-1: Current rating equations (100 % load factor) and
+  calculation of losses — General</em> (clause 5.1.3, skin effect factor).</li>
+<li>IEC 60909-3:2009. <em>Short-circuit currents in three-phase AC systems —
+  Part 3: Currents during two separate simultaneous line-to-earth short
+  circuits and partial short-circuit currents flowing through earth</em>
+  (Equations (34) to (36): closed form with an equivalent depth).</li>
 </ul>
 <p>Architecture decisions: <a href="../../adr/0003-distributed-conductor-model/">ADR-0003</a>
 (distributed conductors), <a href="../../adr/0004-inductive-coupling/">ADR-0004</a>

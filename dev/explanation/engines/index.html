@@ -4438,8 +4438,10 @@ rows are in the next section.</p>
 <p>Every engine is compared with references that do not use a groundfield
 solver (closed forms, an independent thin-wire solver, high-precision
 quadrature, the solid electrodes of <code>fem</code>) in the benchmark suite B1–B13 of
-the <a href="../validation/">validation page</a>. Typical deviations, signed where
-the sign is known:</p>
+the <a href="../validation/">validation page</a>. Examples and figures of standards and
+values of other programs are compared on the page
+<a href="../published-networks/">published earthing networks</a>. Typical deviations,
+signed where the sign is known:</p>
 <table>
 <thead>
 <tr>
@@ -4645,7 +4647,7 @@ chain.</p>
   9 626 segments. With inductive conductors it factorises once per frequency
   (twice the time of <code>image</code> for 11 frequencies above).</li>
 <li><strong><code>image_2layer</code> pays for contrast and thin top layers.</strong> The image
-  series needs 20 terms at <span class="arithmatex">\(\lvert K\rvert\)</span> = 0.5 and 277 at 0.94; a
+  series needs 20 terms at <span class="arithmatex">\(\lvert K\rvert\)</span> = 0.5 and 277 at 0.942; a
   40-house network of the <a href="../performance/">performance page</a> takes 3.2 s
   in 500 / 100 Ω·m with <span class="arithmatex">\(h_1\)</span> = 5 m and 4.0 s in 1000 / 30 Ω·m with
   <span class="arithmatex">\(h_1\)</span> = 1.5 m, where <code>Engine.image_far_field = "point"</code> brings it to 2.0 s
@@ -4698,7 +4700,7 @@ an electrode is one equipotential body (a 300 m strip in 100 Ω·m reads 18 % to
 <tbody>
 <tr>
 <td>touch, step and mesh voltages within 5 m of grids, stars, strip ends, open polylines, bonded clusters</td>
-<td>grid corner +5.2 % / −11 %, star tip +9.2 % / −23 % (touch / step)</td>
+<td>corner of a 20 m grid +5.2 % / −11 %, of 70 m grids up to +18 % / −29 %, star tip +9.2 % / −23 % (touch 1 m outside / step)</td>
 <td><code>UniformCurrentFieldWarning</code></td>
 <td><code>mom</code></td>
 </tr>
@@ -4959,8 +4961,9 @@ coefficient of the stack below the first interface, built bottom-up from
 the interface coefficients <span class="arithmatex">\(K_i = (\rho_{i+1}-\rho_i)/(\rho_{i+1}+\rho_i)\)</span>.
 For one layer <span class="arithmatex">\(\Gamma_1 = 0\)</span> and <span class="arithmatex">\(G\)</span> is the point source plus its air
 image; for two layers <span class="arithmatex">\(\Gamma_1 = K_1\)</span> is constant and the denominator
-expands into the Tagg / Sunde image series; for three and more layers no
-closed form exists and the integral is evaluated numerically. The engines
+expands into the Tagg / Sunde image series; for three and more layers
+<span class="arithmatex">\(\Gamma_1\)</span> depends on <span class="arithmatex">\(\lambda\)</span>, the images multiply with every layer, and the
+integral is evaluated numerically. The engines
 differ in how they evaluate <span class="arithmatex">\(G\)</span> and in how they discretise the electrodes.</p>
 <h3 id="two-current-models">Two current models<a class="headerlink" href="#two-current-models" title="Permanent link">&para;</a></h3>
 <p>All integral engines discretise every wire into straight segments of
@@ -4976,7 +4979,7 @@ interfaces). They then differ in the unknowns:</p>
   handful per electrode, the reaction matrix is reduced with length
   weights to a wire-by-wire multiport matrix, and the solve is cheap. The
   ansatz is exact for a ring by symmetry and good for impedances of
-  compact electrodes (grids 0.4 … 0.7 % above one current per segment); it
+  compact electrodes (grids 0.4 … 0.9 % above one current per segment); it
   misplaces current along each wire — towards the tips of a star and the
   ends of a strip — which matters for surface potentials near the
   electrode (touch and step voltages) more than for impedances.</li>
@@ -5176,7 +5179,7 @@ removed no earlier than 2027.5.</p>
   the same reaction matrix as <code>mom</code> (to 4e-16) and now runs <code>mom</code>.</li>
 <li><strong><code>image_nlayer</code></strong> routed a layered soil with one or two distinct layers
   to <code>image</code> / <code>image_2layer</code> and rejected three. <code>image</code> does the routing
-  itself; a real image series for <span class="arithmatex">\(n \ge 3\)</span> (Stefanescu's construction)
+  itself; a real image series for <span class="arithmatex">\(n \ge 3\)</span> (Stefanesco's construction)
   is not implemented (ADR-0002), use <code>mom_sommerfeld</code>.</li>
 </ul>
 <p>Layer stacks are canonicalised before they reach a backend: zero-thickness
@@ -5187,10 +5190,10 @@ homogeneous soil they are (benchmark B9).</p>
 <ul>
 <li>Sommerfeld, A. (1909). Über die Ausbreitung der Wellen in der drahtlosen
   Telegraphie. <em>Annalen der Physik</em> 28(4), 665–736.</li>
-<li>Stefanescu, S. S., &amp; Schlumberger, C. (1930). Sur la distribution
-  électrique potentielle autour d'une prise de terre ponctuelle dans un
-  terrain à couches horizontales, homogènes et isotropes. <em>Journal de
-  Physique et le Radium</em> 1.</li>
+<li>Stefanesco, S., Schlumberger, C., &amp; Schlumberger, M. (1930). Sur la
+  distribution électrique potentielle autour d'une prise de terre
+  ponctuelle dans un terrain à couches horizontales, homogènes et
+  isotropes. <em>Journal de Physique et le Radium</em> 1(4), 132–140.</li>
 <li>Tagg, G. F. (1964). <em>Earth Resistances</em>. George Newnes, London.</li>
 <li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission Systems</em>.
   Dover, New York (first edition Van Nostrand, 1949).</li>
@@ -5198,8 +5201,8 @@ homogeneous soil they are (benchmark B9).</p>
   Macmillan, New York.</li>
 <li>Li, Z.-X., Chen, W., Fan, J.-B., &amp; Lu, J. (2006). A novel mathematical
   modeling of grounding system buried in multilayer earth. <em>IEEE
-  Transactions on Power Delivery</em> 21(3) (quasi-static complex images, the
-  method behind the deprecated <code>cim</code>).</li>
+  Transactions on Power Delivery</em> 21(3), 1267–1272 (quasi-static complex
+  images, the method behind the deprecated <code>cim</code>).</li>
 <li>Hua, Y., &amp; Sarkar, T. K. (1990). Matrix pencil method for estimating
   parameters of exponentially damped/undamped sinusoids in noise. <em>IEEE
   Transactions on Acoustics, Speech, and Signal Processing</em> 38(5) (the fit

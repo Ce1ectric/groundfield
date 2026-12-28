@@ -2343,6 +2343,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4352,6 +4374,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4383,7 +4427,7 @@
 <tbody>
 <tr>
 <td><strong>Status</strong></td>
-<td>Accepted — amended 2026-07-09 (audit WP-E) and 2026-07-30 (review pass 9, F17/F34/F39); see the amendments at the end of this document, which supersede the selection heuristic below; amended 2026.11 (review pass 10: deprecated names, point matching, fem experimental, benchmark suite); the kernel of <code>mom</code> changed on 2026-12-26 (note below)</td>
+<td>Accepted — amended 2026-07-09 (audit WP-E) and 2026-07-30 (review pass 9, F17/F34/F39); see the amendments at the end of this document, which supersede the selection heuristic below; amended 2026.11 (review pass 10: deprecated names, point matching, fem experimental, benchmark suite); the kernel of <code>mom</code> changed on 2026-12-26 (note below); the integral of the layered kernel corrected and the references added 2026-12-28</td>
 </tr>
 <tr>
 <td><strong>Date</strong></td>
@@ -4442,15 +4486,14 @@ that is enough. Two outstanding issues motivate this ADR:</p>
 Li 2006, Zou 2015, Dan 2021) yielded four method families that map
 cleanly onto the existing <code>groundfield</code> data model:</p>
 <ul>
-<li><strong>Image-charge series</strong> (Tagg/Sunde 2-layer; Stefanescu/Sunde n-layer).</li>
+<li><strong>Image-charge series</strong> (Tagg/Sunde 2-layer; Stefanesco/Sunde n-layer).</li>
 <li><strong>Complex Image Method</strong> (matrix-pencil or segmented-sampling
   least-squares fit of <span class="arithmatex">\(\Gamma_1(\lambda)\)</span>).</li>
 <li><strong>Direct Sommerfeld quadrature</strong>, optionally with the Zou et al.
   complex integration path.</li>
-<li><strong>Boundary-element method</strong> (Colominas) and <strong>finite-element
-  method</strong> (Güemes), each adding either a different test-function
-  weighting (collocation vs. Galerkin) or a different problem form
-  (volume PDE vs. integral equation).</li>
+<li><strong>Boundary-element method</strong> (Colominas), an integral equation with
+  Galerkin weighting, and <strong>finite-element method</strong> (Güemes), a
+  different problem form (volume PDE instead of an integral equation).</li>
 </ul>
 <h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
 <p><code>groundfield</code> ships eight backends arranged in three families:</p>
@@ -4513,21 +4556,30 @@ reject <code>n ≥ 3</code>), and item 2 overstates the cross-check value of
 </div>
 <h2 id="mathematical-physical-model">Mathematical / physical model<a class="headerlink" href="#mathematical-physical-model" title="Permanent link">&para;</a></h2>
 <p>All seven layered engines evaluate the same Sommerfeld integral of
-the quasi-static layered Green's function</p>
+the quasi-static layered Green's function. With the source at the
+depth <span class="arithmatex">\(z_s\)</span> and the field point at the depth <span class="arithmatex">\(z\)</span>, both in the upper
+layer (<span class="arithmatex">\(z\)</span> positive into the soil, <span class="arithmatex">\(s\)</span> the horizontal distance), it is</p>
 <div class="arithmatex">\[
 \varphi(s, z) \;=\; \frac{\rho_1\, I}{4\pi}
-\int_0^{\infty} \bigl[
-  e^{-\lambda |z - z_s|}
-+ \Gamma_1(\lambda)\, e^{-\lambda (z + z_s)}
-\bigr]\, J_0(\lambda s)\, d\lambda,
+\int_0^{\infty} \frac{N(\lambda)}{D(\lambda)}\,
+J_0(\lambda s)\, d\lambda,
+\]</div>
+<div class="arithmatex">\[
+\begin{aligned}
+N &amp;= e^{-\lambda |z - z_s|} + e^{-\lambda (z + z_s)}
++ \Gamma_1(\lambda)\bigl[e^{-\lambda (2h_1 - |z - z_s|)}
++ e^{-\lambda (2h_1 - z - z_s)}\bigr], \\
+D &amp;= 1 - \Gamma_1(\lambda)\, e^{-2\lambda h_1},
+\end{aligned}
 \]</div>
 <p>with the recursive upward reflection <span class="arithmatex">\(\Gamma_1(\lambda)\)</span> built bottom
 up from the per-interface Fresnel coefficients
-<span class="arithmatex">\(K_i = (\rho_{i+1} - \rho_i)/(\rho_{i+1} + \rho_i)\)</span>. Differences
-between the engines lie purely in the numerical strategy used to
-evaluate the integral (real images, complex images, quadrature,
-volume PDE). The frequency band targeted by <code>groundfield</code> is
-<span class="arithmatex">\(f &lt; 1\,\text{kHz}\)</span>, where the quasi-static formulation is valid.</p>
+<span class="arithmatex">\(K_i = (\rho_{i+1} - \rho_i)/(\rho_{i+1} + \rho_i)\)</span>; for two layers
+<span class="arithmatex">\(\Gamma_1 = K_1\)</span>. Differences between the engines lie purely in the
+numerical strategy used to evaluate the integral (real images, complex
+images, quadrature, volume PDE). The frequency band targeted by
+<code>groundfield</code> is <span class="arithmatex">\(f &lt; 1\,\text{kHz}\)</span>, where the quasi-static
+formulation is valid.</p>
 <h2 id="cross-validation-envelope">Cross-validation envelope<a class="headerlink" href="#cross-validation-envelope" title="Permanent link">&para;</a></h2>
 <p>For simple configurations all engines must agree within tightly
 defined tolerances (codified in
@@ -4733,7 +4785,7 @@ amendments no longer described the code. Decisions of release 2026.11:</p>
    <code>image_nlayer</code>'s routing is done by <code>image</code>. The complex-image fit
    (<code>fit_complex_images</code>) stays available as an analysis function and
    reports convergence only when its maximum error meets the tolerance
-   (10.49). The rationale for not implementing Stefanescu's <span class="arithmatex">\(n \ge 3\)</span>
+   (10.49). The rationale for not implementing Stefanesco's <span class="arithmatex">\(n \ge 3\)</span>
    series stands.</li>
 <li><strong>One point-matching scheme.</strong> <code>mom</code> is collocation with pulse basis,
    delta testing and a point-source near field — not Galerkin (10.31) —
@@ -4845,6 +4897,62 @@ stated):</p>
   equalising currents at one potential, its net current is exactly zero;</li>
 <li>the solve costs the same: 1440 … 4200 segments of 40 … 100 m grids
   0.76 … 1.86 s and 235 … 505 MB with either owner model.</li>
+</ul>
+<h2 id="corrections-2026-12-28">Corrections (2026-12-28)<a class="headerlink" href="#corrections-2026-12-28" title="Permanent link">&para;</a></h2>
+<p>The places above are corrected in the text. The decision does not
+change.</p>
+<ul>
+<li><strong>Integral of the layered kernel</strong> ("Mathematical / physical model").
+  The integrand held the direct term and one image family
+  <span class="arithmatex">\(\Gamma_1(\lambda)\,e^{-\lambda(z+z_s)}\)</span> only. That is the incomplete
+  kernel that the amendment of 2026-07-09 (item 2) names as the error of
+  the old <span class="arithmatex">\(n \ge 3\)</span> path. The image in the soil surface, the two terms with
+  <span class="arithmatex">\(2h_1\)</span> and the denominator of the multiple reflections were missing. The
+  text now shows the kernel of <code>solver/_layered.py</code>; for two layers its
+  expansion in powers of <span class="arithmatex">\(\Gamma_1 e^{-2\lambda h_1}\)</span> is the image series
+  of <a href="../0001-two-layer-method/">ADR-0001</a>.</li>
+<li><strong>Method of Colominas</strong> ("Context"). The text set the boundary-element
+  method apart from the method of moments by collocation. Colominas uses
+  Galerkin weighting.</li>
+<li><strong>References.</strong> The works named in "Context" had no entries; the list
+  below gives them. The journal prints the name Stefanesco, not
+  Stefanescu.</li>
+</ul>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<p>The works named in "Context". Tagg and Sunde stand in the list of
+<a href="../0001-two-layer-method/">ADR-0001</a>.</p>
+<ul>
+<li>Stefanesco, S., Schlumberger, C., &amp; Schlumberger, M. (1930). Sur la
+  distribution électrique potentielle autour d'une prise de terre
+  ponctuelle dans un terrain à couches horizontales, homogènes et
+  isotropes. <em>Journal de Physique et le Radium</em> 1(4), 132–140.</li>
+<li>Dawalibi, F. P., &amp; Barbeito, N. (1991). Measurements and computations of
+  the performance of grounding systems buried in multilayer soils. <em>IEEE
+  Transactions on Power Delivery</em> 6(4), 1483–1490.</li>
+<li>Meliopoulos, A. P. S., Xia, F., Joy, E. B., &amp; Cokkinides, G. J. (1993).
+  An advanced computer model for grounding system analysis. <em>IEEE
+  Transactions on Power Delivery</em> 8(1), 13–23.</li>
+<li>Güemes, J. A., &amp; Hernando, F. E. (2004). Method for calculating the
+  ground resistance of grounding grids using FEM. <em>IEEE Transactions on
+  Power Delivery</em> 19(2), 595–600.</li>
+<li>Li, Z.-X., Chen, W., Fan, J.-B., &amp; Lu, J. (2006). A novel mathematical
+  modeling of grounding system buried in multilayer earth. <em>IEEE
+  Transactions on Power Delivery</em> 21(3), 1267–1272.</li>
+<li>Colominas, I., Navarrina, F., &amp; Casteleiro, M. (2007). Numerical
+  simulation of transferred potentials in earthing grids considering
+  layered soil models. <em>IEEE Transactions on Power Delivery</em> 22(3),
+  1514–1522.</li>
+<li>Colominas, I., París, J., Navarrina, F., &amp; Casteleiro, M. (2012).
+  Improvement of the computer methods for grounding analysis in layered
+  soils by using high-efficient convergence acceleration techniques.
+  <em>Advances in Engineering Software</em> 44(1), 80–91.</li>
+<li>Zou, J., Du, X., &amp; Zhou, C. (2015). Fast calculation of the Green
+  function of a point current source in a horizontal layered soil with a
+  new complex path and its application in grounding system. <em>IEEE
+  Transactions on Magnetics</em> 51(3), 1–4.</li>
+<li>Dan, Y., Zhang, Z., Duanmu, Z., Deng, J., &amp; Li, Y. (2021). Segmented
+  sampling least squares algorithm for Green's function of arbitrary
+  layered soil. <em>IEEE Transactions on Power Delivery</em> 36(3), 1482–1490.</li>
 </ul>
 
 

@@ -4591,9 +4591,12 @@ U_T = \varphi_E - \varphi(\text{foot}),
 <p>and a person walking near the electrode bridges the <strong>step voltage</strong>
 between two points 1 m apart, <span class="arithmatex">\(U_S = \varphi(\mathbf p_1) -
 \varphi(\mathbf p_2)\)</span>. These are the <em>prospective</em> values (no body
-current flowing); EN 50522 relates them to the permissible body
-voltage through the fault duration <span class="arithmatex">\(t_f\)</span> and the resistances of
-hands, feet, shoes and surface layer.</p>
+current flowing). EN 50522 gives a permissible touch voltage <span class="arithmatex">\(U_{Tp}\)</span>
+that falls with the fault duration <span class="arithmatex">\(t_f\)</span>; additional resistances (hands,
+shoes, the ground under the feet) raise it to the permissible prospective
+touch voltage <span class="arithmatex">\(U_{vTp}\)</span>. <span class="arithmatex">\(U_T\)</span> stands here for the prospective touch
+voltage <span class="arithmatex">\(U_{vT}\)</span> of the standard (nobody touching), which lies above the
+voltage under body current.</p>
 <p>The touched parts are the accessible metal parts above ground. Where
 they are known, <code>gf.touch_voltage_at_part</code> puts the feet on the circle
 of radius <code>distance</code> (1 m) around a part bonded to an electrode or a
@@ -4726,7 +4729,7 @@ straight wire — each line of the grid carries its own current per
 metre, uniform along it), the <code>mom</code> backend (a separate current on
 every segment, so the current can also crowd along each wire towards
 the edges and corners) and Sverak's formula
-of IEEE Std 80 (Eq. 57, an empirical closed form for grids),</p>
+of IEEE Std 80-2013 (Eq. 57, an empirical closed form for grids),</p>
 <div class="arithmatex">\[
 R_g = \rho\left[\frac{1}{L_T} + \frac{1}{\sqrt{20A}}\left(1 +
 \frac{1}{1 + h\sqrt{20/A}}\right)\right].
@@ -5656,9 +5659,10 @@ true RMS over the spectrum:                  96.55 V
 <div class="jp-InputPrompt jp-InputArea-prompt">
 </div>
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>EN 50522's limits are 50 Hz values; comparing a spectrum RMS with
-<span class="arithmatex">\(U_{Tp}\)</span> ignores that the body tolerates more current at higher
-frequencies (IEC 60479-2), which is on the safe side.</p>
+<p>EN 50522 gives its limits for AC up to 60 Hz. Comparing a spectrum RMS
+with <span class="arithmatex">\(U_{Tp}\)</span> is an approximation: it ignores that the body tolerates more
+current at higher frequencies (IEC 60479-2), and also that its impedance
+falls with the frequency, so that the same voltage drives more current.</p>
 <h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>touch_voltage_at_part</code> evaluates the touch voltage at a touch point,

@@ -5126,7 +5126,7 @@ fig.tight_layout()</div>
   station, the impedance the fault current meets: the station, every house
   and both cabinets in parallel through the PEN.</li>
 </ul>
-<p>The <strong>split factor</strong> <span class="arithmatex">\(s\)</span> is the share of <span class="arithmatex">\(I_E\)</span> that leaves the soil through
+<p>The <strong>split factor</strong> <span class="arithmatex">\(s\)</span> is the share of <span class="arithmatex">\(I_E\)</span> that enters the soil through
 the station's own electrodes (T03).</p>
 </div>
 </div>
@@ -5268,7 +5268,7 @@ assert abs(share["houses"]) &gt; 0.95</div>
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>The station earth alone has about 9.9 Ω. Connected to the network, the
 fault current meets 0.29 Ω, 2.9 % of that: the network lowers the
-impedance by a factor of 34. Only 1.75 % of <span class="arithmatex">\(I_E\)</span> leaves the soil at the
+impedance by a factor of 34. Only 1.75 % of <span class="arithmatex">\(I_E\)</span> enters the soil at the
 station's own electrodes, 98 % at the houses. The PEN puts the station and
 the 30 foundations in parallel; together they cover about 240 m × 70 m,
 and at that size the current reaches the conductive bottom layer (the
@@ -5568,7 +5568,9 @@ network at 2.4 Ω.</p>
 potential of the station earth against remote earth. A person who touches
 an accessible metal part bonded to an earth electrode and stands 1 m from
 it bridges the <strong>touch voltage</strong> <span class="arithmatex">\(U_T = \varphi_\mathrm{part} -
-\varphi_\mathrm{feet}\)</span> (the prospective value, see T08). The touch points:</p>
+\varphi_\mathrm{feet}\)</span> (see T08). <span class="arithmatex">\(U_T\)</span> stands here for the prospective
+value <span class="arithmatex">\(U_{vT}\)</span> of EN 50522 (nobody touching), which lies above the voltage
+under body current. The touch points:</p>
 <ul>
 <li>the <strong>station housing</strong>, 3 m × 2.5 m in the centre of the ring: feet 1 m
   from the middle of each wall, all round, none inside the housing;</li>
@@ -5782,9 +5784,9 @@ with the network    0.2902       0.0667      0.1518         0.2234  V/A
 </div>
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>Two fault scenarios show what these per-ampere values mean. <span class="arithmatex">\(I_E\)</span> is the
-part of the earth-fault current that flows into this earthing system; the
-share that the screens of the MV cables carry back (the reduction factor)
-is not computed by groundfield and is assumed to be taken off already. The
+part of the earth-fault current that flows into this earthing system. The
+MV cables are not modelled, so their reduction factor, which takes off the
+share that their screens carry back, is assumed to be applied already. The
 permissible touch voltage <span class="arithmatex">\(U_{Tp}\)</span> comes from the library's EN 50522 curve
 (<code>gf.permissible_touch_voltage_en50522</code>).</p>
 <table>
@@ -6952,7 +6954,7 @@ that bear on this example:</p>
 <ul>
 <li><strong>Global earthing.</strong> The 30-house network lowers the impedance at the
   station from 9.9 Ω (the station alone) to 0.29 Ω at 50 Hz, 2.9 %; 98 % of
-  the fault current leaves the soil at the houses. In five soils of the AP1
+  the fault current enters the soil at the houses. In five soils of the AP1
   grid the ratio is 2.3 to 14 %; the bottom layer matters more for the
   network than for the station alone.</li>
 <li><strong>Earth fault.</strong> With the network the EPR is 0.29 V/A; the touch
@@ -6988,8 +6990,9 @@ that bear on this example:</p>
 <li><strong>Only this LV network.</strong> Water pipes, other utilities, neighbouring LV
   networks and the houses' own installations are not part of the model.</li>
 <li><strong>Touch voltages are prospective proxies.</strong> Feet 1 m from the station
-  walls and the house foundations stand for the real touch points; no body,
-  shoe or surface-layer resistance is included. Step voltages are not
+  walls and the house foundations stand for the real touch points; no shoe
+  or surface-layer resistance is included (the body impedance is contained
+  in <span class="arithmatex">\(U_{Tp}\)</span>). Step voltages are not
   assessed (<a href="../../tutorials/T08_touch_and_step_assessment/">T08</a> shows
   how), nor are the stress voltages on the LV installations.</li>
 <li><strong>EN 50522</strong> enters only through the library's permissible touch voltage

@@ -2262,10 +2262,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#option-c-complex-image-method-chow-salama" class="md-nav__link">
+  <a href="#option-c-complex-image-method-chow-yang-srivastava" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Option C — Complex-image method (Chow / Salama)
+        Option C — Complex-image method (Chow, Yang &amp; Srivastava)
       
     </span>
   </a>
@@ -2376,6 +2376,17 @@
     <span class="md-ellipsis">
       
         Amendment 2026.11 (wave 3) — the image series with the line kernel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
       
     </span>
   </a>
@@ -4377,10 +4388,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#option-c-complex-image-method-chow-salama" class="md-nav__link">
+  <a href="#option-c-complex-image-method-chow-yang-srivastava" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Option C — Complex-image method (Chow / Salama)
+        Option C — Complex-image method (Chow, Yang &amp; Srivastava)
       
     </span>
   </a>
@@ -4498,6 +4509,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#references" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4539,7 +4561,7 @@
 <tbody>
 <tr>
 <td><strong>Status</strong></td>
-<td>Accepted</td>
+<td>Accepted — formulas and references corrected 2026-12-28 (see the section near the end)</td>
 </tr>
 <tr>
 <td><strong>Date</strong></td>
@@ -4592,14 +4614,23 @@ existing <code>image</code> backend and therefore Dwight 1936.</p>
 <h3 id="option-a-image-charge-series-tagg-sunde">Option A — Image-charge series (Tagg / Sunde)<a class="headerlink" href="#option-a-image-charge-series-tagg-sunde" title="Permanent link">&para;</a></h3>
 <p>A point current source at depth <span class="arithmatex">\(z_s\)</span> in the upper layer produces a
 potential field that can be expressed as an <strong>infinite series</strong> of
-real and mirrored point sources:</p>
+real and mirrored point sources. At the horizontal distance <span class="arithmatex">\(s\)</span> and
+the depth <span class="arithmatex">\(z\)</span> in the upper layer (<span class="arithmatex">\(z\)</span> positive into the soil):</p>
 <div class="arithmatex">\[
-\varphi(\mathbf{r}) = \frac{\rho_1\,I}{4\pi}\sum_{n=0}^{\infty} K^n\,
-\Bigl(\frac{1}{r_n^{(1)}} + \frac{1}{r_n^{(2)}}
-+ \frac{1}{r_n^{(3)}} + \frac{1}{r_n^{(4)}}\Bigr),
+\varphi = \frac{\rho_1\,I}{4\pi}\Bigl[
+\frac{1}{r_0^{+}} + \frac{1}{r_0^{-}}
++ \sum_{n=1}^{\infty} K^n\,
+\Bigl(\frac{1}{r_n^{++}} + \frac{1}{r_n^{+-}}
++ \frac{1}{r_n^{-+}} + \frac{1}{r_n^{--}}\Bigr)\Bigr],
+\]</div>
+<div class="arithmatex">\[
+r_0^{\pm} = \sqrt{s^2 + (z \mp z_s)^2}, \qquad
+r_n^{\sigma\tau} = \sqrt{s^2 + (z - \sigma\,2nh_1 - \tau z_s)^2},
+\quad \sigma, \tau = \pm 1,
 \]</div>
 <p>with the reflection coefficient <span class="arithmatex">\(K = (\rho_2 - \rho_1)/(\rho_2 +
-\rho_1)\)</span> and the four image distances <span class="arithmatex">\(r_n^{(k)}\)</span> that follow from
+\rho_1)\)</span>. The source and its image in the soil surface (<span class="arithmatex">\(n = 0\)</span>) count
+once each. Every further <span class="arithmatex">\(n\)</span> adds four images, which follow from
 recursive mirroring at the soil surface and the layer interface.</p>
 <table>
 <thead>
@@ -4611,7 +4642,7 @@ recursive mirroring at the soil surface and the layer interface.</p>
 <tbody>
 <tr>
 <td>Accuracy</td>
-<td>Closed form, exponential convergence in <span class="arithmatex">\(\|K\|\)</span>. For <span class="arithmatex">\(\|K\| \le 0.99\)</span> ~20-50 terms reach <span class="arithmatex">\(10^{-4}\)</span>.</td>
+<td>Closed form, geometric convergence in <span class="arithmatex">\(K\)</span>. The tail bound <span class="arithmatex">\(\lvert K\rvert^{n+1}/(1-\lvert K\rvert)\)</span> of the weights falls below <span class="arithmatex">\(10^{-4}\)</span> after 14 terms for <span class="arithmatex">\(\lvert K\rvert = 0.5\)</span>, 48 for 0.8, 109 for 0.9 and about 1400 for 0.99.</td>
 </tr>
 <tr>
 <td>Complexity</td>
@@ -4653,16 +4684,25 @@ recursive mirroring at the soil surface and the layer interface.</p>
   models Sommerfeld is the right approach.</li>
 </ul>
 <h3 id="option-b-mom-with-sommerfeld-quadrature">Option B — MoM with Sommerfeld quadrature<a class="headerlink" href="#option-b-mom-with-sommerfeld-quadrature" title="Permanent link">&para;</a></h3>
-<p>The Green's function for a layered half-space is a Hankel transform:</p>
+<p>The Green's function for a layered half-space is a Hankel transform.
+With the source and the field point in the upper layer, at the
+horizontal distance <span class="arithmatex">\(s\)</span>:</p>
 <div class="arithmatex">\[
-G(\rho, z; z_s) = \frac{1}{4\pi}\int_0^\infty
-\Bigl(e^{-|z-z_s|\lambda} + R(\lambda)\,e^{-(z+z_s)\lambda}\Bigr)
-J_0(\lambda \rho)\,d\lambda,
+G(s, z; z_s) = \frac{\rho_1}{4\pi}\int_0^\infty
+\frac{N(\lambda)}{D(\lambda)}\,J_0(\lambda s)\,d\lambda,
 \]</div>
-<p>with <span class="arithmatex">\(R(\lambda)\)</span> derived from the layer reflection ratios. Evaluation
-through numerical quadrature (e.g. Gauss-Bessel, or Anderson 1979 /
-Talman). Around it: a Galerkin MoM on the discretised electrode
-surfaces.</p>
+<div class="arithmatex">\[
+\begin{aligned}
+N &amp;= e^{-\lambda|z-z_s|} + e^{-\lambda(z+z_s)}
++ \Gamma_1\bigl[e^{-\lambda(2h_1-|z-z_s|)}
++ e^{-\lambda(2h_1-z-z_s)}\bigr],\\
+D &amp;= 1 - \Gamma_1\,e^{-2\lambda h_1},
+\end{aligned}
+\]</div>
+<p>with <span class="arithmatex">\(\Gamma_1(\lambda)\)</span> derived from the layer reflection ratios (the
+constant <span class="arithmatex">\(K\)</span> for two layers). Evaluation through numerical quadrature
+(e.g. Gauss-Bessel, or digital filters). Around it: a Galerkin
+MoM on the discretised electrode surfaces.</p>
 <table>
 <thead>
 <tr>
@@ -4693,18 +4733,18 @@ surfaces.</p>
 </tr>
 <tr>
 <td>Validation path</td>
-<td>Limit <span class="arithmatex">\(\rho_1 = \rho_2 \Rightarrow R(\lambda) = 0\)</span> ⇒ exact reduction to the 1/r kernel ⇒ Dwight.</td>
+<td>Limit <span class="arithmatex">\(\rho_1 = \rho_2 \Rightarrow \Gamma_1 = 0\)</span> leaves the source and its image in the soil surface ⇒ exact reduction to the homogeneous half-space kernel ⇒ Dwight.</td>
 </tr>
 <tr>
 <td>Sources</td>
-<td>Sommerfeld 1909 / 1949; Visacro 2007; Chow &amp; Salama 1989.</td>
+<td>Sommerfeld 1909.</td>
 </tr>
 </tbody>
 </table>
 <p><strong>Pros:</strong></p>
 <ul>
 <li>Generic approach, <strong>directly extendable</strong> to <span class="arithmatex">\(n\)</span> layers and later
-  to frequency-dependent soil (Visacro / Alipio).</li>
+  to frequency-dependent soil (Alipio &amp; Visacro 2013).</li>
 <li>Provides correct <strong>self-action</strong> through line integrals instead of
   the midpoint approximation. This removes the residual ~5 % bias
   against Dwight that the current <code>image</code> backend carries.</li>
@@ -4720,7 +4760,7 @@ surfaces.</p>
 <li>Singularity handling at <span class="arithmatex">\(\lambda \to 0\)</span> and <span class="arithmatex">\(\lambda \to \infty\)</span>
   must be done carefully.</li>
 </ul>
-<h3 id="option-c-complex-image-method-chow-salama">Option C — Complex-image method (Chow / Salama)<a class="headerlink" href="#option-c-complex-image-method-chow-salama" title="Permanent link">&para;</a></h3>
+<h3 id="option-c-complex-image-method-chow-yang-srivastava">Option C — Complex-image method (Chow, Yang &amp; Srivastava)<a class="headerlink" href="#option-c-complex-image-method-chow-yang-srivastava" title="Permanent link">&para;</a></h3>
 <p>The exact Green's function is approximated by a <strong>finite sum of
 complex point sources</strong>:</p>
 <div class="arithmatex">\[
@@ -4816,9 +4856,14 @@ networks.</p>
 </ul>
 <h3 id="option-e-ieee-std-80-approximations">Option E — IEEE Std 80 approximations<a class="headerlink" href="#option-e-ieee-std-80-approximations" title="Permanent link">&para;</a></h3>
 <p>Integral / mean-potential formulas for mesh and mesh-with-rod
-electrodes (<span class="arithmatex">\(R = R_g + R_t + R_m\)</span>). Only works for the <strong>standard
-geometries</strong> covered by IEEE Std 80 (rectangular meshes with uniform
-spacing).</p>
+electrodes. The mesh (<span class="arithmatex">\(R_1\)</span>) and the rods (<span class="arithmatex">\(R_2\)</span>) are two electrodes
+in parallel that are coupled by their mutual resistance <span class="arithmatex">\(R_m\)</span> (Schwarz;
+IEEE Std 80-2013, Eq. (58)):</p>
+<div class="arithmatex">\[
+R = \frac{R_1 R_2 - R_m^2}{R_1 + R_2 - 2R_m}.
+\]</div>
+<p>Only works for the <strong>standard geometries</strong> covered by IEEE Std 80
+(rectangular meshes with uniform spacing).</p>
 <p><strong>Pros:</strong> quick, widely used in industry.
 <strong>Cons:</strong> no generality, no value-add for the research work.</p>
 <h2 id="trade-off-analysis">Trade-off analysis<a class="headerlink" href="#trade-off-analysis" title="Permanent link">&para;</a></h2>
@@ -4827,15 +4872,11 @@ With only one backend in <code>groundfield</code>, every systematic deviation
 (model error, sign error in the reflection coefficient, quadrature
 error) <strong>cannot be detected internally</strong> — only through comparison
 against literature reference cases and ultimately against
-<code>groundinsight</code> as the downstream consumer. The modelling literature
-(Visacro 2017; Alipio 2014) shows that such errors are common in
-solver implementations and only surface through cross-method
-comparisons.</p>
+<code>groundinsight</code> as the downstream consumer. Such errors are easily
+made and mostly surface only when two methods are compared.</p>
 <p>Therefore: <strong>two engines, distinct method families, both validated
 against Dwight in the homogeneous limit.</strong> Tagg / Sunde is the
-natural fast engine; Sommerfeld is the natural second one. The
-combination is also the established practice in the modelling
-literature (Visacro, Alipio, Cooray).</p>
+natural fast engine; Sommerfeld is the natural second one.</p>
 <p>C and D would be additional engines that we may add later if needed
 — recorded as roadmap items but not on the current plan.</p>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
@@ -4845,7 +4886,7 @@ literature (Visacro, Alipio, Cooray).</p>
   compared automatically.</li>
 <li><strong>typical parameter sweeps</strong> run on the fast engine A; spot checks run
   on engine B as a safety verification.</li>
-<li><strong>Frequency-dependent soil models</strong> (Visacro, Alipio) can later be
+<li><strong>Frequency-dependent soil models</strong> (Alipio &amp; Visacro 2013) can later be
   bolted onto the Sommerfeld engine directly.</li>
 </ul>
 <h3 id="what-becomes-harder">What becomes harder<a class="headerlink" href="#what-becomes-harder" title="Permanent link">&para;</a></h3>
@@ -4947,26 +4988,67 @@ average (<code>Engine.image_far_field = "quadrupole"</code>, the default) or poi
 sources (<code>"point"</code>, as before wave 3; the author's decision of
 2026-11-15). The series itself (terms, truncation, <code>image_max_terms</code> /
 <code>image_series_tol</code>) is unchanged; see ADR-0015 (amendments wave 3 and W3A).</p>
+<h2 id="corrections-2026-12-28">Corrections (2026-12-28)<a class="headerlink" href="#corrections-2026-12-28" title="Permanent link">&para;</a></h2>
+<p>The places above are corrected in the text. The decision does not
+change.</p>
+<ul>
+<li><strong>Option A, series.</strong> The sum ran from <span class="arithmatex">\(n = 0\)</span> with four images per
+  term. That counted the source and its image in the soil surface twice
+  (a factor of two in homogeneous soil). Both now stand before the sum, as
+  in <code>solver/image_2layer.py</code>.</li>
+<li><strong>Option A, number of terms.</strong> "20–50 terms" for <span class="arithmatex">\(|K| \le 0.99\)</span> holds
+  only up to about <span class="arithmatex">\(|K| = 0.8\)</span>; the table now names the numbers and the
+  criterion. The truncation of action item 1 (<span class="arithmatex">\(|K|^n &lt; 10^{-6}\)</span> or 100
+  terms) was replaced in 0.11.0 by the tail bound of the table, with the
+  defaults <span class="arithmatex">\(10^{-6}\)</span> and 300 terms.</li>
+<li><strong>Option B, integral.</strong> The integrand held the direct term and one
+  reflected term <span class="arithmatex">\(R(\lambda)\,e^{-(z+z_s)\lambda}\)</span>. The two terms of the
+  interface, the denominator of the multiple reflections and the factor
+  <span class="arithmatex">\(\rho_1\)</span> were missing. For <span class="arithmatex">\(\rho_1 = \rho_2\)</span> the reflected part does not
+  vanish either: the image in the soil surface remains.</li>
+<li><strong>Option E.</strong> The resistance of a mesh with rods was written as the sum
+  <span class="arithmatex">\(R_g + R_t + R_m\)</span>. Two bonded electrodes are in parallel, so the
+  combination is that of Schwarz.</li>
+<li><strong>Sources without an entry.</strong> "Visacro 2017" stood for a paper of 2007
+  on lightning currents, which is no source of option B. A second
+  Sommerfeld reference (1949), Anderson (1979), Talman and Cooray had no
+  entry in the list. All of them are gone, and with them the sentence that
+  called the combination of the two engines established practice.</li>
+<li><strong>Action item 2</strong> calls <code>mom</code> a Galerkin method. It was point matching up
+  to 2026.11.0 (<a href="../0002-engine-family/">ADR-0002</a>) and is a Galerkin method
+  with the line kernel, its default since 2026-12-26
+  (<a href="../0015-line-source-kernel-default/">ADR-0015</a>).</li>
+<li><strong>References.</strong> Chow &amp; Salama is a paper of 1994 in <em>IEEE Trans. PD</em>,
+  not of 1989 in <em>IEEE Trans. PAS</em>. It gives a closed formula for the
+  resistance of a grid. It is therefore no source of option B, and not
+  the paper on complex images that the heading of option C meant. That is
+  Chow, Yang &amp; Srivastava (1992). Alipio &amp; Visacro is of 2013 (volume
+  55), not of 2014. The trade-off analysis cited this paper and that of
+  2007 for errors in solver implementations. Both treat the response of
+  electrodes to lightning currents, so the sentence now stands without a
+  source.</li>
+</ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Dwight, H. B. (1936). <em>Calculation of Resistances to Ground</em>. AIEE
   Transactions, <strong>55</strong>, 1319–1328. — Primary source for the
   homogeneous limit, available in the repo under
   <code>groundfield.references.dwight1936</code>.</li>
-<li>Tagg, G. F. (1964). <em>Earth Resistances</em>. Pitman.</li>
+<li>Tagg, G. F. (1964). <em>Earth Resistances</em>. George Newnes, London.</li>
 <li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission
   Systems</em>. Dover.</li>
 <li>Sommerfeld, A. (1909). <em>Über die Ausbreitung der Wellen in der
   drahtlosen Telegraphie</em>. Annalen der Physik, <strong>28</strong>, 665–736.</li>
-<li>Chow, Y. L., Salama, M. M. A. (1989). <em>A simplified method for
+<li>Chow, Y. L., Yang, J. J., Srivastava, K. D. (1992). <em>Complex images of
+  a ground electrode in layered soils</em>. Journal of Applied Physics,
+  <strong>71</strong>(2), 569–574.</li>
+<li>Chow, Y. L., Salama, M. M. A. (1994). <em>A simplified method for
   calculating the substation grounding grid resistance</em>. IEEE Trans.
-  PAS, <strong>104</strong>(2), 379–386.</li>
-<li>Visacro, S. (2007). <em>A comprehensive approach to the grounding
-  response to lightning currents</em>. IEEE Trans. PD, <strong>22</strong>(1),
-  381–386.</li>
-<li>Alipio, R., Visacro, S. (2014). <em>Frequency dependence of soil
+  PD, <strong>9</strong>(2), 736–742. — Closed formula for the resistance of a grid,
+  the class of option E.</li>
+<li>Alipio, R., Visacro, S. (2013). <em>Frequency dependence of soil
   parameters: effect on the lightning response of grounding
-  electrodes</em>. IEEE Trans. EMC, <strong>56</strong>(1), 132–139.</li>
+  electrodes</em>. IEEE Trans. EMC, <strong>55</strong>(1), 132–139.</li>
 <li>IEEE Std 80-2013. <em>Guide for Safety in AC Substation Grounding</em>.</li>
 </ul>
 

@@ -4777,8 +4777,8 @@ it is switched off.</p>
 <p>The house has a footprint of 10 m × 10 m and stands on a strip
 foundation whose base lies 0.8 m below ground. The foundation earth
 electrode (<em>Fundamenterder</em>, DIN 18014) is a round steel bar of 10 mm
-diameter on the axis of the strip, with 5 cm of concrete all round. It
-runs as a closed loop under the outer walls. The model house of
+diameter. The model takes 5 cm of concrete all round, the least cover
+DIN 18014 allows. The bar runs as a closed loop under the outer walls. The model house of
 groundfield's generators (the <code>residential</code> entry of
 <code>default_building_catalog()</code>) adds one cross-brace each way, for example
 under inner load-bearing walls: six straight bars of 10 m, 60 m of steel
@@ -4794,8 +4794,10 @@ foundation:</p>
 <li><strong>B — A plus a driven rod</strong>, 6 m long, head 0.5 m deep, 1 m in front of
   the middle of the street-side wall (the service entrance; the black
   square in the plan below);</li>
-<li><strong>C — A plus a ring earth electrode</strong>, a bare 10 mm steel loop in the
-  soil 1 m outside the foundation (12 m × 12 m, 0.8 m deep). Where the
+<li><strong>C — A plus a ring earth electrode</strong>, a bare 10 mm round conductor in
+  the soil 1 m outside the foundation (12 m × 12 m, 0.8 m deep). It is of
+  copper or stainless steel: for electrodes in the soil DIN 18014 allows
+  only copper or stainless steel with at least 2 % molybdenum. Where the
   foundation has no contact with the soil (perimeter insulation,
   waterproof concrete, a bitumen seal), DIN 18014 asks for an earth
   electrode in the soil instead, typically such a ring, and the steel in
@@ -4849,10 +4851,10 @@ C = \frac{\rho_c}{2\pi}\,\ln\frac{r_a + t}{r_a}
 55 mm). If the current leaves the <span class="arithmatex">\(L\)</span> metres of encased bar evenly, the
 shell adds the series resistance <span class="arithmatex">\(C/L\)</span>. Given <code>concrete_rho_ohm_m</code>, the
 generators put <span class="arithmatex">\(r_b\)</span> and <span class="arithmatex">\(C\)</span> on every bar of the foundation, the
-cross-braces included. ADR-0012 lists fresh or wet concrete at
-30 … 80 Ω·m, earth-moist concrete at 80 … 200 Ω·m, concrete in cycling
-humidity at 200 … 2 000 Ω·m and dry concrete at 5 000 Ω·m and more. The
-base case takes 150 Ω·m (earth-moist); a sweep covers the rest.</p>
+cross-braces included. For Portland cement ADR-0012 lists fresh or wet
+concrete at 30 … 80 Ω·m, earth-moist concrete at 80 … 200 Ω·m, concrete
+in cycling humidity at 200 … 2 000 Ω·m and dry concrete at 3 000 Ω·m and
+more. The base case takes 150 Ω·m (earth-moist); a sweep covers the rest.</p>
 </div>
 </div>
 </div>
@@ -5152,7 +5154,7 @@ assert all(e.wire_radius == R_A + COVER for e in world.electrodes)</div>
 <p>The base case: the foundation earth electrode in earth-moist concrete in
 100 Ω·m. Two neighbours help to read the number: the same bars bare in
 the soil, and the foundation without its two cross-braces. Sverak's
-formula of IEEE Std 80 (Eq. 57) is a plausibility check; it is an
+formula of IEEE Std 80-2013 (Eq. 57) is a plausibility check; it is an
 empirical fit for bare substation grids from the total conductor length
 <span class="arithmatex">\(L_T\)</span>, the area <span class="arithmatex">\(A\)</span> and the depth <span class="arithmatex">\(h\)</span>,</p>
 <div class="arithmatex">\[
@@ -5277,8 +5279,9 @@ assert abs(r_sverak / r_bare - 1.0) &lt; 0.25  # an empirical formula</div>
 Earth-moist concrete adds 7 % to the bare bars. The cross-braces matter
 more than one might expect: without them the loop alone has 14 % more,
 because the braces add 50 % to the encased length and spread the current
-over the area. Sverak's formula lies 18 % above the bare bars, within
-what an empirical fit for much larger grids can promise.</p>
+over the area. Sverak's formula lies 18 % above the bare bars. The
+smaller the grid, the higher it reads: 4 … 5 % for a grid of 70 m with
+meshes of 7 m, 11 % for one of 20 m with meshes of 5 m.</p>
 <h2 id="how-much-the-concrete-matters">How much the concrete matters<a class="headerlink" href="#how-much-the-concrete-matters" title="Permanent link">&para;</a></h2>
 <p>The concrete resistivity <span class="arithmatex">\(\rho_c\)</span> is the least known input: it follows
 the moisture of the foundation. The sweep below runs from wet concrete
@@ -6110,7 +6113,9 @@ outdoor tap, the meter cabinet — rises with it, while the soil outside
 lies lower. A person standing on the ground 1 m from a touched part
 bridges the <strong>touch voltage</strong> <span class="arithmatex">\(U_T = U_E - \varphi(\text{feet})\)</span>, and a
 person walking bridges the <strong>step voltage</strong> between two points 1 m
-apart (see <a href="../../tutorials/T08_touch_and_step_assessment/">T08</a>).</p>
+apart (see <a href="../../tutorials/T08_touch_and_step_assessment/">T08</a>).
+<span class="arithmatex">\(U_T\)</span> stands here for the prospective value <span class="arithmatex">\(U_{vT}\)</span> of EN 50522 (nobody
+touching), which lies above the voltage under body current.</p>
 <p>The field is linear in the current. The ratios <span class="arithmatex">\(U_T/U_E\)</span> and <span class="arithmatex">\(U_S/U_E\)</span>
 therefore depend only on the geometry and the soil, not on the current
 nor on what raises the potential: a current that flows through the house
@@ -6641,10 +6646,14 @@ assert abs(u_s_helper - u_s_scan) &lt; 1e-9</div>
 (Table B.4: 225 V at 0.5 s; 80 V beyond 10 s and for an earth fault that
 is not cleared). It applies to earth faults in high-voltage
 installations; a house in a TN network meets them as a potential
-transferred via the PEN conductor. The low-voltage installation itself
-has its own rules (IEC 60364-4-41). The ratio <span class="arithmatex">\(U_T/U_E\)</span> turns <span class="arithmatex">\(U_{Tp}\)</span>
-into the largest earth potential rise the house can carry without extra
-measures, <span class="arithmatex">\(U_{E,\max} = U_{Tp} / (U_T/U_E)\)</span>:</p>
+transferred via the PEN conductor. For a common earth of the high-voltage
+and the low-voltage system, the standard limits the earth potential rise
+of a TN system to <span class="arithmatex">\(U_E \le F\,U_{Tp}\)</span> (6.1.3, Table 2): <span class="arithmatex">\(F\)</span> is typically 2
+and at most 5, and <span class="arithmatex">\(F = 1\)</span> if the PEN conductor is earthed only at the
+high-voltage earth. The low-voltage installation itself has its own rules
+(IEC 60364 series). The ratio <span class="arithmatex">\(U_T/U_E\)</span> turns <span class="arithmatex">\(U_{Tp}\)</span> into the largest
+earth potential rise the house can carry without extra measures,
+<span class="arithmatex">\(U_{E,\max} = U_{Tp} / (U_T/U_E)\)</span>:</p>
 </div>
 </div>
 </div>
@@ -7774,12 +7783,13 @@ concrete and the soil.</p>
   that this changes the house mesh by about 1 % or less.</li>
 <li><strong>The soil</strong> is horizontally layered and uniform in each layer: no
   backfill around the foundation, no frost, no seasonal moisture profile.</li>
-<li><strong>Touch voltages</strong> are prospective: no body, shoe or surface-layer
-  resistance (EN 50522, Annex B, and
-  <code>gf.permissible_prospective_touch_voltage_en50522</code> add them). The feet
-  stand 1 m from the bars; touched parts farther out (a bonded fence, a
-  garden tap on a pipe) carry the house potential to places where the
-  soil lies lower and need their own assessment with
+<li><strong>Touch voltages</strong> are prospective: nobody touches, and no resistance
+  of shoes or surface layer is counted
+  (<code>gf.permissible_prospective_touch_voltage_en50522</code> adds these to the
+  limit, EN 50522, Equation (A.3); the body impedance is already contained
+  in <span class="arithmatex">\(U_{Tp}\)</span>). The feet stand 1 m from the bars; touched parts farther
+  out (a bonded fence, a garden tap on a pipe) carry the house potential
+  to places where the soil lies lower and need their own assessment with
   <code>gf.touch_voltage_at_part</code>.</li>
 <li><strong>Frequency:</strong> 50 Hz, no inductive conductor in the model; harmonics
   and lightning currents are outside its scope.</li>

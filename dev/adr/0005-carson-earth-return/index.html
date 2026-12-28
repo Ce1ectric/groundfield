@@ -2364,10 +2364,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#regime-1-small-a-a-025-leading-term-form" class="md-nav__link">
+  <a href="#regime-1-small-a-a-025-series" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Regime 1 — small a (a ≤ 0.25, leading-term form)
+        Regime 1 — small a (a ≤ 0.25, series)
       
     </span>
   </a>
@@ -2375,10 +2375,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#regime-2-intermediate-a-025-a-5-direct-quadrature" class="md-nav__link">
+  <a href="#regime-2-intermediate-a-025-a-15-direct-quadrature" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Regime 2 — intermediate a (0.25 &lt; a ≤ 5, direct quadrature)
+        Regime 2 — intermediate a (0.25 &lt; a ≤ 15, direct quadrature)
       
     </span>
   </a>
@@ -2386,10 +2386,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#regime-3-large-a-a-5-asymptotic-expansion" class="md-nav__link">
+  <a href="#regime-3-large-a-a-15-asymptotic-expansion" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Regime 3 — large a (a &gt; 5, asymptotic expansion)
+        Regime 3 — large a (a &gt; 15, asymptotic expansion)
       
     </span>
   </a>
@@ -2649,6 +2649,17 @@
     <span class="md-ellipsis">
       
         Amendment 2026.11 — Carson on its own baseline (review pass 10, F32)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
       
     </span>
   </a>
@@ -4517,10 +4528,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#regime-1-small-a-a-025-leading-term-form" class="md-nav__link">
+  <a href="#regime-1-small-a-a-025-series" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Regime 1 — small a (a ≤ 0.25, leading-term form)
+        Regime 1 — small a (a ≤ 0.25, series)
       
     </span>
   </a>
@@ -4528,10 +4539,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#regime-2-intermediate-a-025-a-5-direct-quadrature" class="md-nav__link">
+  <a href="#regime-2-intermediate-a-025-a-15-direct-quadrature" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Regime 2 — intermediate a (0.25 &lt; a ≤ 5, direct quadrature)
+        Regime 2 — intermediate a (0.25 &lt; a ≤ 15, direct quadrature)
       
     </span>
   </a>
@@ -4539,10 +4550,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#regime-3-large-a-a-5-asymptotic-expansion" class="md-nav__link">
+  <a href="#regime-3-large-a-a-15-asymptotic-expansion" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Regime 3 — large a (a &gt; 5, asymptotic expansion)
+        Regime 3 — large a (a &gt; 15, asymptotic expansion)
       
     </span>
   </a>
@@ -4808,6 +4819,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4839,7 +4861,7 @@
 <tbody>
 <tr>
 <td><strong>Status</strong></td>
-<td>Accepted — amended 2026.11 (review pass 10: Carson on its anti-parallel baseline, F32); see the amendment at the end of this document</td>
+<td>Accepted — amended 2026.11 (review pass 10: Carson on its anti-parallel baseline, F32); formulas and statements corrected 2026-12-28; see the sections at the end of this document</td>
 </tr>
 <tr>
 <td><strong>Amended by</strong></td>
@@ -4866,25 +4888,32 @@ per-frequency branch-impedance block</p>
 <div class="arithmatex">\[
 Z_b(\omega) \;=\; R \;+\; j\omega\, L_\text{Neumann}.
 \]</div>
-<p>For the magnetic image the earth was treated as a <strong>perfect mirror</strong>
-(<span class="arithmatex">\(\sigma_\text{earth}\to\infty\)</span>). That is the same simplification
-Sunde 1968, ch. 7.4 uses for buried filaments and is known to be
-accurate when the relevant geometric dimension is small compared to
-the electromagnetic skin depth in soil</p>
+<p>For the magnetic image the earth was treated as a <strong>perfect mirror</strong>:
+the image is added to the Neumann integral. This additive image belongs
+to a perfect <em>magnetic</em> conductor and to no limit of a real soil
+(<a href="../0004-inductive-coupling/">ADR-0004</a>, section <em>Earth return</em>). What
+the soil does to the magnetic field depends on its electromagnetic skin
+depth</p>
 <div class="arithmatex">\[
 \delta(\omega) \;=\; \sqrt{\frac{2}{\omega\,\mu_0\,\sigma_\text{earth}}}
 \;\approx\; 503\,\sqrt{\rho_\text{earth} \big/ f}\quad[\text{m}].
 \]</div>
+<p>A perfectly conducting earth (<span class="arithmatex">\(\delta \to 0\)</span>) has the anti-parallel
+image. Soil whose skin depth is large against the distances is
+transparent to the magnetic field and has no image at all.</p>
 <p>For the quasi-static frequency window (<span class="arithmatex">\(f \le 1\,\mathrm{kHz}\)</span>) and typical
 soil resistivities (<span class="arithmatex">\(\rho_\text{earth} \in [50, 5000]\,\Omega\,\mathrm{m}\)</span>)
 the skin depth <span class="arithmatex">\(\delta\)</span> ranges from roughly <strong>113 m</strong> (1 kHz, 50 Ωm)
-to <strong>5.0 km</strong> (50 Hz, 5000 Ωm); at 50 Hz and 50 Ωm it is 503 m. The relevant geometric dimensions of
-an the TN low-voltage distribution network — house-to-station distance &lt; 200 m, PEN-cable
-length up to 1 km, separation between measurement-lead and current
-injection 10–100 m — are <em>not always</em> small compared to <span class="arithmatex">\(\delta\)</span>.
-The perfect-mirror model therefore systematically <strong>underestimates</strong>
-the resistive part of the earth-return impedance and slightly
-<strong>overestimates</strong> the reactive part. The discrepancy is the very
+to <strong>5.0 km</strong> (50 Hz, 5000 Ωm); at 50 Hz and 50 Ωm it is 503 m. The
+relevant geometric dimensions of a TN low-voltage distribution network —
+house-to-station distance &lt; 200 m, PEN-cable length up to 1 km,
+separation between measurement-lead and current injection 10–100 m — are
+<em>not always</em> small compared to <span class="arithmatex">\(\delta\)</span>.
+The perfect-mirror model has <strong>no resistive part</strong> of the earth return
+and <strong>overestimates</strong> the reactance. For a 1 km wire (radius 4 mm, 0.7 m
+deep, 100 Ωm) it gives 1.17 Ω instead of 0.75 Ω at 50 Hz and 23.4 Ω
+instead of 13.8 Ω at 1 kHz, compared with the Sommerfeld kernel of
+<a href="../0006-sommerfeld-earth-return/">ADR-0006</a>. The discrepancy is the very
 quantity that the research question</p>
 <blockquote>
 <p><em>"diffusion field and Carson relevance for earth currents"</em></p>
@@ -4899,7 +4928,9 @@ Z_b(\omega) \;=\; \underbrace{R}_{\text{ohmic}}
    \;+\;\underbrace{\Delta Z_\text{Carson}(\omega, \sigma_\text{earth}, h_i, h_j, d_{ij})}_{\text{this ADR}},
 \]</div>
 <p>evaluated per frequency on the same per-branch endpoint geometry
-that ADR-0004 already exposes.</p>
+that ADR-0004 already exposes. <em>(This baseline is superseded. Carson's
+correction belongs to the anti-parallel image, see item 1 of the
+amendment 2026.11.)</em></p>
 <h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
 <h3 id="physical-model">Physical model<a class="headerlink" href="#physical-model" title="Permanent link">&para;</a></h3>
 <p>The starting point is John R. Carson, <em>"Wave propagation in
@@ -4945,14 +4976,16 @@ D \;=\; \begin{cases}
 \theta \;=\; \arctan\!\bigl(d_{ij}\big/(h_i+h_j)\bigr).
 \]</div>
 <p>The functions <span class="arithmatex">\(P(a,\theta)\)</span>, <span class="arithmatex">\(Q(a,\theta)\)</span> are the real and
-imaginary parts of the Carson integral <span class="arithmatex">\(J\)</span>. Their evaluation is
-split into three regimes following Carson's own discussion in
-section III of the original paper.</p>
+imaginary parts of the Carson integral <span class="arithmatex">\(J\)</span>. For them Carson (pp.
+546–548, with <span class="arithmatex">\(r\)</span> for our <span class="arithmatex">\(a\)</span>) gives a convergent series (eqs. 32, 33),
+its first terms as a short form for <span class="arithmatex">\(r \le 1/4\)</span> (eqs. 34, 35) and an
+asymptotic form for <span class="arithmatex">\(r &gt; 5\)</span> (eqs. 36, 37).</p>
 <h3 id="three-evaluation-regimes">Three evaluation regimes<a class="headerlink" href="#three-evaluation-regimes" title="Permanent link">&para;</a></h3>
-<p>The functions <span class="arithmatex">\(P, Q\)</span> are evaluated by selecting one of three
-expansions according to the magnitude of <span class="arithmatex">\(a\)</span>:</p>
-<h4 id="regime-1-small-a-a-025-leading-term-form">Regime 1 — small a (a ≤ 0.25, leading-term form)<a class="headerlink" href="#regime-1-small-a-a-025-leading-term-form" title="Permanent link">&para;</a></h4>
-<p>Carson eqs. 34–35:</p>
+<p>The functions <span class="arithmatex">\(P, Q\)</span> are evaluated in one of three ways according to
+the magnitude of <span class="arithmatex">\(a\)</span>. The limits are those of the code since 2026.11
+(item 2 of the amendment).</p>
+<h4 id="regime-1-small-a-a-025-series">Regime 1 — small a (a ≤ 0.25, series)<a class="headerlink" href="#regime-1-small-a-a-025-series" title="Permanent link">&para;</a></h4>
+<p>Carson's short form, eqs. 34, 35:</p>
 <div class="arithmatex">\[
 P_\text{small}(a,\theta) \;=\; \frac{\pi}{8}
 \;-\; \frac{a}{3\sqrt{2}}\cos\theta
@@ -4965,33 +4998,55 @@ Q_\text{small}(a,\theta) \;=\; -0.0386
 \;+\; \tfrac{1}{2}\,\ln(2/a)
 \;+\; \frac{a}{3\sqrt{2}}\cos\theta.
 \]</div>
-<h4 id="regime-2-intermediate-a-025-a-5-direct-quadrature">Regime 2 — intermediate a (0.25 &lt; a ≤ 5, direct quadrature)<a class="headerlink" href="#regime-2-intermediate-a-025-a-5-direct-quadrature" title="Permanent link">&para;</a></h4>
-<p><em>(Rewritten after the 2026-07-08 audit, WP-B2. The originally
-planned <span class="arithmatex">\(\sigma_i\)</span>-series implementation was never built; the code
-evaluates Carson's integral <span class="arithmatex">\(J(p, q)\)</span> numerically.)</em></p>
-<p>Two quadrature paths, selected by the oscillation parameter
-<span class="arithmatex">\(q = a\sin\theta\)</span>:</p>
+<p>The code sums the full series (eqs. 32, 33) up to <span class="arithmatex">\(a^{12}\)</span> instead. At
+<span class="arithmatex">\(a = 0.25\)</span> the short form is up to <span class="arithmatex">\(2.4\cdot10^{-4}\)</span> (<span class="arithmatex">\(P\)</span>) and
+<span class="arithmatex">\(3.0\cdot10^{-3}\)</span> (<span class="arithmatex">\(Q\)</span>) off; in <span class="arithmatex">\(Q\)</span> it lacks the next term of the
+series, <span class="arithmatex">\(-\tfrac{\pi}{64}\,a^2\cos(2\theta)\)</span>.</p>
+<h4 id="regime-2-intermediate-a-025-a-15-direct-quadrature">Regime 2 — intermediate a (0.25 &lt; a ≤ 15, direct quadrature)<a class="headerlink" href="#regime-2-intermediate-a-025-a-15-direct-quadrature" title="Permanent link">&para;</a></h4>
+<p><em>(Rewritten after the 2026-07-08 audit, WP-B2, and on 2026-12-28. The
+originally planned <span class="arithmatex">\(\sigma_i\)</span>-series implementation was never built; the
+code evaluates Carson's integral <span class="arithmatex">\(J(p, q)\)</span> numerically.)</em></p>
+<p>This regime also takes every larger <span class="arithmatex">\(a\)</span> at <span class="arithmatex">\(\theta &gt; 1.4\)</span> rad (see
+regime 3). With <span class="arithmatex">\(z = p + jq = a\,e^{j\theta}\)</span> the integral is the mean of
+two without a cosine,</p>
+<div class="arithmatex">\[
+J \;=\; \tfrac{1}{2}\,\bigl[F(z) + F(\bar z)\bigr],
+\qquad
+F(z) \;=\; \int_0^\infty \bigl(\sqrt{\mu^2 + j} - \mu\bigr)\,
+e^{-z\mu}\,d\mu ,
+\]</div>
+<p>and each is taken along a ray in the complex plane instead of the real
+axis, which does not change its value:</p>
 <ul>
-<li><strong><span class="arithmatex">\(\theta \approx 0\)</span> (self-correction geometry):</strong> 64-node
-  Gauss–Legendre on <span class="arithmatex">\([0, 30/p]\)</span> — the integrand decays purely
-  exponentially and the historic evaluation is machine-accurate
-  (verified against adaptive references).</li>
-<li><strong><span class="arithmatex">\(q &gt; 0\)</span> (mutual geometries):</strong> QUADPACK's Fourier integrator
-  (<code>scipy.integrate.quad</code> with <code>weight='cos'</code>) on
-  <span class="arithmatex">\([0, \infty)\)</span>. This replaced the historic fixed-node
-  Gauss–Legendre on <span class="arithmatex">\([0, 30/p]\)</span>, which failed for
-  <span class="arithmatex">\(\theta \to \pi/2\)</span> (small <span class="arithmatex">\(p\)</span>, unresolved <span class="arithmatex">\(\cos(q\mu)\)</span>
-  oscillation over a huge interval): the audit measured errors up
-  to <span class="arithmatex">\(-36\,\%\)</span> in <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(+67\,\%\)</span> in <span class="arithmatex">\(Q\)</span> at buried-pair mutual
-  geometries (<span class="arithmatex">\(a = 0.44\)</span>–<span class="arithmatex">\(1.6\)</span>, <span class="arithmatex">\(\theta \approx 89°\)</span>). The Fourier
-  path also covers <span class="arithmatex">\(p = 0\)</span> (<span class="arithmatex">\(\theta = \pi/2\)</span>) exactly, where the
-  imaginary part converges only conditionally through the
-  oscillation. Verified to <span class="arithmatex">\(10^{-11}\)</span> against an independent
-  composite per-half-period Gauss rule with Euler acceleration
-  (<code>tests/test_audit_quadratures.py</code>).</li>
+<li><span class="arithmatex">\(F(\bar z)\)</span> along <span class="arithmatex">\(\mu = t\,e^{j\theta}\)</span>, where
+  <span class="arithmatex">\(e^{-\bar z\mu} = e^{-at}\)</span> does not oscillate;</li>
+<li><span class="arithmatex">\(F(z)\)</span> along <span class="arithmatex">\(\mu = t\,e^{-j\min(\theta,\,30°)}\)</span>. This ray keeps its
+  distance from the branch point of the root at <span class="arithmatex">\(-45°\)</span>, and
+  <span class="arithmatex">\(|e^{-z\mu}|\)</span> still falls at least like <span class="arithmatex">\(e^{-at/2}\)</span>.</li>
 </ul>
-<h4 id="regime-3-large-a-a-5-asymptotic-expansion">Regime 3 — large a (a &gt; 5, asymptotic expansion)<a class="headerlink" href="#regime-3-large-a-a-5-asymptotic-expansion" title="Permanent link">&para;</a></h4>
-<p>Carson eqs. 36–37:</p>
+<p>The rule has 32 Gauss–Legendre nodes on each of its panels, which double
+in length up to <span class="arithmatex">\(|e^{-z\mu}| = e^{-40}\)</span>. At every angle it is within
+<span class="arithmatex">\(10^{-14}\)</span> of the closed form of the integral in Struve and Neumann
+functions (<code>tests/test_carson_pq.py</code>).</p>
+<p>Two earlier versions integrated along the real axis and failed at some
+angles:</p>
+<ul>
+<li>64 Gauss–Legendre nodes on <span class="arithmatex">\([0, 30/p]\)</span>, up to the audit of 2026-07-08.
+  For <span class="arithmatex">\(\theta \to \pi/2\)</span> (small <span class="arithmatex">\(p\)</span>) they did not resolve the
+  oscillation of <span class="arithmatex">\(\cos(q\mu)\)</span>: for pairs of buried wires for example
+  <span class="arithmatex">\(-36\,\%\)</span> in <span class="arithmatex">\(P\)</span> (<span class="arithmatex">\(a = 0.44\)</span>, <span class="arithmatex">\(\theta = 88.6°\)</span>) and <span class="arithmatex">\(+67\,\%\)</span> in <span class="arithmatex">\(Q\)</span>
+  (<span class="arithmatex">\(a = 1.6\)</span>, 89.3°; <code>tests/test_audit_quadratures.py</code>).</li>
+<li>QUADPACK's Fourier integrator for <span class="arithmatex">\(q &gt; 0\)</span>, up to 2026.12.0. For two
+  wires whose horizontal distance is not zero but below about <span class="arithmatex">\(10^{-3}\)</span> of
+  the sum of their heights (almost above each other, or side by side a few
+  centimetres apart) its nodes missed the integrand: for <span class="arithmatex">\(0.25 &lt; a \le 15\)</span>
+  and angles from about <span class="arithmatex">\(10^{-9}\)</span> rad to <span class="arithmatex">\(1.1\cdot10^{-3}\)</span> rad (smallest
+  <span class="arithmatex">\(a\)</span>) or <span class="arithmatex">\(0.7\cdot10^{-3}\)</span> rad (largest <span class="arithmatex">\(a\)</span>) it gave <span class="arithmatex">\(P = 0\)</span>, and below
+  <span class="arithmatex">\(6.3\cdot10^{-4}\)</span> rad <span class="arithmatex">\(Q = 0\)</span> as well.
+  At rare single points it was up to <span class="arithmatex">\(3\cdot10^{-5}\)</span> off.</li>
+</ul>
+<h4 id="regime-3-large-a-a-15-asymptotic-expansion">Regime 3 — large a (a &gt; 15, asymptotic expansion)<a class="headerlink" href="#regime-3-large-a-a-15-asymptotic-expansion" title="Permanent link">&para;</a></h4>
+<p>Carson eqs. 36, 37:</p>
 <div class="arithmatex">\[
 P_\text{large}(a,\theta) \;=\; \frac{1}{\sqrt{2}}\,\frac{\cos\theta}{a}
 \;-\; \frac{\cos(2\theta)}{a^2}
@@ -5000,14 +5055,15 @@ P_\text{large}(a,\theta) \;=\; \frac{1}{\sqrt{2}}\,\frac{\cos\theta}{a}
 \]</div>
 <div class="arithmatex">\[
 Q_\text{large}(a,\theta) \;=\; \frac{1}{\sqrt{2}}\,\frac{\cos\theta}{a}
-\;-\; \frac{\cos(3\theta)}{a^3}
-\;+\; \frac{3}{\sqrt{2}}\,\frac{\cos(5\theta)}{a^5} \;-\; \dots
+\;-\; \frac{1}{\sqrt{2}}\,\frac{\cos(3\theta)}{a^3}
+\;+\; \frac{3}{\sqrt{2}}\,\frac{\cos(5\theta)}{a^5} \;+\; \dots
 \]</div>
-<p>The truncation matches Carson's published curves (Fig. 2/3 of the
-original paper) within plotting accuracy for <span class="arithmatex">\(a \ge 5\)</span>; the
-regime-2/regime-3 boundary at <span class="arithmatex">\(a = 5\)</span> carries the asymptote's
-truncation error (<span class="arithmatex">\(\lesssim 5\cdot10^{-4}\)</span> absolute in <span class="arithmatex">\(P, Q\)</span> at
-<span class="arithmatex">\(\theta = 80°\)</span>, smaller for steeper geometries). Two audit
+<p>Carson prints the terms up to <span class="arithmatex">\(a^{-5}\)</span> and uses them for <span class="arithmatex">\(a &gt; 5\)</span>. The
+code adds the next term, <span class="arithmatex">\(45\cos(7\theta)/(\sqrt{2}\,a^7)\)</span>, with a
+minus sign in <span class="arithmatex">\(P\)</span> and a plus sign in <span class="arithmatex">\(Q\)</span>; it is an extension of this
+project. So is the limit <span class="arithmatex">\(a = 15\)</span>: at <span class="arithmatex">\(a = 5\)</span> the expansion is up to
+<span class="arithmatex">\(1.6\cdot10^{-3}\)</span> off for <span class="arithmatex">\(\theta \le 1.4\)</span> rad (<span class="arithmatex">\(1.3\cdot10^{-3}\)</span>
+with the printed terms alone), at <span class="arithmatex">\(a = 15\)</span> less than <span class="arithmatex">\(10^{-7}\)</span>. Two audit
 corrections (2026-07-08, WP-B2): the <span class="arithmatex">\(a^{-3}\)</span> term of <span class="arithmatex">\(Q\)</span> carries
 the factor <span class="arithmatex">\(1/\sqrt{2}\)</span> (previously missing — <span class="arithmatex">\(\sim 6\cdot10^{-4}\)</span>
 absolute at <span class="arithmatex">\(a = 8\)</span>), and for <span class="arithmatex">\(\theta &gt; 1.4\)</span> rad (<span class="arithmatex">\(\approx 80°\)</span>)
@@ -5022,6 +5078,8 @@ Z_b^{(i,j)}(\omega) \;=\; \delta_{ij}\,R^{(i)}
    \;+\; j\omega\, L_\text{Neumann}^{(i,j)}
    \;+\; \Delta Z_\text{Carson}^{(i,j)}(\omega).
 \]</div>
+<p>Since 2026.11 <span class="arithmatex">\(L_\text{Neumann}\)</span> is assembled here with the
+anti-parallel image (item 1 of the amendment).</p>
 <p>The matrix <span class="arithmatex">\(\Delta Z_\text{Carson}\)</span> is dense and symmetric (the
 Carson kernel is reciprocal). Assembly cost is the same as the
 Neumann matrix — one closed-form evaluation per <span class="arithmatex">\(M(M-1)/2\)</span> pairs —
@@ -5070,12 +5128,17 @@ soil model:</p>
 </tr>
 </tbody>
 </table>
-<p>For the homogeneous case the Carson series is <strong>exact</strong> (within the
-quasi-static / low-frequency assumption that Carson himself states:
-<span class="arithmatex">\(\omega \to 0\)</span> and displacement currents in the dielectric
-neglected). For layered soils the pure Carson series is
-approximate; we keep it as a default for usability and document the
-escape hatch (<code>mom_sommerfeld</code>) explicitly.</p>
+<p>For the homogeneous case the Carson series is <strong>exact</strong> for infinitely
+long parallel wires above a plane earth, as long as the displacement
+currents in the soil are negligible. Lines of finite length are an
+approximation (items 4 and 8 of the amendment), and so are buried wires,
+which enter with their depth as the height. For a single wire in 100 Ωm,
+down to 1 m deep and up to 1 kHz, the resistance of the earth return comes
+out up to 2 % low and the reactance is within 0.2 %. The mutual reactance
+of two such wires is 1 % high at a distance of 50 m and 4 % at 200 m
+(1 kHz). For layered soils the pure Carson series is approximate; we keep
+it as a default for usability and document the escape hatch
+(<code>mom_sommerfeld</code>) explicitly.</p>
 <h3 id="engine-side-switch">Engine-side switch<a class="headerlink" href="#engine-side-switch" title="Permanent link">&para;</a></h3>
 <p>A new field is added to <code>Engine</code>:</p>
 <!-- skip-doctest: schema sketch with a ``...`` body -->
@@ -5110,27 +5173,36 @@ one would have to upgrade <code>mom_sommerfeld</code> to the Pollaczek
 kernel; that is left as a follow-up — see ADR-0006 (deferred).</p>
 <h2 id="alternatives-considered">Alternatives considered<a class="headerlink" href="#alternatives-considered" title="Permanent link">&para;</a></h2>
 <h3 id="derisemlyen-complex-depth">Deri/Semlyen complex depth<a class="headerlink" href="#derisemlyen-complex-depth" title="Permanent link">&para;</a></h3>
-<p>The Deri &amp; Semlyen 1981 approximation replaces Carson's integral
-with the closed-form expression</p>
+<p>The approximation of Deri et al. 1981 replaces Carson's integral by a
+closed form for the <strong>whole</strong> external impedance per metre (image term
+and correction together)</p>
 <div class="arithmatex">\[
-\Delta Z_\text{Deri-Semlyen}(\omega) \;=\;
+Z'_\text{Deri}(\omega) \;=\;
 \frac{j\omega\mu_0}{2\pi}\,
-\ln\!\Bigl(\frac{D' + p}{D}\Bigr),
+\ln\frac{D'}{D},
 \qquad
 p \;=\; 1\Big/\sqrt{j\omega\mu_0\sigma_\text{earth}},
 \]</div>
-<p>where the image is moved by a <strong>complex depth</strong> <span class="arithmatex">\(p\)</span> below the soil
-surface. It is appealingly cheap (no series), but its accuracy
-degrades for short wires and for <span class="arithmatex">\(a \in [0.5, 5]\)</span>. We keep it as
+<div class="arithmatex">\[
+D' \;=\; \sqrt{(h_i + h_j + 2p)^2 + d_{ij}^2},
+\qquad
+D \;=\; \sqrt{(h_i - h_j)^2 + d_{ij}^2},
+\]</div>
+<p>that is, the image in a perfectly conducting plane at the <strong>complex
+depth</strong> <span class="arithmatex">\(p\)</span> below the soil surface; for the self impedance <span class="arithmatex">\(D\)</span> is the
+wire radius. It is appealingly cheap (no series). Without the image term
+it deviates from Carson's <span class="arithmatex">\(P + jQ\)</span> by at most 2.5 % for <span class="arithmatex">\(\theta = 0\)</span>,
+3.1 % up to 60° and 13 % at 90° (near <span class="arithmatex">\(a = 3.5\)</span>). We keep it as
 an internal sanity check in <code>coupling/carson.py</code>
 (<code>deri_semlyen_correction</code>) and use it in tests as a second
 opinion against the series implementation; we do <strong>not</strong> use it as
 the production code path.</p>
 <h3 id="direct-numerical-sommerfeld-quadrature">Direct numerical Sommerfeld quadrature<a class="headerlink" href="#direct-numerical-sommerfeld-quadrature" title="Permanent link">&para;</a></h3>
-<p>Pollaczek 1926 generalises Carson to the layered half-space; the
-resulting integral has to be evaluated numerically. This is
-already implemented for the <strong>electric</strong> Green's function in
-<code>solver/mom_sommerfeld.py</code>. The <strong>magnetic</strong> Pollaczek kernel
+<p>Pollaczek 1926 treats a homogeneous earth, like Carson. For a layered
+half-space the integral contains the reflection coefficient of the whole
+layer stack and has to be evaluated numerically. This is already
+implemented for the <strong>electric</strong> Green's function in
+<code>solver/mom_sommerfeld.py</code>. The <strong>magnetic</strong> Sommerfeld kernel
 would slot into the same backend and would be the rigorous answer
 for the layered case. Cost: every frequency requires a 2-D
 Sommerfeld quadrature <em>per segment pair</em> — orders of magnitude
@@ -5145,87 +5217,98 @@ resistivity <span class="arithmatex">\(\rho_\text{eff}(\omega)\)</span> that int
 and <span class="arithmatex">\(\rho_2\)</span> (when <span class="arithmatex">\(\delta(\omega) \gg h_1\)</span>, the deep regime).
 We keep this as a <strong>future option</strong> and currently emit a runtime
 warning instead. The reason: the depth-blending is itself an
-approximation whose validity range is the same as the Pollaczek
-result we are trying to avoid. Better to be explicit about the
+approximation whose validity range is the same as the layered
+integral we are trying to avoid. Better to be explicit about the
 approximation than to hide it inside an interpolation rule.</p>
 <h2 id="validation">Validation<a class="headerlink" href="#validation" title="Permanent link">&para;</a></h2>
 <p>Every test below is implemented in <code>tests/test_carson_coupling.py</code>
 unless noted otherwise.</p>
 <h3 id="unit-tests-against-carson-1926">Unit tests against Carson 1926<a class="headerlink" href="#unit-tests-against-carson-1926" title="Permanent link">&para;</a></h3>
+<p>The printed values and their tolerances are kept in
+<code>groundfield.references.carson</code>. All wires are 1000 cm above the ground;
+the conductivity is given in electromagnetic cgs units,
+<span class="arithmatex">\(\lambda = 10^{-12}\)</span> emu is 10 Ωm and <span class="arithmatex">\(10^{-14}\)</span> emu 1000 Ωm.</p>
 <ol>
-<li><strong>Wave-antenna example (Carson p. 552)</strong>
-   <span class="arithmatex">\(h = 30\,\mathrm{ft}\)</span>, <span class="arithmatex">\(f = 5 \cdot 10^4\,\mathrm{Hz}\)</span>,
-   <span class="arithmatex">\(\lambda = 10^{-12}\)</span> emu → <span class="arithmatex">\(a = 4.0\)</span> → <span class="arithmatex">\(J = 0.126 + j0.168\)</span>.
-   Tolerance: <span class="arithmatex">\(\le 0.5\,\%\)</span> relative.</li>
-<li><strong>Wave-antenna example, second case</strong>
-   Same geometry, <span class="arithmatex">\(\lambda = 10^{-14}\)</span> emu → <span class="arithmatex">\(a = 0.4\)</span> →
-   <span class="arithmatex">\(J = 0.323 + j0.871\)</span>. Tolerance: <span class="arithmatex">\(\le 0.5\,\%\)</span>.</li>
-<li><strong>Railway example (Carson p. 553)</strong>
-   <span class="arithmatex">\(f = 25\,\mathrm{Hz}\)</span>, <span class="arithmatex">\(h = 30\,\mathrm{ft}\)</span>,
-   <span class="arithmatex">\(x = 120\,\mathrm{ft}\)</span>, <span class="arithmatex">\(\lambda = 10^{-12}\)</span> emu →
-   <span class="arithmatex">\(J = 0.369 + j1.135\)</span>, <span class="arithmatex">\(\theta \approx 63°30'\)</span>. Tolerance:
-   <span class="arithmatex">\(\le 0.5\,\%\)</span>.</li>
-<li><strong>Tabulated curves Fig. 2/3</strong>
-   Spot checks at <span class="arithmatex">\(a \in \{0.5, 1, 2, 4\}\)</span> and
-   <span class="arithmatex">\(\theta \in \{0, \pi/4, \pi/2\}\)</span>. Tolerance: <span class="arithmatex">\(\le 1\,\%\)</span>
-   (Carson plotted on a small grid).</li>
+<li><strong>Wave antenna, 10 Ωm (Carson p. 552)</strong>
+   <span class="arithmatex">\(f = 50\,\mathrm{kHz}\)</span> → <span class="arithmatex">\(a = 4.0\)</span>, <span class="arithmatex">\(\theta = 0\)</span> →
+   <span class="arithmatex">\(J = 0.126 + j0.168\)</span>. Tolerance: 0.0005.</li>
+<li><strong>Wave antenna, 1000 Ωm (p. 552)</strong>
+   Same geometry → <span class="arithmatex">\(a = 0.4\)</span> → <span class="arithmatex">\(J = 0.323 + j0.871\)</span> as printed. The exact
+   value is <span class="arithmatex">\(0.3222 + j0.8534\)</span>; the printed <span class="arithmatex">\(Q\)</span> is 2 % too high, so the
+   test allows 2.1 %.</li>
+<li><strong>Railway (pp. 553, 554)</strong>
+   <span class="arithmatex">\(f = 25\,\mathrm{Hz}\)</span>, second wire 40 m apart. In 10 Ωm <span class="arithmatex">\(a = 0.2\)</span>,
+   <span class="arithmatex">\(\theta = 63.5°\)</span> → <span class="arithmatex">\(J = 0.369 + j1.135\)</span> (tolerance 0.0005); from the
+   rail at the surface <span class="arithmatex">\(a = 0.184\)</span>, <span class="arithmatex">\(\theta = 76°\)</span> →
+   <span class="arithmatex">\(J = 0.378 + j1.165\)</span> (0.0015). In 1000 Ωm <span class="arithmatex">\(a = 0.02\)</span>,
+   <span class="arithmatex">\(\theta = 63.5°\)</span> → <span class="arithmatex">\(J = 0.391 + j2.27\)</span> (0.005).</li>
+<li><strong>Between the two forms</strong>
+   Four values of an own quadrature of eq. 29, at <span class="arithmatex">\(a = 0.5\)</span> and 1
+   (<span class="arithmatex">\(\theta = 0\)</span>) and at <span class="arithmatex">\(a = 2\)</span> and 6 (<span class="arithmatex">\(\theta = 45°\)</span>). Tolerance:
+   <span class="arithmatex">\(10^{-6}\)</span>. Carson's curves (Figs. 2, 3) can be read to about 0.002 in
+   <span class="arithmatex">\(P\)</span> and 0.004 to 0.01 in <span class="arithmatex">\(Q\)</span>. <code>tests/test_carson_pq.py</code> compares 15
+   points with them (<span class="arithmatex">\(a = 1\)</span> to 5; <span class="arithmatex">\(\theta = 0\)</span>, 45° and 90°) and allows
+   0.003 in <span class="arithmatex">\(P\)</span> and 0.007 to 0.008 in <span class="arithmatex">\(Q\)</span>.</li>
 </ol>
 <h3 id="regime-boundary-continuity">Regime-boundary continuity<a class="headerlink" href="#regime-boundary-continuity" title="Permanent link">&para;</a></h3>
 <ol>
-<li>At <span class="arithmatex">\(a = 0.25\)</span> the small-<span class="arithmatex">\(a\)</span> form (regime 1) and the full series
-   (regime 2) agree to <span class="arithmatex">\(\le 10^{-9}\)</span> in <span class="arithmatex">\(P, Q\)</span>.</li>
-<li>At <span class="arithmatex">\(a = 5\)</span> the full series (regime 2) and the asymptotic
-   expansion (regime 3) agree to <span class="arithmatex">\(\le 10^{-6}\)</span> in <span class="arithmatex">\(P, Q\)</span>.</li>
+<li>At <span class="arithmatex">\(a = 0.25\)</span> the series (regime 1) and the quadrature (regime 2)
+   agree within <span class="arithmatex">\(10^{-13}\)</span> in <span class="arithmatex">\(P, Q\)</span> (<span class="arithmatex">\(\theta = 0\)</span>, 30° and 60°).</li>
+<li>At <span class="arithmatex">\(a = 15\)</span> the quadrature (regime 2) and the asymptotic expansion
+   (regime 3) agree within <span class="arithmatex">\(10^{-7}\)</span> in <span class="arithmatex">\(P, Q\)</span> at these angles and within
+   <span class="arithmatex">\(10^{-6}\)</span> up to 1.39 rad (<code>tests/test_carson_pq.py</code>). At <span class="arithmatex">\(a = 5\)</span>, the
+   limit of the first version, they differ by up to <span class="arithmatex">\(1.6\cdot10^{-3}\)</span>.</li>
 </ol>
 <h3 id="limit-checks">Limit checks<a class="headerlink" href="#limit-checks" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong><span class="arithmatex">\(\sigma_\text{earth} \to \infty\)</span></strong> (perfect conductor) →
-   <span class="arithmatex">\(\Delta Z_\text{Carson} \to 0\)</span>. The full assembled branch
-   block reproduces ADR-0004 bit-exact (regression test).</li>
-<li><strong><span class="arithmatex">\(\omega \to 0\)</span></strong> → <span class="arithmatex">\(\Delta Z_\text{Carson} \to 0\)</span>. The DC
-   solution reproduces ADR-0003 bit-exact.</li>
+   <span class="arithmatex">\(\Delta Z_\text{Carson} \to 0\)</span>. The branch block then tends to the
+   Neumann matrix with the anti-parallel image, not to that of ADR-0004.
+   Test: at <span class="arithmatex">\(10^9\,\mathrm{S/m}\)</span> the correction is below 5 % of the
+   image term.</li>
+<li><strong><span class="arithmatex">\(\omega \to 0\)</span></strong> → <span class="arithmatex">\(\Delta Z_\text{Carson} \to 0\)</span>. At <span class="arithmatex">\(f = 0\)</span> the
+   electrode currents equal those without Carson.</li>
 <li><strong>Frequency monotonicity</strong> — for fixed <span class="arithmatex">\(\sigma_\text{earth}\)</span>
-   and a 1 km PEN over earth the real part of the diagonal
+   and a 1 km PEN the real part of the diagonal
    <span class="arithmatex">\(Z_b(\omega)\)</span> grows monotonically with <span class="arithmatex">\(\omega\)</span> in
    <span class="arithmatex">\([10\,\mathrm{Hz}, 1\,\mathrm{kHz}]\)</span>. Sanity check: ohmic
-   earth-return contribution increases with frequency.</li>
+   earth-return contribution increases with frequency. (Holds for 10, 100
+   and 1000 Ωm; there is no test for it.)</li>
 </ol>
 <h3 id="engineering-benchmarks">Engineering benchmarks<a class="headerlink" href="#engineering-benchmarks" title="Permanent link">&para;</a></h3>
 <ol>
-<li><strong>1 km PEN self impedance vs. Oeding + Carson lookup</strong>.
-    Build a horizontal PEN conductor at <span class="arithmatex">\(h = 0.6\,\mathrm{m}\)</span>
-    above a homogeneous earth (<span class="arithmatex">\(\rho = 100\,\Omega\,\mathrm{m}\)</span>),
-    1 km long, radius 4 mm, run all distributed-capable backends
-    at <span class="arithmatex">\(f \in \{50, 150, 500, 1000\}\,\mathrm{Hz}\)</span>.
-    Verify <span class="arithmatex">\(Z_\text{self,per km}\)</span> within 5 % of the Oeding/Tleis
-    closed-form Carson R/X tabulation. Implementation:
-    <code>scripts/benchmarks/pen_1km_carson.py</code> plus a regression test.</li>
-<li><strong>Loop coupling open-circuit voltage with vs. without Carson</strong>.
-    Two parallel galvanic conductors, 1 km long, separation 50 m.
-    The injected current is 1 A on conductor 1, conductor 2 is
-    open. The open-circuit voltage at <span class="arithmatex">\(f = 50\,\mathrm{Hz}\)</span> must
-    increase by <span class="arithmatex">\(\ge 5 \%\)</span> (Carson on) compared to the
-    perfect-mirror result. Test: <code>test_carson_coupling.py::
-    test_loop_coupling_carson_increases_open_voltage</code>.</li>
+<li><strong>1 km PEN self impedance</strong>.
+    <code>scripts/benchmarks/pen_1km_carson.py</code> solves a network with a 1 km
+    PEN (radius 4 mm, 0.5 m deep, 100 Ωm) with the distributed-capable
+    backends at <span class="arithmatex">\(f \in \{50, 150, 500, 1000\}\,\mathrm{Hz}\)</span> and lists
+    the closed form per kilometre (for 0.6 m) next to it. Test: the
+    reactance of an isolated 1 km PEN equals the closed form within 1 %
+    at 50 Hz and 1 kHz (<code>tests/test_inductive_solver_integration.py</code>).</li>
+<li><strong>Loop coupling with vs. without Carson</strong>.
+    Two parallel conductors, 1 km long, separation 50 m, 0.6 m deep in
+    100 Ωm. The open-circuit voltage on the second one at
+    <span class="arithmatex">\(f = 50\,\mathrm{Hz}\)</span> is 0.34 V per ampere with the perfect mirror
+    and 0.19 V with Carson; the Sommerfeld kernel gives 0.15 V. The text
+    first expected an <em>increase</em> of at least 5 %. There is no test for it.</li>
 <li><strong>Cross-engine consistency at 50 Hz with Carson active</strong>.
-    All distributed-capable backends (<code>image</code>, <code>image_2layer</code>,
-    <code>mom</code>, <code>cim</code>, <code>bem</code>) must agree on the cluster impedance to
-    within 5 %. <code>fem</code> continues to log a warning and fall back to
-    the resistive solution.</li>
+    <code>image</code> and <code>mom</code> must agree on the current of the source electrode
+    within 5 % (<code>cim</code> and <code>bem</code> are names of these two since 2026.11,
+    <a href="../0002-engine-family/">ADR-0002</a>). <code>fem</code> first solved such a world as
+    a resistive one, with a warning; its axisymmetric model now refuses a
+    conductor that leaks along its route.</li>
 </ol>
 <h3 id="layered-earth-handling">Layered-earth handling<a class="headerlink" href="#layered-earth-handling" title="Permanent link">&para;</a></h3>
 <ol>
-<li><strong>Two-layer warning</strong>. Building an <code>Engine</code> with
-    <code>earth_inductive_model = "carson_series"</code> against a
-    <code>TwoLayerSoil</code> world emits a <code>UserWarning</code> containing the
-    string <code>"Carson series uses upper-layer rho_1"</code>.</li>
-<li><strong>Carson(approx layered) vs. mom_sommerfeld</strong>. For a TwoLayerSoil
+<li><strong>Two-layer warning</strong>. Solving a <code>TwoLayerSoil</code> world with
+    <code>earth_inductive_model = "carson_series"</code> emits a <code>UserWarning</code>
+    containing the string <code>"Carson series uses upper-layer rho_1"</code>.</li>
+<li><strong>Carson with <span class="arithmatex">\(\rho_1\)</span> vs. the layered kernel</strong>. For a TwoLayerSoil
     with <span class="arithmatex">\(\rho_1 = 100\,\Omega\,\mathrm{m}\)</span>, <span class="arithmatex">\(\rho_2 = 1000\,\Omega\,\mathrm{m}\)</span>,
-    <span class="arithmatex">\(h_1 = 1\,\mathrm{m}\)</span>, the Carson approximation differs from
-    the Pollaczek/Sommerfeld reference by less than the
-    documented bound (≤ 20 % at 50 Hz, ≤ 10 % at 1 kHz). The
-    bound itself is a documented test artefact, not a guarantee
-    — validated by the project's internal Carson harness.</li>
+    <span class="arithmatex">\(h_1 = 1\,\mathrm{m}\)</span> and wires 0.6 m deep the impedance per metre
+    differs from that of the layered Sommerfeld kernel by 8 % (50 Hz) and
+    9 % (1 kHz) for one wire and by 28 % and 41 % for two wires 50 m
+    apart. The bounds first stated here (20 % and 10 %) hold for the one
+    wire only. There is no test for them.</li>
 </ol>
 <h3 id="cross-references">Cross-references<a class="headerlink" href="#cross-references" title="Permanent link">&para;</a></h3>
 <ol>
@@ -5242,14 +5325,16 @@ unless noted otherwise.</p>
 <li>Quantifies the relevance of the Carson correction for earth
   currents: "at which frequency / soil resistivity does the
   perfect-mirror approximation break down" can now be answered
-  numerically — validated by the project's internal Carson harness.</li>
+  numerically, checked against Carson's printed examples
+  (<code>tests/test_carson_coupling.py</code>).</li>
 <li>The closed-form Carson series adds essentially zero cost
   (<span class="arithmatex">\(\mathcal{O}(M^2)\)</span> scalar evaluations per frequency, vectorised
   via <code>numpy</code>). Frequency sweeps with <span class="arithmatex">\(N_f \le 20\)</span> on
   relevant geometries (<span class="arithmatex">\(M \le 5\,000\)</span>) remain inside the
   workstation budget.</li>
-<li>The implementation is <strong>physically transparent</strong>: the same
-  series Carson published in 1926, with the same regime split.
+<li>The implementation is <strong>physically transparent</strong>: the
+  series and the asymptotic form Carson published in 1926, with a
+  quadrature of his integral in between.
   Tests against Carson's own worked examples are the gold
   standard.</li>
 <li>The earth conductivity now enters the inductance assembly
@@ -5275,8 +5360,9 @@ unless noted otherwise.</p>
 <ul>
 <li>Default behaviour (<code>earth_inductive_model = "perfect_mirror"</code>)
   is unchanged. Existing notebooks, tests and benchmarks produce
-  identical results to ADR-0004.</li>
-<li>The Pollaczek kernel for the magnetic Green's function on a
+  identical results to ADR-0004. (Since 0.13.0 the default is
+  <code>"sommerfeld"</code>, <a href="../0006-sommerfeld-earth-return/">ADR-0006</a>.)</li>
+<li>The Sommerfeld kernel for the magnetic Green's function on a
   layered soil is deferred to ADR-0006 (open). That ADR will
   add <code>solver/mom_sommerfeld.py</code> magnetic-kernel support and
   will reuse the same <code>engine.earth_inductive_model</code> switch with
@@ -5286,12 +5372,11 @@ unless noted otherwise.</p>
 <ul>
 <li><strong>Carson, J. R.</strong> (1926). Wave propagation in overhead wires
   with ground return. <em>Bell Syst. Tech. J.</em> <strong>5</strong>(4), 539–554.
-  Primary source — equations 23, 25–37 are the production code
-  path of this ADR.</li>
+  Primary source — equation 29 (the integral), 32–35 (series) and
+  36, 37 (asymptotic form).</li>
 <li><strong>Pollaczek, F.</strong> (1926). Über das Feld einer unendlich langen
   wechselstromdurchflossenen Einfachleitung. <em>Elektrische
-  Nachrichtentechnik</em> 3(9), 339–360. Layered-earth extension
-  (deferred).</li>
+  Nachrichtentechnik</em> 3(9), 339–359. Homogeneous earth.</li>
 <li><strong>Deri, A.; Tevan, G.; Semlyen, A.; Castanheira, A.</strong> (1981).
   The complex ground return plane: a simplified model for
   homogeneous and multi-layer earth return. <em>IEEE Trans. PAS</em>
@@ -5299,10 +5384,10 @@ unless noted otherwise.</p>
 <li><strong>Oeding, D. &amp; Oswald, B. R.</strong> (2016). <em>Elektrische Kraftwerke
   und Netze</em>, 8. Aufl., Springer. §9.4 "Erdrückleiter".</li>
 <li><strong>Tleis, N. D.</strong> (2008). <em>Power Systems Modelling and Fault
-  Analysis: Theory and Practice</em>, Newnes. Ch. 3 — modern Carson
-  series in SI units.</li>
+  Analysis: Theory and Practice</em>, Newnes. Ch. 3 — modelling of
+  multi-conductor overhead lines and cables.</li>
 <li><strong>Sunde, E. D.</strong> (1968). <em>Earth Conduction Effects in
-  Transmission Systems</em>, Dover. Ch. 7 — buried-wire equivalent.</li>
+  Transmission Systems</em>, Dover. Ch. 4 — earth-return impedance.</li>
 </ul>
 <hr />
 <h2 id="amendment-202611-carson-on-its-own-baseline-review-pass-10-f32">Amendment 2026.11 — Carson on its own baseline (review pass 10, F32)<a class="headerlink" href="#amendment-202611-carson-on-its-own-baseline-review-pass-10-f32" title="Permanent link">&para;</a></h2>
@@ -5323,9 +5408,10 @@ unless noted otherwise.</p>
    series to <span class="arithmatex">\(a^{12}\)</span>, with the sign rule read as the sign of each
    coefficient (the literal recursion is <span class="arithmatex">\(10^{-9}\)</span> off at <span class="arithmatex">\(a = 0.25\)</span>); the
    self-term quadrature at <span class="arithmatex">\(\theta = 0\)</span> uses a graded composite rule and is
-   at round-off; the asymptotic expansion is used only for <span class="arithmatex">\(a &gt; 15\)</span> (the
-   boundary at <span class="arithmatex">\(a = 5\)</span> jumped by up to <span class="arithmatex">\(9.3 \cdot 10^{-4}\)</span>), with the sign
-   of the <span class="arithmatex">\(a^{-7}\)</span> term of <span class="arithmatex">\(Q\)</span> corrected. Regime 2 therefore covers
+   at round-off; the asymptotic expansion is used only for <span class="arithmatex">\(a &gt; 15\)</span>, with
+   the sign of the <span class="arithmatex">\(a^{-7}\)</span> term of <span class="arithmatex">\(Q\)</span> corrected. At <span class="arithmatex">\(a = 5\)</span>, the boundary
+   until then, the result jumped by up to <span class="arithmatex">\(9.3 \cdot 10^{-4}\)</span>; with the
+   correct sign it would be <span class="arithmatex">\(1.6 \cdot 10^{-3}\)</span>. Regime 2 therefore covers
    <span class="arithmatex">\(0.25 &lt; a \le 15\)</span>.</li>
 <li><strong>Cost.</strong> <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(Q\)</span> are memoised (bit-identical) and the corrections
    of all frequencies are built in one assembly.</li>
@@ -5345,8 +5431,10 @@ unless noted otherwise.</p>
    2009). Against an independent quadrature it agrees to 4.2e-9 for
    x ≤ 300 m (<span class="arithmatex">\(q = x\sqrt{\omega\mu_0\sigma} \le 8.4\)</span> at 1 kHz in
    10 Ω·m; 1e-10 at 50 Hz) and to 1.2e-7 at x = 1 km (<span class="arithmatex">\(q = 28\)</span>), where
-   Carson's <span class="arithmatex">\(J\)</span> itself is evaluated by QUADPACK's Fourier rule (the "1e-9"
-   first stated here was measured up to 300 m). Oblique pairs and every
+   Carson's <span class="arithmatex">\(J\)</span> itself was evaluated by QUADPACK's Fourier rule (the "1e-9"
+   first stated here was measured up to 300 m). With the quadrature of
+   2026-12-28 (regime 2) the two agree within a relative 1e-12 up to 300 m
+   and 1e-10 at 1 km. Oblique pairs and every
    pair and self term of a segment inclined by more than 8.1° get the
    Sommerfeld correction of a homogeneous earth of the same conductivity;
    before, an oblique pair got the per-metre value once per segment pair,
@@ -5414,6 +5502,52 @@ unless noted otherwise.</p>
    <code>sommerfeld</code>; <code>carson_series</code> is the fast choice for long parallel
    lines.</li>
 </ol>
+<h2 id="corrections-2026-12-28">Corrections (2026-12-28)<a class="headerlink" href="#corrections-2026-12-28" title="Permanent link">&para;</a></h2>
+<p>The places above are corrected in the text. Except for the quadrature, no
+number of the code changes.</p>
+<ul>
+<li><strong>Quadrature</strong> (regime 2). QUADPACK's Fourier integrator gave 0 for two
+  wires whose horizontal distance is not zero but below about <span class="arithmatex">\(10^{-3}\)</span> of
+  the sum of their heights. Two rays in the complex plane replace it.
+  Elsewhere <span class="arithmatex">\(P\)</span> and <span class="arithmatex">\(Q\)</span> move by at most <span class="arithmatex">\(3\cdot10^{-10}\)</span>, at rare single
+  points by up to <span class="arithmatex">\(3\cdot10^{-5}\)</span>.</li>
+<li><strong>Perfect mirror</strong> ("Context"). The additive mirror was called the limit
+  <span class="arithmatex">\(\sigma_\text{earth} \to \infty\)</span> and accurate for distances small
+  against the skin depth, with a reference to Sunde. It is neither (see
+  the corrections of <a href="../0004-inductive-coupling/">ADR-0004</a>); the reference
+  is dropped. The excess of its reactance was called slight. In the example
+  now given it is 56 % at 50 Hz and 70 % at 1 kHz.</li>
+<li><strong>Regimes.</strong> The formula for small <span class="arithmatex">\(a\)</span> is Carson's short form (eqs. 34,
+  35), not his series (eqs. 32, 33). In <span class="arithmatex">\(Q_\text{large}\)</span> the factor
+  <span class="arithmatex">\(1/\sqrt{2}\)</span> of the <span class="arithmatex">\(a^{-3}\)</span> term was missing, although the text below
+  the formula named it, and the term after <span class="arithmatex">\(a^{-5}\)</span> had the wrong sign. The
+  error at <span class="arithmatex">\(a = 5\)</span> is up to <span class="arithmatex">\(1.6\cdot10^{-3}\)</span>, not <span class="arithmatex">\(5\cdot10^{-4}\)</span>. The
+  limits and the rule for <span class="arithmatex">\(\theta \approx 0\)</span> were those from before item 2
+  of the amendment. The <span class="arithmatex">\(a^{-7}\)</span> term and the limit <span class="arithmatex">\(a = 15\)</span> are not
+  Carson's.</li>
+<li><strong>Exactness</strong> ("Earth-conductivity source"). The text did not say that
+  the series holds for infinitely long wires above the earth only.</li>
+<li><strong>Complex depth.</strong> The formula read <span class="arithmatex">\(\ln((D' + p)/D)\)</span> and was called a
+  correction. The depth enters as <span class="arithmatex">\(2p\)</span> inside <span class="arithmatex">\(D'\)</span>, and the result is the
+  whole external impedance. The deviations from Carson's integral are now
+  measured values.</li>
+<li><strong>Pollaczek 1926</strong> treats a homogeneous earth. The text named the paper
+  as the source of the layered kernel.</li>
+<li><strong>Sunde 1968</strong> ("References"). The list named chapter 7 for a
+  buried-wire equivalent, which could not be confirmed. Papers on the
+  earth-return impedance cite chapter 4.</li>
+<li><strong>Tleis 2008</strong> ("References"). The list named chapter 3 for a modern
+  Carson series in SI units, which could not be confirmed. It now gives the
+  subject of the chapter.</li>
+<li><strong>Validation.</strong> Several items named tolerances or tests that do not
+  exist. They now state what the tests check. Three have no test: the
+  frequency monotonicity, the loop coupling and the comparison with the
+  layered kernel. The wires in Carson's examples are 1000 cm high, not
+  30 ft. His printed <span class="arithmatex">\(Q\)</span> for <span class="arithmatex">\(a = 0.4\)</span> is 2 % off the exact value, so 0.5 %
+  could not hold. ADR-0004 was given as the limit of a perfect conductor,
+  and the item on the loop coupling expected the opposite of what is
+  computed.</li>
+</ul>
 
 
 

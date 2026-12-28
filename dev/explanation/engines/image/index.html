@@ -4521,7 +4521,7 @@ voltages next to a grid, a star or a bonded cluster.</p>
 </tr>
 <tr>
 <td>Accuracy</td>
-<td>exact for its model; impedances about 1 % from per-segment <code>mom</code> on grids, a few per cent on stars; near-field quantities up to tens of per cent (<a href="#validation">Validation</a>)</td>
+<td>exact for its model; impedances about 1 % from per-segment <code>mom</code> on grids, 2 … 11 % on stars of three to eight arms; near-field quantities up to tens of per cent (<a href="#validation">Validation</a>)</td>
 </tr>
 <tr>
 <td>Status</td>
@@ -4709,14 +4709,17 @@ second engine on the same world: <code>compare_engines</code> with <code>mom</co
 <p>Two effects make up the accuracy of <code>image</code>, and they differ in size:</p>
 <ul>
 <li><strong>Impedances.</strong> Against <code>mom</code> on the same segments (one current per
-  segment, same line kernel) grids read 0.4 … 0.7 % high and stars 2 % (three
+  segment, same line kernel) grids read 0.4 … 0.9 % high and stars 2 % (three
   arms) to 11 % (eight arms). A ring is exact by symmetry; a 3 m rod lies
   0.9 % above the thin-wire solution.</li>
 <li><strong>Field quantities next to the electrode</strong> (touch, step and mesh
   voltages within a few metres of a grid corner or a star tip) can be off
-  by about ten per cent next to a grid corner and by tens of per cent next
-  to a star tip, with the step voltage <strong>under</strong>-estimated — the
-  non-conservative direction for a safety assessment.</li>
+  by tens of per cent. At grid corners without a rod the touch voltage
+  reads 5 … 18 % high 1 m outside and 15 … 48 % high above the corner, the
+  step voltage from there outwards 11 … 29 % <strong>low</strong>, the non-conservative
+  direction for a safety assessment (grids of 20 to 105 m;
+  <a href="../../published-networks/">published networks</a>). Beyond a star tip the
+  table below has +9 % and −23 %.</li>
 </ul>
 <p>The generated tables below give the measured values; the kernel check at
 their end compares both kernels with the exact uniform-current
@@ -5046,7 +5049,8 @@ the warnings: <a href="../../../reference/warnings/">warnings reference</a>.</p>
   PAS-98(6), 1978–1989 (why the uniform-current ansatz misplaces surface
   potentials).</li>
 <li>IEEE Std 80-2013. <em>IEEE Guide for Safety in AC Substation Grounding</em>
-  (mesh and step voltage of grids; <code>groundfield.references.ieee80</code>).</li>
+  (Eq. (57), resistance of a grid: <code>groundfield.references.ieee80</code>; its grids and
+  measurements against the engines: <a href="../../published-networks/">published networks</a>).</li>
 </ul>
 <p>Architecture decisions: <a href="../../../adr/0001-two-layer-method/">ADR-0001</a>,
 <a href="../../../adr/0015-line-source-kernel-default/">ADR-0015</a> (line kernel),

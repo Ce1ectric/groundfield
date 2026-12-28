@@ -2556,6 +2556,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4386,6 +4397,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4693,9 +4715,9 @@ that will read from open building-map data.</p>
      successfully with <code>image_2layer</code>;</li>
 <li>the largest preset (200 EFH) builds a <code>World</code> whose segment
      count stays below the configured budget (default 4 000);</li>
-<li>parameter sweep over <span class="arithmatex">\(n_\text{EFH} \times \rho_1\)</span> produces
-     monotonic cluster-impedance trends consistent with Dwight 1936
-     (asymptotically <span class="arithmatex">\(Z \propto \rho_1\)</span> at low <span class="arithmatex">\(f\)</span>);</li>
+<li>every further house lowers the input impedance of the network
+     (case study E01), and the impedance grows with <span class="arithmatex">\(\rho_1\)</span>
+     (tutorial T06);</li>
 <li>the same seed produces a <em>bit-exact</em> identical world over
      repeated calls.</li>
 </ol>
@@ -4715,11 +4737,7 @@ that will read from open building-map data.</p>
 </ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
-<li>
-<ul>
 <li>ADR-0003 — distributed conductors (PEN trunk leans on this).</li>
-</ul>
-</li>
 <li>ADR-0008 — <code>BusType</code> export (downstream consumer of generator
   outputs after a <code>rho-f</code> fit).</li>
 <li>Vector fitting &amp; rho-f standard form — what we eventually run
@@ -4853,6 +4871,16 @@ that will read from open building-map data.</p>
 <li><strong>OSM ingest.</strong> Overpass requests and responses are bounded and
    validated before anything is cached (10.05).</li>
 </ol>
+<h2 id="corrections-2026-12-28">Corrections (2026-12-28)<a class="headerlink" href="#corrections-2026-12-28" title="Permanent link">&para;</a></h2>
+<p>One item of the validation programme is corrected in the text. The decision
+does not change.</p>
+<ul>
+<li><strong>Trends of the generated network</strong> (item 3). The list named a sweep over
+  the number of houses and <span class="arithmatex">\(\rho_1\)</span> with trends consistent with Dwight
+  (1936). No test runs it, and his formulas hold for single electrodes in
+  homogeneous soil. The item now names what the case study and the tutorial
+  check.</li>
+</ul>
 
 
 

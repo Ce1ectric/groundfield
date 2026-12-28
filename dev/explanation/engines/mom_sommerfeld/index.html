@@ -4562,8 +4562,9 @@ from the stack below it. Short wavelengths (large <span class="arithmatex">\(\la
 first interface, <span class="arithmatex">\(\Gamma_1(\infty) = K_1\)</span>; long wavelengths see the deep
 layers. <span class="arithmatex">\(\Gamma_1\)</span> is therefore constant only for two layers: for <span class="arithmatex">\(n = 2\)</span>
 the integral expands into the image series of
-<a href="../image_2layer/#from-the-sommerfeld-integral-to-the-image-series"><code>image_2layer</code></a>,
-for <span class="arithmatex">\(n \ge 3\)</span> no closed form exists.</p>
+<a href="../image_2layer/#from-the-sommerfeld-integral-to-the-image-series"><code>image_2layer</code></a>;
+for <span class="arithmatex">\(n \ge 3\)</span> the images multiply with every layer, and the integral is
+evaluated by quadrature.</p>
 <h3 id="electrodes-and-layers">Electrodes and layers<a class="headerlink" href="#electrodes-and-layers" title="Permanent link">&para;</a></h3>
 <p>For <span class="arithmatex">\(n = 2\)</span> with every segment in the top layer the diagonal of the
 reaction matrix is the series diagonal of <code>mom</code>, and the off-diagonal
@@ -4815,16 +4816,17 @@ the warnings: <a href="../../../reference/warnings/">warnings reference</a>.</p>
 <li>Watson, G. N. (1944). <em>A Treatise on the Theory of Bessel Functions</em>,
   2nd ed. Cambridge University Press, §13.2 (Lipschitz' integral).</li>
 <li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission Systems</em>.
-  Dover, New York, sect. 3.5 (the layered-earth integral and its
-  recursive reflection coefficient).</li>
+  Dover, New York (the layered-earth integral and its recursive
+  reflection coefficient).</li>
 <li>Lucas, S. K., &amp; Stone, H. A. (1995). Evaluating infinite integrals
   involving Bessel functions of arbitrary order. <em>Journal of Computational
   and Applied Mathematics</em> 64 (panel quadrature between the zeros of
   <span class="arithmatex">\(J_0\)</span>).</li>
 <li>Zou, J., Du, X., &amp; Zhou, C. (2015). Fast calculation of the Green
   function of a point current source in a horizontal layered soil with a
-  new complex path. <em>IEEE Transactions on Magnetics</em> 51(3) (a complex
-  contour, an alternative to the analytic extraction; not implemented).</li>
+  new complex path and its application in grounding system. <em>IEEE
+  Transactions on Magnetics</em> 51(3), 1–4 (a complex contour, an
+  alternative to the analytic extraction; not implemented).</li>
 </ul>
 <p>Architecture decisions: <a href="../../../adr/0002-engine-family/">ADR-0002</a>,
 <a href="../../../adr/0006-sommerfeld-earth-return/">ADR-0006</a> (the inductive

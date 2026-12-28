@@ -2466,6 +2466,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4486,6 +4497,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4517,7 +4539,7 @@
 <tbody>
 <tr>
 <td><strong>Status</strong></td>
-<td>Accepted — amended 2026.11 (review pass 10: image conventions, touching pairs, lumped conductors, skin effect); see the amendment at the end of this document</td>
+<td>Accepted — amended 2026.11 (review pass 10: image conventions, touching pairs, lumped conductors, skin effect); statements on the image and the pair integrals and two references corrected 2026-12-28; see the sections at the end of this document</td>
 </tr>
 <tr>
 <td><strong>Amended by</strong></td>
@@ -4557,8 +4579,8 @@ distributed model.</p>
 <h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
 <h3 id="physical-model">Physical model<a class="headerlink" href="#physical-model" title="Permanent link">&para;</a></h3>
 <p>Self- and mutual-inductance of conductor segments are computed from
-<strong>Neumann's double-line integral</strong> (Grover 1946, Sunde 1968 ch. 7,
-Paul 2010 ch. 5):</p>
+<strong>Neumann's double-line integral</strong> (Grover 1946; Paul 2010, §4.4, and ch. 5
+for single segments):</p>
 <div class="arithmatex">\[
 M_{ij} \;=\; \frac{\mu_0}{4\pi}
 \oint_{C_i} \oint_{C_j}
@@ -4572,29 +4594,36 @@ M_\parallel(\ell, d) \;=\; \frac{\mu_0\,\ell}{2\pi}
 \Bigl[\ln\!\Bigl(\frac{\ell + \sqrt{\ell^2 + d^2}}{d}\Bigr)
       - \frac{\sqrt{\ell^2 + d^2} - d}{\ell}\Bigr].
 \]</div>
-<p>For arbitrary 3-D orientations and unequal lengths the implementation
-falls back to a <strong>two-point Gauss–Legendre quadrature</strong> of the
-double integral on each segment pair — sufficient because
-<span class="arithmatex">\(1/r_{ij}\)</span> varies slowly over a single sub-segment, and the
-quadrature is cheap (constant cost per pair, total cost
+<p>Parallel segments of unequal length or with an axial offset have a
+closed form as well (Grover), and perpendicular segments have
+<span class="arithmatex">\(M_{ij} = 0\)</span>. For every other orientation the implementation falls
+back to a <strong>16 × 16 Gauss–Legendre quadrature</strong> of the double integral
+on each segment pair — sufficient where the segments lie further apart
+than about half their length (close pairs: items 2 and 8 of the
+amendment), and cheap (constant cost per pair, total cost
 <span class="arithmatex">\(\mathcal{O}(M^2)\)</span> for <span class="arithmatex">\(M\)</span> segments). For <strong>the segment with
 itself</strong> we use the thin-wire approximation</p>
 <div class="arithmatex">\[
 L_\text{self} \;\approx\; \frac{\mu_0\,\ell}{2\pi}
 \Bigl[\ln\!\Bigl(\frac{2\ell}{a}\Bigr) - 1\Bigr],
 \]</div>
-<p>with <span class="arithmatex">\(a\)</span> the wire radius. This formula is bounded between
-<span class="arithmatex">\(\ell/a &gt; 10\)</span> (thin-wire regime), which holds comfortably for the
-typical cable runs (<span class="arithmatex">\(\ell\)</span> ≈ 1–5 m, <span class="arithmatex">\(a\)</span> ≈ 4 mm).</p>
+<p>with <span class="arithmatex">\(a\)</span> the wire radius. It is <span class="arithmatex">\(M_\parallel(\ell, a)\)</span> for a thin wire,
+<span class="arithmatex">\(\ell \gg a\)</span>: 4.7 % lower at <span class="arithmatex">\(\ell/a = 10\)</span>, 0.2 % at 100. The typical
+cable runs (<span class="arithmatex">\(\ell\)</span> ≈ 1–5 m, <span class="arithmatex">\(a\)</span> ≈ 4 mm) have <span class="arithmatex">\(\ell/a \ge 250\)</span>.</p>
 <h3 id="earth-return-ideal-earth">Earth return ("ideal earth")<a class="headerlink" href="#earth-return-ideal-earth" title="Permanent link">&para;</a></h3>
 <p>In this ADR the earth is treated as a <strong>perfect mirror</strong> for the
-magnetic field (<span class="arithmatex">\(\sigma_\text{earth} \to \infty\)</span>): the image of a
-segment at depth <span class="arithmatex">\(z_s\)</span> contributes its own Neumann integral against
-all other segments' real and image positions, exactly as in the
-electric image-charge sum used by the existing solvers. This is the
-same approximation already used by Sunde 1968 ch. 7.4 for buried
-power lines below 1 kHz; the <strong>finite earth conductivity correction
-(Carson)</strong> is the subject of a follow-up ADR.</p>
+magnetic field: the image of a segment at depth <span class="arithmatex">\(z_s\)</span> contributes its
+own Neumann integral against all other segments' real and image
+positions, added as in the electric image-charge sum used by the
+existing solvers. This <strong>additive</strong> image (horizontal currents in the
+same direction, vertical ones reversed) is the one of a perfect
+<em>magnetic</em> conductor. It is not the limit
+<span class="arithmatex">\(\sigma_\text{earth} \to \infty\)</span>: a perfectly conducting earth has the
+anti-parallel image, and soil whose skin depth is large against the
+distances has no image at all. The additive image is therefore a
+baseline without a physical limit behind it (amendment 2026.11, items 1
+and 10). The <strong>earth return with finite conductivity (Carson)</strong> is the
+subject of a follow-up ADR.</p>
 <h3 id="schema">Schema<a class="headerlink" href="#schema" title="Permanent link">&para;</a></h3>
 <p><code>Conductor</code> gains one new field:</p>
 <!-- skip-doctest: schema sketch, not runnable code -->
@@ -4674,15 +4703,13 @@ uses the bare-conductor self formula; refinements come with the
 cable-shield work later.</p>
 <h2 id="validation">Validation<a class="headerlink" href="#validation" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Single isolated segment</strong> — the segment's self-L matches the
-  closed-form Grover formula above to within 0.5 % (we sweep
-  <span class="arithmatex">\(\ell/a\)</span> from 10 to 1000).</li>
-<li><strong>Two parallel coaxial segments</strong> — the Neumann quadrature
-  reproduces <span class="arithmatex">\(M_\parallel(\ell, d)\)</span> to within 1 % for separations
-  <span class="arithmatex">\(d / \ell \in [0.1, 10]\)</span>.</li>
+<li><strong>Single isolated segment</strong> — the self term is the thin-wire formula
+  above, plus the internal inductance (test at <span class="arithmatex">\(\ell/a = 200\)</span>).</li>
+<li><strong>Two parallel segments</strong> of equal length — the pair integral
+  reproduces <span class="arithmatex">\(M_\parallel(\ell, d)\)</span> within a relative <span class="arithmatex">\(10^{-9}\)</span> for
+  <span class="arithmatex">\(d / \ell = 0.05 \dots 0.5\)</span> (closed form).</li>
 <li><strong>Two perpendicular segments</strong> crossing in the middle — the
-  Neumann integral evaluates to zero by symmetry (test tolerance
-  <span class="arithmatex">\(10^{-9}\)</span>).</li>
+  Neumann integral is zero (test tolerance <span class="arithmatex">\(10^{-12}\)</span> H).</li>
 <li><strong>DC reproducibility</strong> — at <span class="arithmatex">\(\omega = 0\)</span> the inductive system
   collapses bit-exact to the resistive system from ADR-0003
   (regression).</li>
@@ -4725,16 +4752,13 @@ cable-shield work later.</p>
 <li>Default behaviour (<code>inductance_model is None</code>) is unchanged.
   Existing notebooks and tests continue to produce DC results at
   identical cost.</li>
-<li>The earth is still treated as a perfect mirror for the magnetic
-  field — Carson finite-conductivity corrections are the subject
-  of ADR-0005.</li>
+<li>The earth enters the magnetic part through the additive image only.
+  The earth return with finite conductivity is the subject of ADR-0005.</li>
 </ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Grover, F. W. (1946). <em>Inductance Calculations: Working Formulas
-  and Tables</em>. Dover (reprint 2004).</li>
-<li>Sunde, E. D. (1968). <em>Earth Conduction Effects in Transmission
-  Systems</em>, Dover, ch. 7.</li>
+  and Tables</em>. Van Nostrand, New York (reprint Dover, 2004).</li>
 <li>Paul, C. R. (2010). <em>Inductance: Loop and Partial</em>. Wiley.</li>
 <li>Carson, J. R. (1926). Wave propagation in overhead wires with
   ground return. <em>Bell Syst. Tech. J.</em> 5(4) — referenced for the
@@ -4756,11 +4780,14 @@ the following decisions refine it.</p>
    (ADR-0006). An earth-return correction is defined against one image
    and must not be added to another (10.20). <code>perfect_mirror</code> has not
    been the default since 0.13.0.</li>
-<li><strong>Pair integrals.</strong> Parallel, skew and perpendicular segment pairs use
-   closed forms; pairs that share an end point (chain neighbours, bends)
-   use Grover's vertex formula and the coaxial gap formula by default
-   (<code>touching="exact"</code>), so a straight conductor keeps the inductance of
-   the unsplit wire for every discretisation (10.46).
+<li><strong>Pair integrals.</strong> Parallel segment pairs use Grover's closed form and
+   perpendicular pairs are zero. Skew pairs have no closed form in the
+   code: the 16 × 16 Gauss–Legendre rule integrates them, close ones
+   semi-analytically (item 8). Pairs that share an end point (chain
+   neighbours, bends) or lie on one axis use Grover's vertex formula and
+   the coaxial gap formula by default (<code>touching="exact"</code>), so a straight
+   conductor keeps the inductance of the unsplit wire for every
+   discretisation (10.46).
    <code>touching="quadrature"</code> reproduces 0.15.0.</li>
 <li><strong>Internal inductance.</strong> Every self term carries the DC internal
    inductance <span class="arithmatex">\(\mu_0\ell/(8\pi)\)</span> of a solid round conductor, for
@@ -4999,6 +5026,29 @@ the following decisions refine it.</p>
     Generated networks are bit-identical, with and without an inductive
     PEN.</li>
 </ol>
+<h2 id="corrections-2026-12-28">Corrections (2026-12-28)<a class="headerlink" href="#corrections-2026-12-28" title="Permanent link">&para;</a></h2>
+<p>The places above are corrected in the text. No number of the code changes.</p>
+<ul>
+<li><strong>Perfect mirror.</strong> Section <em>Earth return ("ideal earth")</em> called the
+  additive image the limit <span class="arithmatex">\(\sigma_\text{earth} \to \infty\)</span> and credited it
+  to Sunde. Both are dropped. With the additive image the tangential
+  magnetic field vanishes at the surface, with the anti-parallel one the
+  normal component. So the first belongs to a perfect magnetic and the
+  second to a perfect electric conductor. The Sommerfeld solution of two
+  overhead wires (100 m long, 6 m high, 5 m apart) shows the same. The
+  mutual inductance runs from the 17.6 µH of the anti-parallel image for a
+  vanishing skin depth to the 54.8 µH without an image for a large one; the
+  additive image gives 91.9 µH.</li>
+<li><strong>Pair integrals.</strong> The quadrature has 16 nodes per segment, not two.
+  Item 2 of the amendment listed skew pairs among the closed forms.</li>
+<li><strong>Validation.</strong> The first two items named a sweep over <span class="arithmatex">\(\ell/a\)</span> and a
+  range of <span class="arithmatex">\(d/\ell\)</span> that the tests do not contain; they now state what
+  <code>tests/test_inductive_coupling.py</code> checks.</li>
+<li><strong>References.</strong> Neumann's integral was also credited to chapter 7 of
+  Sunde (1968). That could not be confirmed, so Grover and Paul remain.
+  Grover's book of 1946 appeared with Van Nostrand; the Dover edition is
+  the reprint of 2004.</li>
+</ul>
 
 
 

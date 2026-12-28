@@ -4752,13 +4752,14 @@ example applies them to one installation.</p>
 <p>The earth-fault current <span class="arithmatex">\(I_E\)</span> is the part of the fault current that
 leaves the grid through the soil. The rest returns to the source over
 the earth wires of the overhead lines and the screens of the cables. In
-a real study <span class="arithmatex">\(I_E\)</span> follows from the network's fault currents and these
-reduction factors; here it is an assumption.</p>
+a real study <span class="arithmatex">\(I_E\)</span> follows from the network's fault currents and the
+reduction factors <span class="arithmatex">\(r = I_E/(3 I_0)\)</span> of the lines; here it is an
+assumption.</p>
 <p><strong>The soil.</strong> A two-layer soil has an upper layer of resistivity
 <span class="arithmatex">\(\rho_1\)</span> and thickness <span class="arithmatex">\(h_1\)</span> over a half-space of resistivity <span class="arithmatex">\(\rho_2\)</span>.
 The interface reflects part of the current field with the factor</p>
 <div class="arithmatex">\[
-K = \frac{\rho_2 - \rho_1}{\rho_2 + \rho_1}, \qquad -1 &lt; K &lt; 1 .
+K = \frac{\rho_2 - \rho_1}{\rho_2 + \rho_1}, \qquad -1 \lt K \lt 1 .
 \]</div>
 <p>We take two soils with the same two resistivities in reverse order:</p>
 <table>
@@ -5347,7 +5348,7 @@ with it both homogeneous limits: <span class="arithmatex">\(\rho_1 z_1\)</span> 
 <span class="arithmatex">\(\rho_2 z_1\)</span> for a very thin upper layer. The two-layer impedance must
 lie between them. The <em>apparent resistivity</em> <span class="arithmatex">\(\rho_a = Z_E / z_1\)</span> is
 the homogeneous resistivity that would give the same impedance.</p>
-<p>Sverak's formula of IEEE Std 80 (2000, Eq. 57) is the engineering
+<p>Sverak's formula of IEEE Std 80 (2013, Eq. 57) is the engineering
 estimate for grids in homogeneous soil, with the total conductor length
 <span class="arithmatex">\(L_T\)</span> (grid and rods), the area <span class="arithmatex">\(A\)</span> and the depth <span class="arithmatex">\(h\)</span>:</p>
 <div class="arithmatex">\[
@@ -5497,10 +5498,11 @@ assert abs(z_e["A"] - 0.79158) &lt; 5e-4 and abs(z_e["B"] - 1.75092) &lt; 5e-4</
 <div class="jp-InputPrompt jp-InputArea-prompt">
 </div>
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Plausibility.</strong> Sverak's formula lies +8.5 % above <code>mom</code> in
-homogeneous soil, its usual accuracy for grids (T08 finds +11.2 % for a
-20 m grid). It has no two-layer form, but the two-layer results lie
-between the homogeneous limits, as they must.</p>
+<p><strong>Plausibility.</strong> Sverak's formula lies 8.5 % above <code>mom</code> in
+homogeneous soil. That fits other grids: 5 % for the 70 m grid of
+IEEE Std 80-2013, example B-1, and 11.2 % for the 20 m grid of T08. The
+formula has no two-layer form, but the two-layer results lie between the
+homogeneous limits, as they must.</p>
 <p><strong>What the soil does.</strong> The two soils contain the same resistivities,
 yet their impedances differ by a factor of 2.2. A 60 m × 40 m grid
 drives its current tens of metres deep, so it sees mainly the lower
@@ -5703,9 +5705,10 @@ of the soil surface under the feet, 1 m away:</p>
 <div class="arithmatex">\[
 U_T = U_E - \varphi(\mathbf r_\text{feet}).
 \]</div>
-<p>This is the prospective (open-circuit) value: no body current flows. We
-evaluate the surface potential <span class="arithmatex">\(\varphi\)</span> on a grid of points 0.5 m apart
-that covers the yard and 5 m around it, 141 × 101 points. The grid, the
+<p><span class="arithmatex">\(U_T\)</span> stands here for the prospective value <span class="arithmatex">\(U_{vT}\)</span> of EN 50522 (nobody
+touching), which lies above the voltage under body current. We evaluate
+the surface potential <span class="arithmatex">\(\varphi\)</span> on a grid of points 0.5 m apart that covers
+the yard and 5 m around it, 141 × 101 points. The grid, the
 rods and the feeding point are symmetric about both centre lines, so one
 quarter (3621 points) is computed and mirrored. Inside the yard every
 point is a possible standing position next to a bonded structure, so the
@@ -6256,7 +6259,7 @@ permissible prospective touch voltage (Annex B.4) is then</p>
 U_{vTp} = U_{Tp}(t_f) + \frac{I_B(t_f)}{HF}\,\bigl(R_H + R_{F1} + 1.5\,\mathrm{m}^{-1}\,\rho_s\bigr),
 \]</div>
 <p>with the permissible body current <span class="arithmatex">\(I_B(t_f)\)</span> of Table B.1 and the
-heart-current factor <span class="arithmatex">\(HF\)</span> = 1 (hand to feet). We compare with three
+heart-current factor <span class="arithmatex">\(HF\)</span> = 1 (left hand to feet). We compare with three
 levels: bare contact (<span class="arithmatex">\(U_{Tp}\)</span>); shoes of 1000 Ω on the natural
 topsoil; and a layer of crushed rock of 3000 Ω·m (an assumed wet value)
 without shoes.</p>
@@ -7363,8 +7366,8 @@ in both directions, and on the unsafe side where the bottom conducts.</p>
   frequencies well above 50 Hz the potential varies along the grid, and
   this model does not show it.</li>
 <li><strong>The earth-fault current is given.</strong> The split of the fault current
-  between the grid, the earth wires and the cable screens (the reduction
-  factors) is not computed; tutorial
+  between the grid, the earth wires and the cable screens, and with it the
+  reduction factors, is not computed; tutorial
   <a href="../../tutorials/T06_tn_network_synthetic_and_osm/">T06</a> shows how a
   connected network shares the current. Transferred potentials (cable
   screens, pipes, a fence that leaves the site) are not assessed.</li>

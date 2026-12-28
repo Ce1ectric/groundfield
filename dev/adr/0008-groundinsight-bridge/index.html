@@ -4426,9 +4426,10 @@ in two flavours:</p>
   rational fit <span class="arithmatex">\(Z(s)\)</span> in the Laplace variable <span class="arithmatex">\(s = j\,2\pi f\)</span> at
   <strong>fixed soil</strong> (output of one parametric run).</li>
 <li><code>groundfield.postprocess.rho_f_standard</code> — the
-  physically-motivated 5-coefficient form
+  5-coefficient form
   <span class="arithmatex">\(Z(\rho, f) = k_1\rho + (k_2 + j k_3)f + (k_4 + j k_5)f\rho\)</span>
-  fitted across a soil-resistivity sweep.</li>
+  fitted across a soil-resistivity sweep (with a constant <span class="arithmatex">\(k_0\)</span> since
+  2026.11.0, see the amendment; the terms in <span class="arithmatex">\(f\rho\)</span> are empirical).</li>
 </ul>
 <p>Both produce a SymPy expression. <code>groundinsight.BusType</code> consumes
 exactly such an expression as its <code>impedance_formula</code>. What is

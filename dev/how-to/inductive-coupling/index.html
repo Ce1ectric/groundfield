@@ -4403,9 +4403,12 @@ inductive segments (see <a href="../speed-up-large-studies/">Speed up large stud
 <h2 id="3-check-a-model-against-the-per-metre-formulas">3. Check a model against the per-metre formulas<a class="headerlink" href="#3-check-a-model-against-the-per-metre-formulas" title="Permanent link">&para;</a></h2>
 <p>For a long straight cable the series impedance per metre approaches the
 conductor–earth loop impedance of an infinite line, given by Pollaczek's
-integral (<code>groundfield.references.pollaczek</code>) and, for a line on the
-surface, by Carson's formula (<code>groundfield.references.earth_return</code>). The
-comparison needs lines much longer than the skin depth of the earth,
+integral (<code>groundfield.references.pollaczek</code>). The hand formula for its
+earth-return part is the
+<a href="../../explanation/earth-return/#closed-form-with-an-equivalent-depth">closed form with an equivalent depth</a>
+of IEC 60909-3, the first terms of Carson's series
+(<code>groundfield.references.earth_return</code>). The comparison with the solver
+needs lines much longer than the skin depth of the earth,
 <span class="arithmatex">\(\delta = \sqrt{2\rho/(\omega\mu_0)}\)</span> (about 160 m at 1 kHz in
 100 Ω·m), and the end effects of the finite line must cancel: we take the
 difference of an 800 m and a 1600 m line. The line carries no leakage, so

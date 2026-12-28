@@ -4512,7 +4512,12 @@ Z(\rho, f) = k_0 + k_1\rho + (k_2 + jk_3)\,f + (k_4 + jk_5)\,f\rho ,
 <p>with the resistance <span class="arithmatex">\(k_0\)</span> that does not scale with <span class="arithmatex">\(\rho\)</span> (the share of a
 lower soil layer, or the series resistance of conductors), the spreading
 resistance <span class="arithmatex">\(k_1\rho\)</span>, the soil-independent loop terms <span class="arithmatex">\(k_2 f\)</span>, <span class="arithmatex">\(k_3 f\)</span>
-and Carson-type earth-return terms <span class="arithmatex">\(k_4 f\rho\)</span>, <span class="arithmatex">\(k_5 f\rho\)</span>. In layered soil the
+and two empirical terms <span class="arithmatex">\(k_4 f\rho\)</span>, <span class="arithmatex">\(k_5 f\rho\)</span>, which let the frequency
+dependence change linearly with <span class="arithmatex">\(\rho\)</span> over the fitted range. These two are a
+regression basis, not Carson's earth return: the resistance of that return,
+<span class="arithmatex">\(\omega\mu_0/8\)</span> per metre at low frequency, does not depend on <span class="arithmatex">\(\rho\)</span> and
+belongs to <span class="arithmatex">\(k_2 f\)</span>, and its reactance grows with <span class="arithmatex">\(\rho\)</span> only like
+<span class="arithmatex">\(\ln\sqrt{\rho/f}\)</span>. In layered soil the
 leakage part at frequency enters <span class="arithmatex">\(k_2 \ldots k_5\)</span> as well; <span class="arithmatex">\(k_2\)</span> can be negative
 then, and <span class="arithmatex">\(k_3\)</span> is no longer the inductance of the loop. The form is fitted
 by weighted linear least squares to a family of solves that spans both

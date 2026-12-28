@@ -2611,6 +2611,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4608,6 +4619,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#corrections-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corrections (2026-12-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4639,7 +4661,7 @@
 <tbody>
 <tr>
 <td><strong>Status</strong></td>
-<td>Accepted — step 1 (interface split), layer-aware post-processing and the mom lift implemented 2026-07-09 (audit WP-D; see the amendment at the end); amended 2026.11 (review pass 10: one owner per layer, slivers, reciprocity; wave 3), 2026-12 (line form of the field, cut conductors) and 2026-12-26 (the limits of the point form next to <span class="arithmatex">\(h_1\)</span> concern <code>kernel="point"</code> only)</td>
+<td>Accepted — step 1 (interface split), layer-aware post-processing and the mom lift implemented 2026-07-09 (audit WP-D; see the amendment at the end); amended 2026.11 (review pass 10: one owner per layer, slivers, reciprocity; wave 3), 2026-12 (line form of the field, cut conductors) and 2026-12-26 (the limits of the point form next to <span class="arithmatex">\(h_1\)</span> concern <code>kernel="point"</code> only); limits of <span class="arithmatex">\(\rho_2\)</span>, number of image terms and validation list corrected 2026-12-28 (last section)</td>
 </tr>
 <tr>
 <td><strong>Date</strong></td>
@@ -4703,10 +4725,20 @@ G_{ll}(\vec r,\vec r') &amp; z, z_s&gt;h_1 \quad\text{(both lower)}
 <p>With <span class="arithmatex">\(G_{ul} = G_{lu}\)</span> by reciprocity. Each of the four kernels
 has a closed-form Tagg/Sunde image-series representation
 <em>and</em> a direct Sommerfeld-quadrature representation, both
-documented in Sunde 1968 ch. 3 and Tagg 1964. In the limit
-<span class="arithmatex">\(\rho_2 = \rho_1\)</span> all four collapse to the homogeneous kernel
-(K=0); in the limit <span class="arithmatex">\(\rho_2 \to \infty\)</span> they collapse to "PEC at
-<span class="arithmatex">\(z = h_1\)</span>" (no current can enter the lower layer).</p>
+documented in Sunde 1968 and Tagg 1964. With
+<span class="arithmatex">\(K = (\rho_2 - \rho_1)/(\rho_2 + \rho_1)\)</span> the limits are:</p>
+<ul>
+<li><span class="arithmatex">\(\rho_2 = \rho_1\)</span> (<span class="arithmatex">\(K = 0\)</span>): all four collapse to the homogeneous
+  kernel.</li>
+<li><span class="arithmatex">\(\rho_2 \to \infty\)</span> (<span class="arithmatex">\(K \to 1\)</span>), an <strong>insulating</strong> bottom: no current
+  enters the lower layer, but the potential there does not vanish. The
+  factor <span class="arithmatex">\(2\rho_1\rho_2/(\rho_1 + \rho_2)\)</span> of <span class="arithmatex">\(G_{ul}\)</span> tends to
+  <span class="arithmatex">\(2\rho_1\)</span>. The current has to leave sideways through the upper layer,
+  so <span class="arithmatex">\(G_{uu}\)</span> and <span class="arithmatex">\(G_{ul}\)</span> both grow without bound, like
+  <span class="arithmatex">\(\rho_1/(2\pi h_1)\,\ln(\rho_2/\rho_1)\)</span>.</li>
+<li><span class="arithmatex">\(\rho_2 \to 0\)</span> (<span class="arithmatex">\(K \to -1\)</span>), a perfectly <strong>conducting</strong> bottom:
+  <span class="arithmatex">\(G_{ul} \to 0\)</span>, and <span class="arithmatex">\(G_{uu}\)</span> tends to the image series with <span class="arithmatex">\(K = -1\)</span>.</li>
+</ul>
 <h3 id="implementation-strategy-three-phases">Implementation strategy — three phases<a class="headerlink" href="#implementation-strategy-three-phases" title="Permanent link">&para;</a></h3>
 <p>This ADR ships <strong>Phase A</strong> in the same release. <strong>Phase B</strong> and
 <strong>C</strong> are explicit follow-up work documented here so the API
@@ -4739,16 +4771,18 @@ contract is stable.</p>
 reflection coefficient <span class="arithmatex">\(-K\)</span> and an image structure analogous to
 the <span class="arithmatex">\(uu\)</span> series; the <span class="arithmatex">\(ul\)</span> case carries a transmission factor
 <span class="arithmatex">\((1 + K)\)</span> and progressively deeper "transmitted-then-reflected"
-images. Both are derivable in closed form (Sunde 1968, eqs.
-3.32–3.34) and will replace the slower spectral-quadrature path
-in <code>_layered_green_kernel</code> for typical worlds with many cross-layer
-segments.</p>
+images. Both are derivable in closed form and will replace the
+slower spectral-quadrature path in <code>_layered_green_kernel</code> for
+typical worlds with many cross-layer segments.</p>
 <p><strong>Speedup target</strong>: Phase A's geometric Sommerfeld quadrature is
 <span class="arithmatex">\(\mathcal{O}(N_\lambda)\)</span> per pair (≈ 128 spectral evaluations
 per pair × 9 line-line samples = 1 152 evaluations per diagonal
 entry, 128 per off-diagonal). Phase B's truncated image series
-truncates at <span class="arithmatex">\(|K|^n &lt; \text{tol}\)</span>, typically 10–30 terms, with
-each term being a cheap <span class="arithmatex">\(1/r\)</span> — speedup factor ≈ <strong>30–100x</strong>.</p>
+stops, like the <span class="arithmatex">\(uu\)</span> series of the code, at the tail bound
+<span class="arithmatex">\(|K|^{n+1}/(1 - |K|) &lt; \text{tol}\)</span>: after 20 terms for <span class="arithmatex">\(|K| = 0.5\)</span>, 77
+for 0.818 (contrast 10) and 277 for 0.942 (1000 / 30 Ω·m) at the default
+<span class="arithmatex">\(\text{tol} = 10^{-6}\)</span>. Each term is a cheap <span class="arithmatex">\(1/r\)</span> — speedup factor ≈
+<strong>30–100x</strong>, estimated with 10–30 terms.</p>
 <p><strong>API contract</strong>: no public API change. The dispatcher in
 <code>_two_layer_self_kernel_factory(allow_cross_layer=True)</code> will
 automatically pick the closed-form path when both
@@ -4798,30 +4832,36 @@ straightforward extension once Phase A is stable.</p>
   meaningful FieldResult.</li>
 </ul>
 <h2 id="validation">Validation<a class="headerlink" href="#validation" title="Permanent link">&para;</a></h2>
-<p><code>tests/test_cross_layer.py</code>:</p>
+<p><code>tests/test_cross_layer.py</code>, unless another file is named:</p>
 <ol>
-<li><strong>Homogeneous limit</strong> (<span class="arithmatex">\(\rho_1 = \rho_2\)</span>): for every backend
-   and every layer-pair case, the cross-layer kernel reproduces
-   the existing homogeneous kernel to within <span class="arithmatex">\(10^{-9}\)</span>.</li>
-<li><strong>PEC limit</strong> (<span class="arithmatex">\(\rho_2 \to \infty\)</span>): for source in upper and
-   <span class="arithmatex">\(\rho_2 / \rho_1 = 10^6\)</span>, the spreading resistance approaches
-   the <em>upper-layer-only</em> hemispherical asymptote.</li>
-<li><strong>Sink limit</strong> (<span class="arithmatex">\(\rho_2 \to 0\)</span>): for source in upper and
-   <span class="arithmatex">\(\rho_2 / \rho_1 = 10^{-6}\)</span>, spreading resistance drops by
-   the textbook factor.</li>
-<li><strong>Discretiser split</strong>: a 3-m rod at <span class="arithmatex">\(z = 0.5\)</span> over a 2-layer
-   soil with <span class="arithmatex">\(h_1 = 1.5\)</span> m is split into 2 segments inside layer
-   1 and 1 segment inside layer 2; segment count and per-segment
-   layer indices are checked explicitly.</li>
-<li><strong>Cross-engine consistency</strong> at 50 Hz: image_2layer,
-   mom_sommerfeld, cim, bem agree on the cluster impedance of a
-   rod-through-interface within 5 %.</li>
-<li><strong>driven rod</strong>: 3-m rod, <span class="arithmatex">\(h_1 = 1\)</span> m, <span class="arithmatex">\(\rho_1 = 300\)</span>,
-   <span class="arithmatex">\(\rho_2 = 50\,\Omega\,\mathrm{m}\)</span> — sanity check on the
-   cluster impedance against the Dwight 1936 formula adapted
-   for 2-layer (Dwight + correction factor).</li>
-<li><strong>Notebook 16 layered sweep</strong> runs through every <span class="arithmatex">\(h_1 \in
-   \{0.5, 1.0, 2.0, 5.0, 10.0\}\)</span> without error.</li>
+<li><strong>Homogeneous limit</strong> (<span class="arithmatex">\(\rho_1 = \rho_2\)</span>): the cross-layer kernel
+   reproduces the homogeneous kernel (within 1 %; at equal depths within
+   <span class="arithmatex">\(10^{-8}\)</span>, <code>tests/test_pass9_layered_green.py</code>), and a rod through
+   <span class="arithmatex">\(h_1\)</span> has the impedance of the homogeneous backend to round-off
+   (<code>tests/test_cross_layer_owners.py</code>).</li>
+<li><strong>Insulating limit</strong> (<span class="arithmatex">\(\rho_2 \to \infty\)</span>): every tenfold <span class="arithmatex">\(\rho_2\)</span>
+   raises <span class="arithmatex">\(G_{uu}\)</span> and <span class="arithmatex">\(G_{ul}\)</span> by <span class="arithmatex">\(\rho_1 \ln 10/(2\pi h_1)\)</span>, within
+   <span class="arithmatex">\(10^{-3}\)</span>.</li>
+<li><strong>Conducting limit</strong> (<span class="arithmatex">\(\rho_2 \to 0\)</span>): <span class="arithmatex">\(G_{ul}\)</span> vanishes, and <span class="arithmatex">\(G_{uu}\)</span>
+   equals the image series with <span class="arithmatex">\(K = -1\)</span> within <span class="arithmatex">\(10^{-5}\)</span>.</li>
+<li><strong>Discretiser split</strong>: no segment of a rod through <span class="arithmatex">\(h_1\)</span> lies in both
+   layers (<code>tests/test_audit_layer2.py</code>). With <code>segment_length</code> = 1 m a 3 m
+   rod with its head at 0.5 m and <span class="arithmatex">\(h_1 = 1.5\)</span> m has one segment in layer 1
+   and two in layer 2.</li>
+<li><strong>Cross-engine consistency</strong> for a rod through the interface: the
+   image family is within 2 % of <code>mom</code>
+   (<code>tests/test_cross_layer_owners.py</code>). <code>cim</code> and <code>bem</code> are names of
+   these two since 2026.11 (<a href="../0002-engine-family/">ADR-0002</a>).</li>
+<li><strong>Driven rod</strong>: the resistance of a 2 m rod through <span class="arithmatex">\(h_1 = 1\)</span> m in
+   100 / 1000 Ω·m lies between the values of the same rod in either soil
+   alone. Also checked are the potential, which is continuous at <span class="arithmatex">\(h_1\)</span>
+   (<code>tests/test_audit_layer2.py</code>), and the reciprocity of the kernel and,
+   in <code>tests/test_reciprocity.py</code>, of the reaction matrix and of the
+   transfer impedances. There is no closed formula for a rod in two layers
+   in the tests.</li>
+<li><strong>Layered sweep</strong>: a notebook of that time, which is not in the
+   repository, ran through every <span class="arithmatex">\(h_1 \in \{0.5, 1.0, 2.0, 5.0, 10.0\}\)</span>
+   without error.</li>
 <li><strong>DC reproducibility regression</strong>: every old test that uses
    <code>z_max &lt; h_1</code> continues to pass bit-exact.</li>
 </ol>
@@ -4861,14 +4901,12 @@ straightforward extension once Phase A is stable.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Sunde, E. D.</strong> (1968). <em>Earth Conduction Effects in
-  Transmission Systems</em>, Dover. Chapter 3, §3.5–3.7.</li>
+  Transmission Systems</em>, Dover.</li>
 <li><strong>Tagg, G. F.</strong> (1964). <em>Earth Resistances</em>, George Newnes.
   Two-layer image series for source/observer in either layer.</li>
-<li><strong>Wait, J. R.</strong> (1972). <em>Electromagnetic Waves in Stratified
-  Media</em>, Pergamon. General reflection-coefficient algebra.</li>
-<li><strong>Tleis, N. D.</strong> (2008). <em>Power Systems Modelling and Fault
-  Analysis</em>, Newnes. Modern transmission-line interpretation of
-  the layered Green's function.</li>
+<li><strong>Wait, J. R.</strong> (1970). <em>Electromagnetic Waves in Stratified
+  Media</em>, 2nd ed., Pergamon. Ch. II — general
+  reflection-coefficient algebra.</li>
 </ul>
 <hr />
 <h2 id="amendment-2026-07-09-wp-d-audit-2026-07-08">Amendment 2026-07-09 — WP-D (audit 2026-07-08)<a class="headerlink" href="#amendment-2026-07-09-wp-d-audit-2026-07-08" title="Permanent link">&para;</a></h2>
@@ -5102,6 +5140,32 @@ form refuses at every piece length, reads −0.02 … +0.19 % with pieces of 1 m
 <p>In three or more layers the images of <code>mom_sommerfeld</code> in the deeper interfaces
 stay points. There the limits 0.387 (<code>BackendCapabilityError</code>) and 0.6
 (<code>PointKernelInterfaceWarning</code>) hold at the second interface.</p>
+<h2 id="corrections-2026-12-28">Corrections (2026-12-28)<a class="headerlink" href="#corrections-2026-12-28" title="Permanent link">&para;</a></h2>
+<p>The places above are corrected in the text. The decision and the numbers
+of the code do not change.</p>
+<ul>
+<li><strong>Limits of <span class="arithmatex">\(\rho_2\)</span></strong> ("Physical model", items 2 and 3 of the validation
+  list). The limit <span class="arithmatex">\(\rho_2 \to \infty\)</span> was called a perfect conductor at
+  <span class="arithmatex">\(z = h_1\)</span> to which all four kernels collapse. It is an insulating bottom.
+  In 100 Ω·m with <span class="arithmatex">\(h_1\)</span> = 2 m every tenfold <span class="arithmatex">\(\rho_2\)</span> adds 18.3 Ω to <span class="arithmatex">\(G_{uu}\)</span>
+  and to <span class="arithmatex">\(G_{ul}\)</span>. The perfect conductor is the limit <span class="arithmatex">\(\rho_2 \to 0\)</span>.</li>
+<li><strong>Number of image terms</strong> (Phase B). The text gave the criterion
+  <span class="arithmatex">\(|K|^n &lt; \text{tol}\)</span> and 10–30 terms as typical. At the default tolerance
+  30 terms are enough only up to about <span class="arithmatex">\(|K| = 0.6\)</span>.</li>
+<li><strong>Validation list.</strong> Item 6 named a formula of Dwight adapted to two
+  layers, which exists neither in the code nor in the tests. Items 1, 4 and
+  5 gave bounds and counts that are not tested, item 4 with the segments of
+  the two layers interchanged. The list now says what the tests check;
+  item 7 is a notebook that no longer exists. The rod of the old item 6 (3 m long, radius 10 mm, head at 0.5 m,
+  300 / 50 Ω·m, <span class="arithmatex">\(h_1\)</span> = 1 m) has 18.1 Ω with <code>image_2layer</code> and 18.0 Ω with
+  <code>mom</code> and <code>mom_sommerfeld</code>; in homogeneous soil it has 15.4 Ω in 50 Ω·m
+  and 92.7 Ω in 300 Ω·m.</li>
+<li><strong>References.</strong> The chapter, section and equation numbers of Sunde
+  (chapter 3, §3.5–3.7, eqs. 3.32–3.34) could not be confirmed and are
+  gone. So is the entry of Tleis (2008), cited for a layered Green's
+  function that could not be confirmed either. The book of Wait was cited
+  with the year 1972; the second edition is of 1970.</li>
+</ul>
 
 
 

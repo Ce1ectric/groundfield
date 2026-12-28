@@ -4445,9 +4445,9 @@ Names of releases up to 0.15.0 that were German (<code>kvs</code>, <code>Ortsnet
 <td>all electrodes and earthing conductors of an installation</td>
 </tr>
 <tr>
-<td>interconnected (global) earthing system</td>
-<td>vernetztes / globales Erdungssystem</td>
-<td>earthing systems joined by PEN conductors and cable screens so that no dangerous touch voltage arises (EN 50522)</td>
+<td>global earthing system</td>
+<td>globales Erdungssystem</td>
+<td>earthing systems joined by PEN conductors and cable screens and so close together that no dangerous touch voltage arises (EN 50522, 3.7)</td>
 </tr>
 <tr>
 <td>earth electrode</td>
@@ -4576,6 +4576,12 @@ Names of releases up to 0.15.0 that were German (<code>kvs</code>, <code>Ortsnet
 <td><span class="arithmatex">\(\sqrt{2\rho/(\omega\mu_0)}\)</span></td>
 </tr>
 <tr>
+<td>equivalent earth-return depth</td>
+<td>Erdstromtiefe</td>
+<td><span class="arithmatex">\(D_e\)</span></td>
+<td><span class="arithmatex">\(658.87\,\sqrt{\rho/f}\)</span> m with <span class="arithmatex">\(\rho\)</span> in Ω·m and <span class="arithmatex">\(f\)</span> in Hz: distance of a fictitious return conductor that gives the reactance of the earth return, 932 m in 100 Ω·m at 50 Hz. Not the skin depth, although IEC 60909-3 writes <span class="arithmatex">\(\delta\)</span> for it (<a href="../../explanation/earth-return/#closed-form-with-an-equivalent-depth">earth return</a>)</td>
+</tr>
+<tr>
 <td>earth return</td>
 <td>Erdrückleitung</td>
 <td></td>
@@ -4654,7 +4660,7 @@ presets <code>"station"</code> and <code>"lv_group_&lt;g&gt;_p&lt;pp&gt;"</code>
 <td>touch voltage</td>
 <td>Berührungsspannung</td>
 <td><span class="arithmatex">\(U_T\)</span></td>
-<td>potential of the touched part minus the surface potential 1 m from it (<code>touch_voltage_at_part</code>; <code>touch_voltage</code> with the electrode as the touched part)</td>
+<td>voltage between a touched part and the feet of the person 1 m from it while the body current flows (EN 50522, 3.2); groundfield computes the prospective value <span class="arithmatex">\(U_{vT}\)</span></td>
 </tr>
 <tr>
 <td>touch point</td>
@@ -4672,19 +4678,19 @@ presets <code>"station"</code> and <code>"lv_group_&lt;g&gt;_p&lt;pp&gt;"</code>
 <td>prospective touch voltage</td>
 <td>Leerlauf-Berührungsspannung (prospektive B.)</td>
 <td><span class="arithmatex">\(U_{vT}\)</span></td>
-<td>open-circuit touch voltage, before body and footwear resistances (EN 50522, Annex B)</td>
+<td>open-circuit value, nobody touches (EN 50522, 3.4): potential of the part minus the surface potential 1 m from it, always larger than <span class="arithmatex">\(U_T\)</span> (<code>touch_voltage_at_part</code>; <code>touch_voltage</code> with the electrode as the touched part)</td>
 </tr>
 <tr>
 <td>permissible touch voltage</td>
 <td>zulässige Berührungsspannung</td>
 <td><span class="arithmatex">\(U_{Tp}\)</span></td>
-<td>EN 50522 Figure 8 / Table B.4 up to 10 s of fault duration, 80 V beyond</td>
+<td>EN 50522 Figure 8 / Table B.4 up to 10 s of fault duration, 80 V beyond; contains the body impedance (<code>permissible_touch_voltage_en50522</code>)</td>
 </tr>
 <tr>
 <td>permissible prospective touch voltage</td>
 <td>zulässige Leerlauf-Berührungsspannung</td>
 <td><span class="arithmatex">\(U_{vTp}\)</span></td>
-<td><span class="arithmatex">\(U_{Tp}\)</span> plus the drop of the body current over hand, footwear and surface-layer resistances (EN 50522, Annex B; <code>permissible_prospective_touch_voltage_en50522</code>)</td>
+<td><span class="arithmatex">\(U_{Tp}\)</span> plus the drop of the body current over hand, footwear and surface-layer resistances (EN 50522, Equation (A.3) in A.2, repeated in B.4; <code>permissible_prospective_touch_voltage_en50522</code>)</td>
 </tr>
 <tr>
 <td>touch-voltage envelope</td>
@@ -4702,12 +4708,12 @@ presets <code>"station"</code> and <code>"lv_group_&lt;g&gt;_p&lt;pp&gt;"</code>
 <td>step voltage</td>
 <td>Schrittspannung</td>
 <td><span class="arithmatex">\(U_S\)</span></td>
-<td>surface potential difference over one step of 1 m (<code>step_voltage</code>)</td>
+<td>voltage over one step of 1 m on the surface while the body current flows; groundfield computes the prospective value <span class="arithmatex">\(U_{vS}\)</span>, the surface potential difference without body current (<code>step_voltage</code>)</td>
 </tr>
 <tr>
 <td>fault duration</td>
 <td>Fehlerdauer</td>
-<td><span class="arithmatex">\(t_F\)</span></td>
+<td><span class="arithmatex">\(t_f\)</span></td>
 <td>s</td>
 </tr>
 <tr>
@@ -4726,7 +4732,7 @@ presets <code>"station"</code> and <code>"lv_group_&lt;g&gt;_p&lt;pp&gt;"</code>
 <td>reduction factor</td>
 <td>Reduktionsfaktor</td>
 <td><span class="arithmatex">\(r\)</span></td>
-<td>share of an earth-fault current that returns through the soil instead of cable screens and earth wires (inductive; not computed)</td>
+<td>share <span class="arithmatex">\(I_E/(3 I_0)\)</span> of the earth-fault current <span class="arithmatex">\(3 I_0\)</span> of a line that returns through the soil instead of cable screens and earth wires (EN 50522, 3.13); 1 without inductive coupling between them and the line; no function returns it, but a model of the line with its earthed screens includes it</td>
 </tr>
 <tr>
 <td>rho-f model</td>

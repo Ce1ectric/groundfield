@@ -4263,12 +4263,15 @@ a station, a transferred potential at a house, an open-air grid.</p>
 conductive part and the feet of a person who touches it, standing 1 m
 away from the part, against the <strong>permissible touch voltage</strong>
 <span class="arithmatex">\(U_{Tp}(t_f)\)</span> of the fault duration <span class="arithmatex">\(t_f\)</span>. groundfield returns the
-prospective (open-circuit) value</p>
+<strong>prospective touch voltage</strong> <span class="arithmatex">\(U_{vT}\)</span>, the open-circuit value while
+nobody touches the part (EN 50522, 3.4),</p>
 <div class="arithmatex">\[
-U_T = U_\text{part} - \varphi(\text{feet}),
+U_{vT} = U_\text{part} - \varphi(\text{feet}),
 \]</div>
 <p>the potential of the touched part less the soil potential at the feet, as
-a phasor in V for the source current of the solve.</p>
+a phasor in V for the source current of the solve. <span class="arithmatex">\(U_{vT}\)</span> is always
+larger than <span class="arithmatex">\(U_T\)</span>, the voltage that is left while the body current flows,
+so comparing it with <span class="arithmatex">\(U_{Tp}\)</span> is on the safe side.</p>
 <p><strong>Prerequisites:</strong> the basic workflow of tutorial
 <a href="../../tutorials/T01_first_grounding_impedance/">T01</a>. The steps define
 the touch points, evaluate a transferred potential, sample the meshes of
@@ -4354,7 +4357,7 @@ It walks 24 equally spaced directions from the centre and, by default
 (<code>corners=True</code>), nine more feet on the arc around every corner of the
 convex hull of its wires, where the touch voltage is largest: equally spaced
 directions alone miss the corners of a non-square grid (a 60 m × 40 m grid
-read 12 … 28 % low, case study E03).
+read 11 … 27 % low, case study E03).
 By default it samples nothing inside the footprint, because there stands
 the station, the house, the steel structure or the mast. Over an
 open-air grid, such as a substation yard, people walk over the grid and
@@ -4407,9 +4410,12 @@ case gave 156.07 V (audits D3A-03, R4B-09).</p>
 EN 50522:2022 up to 10 s and returns 80 V beyond, the value the standard
 allows for current-flow durations considerably longer than 10 s. Pass
 <code>math.inf</code> for an earth fault that is not cleared, as in a
-resonant-earthed network. With footwear or a resistive surface layer,
-<code>permissible_prospective_touch_voltage_en50522</code> adds the body current
-times the additional resistances (Annex B.4):</p>
+resonant-earthed network. Footwear or a resistive surface layer raises
+the limit: <code>permissible_prospective_touch_voltage_en50522</code> returns
+<span class="arithmatex">\(U_{vTp}\)</span>, that is <span class="arithmatex">\(U_{Tp}\)</span> plus the body current times the additional
+resistances of hand, footwear and surface layer (Equation (A.3) in A.2 of
+the standard, repeated in B.4). The body impedance is already contained in
+<span class="arithmatex">\(U_{Tp}\)</span>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">u_tp_cleared</span> <span class="o">=</span> <span class="n">gf</span><span class="o">.</span><span class="n">permissible_touch_voltage_en50522</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>  <span class="c1"># cleared after 0.5 s</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">u_tp_uncleared</span> <span class="o">=</span> <span class="n">gf</span><span class="o">.</span><span class="n">permissible_touch_voltage_en50522</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">u_vtp</span> <span class="o">=</span> <span class="n">gf</span><span class="o">.</span><span class="n">permissible_prospective_touch_voltage_en50522</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">R_F1</span><span class="o">=</span><span class="mf">1000.0</span><span class="p">,</span> <span class="n">rho_s</span><span class="o">=</span><span class="mf">100.0</span><span class="p">)</span>

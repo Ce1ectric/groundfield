@@ -4601,8 +4601,8 @@ and determines their currents so that the electrode is an
 equipotential body. A single electrode without inductive conductors
 gives a real impedance — a grounding <em>resistance</em>.</p>
 <p>Conventions used throughout: SI units, depth <span class="arithmatex">\(z\)</span> positive <strong>downwards</strong>
-(the soil surface is <span class="arithmatex">\(z = 0\)</span>), phasors <span class="arithmatex">\(\underline{x}(t) =
-\mathrm{Re}\{X e^{j\omega t}\}\)</span> with RMS amplitudes.</p>
+(the soil surface is <span class="arithmatex">\(z = 0\)</span>), RMS phasors <span class="arithmatex">\(\underline{X}\)</span> with
+<span class="arithmatex">\(x(t) = \sqrt{2}\,\mathrm{Re}\{\underline{X}\,e^{j\omega t}\}\)</span>.</p>
 </div>
 </div>
 </div>
@@ -5077,9 +5077,9 @@ deviation:   +0.021%
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">deviation</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-3</span>  <span class="c1"># Dwight quotes &lt; 1 % for the rod formula</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">deviation</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-3</span>  <span class="c1"># the same model: even current, mean potential</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-7">assert abs(deviation) &lt; 1e-3  # Dwight quotes &lt; 1 % for the rod formula</div>
+<div class="clipboard-copy-txt" id="cell-7">assert abs(deviation) &lt; 1e-3  # the same model: even current, mean potential</div>
 </div>
 </div>
 </div>
@@ -5386,9 +5386,9 @@ assert ring_values[1.0] &lt; ring_values[0.5] &lt; ring_values[0.25]</div>
 <div class="jp-InputPrompt jp-InputArea-prompt">
 </div>
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>The ring agrees with Dwight within the accuracy of his formula (a few
-tenths of a percent for this geometry), and refining the segments
-changes the result only in the per-mille range. Note that the call
+<p>The ring agrees with Dwight within 0.25 %. His formula reads 0.07 % high
+for this geometry; the rest is the polygon that stands for the circle, and
+it shrinks with the segments. Note that the call
 <code>gf.create_engine(segment_length=ds)</code> used the defaults for everything
 else: backend <code>image</code>, a single frequency of 50 Hz.</p>
 <h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>

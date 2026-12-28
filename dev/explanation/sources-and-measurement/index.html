@@ -4516,11 +4516,15 @@ current at H and the injected current at E impose on the probe. The
 correction vanishes when <span class="arithmatex">\(1/(D - x) = 1/x + 1/D\)</span>, that is for
 <span class="arithmatex">\((x/D)^2 + x/D - 1 = 0\)</span> or <span class="arithmatex">\(x/D = (\sqrt5 - 1)/2\)</span>: the reading equals the
 remote impedance when the probe sits at 61.8 % of the distance to H
-(Tagg 1964).
+(IEEE Std 81-2012, 8.2.2.4).
 <code>tests/test_two_terminal_sources.py::test_fall_of_potential_follows_the_61_8_percent_rule</code>
-checks that <code>groundfield</code> reproduces this rule. The finite size of a real
-earthing system leaves a residual error at 61.8 %, and for an extended
-system such as a whole LV network the electrical centre is not known; the
+checks that <code>groundfield</code> reproduces this rule. Over two layers the right
+place depends on the depth of the interface: for a reflection factor between
+−0.8 and +0.8 it lies between 53 and 79 % of the distance
+(<a href="../published-networks/#soil-measurements">published networks</a>). The finite
+size of a real earthing system leaves a residual error at 61.8 %, and for an
+extended system such as a whole LV network the electrical centre is not
+known. The
 <a href="../../tutorials/T07_fall_of_potential_measurement/">fall-of-potential tutorial</a>
 shows how far the auxiliary electrode must be.</p>
 <p>The TN network generator builds the measurement as it is wired in the
@@ -4541,6 +4545,11 @@ that run towards the same side are laid side by side (touching), because
 two coincident conductors have no finite mutual inductance. The leads run
 horizontally at <code>MeasurementLeadConfig.depth_m</code> below the surface; a depth
 of 0 places them 0.1 m above ground.</p>
+<p>The default positions do not follow the 61.8 % rule: the auxiliary electrode
+stands at 200 m and the probe at 60 m, 30 % of that distance. By the formula
+above a small electrode then reads 0.23 Ω per 100 Ω·m too low; with the probe
+at 124 m it reads 0.0015 Ω per 100 Ω·m too high. Set <code>position_xy</code> of
+<code>MeasurementProbeConfig</code> for a reading by the rule.</p>
 <p><code>input_impedance</code> of the measurement source is the two-pole impedance
 between E and H — the loop impedance including the auxiliary electrode
 and the feed lead — not the reading; <code>measured_impedance</code> is the reading.</p>
@@ -4572,10 +4581,9 @@ all three capabilities.</p>
 </details>
 <h2 id="literature">Literature<a class="headerlink" href="#literature" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Tagg, G. F. (1964). <em>Earth Resistances</em>. George Newnes, London (the
-  61.8 % rule of the fall-of-potential method).</li>
 <li>IEEE Std 81-2012. <em>IEEE Guide for Measuring Earth Resistivity, Ground
-  Impedance, and Earth Surface Potentials of a Grounding System</em>.</li>
+  Impedance, and Earth Surface Potentials of a Grounding System</em>
+  (the 61.8 % rule of the fall-of-potential method: 8.2.2.4 and Annex C.5).</li>
 <li>EN 50522:2022. <em>Earthing of power installations exceeding 1 kV a.c.</em>
   (earth potential rise and touch voltage as the quantities of the
   safety assessment).</li>
