@@ -1,9 +1,9 @@
 # Published earthing networks
 
 This page compares groundfield with values that others published: worked examples
-and figures of standards, of a textbook, of articles and of a dissertation, one
-measurement on model grids, and results of other programs, among them the
-commercial programs CDEGS and WinIGS. The page [Engines](engines/index.md)
+and figures of standards, of textbooks, of articles and of a dissertation, two
+measurements, and results of other programs, among them the commercial programs
+CDEGS and WinIGS. The page [Engines](engines/index.md)
 explains `image`, `mom` and `fem`. The generated [validation page](validation.md)
 covers closed forms and comparisons between the engines.
 
@@ -14,8 +14,10 @@ covers closed forms and comparisons between the engines.
 | [Worked examples of grids](#ieee-std-80-2013-annex-b-the-worked-examples) | EPRI program in IEEE Std 80, Annex B | resistance: B-1 to B-4 `image` −0.1 … −0.5 %, `mom` −0.8 … −1.2 %; B-6 +3 … +4 %; B-5 −15 … −16 %, its printed data and results do not fit together; touch voltage: `mom` −6 … −10 %, B-5 −12 % |
 | [Potentials over model grids](#ieee-std-80-2013-annex-g-a-measurement-in-an-electrolytic-tank) | a measurement, in IEEE Std 80, Annex G | `mom`: −3.4 … +3.2 percentage points in four of five grids, the fifth is left out |
 | [Ring in up to four layers](#a-ring-in-two-three-and-four-layers) | Mombello et al. (1996) | `mom_sommerfeld` and `fem`: −0.03 … −0.01 % |
+| [Electrodes in two to eight layers](#electrodes-in-two-to-eight-layers) | CDEGS, printed by Dan et al. (2021); Dawalibi et al. (1994); Li et al. (2006); Güemes and Hernando (2004), with a measurement | `mom_sommerfeld`: −0.6 … +0.7 %; `mom`: −1.2 … −0.6 % and +0.9 % |
 | [Rod through three layers](#a-rod-through-three-layers) | finite volumes, program `Earthing_System` | `fem`: +0.03 … +0.07 % |
 | [Long horizontal conductor](#en-505222022-figures-j4-and-j5-a-long-horizontal-conductor) | curves of EN 50522, Annex J | `mom`: +3 … +13.5 % |
+| [Low-voltage district](#a-low-voltage-district-with-three-stations) with 36 rings, 37 rods and pipes | Cafaro et al. (2015) | `mom`: potentials of the stations −0.6 … +0.2 %, their currents −0.8 … −0.2 % |
 | [Reduction factor](#reduction-factor-of-cable-sheaths-and-earth-wires) of cable sheaths and earth wires | examples of IEC 60909-3; a figure of Oeding and Oswald | `mom` with the earth model `"carson_series"`: within 0.04 %; within the reading accuracy of 0.01 |
 | [Cables near a fault](#cables-near-a-fault) | Küchler (2024) | earth model `"sommerfeld"`: −0.4 … +0.7 % |
 | [Earth return of short lines](#earth-return-of-short-lines) | approximation of Meyer (1984), in Oeding and Oswald | earth model `"sommerfeld"`: reactance −0.5 … 0 %, resistance +1 … +9 % |
@@ -38,7 +40,8 @@ What the cases say about the choice of an engine:
   Eq. (63) of IEEE Std 80. `image` and `image_2layer` do the same and fit them better than
   `mom`. That is no sign of a higher accuracy.
 - **Three or more layers.** `mom_sommerfeld` for electrodes in the top layer, `fem` for
-  coaxial rods and rings in any layer.
+  coaxial rods and rings in any layer. For a grid below the top layer there is no practical
+  engine yet.
 - **Conductors of some 100 m.** They need a model with a
   [voltage drop](#en-505222022-figures-j4-and-j5-a-long-horizontal-conductor).
 
@@ -245,9 +248,10 @@ assert abs(_sverak - 2.78) < 0.005
 ## IEEE Std 80-2013, Annex G: a measurement in an electrolytic tank
 
 The annex reports potentials over model grids that Koch published in 1950: wire of
-0.2 mm in a square of 120 mm on the surface of an electrolyte. These are the only
-measured values on this page. The table gives the potential over the centres of the
-meshes in percent of the potential of the grid.
+0.2 mm in a square of 120 mm on the surface of an electrolyte. Apart from one
+[grid in the field](#electrodes-in-two-to-eight-layers) these are the only measured values on
+this page. The table gives the potential over the centres of the meshes in percent of the
+potential of the grid.
 
 | Meshes | Place | Measured | `mom` |
 |---|---|---|---|
@@ -289,6 +293,50 @@ resistance: the first layer stays, and everything below it gets one resistivity.
 over the centre of the ring and over its wire, within 0.06 %. In more than two layers
 groundfield computes no potentials of the surface
 ([known limitations](../reference/known-limitations.md#soil-layers)).
+
+## Electrodes in two to eight layers
+
+**Wire, mast and grid.** Dan et al. (2021) print what CDEGS finds for three electrodes of
+12 mm round steel, 0.8 m deep, in soils of two, four and eight layers. Each cell gives CDEGS /
+`mom_sommerfeld` in Ω.
+
+| Electrode | Soil A | Soil B | Soil C |
+|---|---|---|---|
+| wire of 10 m | 12.19 / 12.12 | 21.98 / 21.86 | 20.41 / 20.31 |
+| mast: square of 5 m, from each corner 10 m of wire along the diagonal | 2.91 / 2.92 | 5.50 / 5.50 | 7.50 / 7.49 |
+| grid of 12 m × 12 m with 9 meshes | 2.61 / 2.62 | 5.40 / 5.42 | 8.08 / 8.05 |
+
+Soil A has 2 m of 100 Ω·m over 50 Ω·m. Soil B has 150, 500 and 200 Ω·m (2, 1.5 and 2 m) over
+50 Ω·m. Soil C has 100, 550, 250, 190, 30, 900 and 350 Ω·m (2, 10, 30, 130, 50, 350 and
+450 m) over 50 Ω·m.
+
+**Grids of 20 m × 20 m.** Dawalibi et al. (1994) vary the depth of two grids in four soils.
+In the top layer `mom_sommerfeld` solves both; each cell gives article / `mom_sommerfeld` in
+Ω.
+
+| Layers in Ω·m (thickness) | Depth | 4 meshes | 16 meshes |
+|---|---|---|---|
+| 2000 / 100 / 1000 (3 m each) | 1.5 m | 24.46 / 24.37 | 19.40 / 19.41 |
+| 50 / 1000 / 100 (3 m each) | 1.5 m | 2.57 / 2.58 | 2.51 / 2.51 |
+| 1000 / 750 / 500 / 250 / 150 / 100 (2 m each) | 1.0 m | 12.95 / 12.98 | 10.48 / 10.55 |
+| 100 / 150 / 250 / 500 / 750 / 1000 (2 m each) | 1.0 m | 7.01 / 7.02 | 6.86 / 6.87 |
+
+The wires have a radius of 1 cm. The article does not state it; Zou et al. (2015) do, who
+solve the same grids. The other 40 resistances of the article belong to grids in a deeper
+layer. In three or more layers `mom_sommerfeld` takes wires in the top layer only, and the
+3-D `fem` would need millions of nodes for a grid of this size.
+
+**A thick wire over two layers.** Li et al. (2006) quote the resistance of a wire of 20 m,
+1 m deep, with a radius of 16 cm, in 2 m of 100 Ω·m over 10 … 1000 Ω·m from an earlier
+paper. The seven values lie between the two ways to treat the current: `mom` reads them
+0.6 … 1.2 % too low (segments of 1 m), `image_2layer` between 0.1 % too low and 2.3 % too
+high. The new model of the article itself is up to 10 % off its reference.
+
+**A measured grid.** Güemes and Hernando (2004) report a grid of 12 m × 8 m with one middle
+wire and six rods of 2 m, 0.6 m deep in 22 Ω·m under 0.2 m of 3000 Ω·m; wires and rods are
+16 mm thick. The measurement gave 1 Ω, their finite elements 0.988 Ω. `mom` finds 0.997 Ω,
+`image_2layer` 1.006 Ω. The article does not say where the rods begin; here they begin at the
+grid. Rods that begin at the surface would give 1.03 and 1.05 Ω.
 
 ## A rod through three layers
 
@@ -348,6 +396,32 @@ short electrode at the feed and a conductor with `coupling_to_soil="galvanic"`,
 `inductance_model="neumann"` and a `discretize_segment_length`, here a twentieth of the
 length. A `strip` electrode has one potential and would read 0.287 Ω instead of 0.436 Ω
 for 1 km in 100 Ω·m.
+
+## A low-voltage district with three stations
+
+Cafaro et al. (2015) ask how far the neutral conductor of a low-voltage network joins the
+earthing of its stations to one system. In 100 Ω·m lie the ring electrodes of 36 buildings
+(15 m × 15 m, 0.5 m deep), three of them stations, and three water pipes. A fault feeds
+100 A into the ring of station 21, first without a neutral, then with one that connects the
+three stations and 37 rods of 1.5 m. The rings of the other 33 buildings (TT system) are
+connected to nothing.
+
+| | Paper | `mom` |
+|---|---|---|
+| Without neutral: potential of station 21, 2 and 16 | 379.2, 19.6 and 13.6 V | 379.1, 19.6 and 13.6 V |
+| largest potential of another building, in percent of station 21 | 18.70 % | 18.71 % |
+| With neutral: potential of station 21, 2 and 16 | 86.2, 84.5 and 84.1 V | 86.0, 84.0 and 83.6 V |
+| current from the rings of station 21, 2 and 16 into the soil | 18.4, 18.3 and 18.6 A | 18.4, 18.2 and 18.5 A |
+| largest potential of another building, in percent of station 21 | 35.01 % | 35.07 % |
+
+`image` agrees as well. The positions of the buildings, rods and pipes are measured in a
+figure without dimensions. The paper does not say whether the neutral is insulated, whether
+the pipes are bonded where they cross and where the rods begin. Taken here: insulated, not
+bonded, and 0.5 m deep, the depth of the rings.
+
+The rings and rods are electrodes, the pipes galvanic conductors with their resistance, and
+the neutral is a chain of conductors with `lumped_series_resistance_ohm`. This value needs a
+`cross_section` next to it: without one a conductor is an ideal bond.
 
 ## Reduction factor of cable sheaths and earth wires
 
@@ -621,6 +695,26 @@ between direct current and 50 Hz or 1 kHz within 2 %. What the older setting
 - Mombello, E., Trad, O., Rivera, J., & Andreoni, A. (1996). Two-layer soil model for power
   station grounding system calculation considering multilayer soil stratification. *Electric
   Power Systems Research* 37, 67–78.
+- Dan, Y., Zhang, Z., Zhao, H., Li, Y., Ye, H., & Deng, J. (2021). A novel segmented sampling
+  numerical calculation method for grounding parameters in horizontally multilayered soil.
+  *International Journal of Electrical Power & Energy Systems* 126, 106586. Tables 1 to 4,
+  pages 2, 6 and 7.
+- Dawalibi, F. P., Ma, J., & Southey, R. D. (1994). Behaviour of grounding systems in
+  multilayer soils: a parametric analysis. *IEEE Transactions on Power Delivery* 9(1),
+  334–342. Tables 1 to 3, pages 335 and 338.
+- Zou, J., Du, X., & Zhou, C. (2015). Fast calculation of the Green function of a point
+  current source in a horizontal layered soil with a new complex path and its application in
+  grounding system. *IEEE Transactions on Magnetics* 51(3), 7201204.
+- Li, Z.-X., Chen, W., Fan, J.-B., & Lu, J. (2006). A novel mathematical modeling of grounding
+  system buried in multilayer earth. *IEEE Transactions on Power Delivery* 21(3), 1267–1272.
+  Table I, page 1270, with the values of Rancic, P. D., Stefanovic, L. V., & Djordjevic, D. R.
+  (1996). An improved linear grounding system analysis in two-layer earth. *IEEE Transactions
+  on Magnetics* 32(5), 5179–5187.
+- Güemes, J. A., & Hernando, F. E. (2004). Method for calculating the ground resistance of
+  grounding grids using FEM. *IEEE Transactions on Power Delivery* 19(2), 595–600. Page 598.
+- Cafaro, G., Montegiglio, P., Torelli, F., et al. (2015). Influence of LV neutral grounding on
+  global earthing systems. *IEEE 15th International Conference on Environment and Electrical
+  Engineering*. Tables I, II and IV, Figures 3 and 6.
 - Küchler, B. (2024). *Modellbasierte Berechnung der frequenzabhängigen Stromverteilung in
   räumlich ausgedehnten Erdungssystemen*. Dissertation, TU Dresden. Table 5.1, page 102,
   and Figure 5.4, page 105; Table 5.2, page 108, and Figure 5.13, page 113.

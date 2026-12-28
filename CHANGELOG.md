@@ -137,6 +137,15 @@ defaults and the golden cases do not move.
       the curves (`tests/test_en50522_benchmark.py`).
     - *Fagan and Lee (1970)*, a rod in concrete, Table VII: `image` +0.9 … +3.0 %, `mom`
       −1.9 … +2.9 % (`tests/test_fagan_lee1970_benchmark.py`).
+    - *Dan et al. (2021)*, a wire, the electrode of a mast and a grid in two, four and eight
+      layers, and *Dawalibi et al. (1994)*, two grids in three and six layers:
+      `mom_sommerfeld` −0.6 … +0.7 %. *Li et al. (2006)*, a thick wire over two layers:
+      `mom` −1.2 … −0.6 %. *Güemes and Hernando (2004)*, a grid with rods under a dry
+      surface layer: `mom` 0.997 Ω, measured 1 Ω
+      (`tests/test_layered_electrodes_benchmark.py`).
+    - *Cafaro et al. (2015)*, 36 ring electrodes, three of them of stations, 37 rods and
+      three pipes with and without a low-voltage neutral: potentials of the stations
+      −0.6 … +0.2 % (`tests/test_cafaro2015_benchmark.py`).
 - The permissible touch voltages of EN 50522 (Table B.4) in `postprocess.safety` follow
   from the body currents (Table B.1) and body impedances (Table B.2) of the standard
   within 3 %. Test:
@@ -195,6 +204,13 @@ defaults and the golden cases do not move.
       decision changes.
     - *References.* Wrong years, pages and titles, and statements for which the named
       source could not be confirmed.
+
+- **A lumped resistance without a cross section warns.** A conductor with
+  `lumped_series_resistance_ohm` but without a `cross_section` is an ideal bond, and the
+  resistance has no effect. It did not say so; now `InertConfigurationWarning` does. The
+  docstring of `create_conductor` called the value an additional resistance; it stands in
+  place of $\rho\ell/A$. No result changes. Test:
+  `tests/test_conductor_validation.py::test_lumped_resistance_without_cross_section_warns`.
 
 - **Sharper test of the earth return.** `tests/test_earth_return_benchmark.py` compared a
   line of 360 or 500 m, whose self terms hold the internal inductance of the wire, with

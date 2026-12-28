@@ -22,7 +22,7 @@ where each one must not be used.
 | [Concrete shells](concrete-shells.md) | the cylindrical shell of foundation electrodes and its single mechanism |
 | [Sources and measurement](sources-and-measurement.md) | two-terminal sources, junctions, input / cluster / electrode impedance, the fall-of-potential loop |
 | [Validation and benchmarks](validation.md) | generated tolerance table per backend, comparison figures, kernel and field checks |
-| [Published earthing networks](published-networks.md) | the engines against worked examples and figures of IEEE Std 80, 81 and 142, EN 50522 and IEC 60909-3, a measurement on model grids and results of other programs |
+| [Published earthing networks](published-networks.md) | the engines against worked examples and figures of IEEE Std 80, 81 and 142, EN 50522 and IEC 60909-3, of textbooks and articles, two measurements and results of other programs |
 | [Performance and scaling](performance.md) | memory model, measured run times and how they were measured |
 
 The architecture decision records (ADRs) document why the code is built
