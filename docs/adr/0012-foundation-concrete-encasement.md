@@ -65,7 +65,7 @@ The user request: model the concrete encasement without going to
 
 ## Decision
 
-### Physical model — cylindrical Sunde shell
+### Physical model — cylindrical shell
 
 Each segment of the foundation wire is treated as a thin
 cylindrical region:
@@ -88,8 +88,8 @@ $$
 
 The second term is computed as before, only with the *effective*
 wire radius $r_b$ instead of $r_a$. That lowers it noticeably: from
-5 mm to 50 mm the logarithm $\ln(2L/r)$ of the classical Sunde /
-Tagg series falls by 21–26 %, and the soil part of a closed
+5 mm to 50 mm the logarithm $\ln(2L/r)$ of the classical wire
+formula falls by 21–26 %, and the soil part of a closed
 foundation loop by 15–20 % (sides of 5 to 30 m, 0.8 m deep,
 homogeneous soil). Both contributions carry the same factor
 $\ln(r_b/r_a)$: against the bare wire the resistance of a wire of
@@ -347,9 +347,9 @@ mechanism of 0.15.0; the amendment 2026.11 replaces them:
 
 ### Neutral
 
-- The Sunde-shell decomposition is well-known textbook physics
-  (IEEE Std 80-2013, Eq. (63), for a rod, after Fagan & Lee 1970;
-  Sunde 1968, Tagg 1964). Implementing it does not expand
+- The decomposition into shell and soil is known since Fagan & Lee
+  (1970, p. 345, for a rod) and stands in IEEE Std 80-2013 as
+  Eq. (63). Implementing it does not expand
   groundfield's modelling envelope, only fills a gap.
 - ADR-0007 (cross-layer electrodes) is orthogonal: a foundation
   at 0.8 m with a 5 cm shell stays entirely inside a typical
@@ -358,8 +358,6 @@ mechanism of 0.15.0; the amendment 2026.11 replaces them:
 
 ## References
 
-- **Sunde, E. D.** (1968). *Earth Conduction Effects in
-  Transmission Systems*, Dover.
 - **IEEE Std 80-2013.** *IEEE Guide for Safety in AC Substation
   Grounding.* Eq. (63), after Fagan & Lee — rod in a cylinder of
   concrete, the shell and the soil in series (the closed-form
@@ -368,11 +366,10 @@ mechanism of 0.15.0; the amendment 2026.11 replaces them:
 - **Fagan, E. J., & Lee, R. H.** (1970). *The use of
   concrete-enclosed reinforcing rods as grounding electrodes.*
   IEEE Transactions on Industry and General Applications IGA-6(4),
-  337–348.
-- **Tagg, G. F.** (1964). *Earth Resistances*, George Newnes.
+  337–348. The formula is on p. 345.
 - **DIN 18014:2023-06.** *Erdungsanlagen für Gebäude — Planung,
   Ausführung und Dokumentation.* DIN, Berlin. Defines the geometric
-  envelope the Sunde shell wraps: concrete cover of at least 5 cm on
+  envelope the shell wraps: concrete cover of at least 5 cm on
   all sides (6.5.1), meshes of at most 20 m × 20 m, round steel of
   10 mm diameter (10.2).
 - **RILEM TC 154-EMC; Polder, R., Andrade, C., Elsener, B.,
@@ -573,7 +570,7 @@ The places above are corrected in the text. The decision does not
 change.
 
 - **Soil part with the shell radius** ("Physical model — cylindrical
-  Sunde shell"). The text said that $r_b$ instead of $r_a$ changes the
+  shell"). The text said that $r_b$ instead of $r_a$ changes the
   spreading resistance by at most a few percent, although the logarithm
   falls by 20–25 %. Computed with `mom` for closed loops (sides of 5 to
   30 m, 5 mm wire, 0.8 m deep, homogeneous soil), the soil part falls by
@@ -605,7 +602,9 @@ change.
   rested on the old band and is replaced by two computed values. The
   recommended distribution was said to match all four bands, but it holds
   no value for dry concrete.
-- **Source of the shell formula** ("Neutral", "References"). §4.4 of Sunde
-  (1968) and chapter 7 of Tagg (1964) could not be confirmed. The formula is
-  that of IEEE Std 80-2013, Eq. (63), after Fagan and Lee (1970). "Sunde
-  shell" stays as the name used in this project.
+- **Source of the shell formula** (heading of the physical model,
+  "Neutral", "References"). The shell was called after Sunde (1968). The book
+  does not contain it: 4.4, the section cited, treats long wires on the
+  surface, and 3.12, on treated soil, gives no formula. Chapter 7 of Tagg
+  (1964) could not be confirmed. The source is Fagan and Lee (1970), and the
+  code and the documentation no longer use the name "Sunde shell".

@@ -60,7 +60,8 @@ References
 ----------
 - Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London.
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
-  Systems*. Dover.
+  Systems*. Dover, Eq. (2.39), p. 51 (the series for source and observer at
+  the surface).
 - ADR-0001 ``docs/adr/0001-two-layer-method.md``.
 """
 
@@ -850,7 +851,7 @@ class _LayeredImageFamilies:
     r"""The layered correction ``ΔZ`` of the cross-layer path as image families.
 
     In two-layer soil the Green's function of every layer combination is an
-    exact superposition of images (Sunde; the generations of
+    exact superposition of images (the generations of
     :func:`groundfield.coupling.layered_green._image_generation`), so the
     layered correction relative to the baseline of the source layer is, with
     :math:`K = (\rho_2 - \rho_1)/(\rho_2 + \rho_1)`,

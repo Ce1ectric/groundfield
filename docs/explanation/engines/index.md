@@ -506,7 +506,9 @@ homogeneous soil they are (benchmark B9).
   isotropes. *Journal de Physique et le Radium* 1(4), 132–140.
 - Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London.
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York (first edition Van Nostrand, 1949).
+  Dover, New York (first edition Van Nostrand, 1949). Eq. (2.39), p. 51:
+  image series of two layers; Eqs. (2.46) and (2.47), p. 55: any number of
+  layers; both for source and field point at the surface.
 - Harrington, R. F. (1968). *Field Computation by Moment Methods*.
   Macmillan, New York.
 - Li, Z.-X., Chen, W., Fan, J.-B., & Lu, J. (2006). A novel mathematical

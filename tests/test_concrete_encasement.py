@@ -4,7 +4,7 @@ Covers the per-segment shell coefficient (diagonal augmentation in the
 image / image_2layer backends) that both ``concrete_model`` values use
 since 2026.11 — up to 0.15.0 V1 (``"lumped"``) was a series resistance on
 the PEN service drop instead (review findings 10.12–10.14) — plus the
-closed-form Sunde-shell formula and the end-to-end stochastic moisture
+closed-form shell formula and the end-to-end stochastic moisture
 path.
 """
 
@@ -50,11 +50,11 @@ def _solve_z(world, *, segment_length=0.5) -> float:
 
 
 # ---------------------------------------------------------------------
-# V2 — closed-form Sunde shell on an isolated strip
+# V2 — closed-form shell on an isolated strip
 # ---------------------------------------------------------------------
 
 
-def test_v2_distributed_matches_sunde_closed_form_on_isolated_strip() -> None:
+def test_v2_distributed_matches_closed_form_on_isolated_strip() -> None:
     """An isolated 10 m horizontal strip with shell coefficient $C$
     must show ``Z_with_shell - Z_without_shell == C / L`` to within
     numerical noise. Independent of the soil resistivity (the
@@ -168,7 +168,7 @@ def test_v2_insulating_concrete_dominates_impedance() -> None:
 
 
 # ---------------------------------------------------------------------
-# V1 — the lumped shell is the Sunde coefficient on the foundation
+# V1 — the lumped shell is the shell coefficient on the foundation
 # ---------------------------------------------------------------------
 
 
@@ -192,8 +192,8 @@ def _one_house_cfg(name: str, foundation: FoundationElectrodeSpec) -> TnNetworkC
 
 
 @pytest.mark.finding("10.12")
-def test_v1_lumped_shell_is_the_sunde_coefficient_on_the_foundation() -> None:
-    r"""``concrete_model='lumped'`` puts the Sunde coefficient
+def test_v1_lumped_shell_is_the_coefficient_on_the_foundation() -> None:
+    r"""``concrete_model='lumped'`` puts the shell coefficient
     $C = \rho_c/(2\pi)\,\ln(r_b/r_a)$ on the foundation (radius $r_b$);
     its lumped resistance $C/L_\text{perim}$ matches the closed form. Up to
     0.15.0 the value went into ``World.concrete_shell_corrections``
@@ -310,7 +310,7 @@ def test_distributed_model_does_not_use_lumped_registry() -> None:
     world = TnNetworkGenerator(cfg, seed=0).build()
     # Registry empty for the distributed path
     assert world.concrete_shell_corrections == {}
-    # Strips carry the per-meter Sunde coefficient
+    # Strips carry the per-meter shell coefficient
     strips = [
         e for e in world.electrodes if e.kind == "strip" and "foundation" in e.name
     ]

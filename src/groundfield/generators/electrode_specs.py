@@ -313,7 +313,7 @@ class FoundationElectrodeSpec(_ElectrodeSpecBase):
         ),
     )
     # Concrete encasement (ADR-0012). See the ADR for the physical
-    # model (cylindrical Sunde shell around each wire segment).
+    # model (cylindrical shell around each wire segment).
     concrete_rho_ohm_m: Union[float, AnyDistribution, None] = Field(
         default=None,
         description=(
@@ -358,7 +358,7 @@ class FoundationElectrodeSpec(_ElectrodeSpecBase):
             '``"lumped"`` is accepted silently, also from the JSON and '
             "pickles of 0.15.0. Both values build the same foundation. Every "
             "wire of an encased foundation, cross-braces included, carries the "
-            "Sunde-shell coefficient C = rho_c / (2 pi) ln(r_b / r_a) (Ohm m) "
+            "shell coefficient C = rho_c / (2 pi) ln(r_b / r_a) (Ohm m) "
             "and the radius r_b = r_a + t; the solver adds C / ds to the "
             "diagonal of each segment, i.e. the lumped shell resistance C / L "
             "in series with the wire. Every rectangle without cross-braces "

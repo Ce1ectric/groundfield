@@ -393,7 +393,8 @@ change.
   `groundfield.references.dwight1936`.
 - Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London.
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
-  Systems*. Dover.
+  Systems*. Dover. — Eqs. (2.38) and (2.39), p. 51: integral and series
+  for source and observer at the surface.
 - Sommerfeld, A. (1909). *Über die Ausbreitung der Wellen in der
   drahtlosen Telegraphie*. Annalen der Physik, **28**, 665–736.
 - Chow, Y. L., Yang, J. J., Srivastava, K. D. (1992). *Complex images of

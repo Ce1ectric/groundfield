@@ -167,6 +167,9 @@ Limit checks (built into the test suite)
 
 References
 ----------
+- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
+  Systems*, Dover, Eq. (4.25), p. 105 (two layers, wires at the surface),
+  Eq. (4.71), p. 123 (the same for a homogeneous earth, in closed form).
 - Stratton, J. A. (1941). *Electromagnetic Theory*, McGraw-Hill,
   §§9.28–9.31 (Sommerfeld's solution for the half-space).
 - Sommerfeld, A. (1909). Über die Ausbreitung der Wellen in der

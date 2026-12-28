@@ -67,7 +67,7 @@ Review pass 10 (finding 10.45) replaced two approximations of earlier
 releases:
 
 * the two-layer kernel used the *surface* wavenumber
-  :math:`u_\text{eff}` of the layered earth (Tagg/Sunde/Wait recursion,
+  :math:`u_\text{eff}` of the layered earth (recursion of Sunde and Wait,
   :func:`layered_effective_wavenumber`) in the buried exponent,
   :math:`e^{-2h u_\text{eff}}/(\lambda + u_\text{eff})` — exact only for
   :math:`h \to 0` or :math:`\rho_1 = \rho_2`; it missed the lower-interface
@@ -123,7 +123,8 @@ References
   homogeneous form is compared with the two following works.
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
   Systems*, Dover, Eq. (4.44), p. 113 (two wires at one depth in
-  homogeneous earth).
+  homogeneous earth). The remark below the equation that its last integral
+  is Carson's holds only for wires shallow against the skin depth.
 - De Conti, A., & de Lima, A. C. S. (2024). A closed-form approximation
   for Sunde's ground-return expression based on a Padé approximant.
   *IEEE Trans. Electromagn. Compat.* **66**(3), 993–1000 (Eqs. 1 and 2,
@@ -177,7 +178,7 @@ def layered_effective_wavenumber(
 ) -> complex:
     r"""Effective vertical wavenumber :math:`u_\text{eff}(\lambda)` of a two-layer earth.
 
-    The Tagg/Sunde/Wait tanh-recursion surface term: the input
+    The surface term of the recursion of Sunde and Wait: the input
     wavenumber of the layered earth seen from the **surface** (it sets the
     surface reflection coefficient :math:`(u_\text{eff}-\lambda)/
     (u_\text{eff}+\lambda)` of an overhead conductor). It is not the

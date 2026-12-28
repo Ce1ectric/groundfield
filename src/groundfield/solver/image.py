@@ -22,7 +22,7 @@ default) or one point current source at its midpoint
 a grid, an arm of a star, a straight run of a polyline; a rod, a strip and
 a ring are one wire) carries one current, distributed **uniformly per unit
 length** across its segments — a surprisingly good approximation for wire
-electrodes at low frequencies (cf. Sunde 1968, Tagg 1964).
+electrodes at low frequencies (cf. Sunde 1968, p. 69; Tagg 1964).
 
 The input impedance of an electrode is computed as the average of the
 potential along its own segments, with the point kernel on their
@@ -47,7 +47,8 @@ Further properties of this backend:
 References
 ----------
 .. [1] E. D. Sunde, *Earth Conduction Effects in Transmission
-       Systems*, Dover, 1968.
+       Systems*, Dover, 1968. Eq. (2.26), p. 46: point source and image;
+       p. 69: even leakage and mean potential.
 .. [2] G. F. Tagg, *Earth Resistances*, George Newnes, London, 1964.
 """
 

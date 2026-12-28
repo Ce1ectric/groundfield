@@ -97,10 +97,12 @@ $$
 
 with $\sigma, \tau \in \{+1, -1\}$ and $r_0^{\pm} = \sqrt{s^2 + (z \mp z_s)^2}$:
 the source and its air image, plus four images of weight $K^n$ per order
-$n$ at the depths $\pm 2nh_1 \pm z_s$ (Stefanesco et al. 1930; Tagg 1964;
-Sunde 1968). Each order is one more round trip of the current field between
-the surface and the interface. For $K = 0$ only the $n = 0$ pair remains and
-the result is that of `image` bit for bit.
+$n$ at the depths $\pm 2nh_1 \pm z_s$ (Tagg 1964). With source and field
+point at the surface it is Eq. (2.39) of Sunde (1968), who credits the
+series to Maxwell, and the two-layer case of Stefanesco et al. (1930). Each
+order is one more round trip of the current field between the surface and
+the interface. For $K = 0$ only the $n = 0$ pair remains and the result is
+that of `image` bit for bit.
 
 ### Electrodes in the top layer
 
@@ -138,8 +140,8 @@ pair with the two-layer Sommerfeld kernel of
   resistivity $2\rho_1\rho_2/(\rho_1+\rho_2)$, which keeps the matrix
   reciprocal;
 - with the line kernel $\Delta Z$ is in line form as well: in two-layer
-  soil it is an exact superposition of images in every layer combination
-  (Sunde), and its images get the treatment of the Tagg / Sunde images
+  soil it is an exact superposition of images in every layer
+  combination, and its images get the treatment of the Tagg / Sunde images
   above — the far quadrupole term over all pairs, the Galerkin integral for
   pairs within six segment lengths blended up to 7.5, the Galerkin self
   images on the diagonal — on top of the spectral values between
@@ -384,12 +386,13 @@ default line kernel takes every distance and every angle.
 - Stefanesco, S., Schlumberger, C., & Schlumberger, M. (1930). Sur la
   distribution électrique potentielle autour d'une prise de terre
   ponctuelle dans un terrain à couches horizontales, homogènes et
-  isotropes. *Journal de Physique et le Radium* 1(4), 132–140.
+  isotropes. *Journal de Physique et le Radium* 1(4), 132–140 (kernel for
+  source and field point at the surface of three layers, p. 136).
 - Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London (the image
   series in engineering form).
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York (Sommerfeld integral of the layered earth and its
-  two-layer reduction).
+  Dover, New York (Eqs. (2.38) and (2.39), p. 51: integral and image series
+  for two layers, both points at the surface; p. 40: their history).
 - Dawalibi, F. P., & Barbeito, N. (1991). Measurements and computations of
   the performance of grounding systems buried in multilayer soils. *IEEE
   Transactions on Power Delivery* 6(4), 1483–1490.

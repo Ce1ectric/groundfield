@@ -132,7 +132,7 @@ def earth_return_green_homogeneous(
 #### Pillar B — Layered earth (same ADR, planned for the typical sweep)
 
 For an `n`-layer earth, the reflection coefficient is built from
-the recursive Tagg/Sunde-style formula
+a recursive formula (in another form Sunde 1968, Eqs. (4.58) to (4.61))
 
 $$
 \Gamma_\text{mag}^{(n)}(\lambda;\rho_1,\dots,\rho_n,h_1,\dots,h_{n-1};\omega) \;=\;
@@ -320,6 +320,9 @@ them.)*
 - **Pollaczek, F.** (1926). Über das Feld einer unendlich langen
   wechselstromdurchflossenen Einfachleitung. *Elektrische
   Nachrichtentechnik* 3(9), 339–359. Homogeneous earth.
+- **Sunde, E. D.** (1968). *Earth Conduction Effects in Transmission
+  Systems*, Dover. Buried wires: Eq. (4.44), p. 113; any number of
+  layers: Eqs. (4.58) to (4.61), pp. 120 and 121.
 - **Wait, J. R.** (1970). *Electromagnetic Waves in Stratified
   Media*, 2nd ed., Pergamon. Ch. II — reflection from horizontally
   stratified media (generalised reflection coefficients
@@ -393,7 +396,7 @@ the rigorous **two-layer, buried-conductor** self impedance per unit
 length in the closed Pollaczek/Sunde spectral-integral form
 $Z' = j(\omega\mu_0/2\pi)[\ln(2h/\mathrm{GMR}) + 2\int_0^\infty
 e^{-2h\,u_\text{eff}(\lambda)}/(\lambda + u_\text{eff}(\lambda))\,d\lambda]$,
-with the Tagg/Sunde/Wait effective vertical wavenumber
+with the effective vertical wavenumber of Sunde and Wait
 $u_\text{eff} = u_1(u_2 + u_1\tanh u_1 h_1)/(u_1 + u_2\tanh u_1 h_1)$,
 $u_i = \sqrt{\lambda^2 + j\omega\mu_0/\rho_i}$. *(Since 2026.11 the
 function evaluates the exact two-layer amplitude instead, item 5 of the
@@ -571,6 +574,9 @@ The places above are corrected in the text. No number of the code changes.
   defined. Its sign is the one of the wavenumbers, $u_1 - u_2$: with the
   definition now given the formula equals `reflection_coefficient_layered`
   for two, three and four layers.
+- **Recursion over the layers** ("Pillar B" and amendment 2026-07-20). It
+  was also credited to Tagg, which could not be confirmed. Sunde (1968) has
+  it on pp. 120 and 121.
 - **Validation.** The bounds of item 4 (2 % for 1 km, 0.5 % for 10 km)
   were never tested and do not hold for the series impedance. The test of
   item 6 allows 10 %, not 5 %. Item 9 did not say that the potentials

@@ -70,8 +70,9 @@ subject of the next section.
 
 ### The leakage part at frequency
 
-Sunde (1968) splits the mutual impedance of two earthed lines $a$–$b$
-and $c$–$d$ into a part per length and a part of the four ends,
+Sunde (1968, Eqs. (4.27) to (4.31)) splits the mutual impedance of two
+earthed lines $a$–$b$ and $c$–$d$ into a part per length and a part of the
+four ends,
 
 $$
 Z(\omega) = \int_a^b\!\!\int_c^d P(r;\omega)\,\mathrm d\mathbf l\cdot
@@ -733,8 +734,10 @@ releases.
 - Grover, F. W. (1946). *Inductance Calculations: Working Formulas and
   Tables*. Van Nostrand; Dover reprint.
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York (mutual impedance of earthed lines: part per length and
-  part of the ends).
+  Dover, New York (mutual impedance of earthed lines, part per length and
+  part of the ends: Eqs. (4.25) to (4.31), pp. 105 and 106, for two layers,
+  Eqs. (4.71) and (4.72), p. 123, for homogeneous soil; buried conductors:
+  Eq. (4.44), p. 113).
 - Dubanton, C. (1969). Calcul approché des paramètres primaires et
   secondaires d'une ligne de transport, valeurs homopolaires. *EDF
   Bulletin de la Direction des Études et Recherches*, série B, 1, 53–62.

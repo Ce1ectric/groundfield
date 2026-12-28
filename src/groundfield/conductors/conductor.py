@@ -279,7 +279,7 @@ class Conductor(BaseModel):
             ":attr:`series_resistance` returns this value verbatim, "
             "ignoring resistivity and cross section. Introduced for "
             "the V1 concrete-shell path of ADR-0012, where each "
-            "foundation electrode's lumped Sunde-shell impedance is "
+            "foundation electrode's lumped shell impedance is "
             "injected on the PEN service drop without having to fake "
             "geometric properties. Has no effect when the conductor "
             "is in the ideal-galvanic-short branch (i.e. "

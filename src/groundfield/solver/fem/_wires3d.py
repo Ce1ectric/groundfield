@@ -87,8 +87,9 @@ sees the resistivity of its own layer. An end that reaches only a few $R$
 into a more conductive layer still reads too high a resistance, because the
 source is smoothed over $R$, and warns
 (:func:`groundfield.solver.fem._solid.short_ends`). Far inside a
-straight wire this is Sunde's $\\frac{\\rho}{2\\pi}\\ln(r_\\eta/a)$; near a free
-end, a corner or a junction it carries the three-dimensional geometry.
+straight wire this is the radial resistance
+$\\frac{\\rho}{2\\pi}\\ln(r_\\eta/a)$ of the soil between the two radii; near a
+free end, a corner or a junction it carries the three-dimensional geometry.
 The smoothed source differs from the reduced kernel only in how its end
 region averages (the bump's pair distances instead of $r_\\eta$); that
 difference integrates to $0.084\\,R$ along the wire per free end

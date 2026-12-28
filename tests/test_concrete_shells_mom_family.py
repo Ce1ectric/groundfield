@@ -3,7 +3,7 @@
 Release scope of 2026-11-14 (roadmap item *Concrete shells in the mom
 family*): up to the base of this stream both backends rejected electrodes
 with ``concrete_shell_coefficient_ohm_m`` (``BackendCapabilityError``).
-They now add the Sunde shell term of ADR-0012 per segment, as the image
+They now add the shell term of ADR-0012 per segment, as the image
 family does: a segment of length :math:`\\Delta s` carrying the current
 :math:`I` drops :math:`C I / \\Delta s` across its shell, so
 :math:`C/\\Delta s` joins the diagonal of the segment reaction matrix and
@@ -17,7 +17,7 @@ Two methods check it:
   without shells, in homogeneous, two-layer and cross-layer soil;
 * closed forms: a ring's segments are equivalent (the reaction matrix is
   circulant), so its current stays uniform and the shell adds exactly
-  :math:`C/(2\\pi r)` — Sunde's series decomposition — in every soil,
+  :math:`C/(2\\pi r)` — shell and soil in series — in every soil,
   three layers included (``mom_sommerfeld``); for a dry shell
   (:math:`C \\to \\infty`) the current of any electrode becomes uniform per
   length and :math:`Z - C/L` tends to the uniform-current value.
@@ -208,7 +208,7 @@ def test_mom_sommerfeld_reproduces_mom_with_shells(kind) -> None:
     ids=["mom-hom", "mom-2L", "sommerfeld-hom", "sommerfeld-2L", "sommerfeld-3L"],
 )
 def test_ring_shell_adds_exactly_c_over_l(backend, soil) -> None:
-    """Sunde's series decomposition: shell and soil add along the radius.
+    """Shell and soil in series: they add along the radius.
 
     The segments of a ring are equivalent, so the current stays uniform
     under any shell and ``Z(C) - Z(0) = C / (2 pi r)`` exactly.

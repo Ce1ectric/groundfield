@@ -24,8 +24,8 @@ it radially through the shell: at the radius $r$ the current density is
 $I'/(2\pi r)$ and the field $\rho_c I'/(2\pi r)$, so the voltage across
 the shell is $\int_{r_a}^{r_b}\rho_c I'/(2\pi r)\,\mathrm dr$. In this
 cylindrically symmetric limit the shell and the soil add in series along
-the radius (IEEE Std 80-2013, Eq. (63), for a rod; Sunde 1968), and per
-metre of wire the shell contributes
+the radius (for a rod: Fagan and Lee 1970, p. 345; IEEE Std 80-2013,
+Eq. (63)), and per metre of wire the shell contributes
 
 $$
 R'_\text{shell} = \frac{\rho_c}{2\pi}\,\ln\frac{r_b}{r_a} \equiv C
@@ -118,8 +118,8 @@ Two methods check the implementation:
   circulant), so its current stays uniform and the shell adds exactly
   $C/(2\pi r)$: `mom` and `mom_sommerfeld` give it to $10^{-14}$ in
   homogeneous, two-layer and three-layer soil for $C$ = 11 … 382 Ω·m. For
-  a 3 m rod from the surface in 100 Ω·m the reference is Sunde's
-  decomposition with Dwight's rod formula,
+  a 3 m rod from the surface in 100 Ω·m the reference is the formula of
+  Fagan and Lee,
   $R = C/L + \frac{\rho}{2\pi L}\bigl(\ln\frac{4L}{r_b} - 1\bigr)$: the
   image family's uniform current lies 0.05 … 0.18 % above it and rises by
   exactly $C/L$; `mom`, whose current crowds at the rod ends, lies
@@ -137,11 +137,11 @@ Two methods check the implementation:
       the layer interface 0.2 m below the wires (after audits W2B-07 and
       W2R2-09). That is the agreement of its Sommerfeld quadrature with the
       Tagg/Sunde series of `mom` without a shell.
-    - **The rod against Sunde and Dwight.** Both formulas assume a uniform
-      current. The current of `mom` crowds at the rod ends, so it lies below
-      them, and shorter segments follow the crowding further. The shell evens
-      the current out, so the encased rod is closer and rises by more than
-      $C/L$:
+    - **The rod against the formula.** The formula assumes a uniform
+      current. The current of `mom` crowds at the rod ends, so `mom` lies
+      below it, and shorter segments follow the crowding further. The shell
+      evens the current out, so the encased rod is closer and rises by more
+      than $C/L$:
 
         | Rod 3 m, segments 0.5 / 0.25 / 0.125 m | `mom` against the formula | rise in $C/L$ |
         |---|---|---|
@@ -577,8 +577,6 @@ wire.
 
 ## Literature
 
-- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
-  Dover, New York.
 - IEEE Std 80-2013. *IEEE Guide for Safety in AC Substation Grounding*
   (Eq. (63), after Fagan & Lee: rod in a cylinder of concrete).
 - Ufer, H. G. (1964). Investigation and testing of footing-type grounding
@@ -586,7 +584,7 @@ wire.
   Apparatus and Systems* 83(10), 1042–1048.
 - Fagan, E. J., & Lee, R. H. (1970). The use of concrete-enclosed
   reinforcing rods as grounding electrodes. *IEEE Transactions on Industry
-  and General Applications* IGA-6(4), 337–348.
+  and General Applications* IGA-6(4), 337–348 (formula for the rod, p. 345).
 - DIN 18014:2023-06. *Erdungsanlagen für Gebäude — Planung, Ausführung
   und Dokumentation*. DIN, Berlin.
 - Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London.

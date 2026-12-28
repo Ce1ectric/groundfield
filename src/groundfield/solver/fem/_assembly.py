@@ -34,8 +34,8 @@ $$
   shell radius (the electrode's ``wire_radius``), so that a radial
   current $I'$ per unit length drops $C_k I'$ across the shell — the
   per-length coefficient of ADR-0012, locally at every point of the
-  surface (Sunde's cylindrical shell, exact for a shell thin against the
-  scale on which the leakage current varies).
+  surface (exact for a cylindrical shell thin against the scale on which
+  the leakage current varies).
 
 Port reduction. With the interior unknowns $\\boldsymbol\\varphi_I$ and
 the port potentials $\\mathbf U$, the system

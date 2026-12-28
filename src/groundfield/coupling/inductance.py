@@ -131,6 +131,8 @@ References
 - Grover, F. W. (1946). *Inductance Calculations: Working Formulas
   and Tables*. Van Nostrand, New York (reprint Dover, 2004).
 - Paul, C. R. (2010). *Inductance: Loop and Partial*. Wiley.
+- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
+  Systems*, Dover, Eqs. (4.74) to (4.78), p. 124.
 """
 
 from __future__ import annotations

@@ -8,6 +8,12 @@ $K(r; 0)$. The rest, $\Delta K = K(r; \omega) - K(r; 0)$, is smooth, bounded
 at $r = 0$ and the same for every backend: :class:`FrequencyTerm` holds it
 between the segments of a solve, for the reaction matrix, the segment
 potentials and the potential of the result.
+
+References
+----------
+- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*,
+  Dover, Eqs. (4.25) and (4.26), p. 105: both parts for two layers, points at
+  the surface; Eqs. (4.27) to (4.31), pp. 105 and 106: their sum for two wires.
 """
 
 from __future__ import annotations

@@ -574,7 +574,10 @@ $\lambda = 10^{-12}$ emu is 10 Ωm and $10^{-14}$ emu 1000 Ωm.
   Analysis: Theory and Practice*, Newnes. Ch. 3 — modelling of
   multi-conductor overhead lines and cables.
 - **Sunde, E. D.** (1968). *Earth Conduction Effects in
-  Transmission Systems*, Dover. Ch. 4 — earth-return impedance.
+  Transmission Systems*, Dover. Overhead lines: Eqs. (4.38) and (4.39),
+  p. 112; buried wires: Eq. (4.44), p. 113; two layers: Eqs. (4.47),
+  p. 114, and (4.55), p. 119; any number of layers: Eqs. (4.58) to (4.61),
+  pp. 120 and 121.
 
 ---
 
@@ -704,8 +707,9 @@ number of the code changes.
 - **Perfect mirror** ("Context"). The additive mirror was called the limit
   $\sigma_\text{earth} \to \infty$ and accurate for distances small
   against the skin depth, with a reference to Sunde. It is neither (see
-  the corrections of [ADR-0004](0004-inductive-coupling.md)); the reference
-  is dropped. The excess of its reactance was called slight. In the example
+  the corrections of [ADR-0004](0004-inductive-coupling.md)), and Sunde has
+  the image with the negative sign (Eq. (4.38), p. 112); the reference is
+  dropped. The excess of its reactance was called slight. In the example
   now given it is 56 % at 50 Hz and 70 % at 1 kHz.
 - **Regimes.** The formula for small $a$ is Carson's short form (eqs. 34,
   35), not his series (eqs. 32, 33). In $Q_\text{large}$ the factor
@@ -724,8 +728,8 @@ number of the code changes.
 - **Pollaczek 1926** treats a homogeneous earth. The text named the paper
   as the source of the layered kernel.
 - **Sunde 1968** ("References"). The list named chapter 7 for a
-  buried-wire equivalent, which could not be confirmed. Papers on the
-  earth-return impedance cite chapter 4.
+  buried-wire equivalent. The impedances with earth return are in chapter 4,
+  that of buried wires in 4.6.
 - **Tleis 2008** ("References"). The list named chapter 3 for a modern
   Carson series in SI units, which could not be confirmed. It now gives the
   subject of the chapter.

@@ -45,8 +45,8 @@ faces, a ring the solid torus of its ``wire_radius``. An encased electrode
 (``concrete_shell_coefficient_ohm_m`` $= C > 0$) keeps its metal at $U_k$
 and leaks through its shell surface $r_b$ (the ``wire_radius``) with the
 radial resistance $C$ per unit length, i.e. the surface conductance
-$1/(2\\pi r_b C)$ — Sunde's cylindrical shell, the per-length coefficient
-of ADR-0012 applied locally, so the current may redistribute along the
+$1/(2\\pi r_b C)$ — the per-length coefficient of the cylindrical shell of
+ADR-0012 applied locally, so the current may redistribute along the
 electrode.
 
 Discretisation
@@ -88,10 +88,10 @@ See ADR-0016.
 
 References
 ----------
-- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
-  Systems*, Dover.
-- IEEE Std 80-2013. *IEEE Guide for Safety in AC Substation Grounding*,
-  Eq. (63), after Fagan & Lee (rod in a cylinder of concrete).
+- Fagan, E. J., & Lee, R. H. (1970). The use of concrete-enclosed
+  reinforcing rods as grounding electrodes. *IEEE Trans. Ind. Gen. Appl.*
+  IGA-6(4), 337–348 — rod in a cylinder of concrete, p. 345; the same as
+  IEEE Std 80-2013, Eq. (63).
 - Givoli, D. (1992). *Numerical Methods for Problems in Infinite
   Domains*, Elsevier — Dirichlet-to-Neumann truncation; the monopole map
   is its lowest mode.

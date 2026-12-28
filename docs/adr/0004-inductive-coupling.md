@@ -239,6 +239,9 @@ cable-shield work later.
 - Grover, F. W. (1946). *Inductance Calculations: Working Formulas
   and Tables*. Van Nostrand, New York (reprint Dover, 2004).
 - Paul, C. R. (2010). *Inductance: Loop and Partial*. Wiley.
+- Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
+  Systems*. Dover, Eqs. (4.74) to (4.78), p. 124 — Neumann's integral for
+  wires of finite length.
 - Carson, J. R. (1926). Wave propagation in overhead wires with
   ground return. *Bell Syst. Tech. J.* 5(4) — referenced for the
   follow-up ADR-0005.
@@ -527,6 +530,7 @@ The places above are corrected in the text. No number of the code changes.
   range of $d/\ell$ that the tests do not contain; they now state what
   `tests/test_inductive_coupling.py` checks.
 - **References.** Neumann's integral was also credited to chapter 7 of
-  Sunde (1968). That could not be confirmed, so Grover and Paul remain.
+  Sunde (1968). It is in 4.11. The image of an overhead wire has the
+  negative sign in that book as well (Eq. (4.38), p. 112).
   Grover's book of 1946 appeared with Van Nostrand; the Dover edition is
   the reprint of 2004.
