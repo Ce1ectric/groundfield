@@ -720,9 +720,10 @@ between direct current and 50 Hz or 1 kHz within 2 %. What the older setting
   J.4 and J.5 (pages 60 and 61 of DIN EN 50522:2023-10).
 - IEC 60228:2023. *Conductors of insulated cables*. 95 mm² of plain copper, class 2: 0.193 Ω/km
   at 20 °C (Table 4, page 17 of DIN EN IEC 60228:2024-12).
-- IEC 60287-1-1:2023. *Electric cables — Calculation of the current rating — Part 1-1: Current
-  rating equations (100 % load factor) and calculation of losses — General*. Clause 5.1.3, skin
-  effect factor $y_s$ (values as printed in CIGRE Technical Brochure 880).
+- IEC 60287-1-1:2014. *Electric cables — Calculation of the current rating — Part 1-1: Current
+  rating equations (100 % load factor) and calculation of losses — General*. Clause 2.1.2, skin
+  effect factor $y_s$, the edition that CIGRE Technical Brochure 880 uses (clause 5.1.3 of the
+  edition of 2023).
 - IEC 60909-3:2009. *Short-circuit currents in three-phase AC systems — Part 3: Currents
   during two separate simultaneous line-to-earth short circuits and partial
   short-circuit currents flowing through earth*. Table 2, Eqs. (37) and (48), Annexes A, C
