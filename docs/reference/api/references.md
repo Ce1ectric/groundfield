@@ -2,8 +2,10 @@
 
 `groundfield.references` collects the closed-form results of the
 classical literature that the numerical backends are validated
-against. They are independent of the solver code: every engine and
-every new geometry is checked against at least one of them (see the
+against. They are independent of the solver code. Rods, rings, strips,
+stars and grids are checked against them; other shapes are compared with
+the same wires in another form and between the engines, and `fem` with
+independent solutions (see the
 [validation page](../../explanation/validation.md)).
 
 | Module | Source | Content | Used to check |
@@ -37,8 +39,10 @@ examples:
   between the values of the two homogeneous soils as long as the upper
   layer is thinner than about 0.65 of its skin depth.
 
-The references differ in accuracy. Dwight's rod and ring formulas are
-asymptotic in $a/L$ and accurate to well below 1 % for thin electrodes.
+The references differ in accuracy. Dwight's formulas take an even current
+along the wire. The rod formula reads 0.9 % high in benchmark B2 (3 m long,
+radius 8 mm), the ring formula 0.5 % in B3 and 0.1 % for the ring of
+tutorial T01.
 Sverak's grid formula is an estimate and reads high: 4 … 5 % above the
 engines for the 70 m grid of IEEE Std 80, example B-1, 11 % for 20 m with
 meshes of 5 m, 18 % for 10 m with the same meshes and 29 % for a single mesh

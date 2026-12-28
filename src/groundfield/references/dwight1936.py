@@ -27,11 +27,12 @@ Conventions
 Range of validity
 -----------------
 All formulas assume **homogeneous soil** in the low-frequency
-(quasi-static) regime. Dwight quotes a few-percent accuracy for most
-expressions (Howe's average-potential method: the current leaves the wire
-evenly along its length). Against a solution with one current per segment
-the ``rod`` formula reads about 1 % high, the star formulas
-(Eqs. 23 to 26) 2, 4, 7 and 11 % for 3, 4, 6 and 8 arms.
+(quasi-static) regime. They follow Howe's average-potential method: the
+current leaves the wire evenly along its length. IEEE Std 142-2007 calls
+them approximations (p. 164) and gives no error for the single formulas.
+Against a solution with one current per segment the ``rod`` formula reads
+about 1 % high, the star formulas (Eqs. 23 to 26) 2, 4, 7 and 11 % for
+3, 4, 6 and 8 arms.
 
 Notes
 -----

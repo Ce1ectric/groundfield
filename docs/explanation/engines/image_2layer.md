@@ -385,8 +385,8 @@ default line kernel takes every distance and every angle.
   distribution électrique potentielle autour d'une prise de terre
   ponctuelle dans un terrain à couches horizontales, homogènes et
   isotropes. *Journal de Physique et le Radium* 1(4), 132–140.
-- Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London, ch. 5
-  (the image series in engineering form).
+- Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London (the image
+  series in engineering form).
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
   Dover, New York (Sommerfeld integral of the layered earth and its
   two-layer reduction).

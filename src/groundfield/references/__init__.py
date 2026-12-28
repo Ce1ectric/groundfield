@@ -4,9 +4,9 @@ This subpackage collects closed-form expressions from the classical
 literature on grounding-resistance computation in **homogeneous** soil.
 They serve two purposes:
 
-1. **Plausibility checks for the numerical backends** — every new
-   electrode geometry should ship with at least one comparison test
-   against a closed-form formula.
+1. **Plausibility checks for the numerical backends** — a new
+   electrode geometry with a closed-form formula should ship with a
+   comparison test against it.
 2. **Sanity checks on 2-layer models that are nearly homogeneous**
    ($\\rho_1 \\approx \\rho_2$): the numerical result must converge to
    the homogeneous limit of the corresponding reference formula.

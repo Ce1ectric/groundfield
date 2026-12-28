@@ -33,10 +33,12 @@ for hard contrasts because of the doubly-nested geometric expansion.
 Within the ``groundfield`` engine family this regime is therefore
 covered by
 
-- ``cim`` — Complex Image Method (closed form, complex images).
 - ``mom_sommerfeld`` — direct numerical Sommerfeld quadrature
-  (reference engine).
-- ``bem`` — boundary-element collocation with CIM kernel.
+  (reference engine; electrodes in the top layer);
+- ``fem`` — finite elements (experimental).
+
+``cim`` and ``bem`` are deprecated names of ``image`` and ``mom`` and
+reject three layers as well.
 
 Dispatch behaviour
 ------------------
@@ -48,7 +50,7 @@ n_layers   actual backend   note
 =========  ===============  ===========================
 1          ``image``        homogeneous case
 2          ``image_2layer`` Tagg / Sunde geometric series
-≥ 3        — (raises)       use ``cim`` / ``mom_sommerfeld`` / ``bem``
+≥ 3        — (raises)       use ``mom_sommerfeld`` / ``fem``
 =========  ===============  ===========================
 
 The backend tag of the returned :class:`FieldResult` is rewritten to
@@ -58,11 +60,12 @@ identifier per backend selection.
 Validity
 --------
 - Quasi-static, $f < 1\\,\\mathrm{kHz}$.
-- All electrodes must lie inside the upper layer.
+- Electrodes in, below and across the interface of two layers, as in
+  :mod:`groundfield.solver.image_2layer`.
 
 References
 ----------
-- Sunde 1968; Tagg 1964, ch. 5.
+- Sunde 1968; Tagg 1964.
 - Stefanesco, S., Schlumberger, C., & Schlumberger, M. (1930). Sur la
   distribution électrique potentielle autour d'une prise de terre
   ponctuelle dans un terrain à couches horizontales, homogènes et

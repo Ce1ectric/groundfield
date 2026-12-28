@@ -35,7 +35,8 @@ distributed model.
 ### Physical model
 
 Self- and mutual-inductance of conductor segments are computed from
-**Neumann's double-line integral** (Grover 1946, Paul 2010 ch. 5):
+**Neumann's double-line integral** (Grover 1946; Paul 2010, §4.4, and ch. 5
+for single segments):
 
 $$
 M_{ij} \;=\; \frac{\mu_0}{4\pi}

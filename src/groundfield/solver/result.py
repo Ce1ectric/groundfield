@@ -1229,8 +1229,8 @@ class FieldResult(BaseModel):
         # point form of the two-layer spectral kernel here instead of the
         # line sources of the homogeneous result (+2.7 % next to a rod,
         # audit A3S-04); a ``MultiLayerSoil`` with one or two distinct
-        # layers is cast on the fly. For n ≥ 3 there is no closed-form
-        # image-charge series (Γ_1(λ) is no longer constant in λ — see
+        # layers is cast on the fly. For n ≥ 3 groundfield has no image
+        # series (Γ_1(λ) is no longer constant in λ — see
         # ``solver/image_nlayer.py``), so the call is rejected explicitly
         # rather than silently falling back to the homogeneous kernel.
         soil = self.soil

@@ -1,5 +1,6 @@
 """Inductance formulas from Oeding/Oswald 2016, *Elektrische Kraftwerke
-und Netze*, chapter 9 (overhead lines) and chapter 16 (cables).
+und Netze*, chapter 9 (overhead lines) and appendix A.7 (mean geometric
+distances).
 
 This module collects the **per-unit-length** loop self- and mutual
 inductance formulas that the standard German power-engineering

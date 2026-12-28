@@ -58,7 +58,7 @@ two-layer Green's function.
 
 References
 ----------
-- Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London, ch. 5.
+- Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London.
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
   Systems*. Dover.
 - ADR-0001 ``docs/adr/0001-two-layer-method.md``.

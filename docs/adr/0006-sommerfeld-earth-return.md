@@ -324,12 +324,9 @@ them.)*
   Media*, 2nd ed., Pergamon. Ch. II — reflection from horizontally
   stratified media (generalised reflection coefficients
   $\Gamma^{(n)}_\text{mag}$).
-- **Tleis, N. D.** (2008). *Power Systems Modelling and Fault
-  Analysis*, Newnes. Ch. 3 — modern Sommerfeld kernel for
-  transmission-line modelling.
 - **Stratton, J. A.** (1941). *Electromagnetic Theory*,
-  McGraw-Hill. §9-10 — derivation of the half-space vector
-  potential.
+  McGraw-Hill. §§9.28–9.31 — effect of the earth on the propagation
+  of radio waves (Sommerfeld's solution).
 
 ---
 
@@ -425,10 +422,13 @@ thinner than about 0.65 of its skin depth, close to that of the lower layer
 when it is much thinner. It is the
 **analytic per-unit-length companion** to this ADR's assembled kernel:
 the two are the same quasi-static earth-return physics reached two
-different ways, and a loop-closure test
-(`tests/test_earth_return_benchmark.py`) pins the assembled stack, the
-Pollaczek reference and the independent Tsiamitros (2005, Eq. 8)
-two-layer integral to within ~1 % on the Case V reactance at 1 kHz. See
+different ways. A loop-closure test
+(`tests/test_earth_return_benchmark.py`) takes the two soils and the cable
+of Case V of Tsiamitros et al. (2005) at 1 kHz: what the assembled stack
+gains per metre between a line of 500 m and one of 1000 m agrees with the
+Pollaczek reference within $10^{-5}$ in the reactance and is 1.1 % low in
+the resistance. The reference itself agrees with an own quadrature of the
+two-layer integral of that paper (Eq. 8) within $10^{-6}$. See
 `docs/reference/api/references.md` and `tests/test_pollaczek_reference.py`.
 
 ---
@@ -582,7 +582,17 @@ The places above are corrected in the text. No number of the code changes.
   soil by up to 6 % of the difference.
 - **Pollaczek 1926** treats a homogeneous earth. The list named it as the
   layered extension.
+- **Loop-closure test** (amendment 2026-07-20). It compared a line of 500 m,
+  whose self terms hold the internal inductance of the wire, with references
+  without it, and its bound was 2 %, not 1 %. The 0.8 % it found came from
+  the length of the line: the difference grew to 2.9 % for 4 km. With the
+  mean radius $a\,e^{-1/4}$ in the references, and without the end effect,
+  both agree as now stated.
 - **Wait 1970** ("References"). The list gave the year 1972 and chapter 3.
   The second edition is of 1970, and the reflection from horizontally
   stratified media is its chapter II.
+- **Tleis 2008 and Stratton 1941** ("References"). A Sommerfeld kernel in
+  chapter 3 of Tleis could not be confirmed; the entry is gone. The section
+  given for Stratton, 9-10, is about plane sheets; Sommerfeld's solution is
+  in 9.28 to 9.31.
 

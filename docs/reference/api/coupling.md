@@ -87,7 +87,8 @@ impedances, and the history of these models are on the
 ## Example
 
 The per-metre impedance of a conductor buried 0.7 m deep (wire radius
-5 mm, internal inductance included via $\mathrm{GMR} = a\,e^{-1/4}$),
+$r_w$ = 5 mm, internal inductance included via
+$\mathrm{GMR} = r_w\,e^{-1/4}$),
 from two references that the solver is validated against: the
 [closed form with an equivalent depth](../../explanation/earth-return.md#closed-form-with-an-equivalent-depth)
 and Pollaczek's integral, also for two layers:

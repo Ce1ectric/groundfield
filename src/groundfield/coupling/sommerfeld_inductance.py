@@ -168,13 +168,13 @@ Limit checks (built into the test suite)
 References
 ----------
 - Stratton, J. A. (1941). *Electromagnetic Theory*, McGraw-Hill,
-  §9-10 — derivation of the half-space vector potential.
+  §§9.28–9.31 (Sommerfeld's solution for the half-space).
 - Sommerfeld, A. (1909). Über die Ausbreitung der Wellen in der
   drahtlosen Telegraphie. *Ann. Phys.* **28**(4), 665–736.
 - Wait, J. R. (1970). *Electromagnetic Waves in Stratified
   Media*, 2nd ed., Pergamon. Ch. II.
 - Chew, W. C. (1995). *Waves and Fields in Inhomogeneous Media*,
-  IEEE Press, §2.1 (generalised reflection coefficients).
+  IEEE Press, §2.1.3 (reflection in a multilayered medium).
 - Tsiamitros, D. A. et al. (2005). Earth return path impedances of
   underground cables for the two-layer earth case. *IEEE Trans.
   Power Delivery* **20**(3), 2174–2181.

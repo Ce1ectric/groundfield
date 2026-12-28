@@ -195,15 +195,17 @@ angles:
 
 - 64 Gauss–Legendre nodes on $[0, 30/p]$, up to the audit of 2026-07-08.
   For $\theta \to \pi/2$ (small $p$) they did not resolve the
-  oscillation of $\cos(q\mu)$: errors up to $-36\,\%$ in $P$ and
-  $+67\,\%$ in $Q$ for pairs of buried wires ($a = 0.44$–$1.6$,
-  $\theta \approx 89°$; `tests/test_audit_quadratures.py`).
+  oscillation of $\cos(q\mu)$: for pairs of buried wires for example
+  $-36\,\%$ in $P$ ($a = 0.44$, $\theta = 88.6°$) and $+67\,\%$ in $Q$
+  ($a = 1.6$, 89.3°; `tests/test_audit_quadratures.py`).
 - QUADPACK's Fourier integrator for $q > 0$, up to 2026.12.0. For two
-  wires almost, but not exactly, above each other its nodes missed the
-  integrand: for $0.25 < a \le 15$ and angles from about $10^{-9}$ rad to
-  $1.1\cdot10^{-3}$ rad (smallest $a$) or $0.7\cdot10^{-3}$ rad (largest
-  $a$) it gave $P = 0$, and below $6.3\cdot10^{-4}$ rad $Q = 0$ as well.
-  At rare single points it was up to $2\cdot10^{-6}$ off.
+  wires whose horizontal distance is not zero but below about $10^{-3}$ of
+  the sum of their heights (almost above each other, or side by side a few
+  centimetres apart) its nodes missed the integrand: for $0.25 < a \le 15$
+  and angles from about $10^{-9}$ rad to $1.1\cdot10^{-3}$ rad (smallest
+  $a$) or $0.7\cdot10^{-3}$ rad (largest $a$) it gave $P = 0$, and below
+  $6.3\cdot10^{-4}$ rad $Q = 0$ as well.
+  At rare single points it was up to $3\cdot10^{-5}$ off.
 
 #### Regime 3 — large a (a > 15, asymptotic expansion)
 
@@ -437,7 +439,7 @@ $\lambda = 10^{-12}$ emu is 10 Ωm and $10^{-14}$ emu 1000 Ωm.
 ### Regime-boundary continuity
 
 5. At $a = 0.25$ the series (regime 1) and the quadrature (regime 2)
-   agree within $10^{-9}$ in $P, Q$ ($\theta = 0$, 30° and 60°).
+   agree within $10^{-13}$ in $P, Q$ ($\theta = 0$, 30° and 60°).
 6. At $a = 15$ the quadrature (regime 2) and the asymptotic expansion
    (regime 3) agree within $10^{-7}$ in $P, Q$ at these angles and within
    $10^{-6}$ up to 1.39 rad (`tests/test_carson_pq.py`). At $a = 5$, the
@@ -569,8 +571,8 @@ $\lambda = 10^{-12}$ emu is 10 Ωm and $10^{-14}$ emu 1000 Ωm.
 - **Oeding, D. & Oswald, B. R.** (2016). *Elektrische Kraftwerke
   und Netze*, 8. Aufl., Springer. §9.4 "Erdrückleiter".
 - **Tleis, N. D.** (2008). *Power Systems Modelling and Fault
-  Analysis: Theory and Practice*, Newnes. Ch. 3 — modern Carson
-  series in SI units.
+  Analysis: Theory and Practice*, Newnes. Ch. 3 — modelling of
+  multi-conductor overhead lines and cables.
 - **Sunde, E. D.** (1968). *Earth Conduction Effects in
   Transmission Systems*, Dover. Ch. 4 — earth-return impedance.
 
@@ -695,9 +697,10 @@ The places above are corrected in the text. Except for the quadrature, no
 number of the code changes.
 
 - **Quadrature** (regime 2). QUADPACK's Fourier integrator gave 0 for two
-  wires almost, but not exactly, above each other. Two rays in the complex
-  plane replace it. Elsewhere $P$ and $Q$ move by at most $3\cdot10^{-10}$,
-  at rare single points by up to $2\cdot10^{-6}$.
+  wires whose horizontal distance is not zero but below about $10^{-3}$ of
+  the sum of their heights. Two rays in the complex plane replace it.
+  Elsewhere $P$ and $Q$ move by at most $3\cdot10^{-10}$, at rare single
+  points by up to $3\cdot10^{-5}$.
 - **Perfect mirror** ("Context"). The additive mirror was called the limit
   $\sigma_\text{earth} \to \infty$ and accurate for distances small
   against the skin depth, with a reference to Sunde. It is neither (see
@@ -723,6 +726,9 @@ number of the code changes.
 - **Sunde 1968** ("References"). The list named chapter 7 for a
   buried-wire equivalent, which could not be confirmed. Papers on the
   earth-return impedance cite chapter 4.
+- **Tleis 2008** ("References"). The list named chapter 3 for a modern
+  Carson series in SI units, which could not be confirmed. It now gives the
+  subject of the chapter.
 - **Validation.** Several items named tolerances or tests that do not
   exist. They now state what the tests check. Three have no test: the
   frequency monotonicity, the loop coupling and the comparison with the

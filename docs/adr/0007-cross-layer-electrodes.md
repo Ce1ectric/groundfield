@@ -258,9 +258,6 @@ straightforward extension once Phase A is stable.
 - **Wait, J. R.** (1970). *Electromagnetic Waves in Stratified
   Media*, 2nd ed., Pergamon. Ch. II — general
   reflection-coefficient algebra.
-- **Tleis, N. D.** (2008). *Power Systems Modelling and Fault
-  Analysis*, Newnes. Modern transmission-line interpretation of
-  the layered Green's function.
 
 
 ---
@@ -531,5 +528,6 @@ of the code do not change.
   and 92.7 Ω in 300 Ω·m.
 - **References.** The chapter, section and equation numbers of Sunde
   (chapter 3, §3.5–3.7, eqs. 3.32–3.34) could not be confirmed and are
-  gone. The book of Wait was cited with the year 1972; the second edition
-  is of 1970.
+  gone. So is the entry of Tleis (2008), cited for a layered Green's
+  function that could not be confirmed either. The book of Wait was cited
+  with the year 1972; the second edition is of 1970.

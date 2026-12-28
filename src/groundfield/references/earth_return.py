@@ -92,8 +92,9 @@ References
   Part 3: Currents during two separate simultaneous line-to-earth short
   circuits and partial short-circuit currents flowing through earth*,
   Equations (34) to (36).
-- Tleis, N. D. (2008). *Power Systems Modelling and Fault Analysis*,
-  Newnes, §3.2 (earth-return impedance, equivalent depth :math:`D_e`).
+- Tleis, N. D. (2008). *Power Systems Modelling and Fault Analysis:
+  Theory and Practice*, Newnes, chapter 3 (modelling of overhead lines and
+  cables).
 - Oeding, D. & Oswald, B. R. (2016). *Elektrische Kraftwerke und Netze*,
   8. Aufl., Springer, §9.4.
 """

@@ -348,9 +348,9 @@ mechanism of 0.15.0; the amendment 2026.11 replaces them:
 ### Neutral
 
 - The Sunde-shell decomposition is well-known textbook physics
-  (Sunde 1968, Tagg 1964 ch. 7; IEEE Std 80-2013, Eq. (63), for a
-  rod). Implementing it does not expand groundfield's modelling
-  envelope, only fills a gap.
+  (IEEE Std 80-2013, Eq. (63), for a rod, after Fagan & Lee 1970;
+  Sunde 1968, Tagg 1964). Implementing it does not expand
+  groundfield's modelling envelope, only fills a gap.
 - ADR-0007 (cross-layer electrodes) is orthogonal: a foundation
   at 0.8 m with a 5 cm shell stays entirely inside a typical
   $h_1 \ge 1\,\text{m}$ upper layer, so the cross-layer machinery
@@ -370,13 +370,11 @@ mechanism of 0.15.0; the amendment 2026.11 replaces them:
   IEEE Transactions on Industry and General Applications IGA-6(4),
   337–348.
 - **Tagg, G. F.** (1964). *Earth Resistances*, George Newnes.
-  Ch. 7 — foundation earth electrodes, contact-resistance
-  contribution.
 - **DIN 18014:2023-06.** *Erdungsanlagen für Gebäude — Planung,
   Ausführung und Dokumentation.* DIN, Berlin. Defines the geometric
   envelope the Sunde shell wraps: concrete cover of at least 5 cm on
   all sides (6.5.1), meshes of at most 20 m × 20 m, round steel of
-  10 mm diameter (10.4).
+  10 mm diameter (10.2).
 - **RILEM TC 154-EMC; Polder, R., Andrade, C., Elsener, B.,
   Vennesland, Ø., Gulikers, J., Weidert, R., & Raupach, M.** (2000).
   *Test methods for on site measurement of resistivity of
@@ -608,6 +606,6 @@ change.
   recommended distribution was said to match all four bands, but it holds
   no value for dry concrete.
 - **Source of the shell formula** ("Neutral", "References"). §4.4 of Sunde
-  (1968) could not be confirmed. The formula is that of IEEE Std 80-2013,
-  Eq. (63), after Fagan and Lee (1970). "Sunde shell" stays as the name
-  used in this project.
+  (1968) and chapter 7 of Tagg (1964) could not be confirmed. The formula is
+  that of IEEE Std 80-2013, Eq. (63), after Fagan and Lee (1970). "Sunde
+  shell" stays as the name used in this project.

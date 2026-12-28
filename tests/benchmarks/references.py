@@ -107,7 +107,7 @@ def rod_thin_wire_limit(length: float, radius: float, rho: float) -> float:
 
     Galerkin values on ``n = 96`` and ``n = 192`` segments, extrapolated
     with an ``O(h^2)``-type step. For ``L = 3 m, a = 8 mm, rho = 100``
-    this gives 33.1957 Ω, against 33.4927 Ω from Sunde's closed form
+    this gives 33.1957 Ω, against 33.4927 Ω from Dwight's closed form
     ``rho / (2 pi L) [ln(4 L / a) - 1]`` (which assumes a uniform line
     current) and 33.3254 Ω for the Galerkin solution at ``ds = 0.5 m``.
 

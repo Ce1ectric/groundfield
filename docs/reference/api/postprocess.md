@@ -115,17 +115,17 @@ gf.create_source(world, attached_to="g1", magnitude=100.0)
 result = gf.create_engine(frequencies=[50.0]).solve(world)
 
 U_E = result.electrode_potentials["g1"][0]                       # 1381 V
-U_T = gf.touch_voltage(result, world, electrode="g1", distance=1.0)   # 525 V
-U_S = gf.step_voltage(result, position=(3.0, 0.0, 0.0), direction=(1.0, 0.0, 0.0), world=world)
+U_vT = gf.touch_voltage(result, world, electrode="g1", distance=1.0)  # 525 V
+U_vS = gf.step_voltage(result, position=(3.0, 0.0, 0.0), direction=(1.0, 0.0, 0.0), world=world)
 U_Tp = gf.permissible_touch_voltage_en50522(0.5)                  # 225 V (Table B.4)
 
 mom = gf.create_engine(backend="mom", frequencies=[50.0]).solve(world)
-U_T_mom = gf.touch_voltage(mom, world, electrode="g1", distance=1.0)  # 525 V
+U_vT_mom = gf.touch_voltage(mom, world, electrode="g1", distance=1.0)  # 525 V
 
-assert abs(U_E - 1380.9) < 0.5 and abs(U_T - 525.3) < 0.5
-assert abs(U_T - U_T_mom) < 1e-6 * abs(U_T)     # a lone ring has a uniform current
-assert U_Tp == 225.0 and abs(U_T) > U_Tp        # this earth needs a closer look
-assert 0 < U_S.real < U_T.real
+assert abs(U_E - 1380.9) < 0.5 and abs(U_vT - 525.3) < 0.5
+assert abs(U_vT - U_vT_mom) < 1e-6 * abs(U_vT)  # a lone ring has a uniform current
+assert U_Tp == 225.0 and abs(U_vT) > U_Tp       # this earth needs a closer look
+assert 0 < U_vS.real < U_vT.real
 ```
 
 The how-to guide [Assess touch voltages](../../how-to/assess-touch-voltages.md)

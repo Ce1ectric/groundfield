@@ -3,7 +3,7 @@
 Validates :mod:`groundfield.postprocess.convergence` against:
 
 - monotone refinement (n_segments grows as ``segment_length`` shrinks),
-- the resistance of a driven rod against its closed form (Sunde),
+- the resistance of a driven rod against its closed form (Dwight 1936),
 - the engine is **cloned** (not mutated) by the helper,
 - the ``segment_lengths`` validation error paths,
 - the plot helper smoke tests with and without a reference line.

@@ -119,7 +119,7 @@ It walks 24 equally spaced directions from the centre and, by default
 (`corners=True`), nine more feet on the arc around every corner of the
 convex hull of its wires, where the touch voltage is largest: equally spaced
 directions alone miss the corners of a non-square grid (a 60 m × 40 m grid
-read 12 … 28 % low, case study E03).
+read 11 … 27 % low, case study E03).
 By default it samples nothing inside the footprint, because there stands
 the station, the house, the steel structure or the mast. Over an
 open-air grid, such as a substation yard, people walk over the grid and

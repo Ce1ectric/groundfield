@@ -589,7 +589,7 @@ wire.
   and General Applications* IGA-6(4), 337–348.
 - DIN 18014:2023-06. *Erdungsanlagen für Gebäude — Planung, Ausführung
   und Dokumentation*. DIN, Berlin.
-- Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London, ch. 7.
+- Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London.
 
 Architecture decision: [ADR-0012](../adr/0012-foundation-concrete-encasement.md)
 and its 2026.11 amendment.

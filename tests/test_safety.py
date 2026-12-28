@@ -2,7 +2,7 @@
 
 Validates :mod:`groundfield.postprocess.safety` against:
 
-- the closed-form Sunde solution for a single rod in homogeneous
+- the closed form of Dwight (1936) for a single rod in homogeneous
   soil (touch and step voltage have known order of magnitude),
 - physical monotonicities (the prospective touch voltage U_vT grows
   towards U_E far away from the electrode, the step voltage |U_vS|

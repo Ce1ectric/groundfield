@@ -450,8 +450,8 @@ class Engine(BaseModel):
           default). Limits: $\\sigma \\to 0$ → free space (no image);
           $\\sigma \\to \\infty$ → screened (buried) / anti-parallel
           PEC image (overhead). Validated against Pollaczek's
-          analytic $K_0$ mutual and the first terms of Carson's
-          series (``tests/test_earth_return_benchmark.py``). **The default
+          integral and the first terms of Carson's series
+          (``tests/test_earth_return_benchmark.py``). **The default
           since 0.13.0** — the rigorous choice whenever a quantitative
           ``Z(f)`` matters.
     earth_galvanic_model

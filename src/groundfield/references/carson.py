@@ -267,9 +267,8 @@ implementation between its short and its asymptotic form.
 TLEIS_TAB_3_2 = REGRESSION_ANCHORS
 """Old name of :data:`REGRESSION_ANCHORS`; use that name instead.
 
-The four values come from an own quadrature. None of them is printed by
-Tleis (2008); the name dates from an early draft and is kept for
-compatibility.
+The four values come from an own quadrature and are not taken from Tleis
+(2008); the name dates from an early draft and is kept for compatibility.
 """
 
 

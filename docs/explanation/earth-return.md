@@ -412,15 +412,15 @@ $a = 15$ and from his asymptotic form (Eqs. 36 and 37) above; image
 directions more than 80° off the vertical stay with the quadrature. Carson
 gives the asymptotic form for $a > 5$ with terms up to $a^{-5}$; the later
 switch and one more term, $a^{-7}$, are choices of `groundfield`. $P$ and
-$Q$ are continuous at both limits to $10^{-6}$. Up to 2026.12.0 the
-quadrature gave $P = 0$, and mostly $Q = 0$ as well, for two wires almost, but
-not exactly, above each other (image directions between $10^{-9}$ and about
-$10^{-3}$ rad off the vertical).
+$Q$ are continuous at both limits to $10^{-7}$. Up to 2026.12.0 the
+quadrature gave $P = 0$, and mostly $Q = 0$ as well, for two wires whose
+horizontal distance is not zero but below about $10^{-3}$ of the sum of their
+heights: almost above each other, or side by side a few centimetres apart.
 
 `carson_series` remains an approximation for short, inclined or buried
-conductors and for layered soil (an effective homogeneous conductivity
-is used); it is the fast choice for long parallel lines over homogeneous
-earth, not a replacement of `sommerfeld` in general.
+conductors and for layered soil (it takes the resistivity $\rho_1$ of the
+upper layer and warns); it is the fast choice for long parallel lines over
+homogeneous earth, not a replacement of `sommerfeld` in general.
 
 **Networks of short cables.** Tiled over the pieces of service drops
 that are shorter than the skin depth (30 … 60 m against 159 m at 1 kHz
@@ -683,10 +683,11 @@ releases.
 
 - **Carson:** the solver's 1 km PEN against $l\,X'_\text{Carson}$
   (test above). $P$ and $Q$ against the five examples (pp. 552–554) and
-  the curves (Figures 2 and 3) of the paper and against an independent
-  quadrature for $a = 0.01$ … 6; the asymptotic form against the
-  quadrature at $a = 5$ and 15 (`tests/test_carson_coupling.py`,
-  `tests/test_carson_pq.py`).
+  the curves (Figures 2 and 3) of the paper, against an independent
+  quadrature for $a = 0.01$ … 6, and against the closed form of the integral
+  in Struve and Neumann functions for $a = 0.26$ … 90 and angles from
+  $10^{-9}$ to 1.5707 rad; the asymptotic form against the quadrature at
+  $a = 5$ and 15 (`tests/test_carson_coupling.py`, `tests/test_carson_pq.py`).
 - **Closed form with an equivalent depth:** `references.earth_return`
   against the first terms of Carson's series
   (`tests/test_earth_return_benchmark.py`) and against Table 2 and the
@@ -697,7 +698,10 @@ releases.
   and an 800 m line (which cancels the end effects) and compares it with
   the conductor-earth loop impedance of `references.pollaczek`; the
   generated numbers are on the [validation page](validation.md) (rows
-  `pollaczek_x`, `pollaczek_r`). Distant pair entries against an
+  `pollaczek_x`, `pollaczek_r`). `tests/test_earth_return_benchmark.py`
+  does the same with the assembled matrices of lines of 360 … 1000 m in
+  homogeneous and in two-layer soil: the reactance agrees within
+  $10^{-4}$, the resistance is up to 1.8 % low. Distant pair entries against an
   independent quadrature: `tests/test_sommerfeld_accuracy.py`.
 - **`references.pollaczek`** itself uses the exact two-layer amplitude
   and the $K_0$ head and agrees with an independent boundary-value
