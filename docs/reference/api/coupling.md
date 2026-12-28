@@ -91,7 +91,8 @@ $r_w$ = 5 mm, internal inductance included via
 $\mathrm{GMR} = r_w\,e^{-1/4}$),
 from two references that the solver is validated against: the
 [closed form with an equivalent depth](../../explanation/earth-return.md#closed-form-with-an-equivalent-depth)
-and Pollaczek's integral, also for two layers:
+and the integral for a buried conductor, after Pollaczek for homogeneous soil and
+after Tsiamitros et al. (2005) for two layers:
 
 ```python
 import math

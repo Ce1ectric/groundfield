@@ -100,8 +100,8 @@ def test_equal_layers_are_merged() -> None:
 @pytest.mark.parametrize("x", [0.1, 10.0, 300.0])
 def test_the_reference_integral_is_carson_and_pollaczek(f, x) -> None:
     """Method 1 against two independent references: Carson (homogeneous,
-    overhead) and the two-layer Pollaczek integral (buried), within 1e-7
-    (measured worst 4.9e-8)."""
+    overhead) and the two-layer integral of ``references.pollaczek``
+    (buried), within 1e-7 (measured worst 4.9e-8)."""
     om = 2.0 * math.pi * f
     hom = LayeredEarth(rhos=(1000.0,), thicknesses=())
     got = per_metre_mutual_impedance(-10.0, -10.0, x, omega=om, earth=hom)

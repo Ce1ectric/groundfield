@@ -161,8 +161,9 @@ models × multiple frequencies).
 #### Phase C — `n \ge 3` layers (deferred)
 
 The `MultiLayerSoil` case generalises the 2-layer image series
-to a recursive Tagg-Sunde stack with reflection coefficients
-$\Gamma_k(\lambda)$ at each interface. This is consistent with
+to a recursion over the layers (Sunde 1968, Eqs. (2.46) and (2.47))
+with reflection coefficients $\Gamma_k(\lambda)$ at each interface.
+This is consistent with
 the existing `image_nlayer` dispatcher and the Sommerfeld
 formulation in `solver/cim.py` / `solver/bem.py`. Phase C is a
 straightforward extension once Phase A is stable.
@@ -524,16 +525,18 @@ of the code do not change.
   layers, which exists neither in the code nor in the tests. Items 1, 4 and
   5 gave bounds and counts that are not tested, item 4 with the segments of
   the two layers interchanged. The list now says what the tests check;
-  item 7 is a notebook that no longer exists. The rod of the old item 6 (3 m long, radius 10 mm, head at 0.5 m,
-  300 / 50 Ω·m, $h_1$ = 1 m) has 18.1 Ω with `image_2layer` and 18.0 Ω with
-  `mom` and `mom_sommerfeld`; in homogeneous soil it has 15.4 Ω in 50 Ω·m
-  and 92.7 Ω in 300 Ω·m.
-- **References.** The sections and equations of Sunde that the list named
-  (3.5 to 3.7, Eqs. (3.32) to (3.34)) treat electrodes in uniform soil. The
-  layered soil is in 2.5 and 2.7, with source and observer at the surface
-  only. The text credited all four kernels to Sunde and Tagg; the series for
-  buried points follow by the same method of images and are checked against
-  the quadrature. Tagg's book was not at hand. The entry of Tleis (2008),
+  item 7 is a notebook that no longer exists. The rod of the old item 6
+  (3 m long, radius 10 mm, head at 0.5 m, 300 / 50 Ω·m, $h_1$ = 1 m) has
+  18.1 Ω with `image_2layer` and 18.0 Ω with `mom` and `mom_sommerfeld`; in
+  homogeneous soil it has 15.4 Ω in 50 Ω·m and 92.7 Ω in 300 Ω·m.
+- **References.** The sections of Sunde that the list named (3.5 to 3.7)
+  and the equations named in Phase B ((3.32) to (3.34)) treat electrodes in
+  uniform soil. The layered soil is in 2.5 and 2.7, with source and observer
+  at the surface only. The text credited all four kernels to Sunde and Tagg;
+  the series for buried points follow by the same method of images and are
+  checked against the quadrature. Phase C credited the recursion over the
+  layers to Tagg as well, which could not be confirmed; Tagg's book was not
+  at hand. The entry of Tleis (2008),
   cited for a layered Green's function that could not be confirmed, is
   gone. The book of Wait was cited with the year 1972; the second edition is
   of 1970.

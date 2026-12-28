@@ -82,8 +82,8 @@ rows are in the next section.
 Every engine is compared with references that do not use a groundfield
 solver (closed forms, an independent thin-wire solver, high-precision
 quadrature, the solid electrodes of `fem`) in the benchmark suite B1–B13 of
-the [validation page](../validation.md). Examples and figures of standards and
-values of other programs are compared on the page
+the [validation page](../validation.md). Examples and figures of standards,
+textbooks and articles and values of other programs are compared on the page
 [published earthing networks](../published-networks.md). Typical deviations,
 signed where the sign is known:
 
@@ -488,8 +488,9 @@ removed no earlier than 2027.5.
   the same reaction matrix as `mom` (to 4e-16) and now runs `mom`.
 - **`image_nlayer`** routed a layered soil with one or two distinct layers
   to `image` / `image_2layer` and rejected three. `image` does the routing
-  itself; a real image series for $n \ge 3$ (Stefanesco's construction)
-  is not implemented (ADR-0002), use `mom_sommerfeld`.
+  itself; a series of real images for three or more layers (Stefanesco et al.
+  1930 give one for three) is not implemented (ADR-0002), use
+  `mom_sommerfeld`.
 
 Layer stacks are canonicalised before they reach a backend: zero-thickness
 layers are dropped and adjacent layers of equal resistivity merged, so

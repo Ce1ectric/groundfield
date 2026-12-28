@@ -451,7 +451,7 @@ def test_an_encased_ring_adds_at_least_its_shell_resistance(depth) -> None:
     assert 0.0 < excess < (0.006 if depth < 1 else 0.003), excess
 
 
-def test_an_encased_rod_follows_sundes_decomposition() -> None:
+def test_an_encased_rod_follows_the_formula_of_fagan_and_lee() -> None:
     """3 m rod from the surface, 5 cm of 100 Ohm m concrete (r_b = 55 mm):
     the shell adds about C / L, a little more (the current evens out)."""
     # user decision Q37
@@ -459,8 +459,8 @@ def test_an_encased_rod_follows_sundes_decomposition() -> None:
     bare = _z(_rod_world(H100, radius=0.055))
     encased = _z(_rod_world(H100, radius=0.055, shell=c))
     assert 1.0 < (encased - bare) / (c / 3.0) < 1.03
-    sunde = c / 3.0 + 100.0 / (2 * math.pi * 3.0) * (math.log(4 * 3.0 / 0.055) - 1.0)
-    assert 0.0 < sunde / encased - 1.0 < 0.02  # uniform current: an upper bound
+    formula = c / 3.0 + 100.0 / (2 * math.pi * 3.0) * (math.log(4 * 3.0 / 0.055) - 1.0)
+    assert 0.0 < formula / encased - 1.0 < 0.02  # uniform current: an upper bound
 
 
 # ---------------------------------------------------------------------

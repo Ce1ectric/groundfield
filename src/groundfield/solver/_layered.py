@@ -104,7 +104,9 @@ References
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission
   Systems*, Dover, Eqs. (2.46) and (2.47), p. 55 (recursion for any number
   of layers, source and observer at the surface; Sunde's reflection
-  factors have the opposite sign).
+  factors have the opposite sign, and the denominator of (2.47) is
+  misprinted: it must hold the resistivity of the lowest layer, not that of
+  the first).
 - Dawalibi, F. P., & Barbeito, N. (1991). Measurements and computations
   of the performance of grounding systems buried in multilayer soils,
   IEEE PWRD 6(4), 1483–1490.

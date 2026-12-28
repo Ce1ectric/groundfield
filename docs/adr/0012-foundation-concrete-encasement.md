@@ -603,7 +603,7 @@ change.
   recommended distribution was said to match all four bands, but it holds
   no value for dry concrete.
 - **Source of the shell formula** (heading of the physical model,
-  "Neutral", "References"). The shell was called after Sunde (1968). The book
+  "Neutral", "References"). The shell was named after Sunde (1968). The book
   does not contain it: 4.4, the section cited, treats long wires on the
   surface, and 3.12, on treated soil, gives no formula. Chapter 7 of Tagg
   (1964) could not be confirmed. The source is Fagan and Lee (1970), and the

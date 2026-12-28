@@ -125,18 +125,20 @@ defaults and the golden cases do not move.
       resistances within 0.2 %, `mom` 0.4 … 8 % less, because the paper takes an even
       current. Also his curves for groups of rods and Hallén's series for one rod
       (`tests/test_dwight_references.py`).
-    - *Tsiamitros et al. (2005)*, buried cables over two layers: the change of the
-      impedance per metre in six soils within 0.4 percentage points, the reading accuracy
-      of the two figures (`tests/test_tsiamitros2005_benchmark.py`).
-    - *Sunde (1968)* and *Stefanesco et al. (1930)*: the printed kernels of layered soil, at
+    - *Tsiamitros et al. (2005)*, cables buried in two-layer soil: the change of the
+      impedance per metre in six soils within 0.4 percentage points; the two figures can be
+      read to about 0.5 (`tests/test_tsiamitros2005_benchmark.py`).
+    - *Sunde (1968)* and *Stefanesco et al. (1930)*: their kernels of layered soil, at
       direct current for two to four layers and at 50 Hz … 100 kHz for two, are those of
-      the solvers. `mom_sommerfeld` finds the potential of the surface over three and four
-      layers within 0.01 %, `image` the resistances of Sunde's stars within 2.4 %
-      (`tests/test_sunde_benchmark.py`). Sunde's formula for a long bare wire lies
+      the solvers, once a misprint in Sunde's Eq. (2.47) is corrected and displacement
+      currents are left out. `mom_sommerfeld` finds the potential of 1 cm rods on three and
+      four layers within 0.01 %, `image` the resistances of Sunde's stars with arms of
+      15 … 60 m within 2.4 % and `mom` up to 14 % less, because the book takes an even
+      current (`tests/test_sunde_benchmark.py`). Sunde's formulas for a long bare wire lie
       1.2 … 1.5 % above `mom` at the ends of three curves of EN 50522, and 7 … 8 % above
       the curves (`tests/test_en50522_benchmark.py`).
     - *Fagan and Lee (1970)*, a rod in concrete, Table VII: `image` +0.9 … +3.0 %, `mom`
-      −1.9 … +2.9 % (`tests/test_fagan_lee1970_benchmark.py`).
+      −1.9 … +3.0 % (`tests/test_fagan_lee1970_benchmark.py`).
     - *Dan et al. (2021)*, a wire, the electrode of a mast and a grid in two, four and eight
       layers, and *Dawalibi et al. (1994)*, two grids in three and six layers:
       `mom_sommerfeld` −0.6 … +0.7 %. *Li et al. (2006)*, a thick wire over two layers:
@@ -178,7 +180,7 @@ defaults and the golden cases do not move.
     - *Sources for concrete and layered soil.* The formula of the concrete shell is from
       Fagan and Lee (1970), not from Sunde, so the name "Sunde shell" is gone. Sunde (1968)
       gives the potential of layered soil only for source and observer at the surface, and
-      no series of images beyond two layers; that one is in Stefanesco et al. (1930).
+      no series of images beyond two layers; Stefanesco et al. (1930) have one for three.
       References to Sunde now name equations and pages.
     - *Earth return.* Carson's equation numbers. The closed form with an equivalent depth
       is that of IEC 60909-3, Eqs. (34) to (36), not Carson's. `deri_semlyen_correction`

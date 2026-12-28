@@ -26,11 +26,11 @@ regimes:
   source and its image in the surface ($r_0^{\\pm}$) count once.
 For $n \\ge 3$ the upward reflection $\\Gamma_1(\\lambda)$
 becomes a non-trivial function of $\\lambda$ (see
-:func:`groundfield.solver._layered.reflection_gamma`). A closed-form
-series of *real* image charges exists (Stefanesco et al. 1930, pp. 137
-and 138, for three layers with source and observer at the surface), but
-the implementation is fragile for hard contrasts because of the
-doubly-nested geometric expansion.
+:func:`groundfield.solver._layered.reflection_gamma`). A series of
+*real* image charges exists (Stefanesco et al. 1930, pp. 137 and 138, for
+three layers with source and observer at the surface, written out for the
+first orders only), but the implementation is fragile for hard contrasts
+because of the doubly-nested geometric expansion.
 Within the ``groundfield`` engine family this regime is therefore
 covered by
 

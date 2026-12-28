@@ -1,4 +1,4 @@
-"""Layered soil and long wires after Sunde, and Stefanesco's three layers.
+"""Layered soil, earthed wires and stars after Sunde, and Stefanesco's three layers.
 
 E. D. Sunde, *Earth Conduction Effects in Transmission Systems* (Dover; the pages below
 are those of this edition), prints
@@ -6,13 +6,15 @@ are those of this edition), prints
 * the potential of a point source over any number of layers, Eqs. (2.46) and (2.47),
   p. 55. S. Stefanesco with C. and M. Schlumberger (*J. Phys. Radium* 1(4), 1930)
   gives the kernel of three layers, p. 136. Source and observer at the surface;
-* the impedance of two earthed wires on two layers at frequency: the part per length
-  ``P``, Eq. (4.25), and the part of the earthed ends ``Q``, Eq. (4.26), p. 105. In
-  homogeneous soil ``P`` has a closed form, Eq. (4.71), p. 123;
-* resistances: stars, p. 83, and two electrodes over two layers, p. 88.
+* the mutual impedance of two earthed wires on two layers at frequency: the part per
+  length ``P``, Eq. (4.25), and the part of the earthed ends ``Q``, Eq. (4.26), p. 105.
+  In homogeneous soil ``P`` has a closed form, Eq. (4.71), p. 123;
+* resistances: stars, pp. 82 and 83, and electrodes in two-layer soil, p. 88.
 
-The equations are evaluated here as printed. Sunde's reflection factors have the
-opposite sign of those of groundfield and of Stefanesco.
+The equations are evaluated as printed, with two exceptions: in Eq. (2.47) the
+denominator of the lowest reflection factor is ``rho_(n-1) + rho_n`` (the book has
+``rho_1`` for ``rho_n``), and displacement currents are left out. Sunde's reflection
+factors have the opposite sign of those of groundfield and of Stefanesco.
 """
 
 from __future__ import annotations
@@ -99,7 +101,7 @@ def _transfer_resistance(r: float, rhos, thicknesses) -> float:
 
 
 @pytest.mark.parametrize(("rhos", "thicknesses"), STACKS[1:])
-def test_potential_between_two_points_of_the_surface(rhos, thicknesses) -> None:
+def test_potential_of_the_surface_around_an_electrode(rhos, thicknesses) -> None:
     """``mom_sommerfeld``: rods of 1 cm, 2 to 100 m from the one that leaks 1 A."""
     distances = [2.0, 5.0, 10.0, 20.0, 50.0, 100.0]
     layers = [
@@ -170,9 +172,10 @@ def test_two_layers_at_frequency(rhos, d, frequency) -> None:
     """The part per length and the part of the ends of the default earth models.
 
     ``P`` is the kernel of ``earth_inductive_model="sommerfeld"`` and the transverse
-    electric part of ADR-0017, ``Q`` the difference of the two parts of ADR-0017,
-    which ``earth_galvanic_model="frequency"`` adds to the kernel of direct current.
-    ``P`` also holds the wavenumber of the layers in ``references.pollaczek``.
+    electric part of ADR-0017. It also follows from the effective wavenumber of the
+    layers in ``references.pollaczek``. ``Q`` is the leakage part ``K(r; omega)`` of
+    ADR-0017, which ``earth_galvanic_model="frequency"`` puts in the place of
+    ``K(r; 0)``. In the last check one wire is 8 m above the ground.
     """
     omega = 2.0 * math.pi * frequency
     lam = np.logspace(-7, 2, 300)
@@ -241,21 +244,32 @@ def _resistance(world: gf.World, name: str, **options) -> float:
     return world.solve(engine).input_impedance()[0].real
 
 
-#: number of wires: resistance in Ω in 100 Ω·m for wires of 15, 30 and 60 m, 0.3 m
+#: number of arms: resistance in Ω in 100 Ω·m for arms of 3, 6, 15, 30 and 60 m, 0.3 m
 #: deep, radius 0.125 cm
 STARS = {
-    1: (12.8, 7.1, 3.9),
-    2: (7.1, 3.9, 2.15),
-    3: (5.4, 2.9, 1.55),
-    4: (4.5, 2.4, 1.3),
-    6: (3.65, 2.0, 1.05),
-    8: (3.3, 1.75, 0.92),
-    12: (3.0, 1.57, 0.81),
+    1: (47.0, 27.0, 12.8, 7.1, 3.9),
+    2: (27.0, 15.4, 7.1, 3.9, 2.15),
+    3: (21.0, 11.6, 5.4, 2.9, 1.55),
+    4: (18.0, 10.0, 4.5, 2.4, 1.3),
+    6: (15.5, 8.4, 3.65, 2.0, 1.05),
+    8: (14.5, 7.7, 3.3, 1.75, 0.92),
+    12: (13.6, 7.1, 3.0, 1.57, 0.81),
 }
+#: the stars with arms of 30 m by ``mom`` with segments of 1 m
+STARS_MOM = {1: 7.08, 2: 3.90, 3: 2.88, 4: 2.37, 6: 1.86, 8: 1.61, 12: 1.36}
+
+
+def _star_formula(arms: int, length: float) -> float:
+    """Eqs. (3.41) and (3.42), p. 82, for the stars of the table: resistance in Ω."""
+    sines = [math.sin(math.pi * m / arms) for m in range(1, arms)]
+    crowding = sum(math.log((1.0 + sine) / sine) for sine in sines)
+    radius = math.sqrt(2.0 * 1.25e-3 * 0.3)  # stands for a wire 0.3 m deep
+    bracket = math.log(2.0 * length / radius) - 1.0 + crowding
+    return 100.0 * bracket / (arms * math.pi * length)
 
 
 def _star(arms: int, length: float) -> gf.World:
-    """Star ``E`` in 100 Ω·m, for one wire a strip."""
+    """Star ``E`` in 100 Ω·m, for one arm a strip."""
     world = gf.create_world(soil=gf.HomogeneousSoil(rho=100.0))
     wire = {"name": "E", "wire_radius": 1.25e-3}
     if arms == 1:
@@ -270,19 +284,21 @@ def _star(arms: int, length: float) -> gf.World:
 @pytest.mark.filterwarnings("ignore::groundfield.solver.LongElectrodeWarning")
 @pytest.mark.parametrize("arms", list(STARS))
 def test_stars_of_page_83(arms) -> None:
-    """``image`` within 2.5 %, with the even current of the book along each wire.
+    """``image`` within 2.5 % for arms of 15 to 60 m, with the even current of the book.
 
-    The text calls the 0.125 cm a diameter, but the numbers follow from that radius.
-    Wires of 3 and 6 m are left out: the equation behind the table holds for a depth
-    that is small against their length. ``mom`` finds the less the more wires meet.
+    The text calls the 0.125 cm a diameter, but the numbers fit only that radius. The
+    equation behind the table holds for a depth that is small against the length of the
+    arms: for arms of 3 and 6 m ``image`` lies up to 7.6 % below the table. ``mom`` lets
+    the current crowd towards the tips and lies below ``image``, at 30 m by 0.5 % for
+    one arm and 11 % for twelve.
     """
-    for length, printed in zip((15.0, 30.0, 60.0), STARS[arms], strict=True):
+    for length, printed in zip((3.0, 6.0, 15.0, 30.0, 60.0), STARS[arms], strict=True):
+        assert _star_formula(arms, length) == pytest.approx(printed, rel=0.025)
         even = _resistance(_star(arms, length), "E", backend="image")
-        assert even == pytest.approx(printed, rel=0.025)
+        assert (0.92 if length < 15.0 else 0.975) < even / printed < 1.025
     options = {"backend": "mom", "segment_length": 1.0}
     uneven = _resistance(_star(arms, 30.0), "E", **options)
-    even = _resistance(_star(arms, 30.0), "E", backend="image")
-    assert 1.0 - 0.011 * arms < uneven / even < 1.0
+    assert uneven == pytest.approx(STARS_MOM[arms], abs=0.01)
 
 
 @pytest.mark.parametrize(
@@ -294,12 +310,15 @@ def test_stars_of_page_83(arms) -> None:
     ],
     ids=lambda o: o["backend"],
 )
-def test_wire_and_pipe_over_two_layers_of_page_88(options) -> None:
+def test_wires_and_pipe_in_two_layers_of_page_88(options) -> None:
     """5 m of 10 000 Ω·m over 100 Ω·m: 170 Ω for 150 m of wire, about 18 Ω for a pipe.
 
     The wire of 0.2 cm radius lies in the surface. groundfield takes no such wire; one of
-    half the radius, 0.2 cm deep, has the same potential. The pipe has 5 cm diameter and
-    reaches 10 m deep, half of it in the lower layer.
+    half the radius, 0.2 cm deep, has the same mean potential (groundfield reads 0.2 %
+    less, because it takes the distance to the image beside the wire). The pipe has 5 cm
+    diameter and reaches 10 m deep, half of it in the lower layer. The page also names
+    about 120 Ω for the wire 0.3 m deep. Its own Eq. (3.51) gives 109 Ω for that; this
+    value is compared.
     """
     options = {"image_max_terms": 1000, **options}
     soil = gf.TwoLayerSoil(rho_1=1.0e4, rho_2=100.0, h_1=5.0)
@@ -307,6 +326,10 @@ def test_wire_and_pipe_over_two_layers_of_page_88(options) -> None:
     line = {"start": (0.0, 0.0, 2e-3), "end": (150.0, 0.0, 2e-3)}
     gf.create_electrode(world, "strip", name="wire", wire_radius=1e-3, **line)
     assert _resistance(world, "wire", **options) == pytest.approx(170.0, rel=0.01)
+    world = gf.create_world(soil=soil)
+    line = {"start": (0.0, 0.0, 0.3), "end": (150.0, 0.0, 0.3)}
+    gf.create_electrode(world, "strip", name="wire", wire_radius=2e-3, **line)
+    assert _resistance(world, "wire", **options) == pytest.approx(109.0, rel=0.02)
     world = gf.create_world(soil=soil)
     gf.create_electrode(
         world, "rod", name="pipe", position=(0, 0, 0), length=10.0, wire_radius=0.025

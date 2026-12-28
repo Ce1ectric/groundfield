@@ -104,7 +104,11 @@ def test_dwight_star_constants_follow_from_eq_27() -> None:
         mean = sum(math.log(1.0 + 1.0 / math.sin(0.5 * t)) for t in angles)
         assert 2.0 * mean - 2.0 == pytest.approx(constant, abs=5e-3)
     corner = 2.0 * math.log(1.0 + 1.0 / math.sin(math.pi / 4.0)) - 2.0
-    assert corner == pytest.approx(-0.2373, abs=5e-5)
+    # arms so long that the terms with s/L vanish
+    arm, radius, depth = 1e6, 0.005, 1.0
+    bracket = 4.0 * math.pi * arm * dw.right_angle_wire(1.0, arm, radius, depth)
+    constant = bracket - math.log(2.0 * arm / radius) - math.log(arm / depth)
+    assert corner == pytest.approx(constant, abs=5e-5)
 
 
 def test_dwight_two_rods_far_self_term_equals_single_rod() -> None:
@@ -332,7 +336,7 @@ def _paper_world(case: str) -> gf.World:
     "case, printed, mom",
     [
         ("wire", 57.6, -0.004),
-        ("two wires", 71.1, -0.009),
+        ("two wires", 71.1, -0.010),
         ("right angle", 59.4, -0.007),
         ("star 3", 43.9, -0.015),
         ("star 4", 37.3, -0.027),
@@ -345,9 +349,9 @@ def test_engines_against_the_worked_examples(
 ) -> None:
     """Dwight 1936, pp. 1323-1324: seven resistances printed to 0.1 Ω.
 
-    ``image`` takes the even current of the paper and gives the printed
-    values; ``mom`` lets the current vary along the wires and lies below
-    them by what the even current costs.
+    ``image`` takes the even current of the paper and stays within 0.2 % of
+    the printed values; ``mom`` lets the current vary along the wires and
+    lies below them by what the even current costs.
     """
     world = _paper_world(case)
     z_image = (

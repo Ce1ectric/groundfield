@@ -97,7 +97,7 @@ $$
 
 with $\sigma, \tau \in \{+1, -1\}$ and $r_0^{\pm} = \sqrt{s^2 + (z \mp z_s)^2}$:
 the source and its air image, plus four images of weight $K^n$ per order
-$n$ at the depths $\pm 2nh_1 \pm z_s$ (Tagg 1964). With source and field
+$n$ at the depths $\pm 2nh_1 \pm z_s$. With source and field
 point at the surface it is Eq. (2.39) of Sunde (1968), who credits the
 series to Maxwell, and the two-layer case of Stefanesco et al. (1930). Each
 order is one more round trip of the current field between the surface and
@@ -388,8 +388,8 @@ default line kernel takes every distance and every angle.
   ponctuelle dans un terrain à couches horizontales, homogènes et
   isotropes. *Journal de Physique et le Radium* 1(4), 132–140 (kernel for
   source and field point at the surface of three layers, p. 136).
-- Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London (the image
-  series in engineering form).
+- Tagg, G. F. (1964). *Earth Resistances*. George Newnes, London (the series
+  carries his and Sunde's name).
 - Sunde, E. D. (1968). *Earth Conduction Effects in Transmission Systems*.
   Dover, New York (Eqs. (2.38) and (2.39), p. 51: integral and image series
   for two layers, both points at the surface; p. 40: their history).

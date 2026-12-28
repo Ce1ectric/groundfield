@@ -161,9 +161,9 @@ error. Over a resistive lower layer a network of 21 rings read 0.8 % too high at
   within 2 % with rings of 0.6 m radius for the wire ends.
 - The closed form for homogeneous soil, the far limit $\rho_c/(2\pi r)$ and a
   second implementation with adaptive quadrature.
-- Sunde's printed integrands of $P$ and $K$ (there $Q$) for two layers, points
-  at the surface: within 1e-14 and 1e-9 in five soils from 50 Hz to 100 kHz
-  (added 2026-12-28).
+- Sunde's integrands of $P$ and $K$ (there $Q$) for two layers, without
+  displacement currents, points at the surface: within 1e-14 and 1e-9 in five
+  soils from 50 Hz to 100 kHz (added 2026-12-28).
 - A network solver written for the comparison that shares no code with
   groundfield: input impedance within 0.4 %, touch voltages at 1 kHz within 2 %.
 
@@ -174,8 +174,8 @@ Tests: `tests/test_frequency_term.py`,
 
 - E. D. Sunde, *Earth Conduction Effects in Transmission Systems*, Dover, 1968.
   Eqs. (4.25) and (4.26), p. 105: $P$ and $Q$ for two layers; Eqs. (4.27) to
-  (4.31), pp. 105 and 106: the impedance of two earthed lines; Eqs. (4.71) and
-  (4.72), p. 123: homogeneous soil.
+  (4.31), pp. 105 and 106: the mutual impedance of two earthed lines; Eqs. (4.71)
+  and (4.72), p. 123: homogeneous soil.
 - K. A. Michalski and J. R. Mosig, "Multilayered media Green's functions in
   integral equation formulations", *IEEE Trans. Antennas Propag.* 45 (1997)
   508–519.

@@ -17,6 +17,9 @@ import pytest
 
 import groundfield as gf
 
+# The segments are 1.2 to 7.4 radii of the concrete long; the warning asks for 5.
+pytestmark = pytest.mark.filterwarnings("ignore:thin-wire")
+
 INCH = 0.0254
 LENGTH = 120.0 * INCH
 ROD, CONCRETE = 0.375 * INCH, 8.0 * INCH  # radii
@@ -55,7 +58,8 @@ def test_rods_of_table_vii(concrete) -> None:
     """``image`` 0.1 to 3 % above the table, ``mom`` between -2 and +3 %.
 
     The most in conductive soil, where the concrete makes up nearly all of the
-    resistance: there the table lies 3 % below its own formula.
+    resistance: there the table lies 3 % below its own formula. The lowest value of
+    ``mom`` depends on the segments: -1.9 % with 0.25 m, -0.7 % with 1.5 m.
     """
     for rho, printed in zip(SOILS, TABLE_VII[concrete], strict=True):
         image = _resistance(rho, concrete, backend="image")
@@ -65,5 +69,6 @@ def test_rods_of_table_vii(concrete) -> None:
             soil = rho * (math.log(4.0 * LENGTH / CONCRETE) - 1.0)
             formula = (shell + soil) / (2.0 * math.pi * LENGTH)
             assert 0.0 < image / formula - 1.0 < 0.011
-        mom = _resistance(rho, concrete, backend="mom", segment_length=0.25)
-        assert -0.02 < mom / printed - 1.0 < 0.031
+        for segment, lowest in ((0.25, -0.02), (1.5, -0.008)):
+            mom = _resistance(rho, concrete, backend="mom", segment_length=segment)
+            assert lowest < mom / printed - 1.0 < 0.031

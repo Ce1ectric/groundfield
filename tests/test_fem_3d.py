@@ -159,7 +159,7 @@ def test_the_immersed_elements_reproduce_a_layered_field_exactly(h, s1, s2) -> N
     assert abs((u @ (k @ u)) / flux - 1.0) < 1e-12
 
 
-def test_the_radius_correction_is_sundes_far_inside_a_straight_wire() -> None:
+def test_the_radius_correction_far_inside_a_wire_is_the_radial_resistance() -> None:
     """Far from the ends, the correction between the smoothed source and the
     wire of radius a is the 2-D radial resistance rho/(2 pi) ln(r_eta / a)."""
     # user decision Q37 (part B)

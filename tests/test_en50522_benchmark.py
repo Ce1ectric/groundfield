@@ -97,9 +97,10 @@ def _long_wire_after_sunde(rho: float, length: float) -> float:
     """``|K coth(Gamma s)|`` in Ω: Sunde, Eqs. (5.39), (5.47) and (6.11).
 
     Propagation constant ``Gamma`` and characteristic impedance ``K`` of a long bare
-    wire (*Earth Conduction Effects in Transmission Systems*, pp. 148, 149 and 187).
-    For the leakage of a wire at the depth ``d`` the book takes the radius
-    ``sqrt(2 a d)`` (p. 257), for the impedance along the wire its own.
+    wire (*Earth Conduction Effects in Transmission Systems*, pp. 148 and 149). The
+    book prints ``K coth(Gamma s)`` for direct current (p. 187). For the leakage of a
+    wire at the depth ``d`` it takes the radius ``sqrt(2 a d)`` (p. 257), for the
+    impedance along the wire its own.
     """
     omega, mu_0 = 100.0 * math.pi, 4.0e-7 * math.pi
     soil = 1j * omega * mu_0 / rho
@@ -119,12 +120,15 @@ def test_the_longest_conductors_after_sunde(rho) -> None:
     """The formula for a long wire lies close above ``mom``, further from the curve.
 
     1.2 to 1.5 % and 7 to 8 % at the ends of the curves, where ``|Gamma| s`` is about
-    1.6. For shorter conductors, whose leakage is nearly even, it does not hold.
+    1.6. For the shorter conductors of the table it lies 7 to 37 % above ``mom``.
     """
-    length, reading = list(CURVES[rho].items())[-1]
-    formula = _long_wire_after_sunde(rho, length)
-    assert 1.01 < formula / _impedance(rho, length) < 1.02
-    assert 1.06 < formula / reading < 1.09
+    *shorter, longest = CURVES[rho]
+    formula = _long_wire_after_sunde(rho, longest)
+    assert 1.01 < formula / _impedance(rho, longest) < 1.02
+    assert 1.06 < formula / CURVES[rho][longest] < 1.09
+    for length in shorter:
+        formula = _long_wire_after_sunde(rho, length)
+        assert 1.06 < formula / _impedance(rho, length) < 1.38
 
 
 def test_the_curves_hold_the_voltage_drop_along_the_conductor() -> None:

@@ -799,7 +799,7 @@ interface and +22 % for a rod with its tip on the interface.
     | ring exactly on an interface, $r$ = 2 m, $a$ = 5 mm (4 soils) | | solid-torus boundary elements: −1.1e-5 … −1.2e-5; Hankel ring: −9.1e-5 … +5.8e-5 | `image_2layer` jumps by 0.001 … 0.012 % between 1 µm above and on the interface |
     | rod tip 16 mm above … 16 mm below an interface (1000 / 30 Ω·m) | | solid-rod FV: −4.1e-5 … +1.3e-5 | thin wire (`image_2layer`) +22 % with the tip on the interface, +7.2 % 1 mm above, −4.4 % 1 mm below |
     | encased ring $r$ = 2 m at 0.5 / 0.8 / 3 m ($r_b$ = 55 mm, $C$ = 38.16 Ω·m) | rise 1.0057 / 1.0040 / 1.0021 $C/(2\pi r)$ | the bound $\ge C/(2\pi r)$ | the image family adds exactly $C/(2\pi r)$ |
-    | encased 3 m rod, head at 0 / 0.5 m | rise 1.0086 / 1.0005 $C/L$ | the formula of Fagan and Lee (uniform current): −0.96 % / −5.2 % | `image` +1.1 / +1.6 %, `mom` (0.25 m) +0.65 / +1.2 % |
+    | encased 3 m rod, head at 0 / 0.5 m | rise 1.0086 / 1.0005 $C/L$ | the formula of Fagan and Lee (uniform current, rod from the surface): −0.96 % / −5.2 %, the second mostly because the formula does not know the depth of the head (uniform current at that depth: −1.5 %) | `image` +1.1 / +1.6 %, `mom` (0.25 m) +0.65 / +1.2 % |
 
     (Evidence of stream w4axi, `e01`–`e04`; the boundary elements: evidence
     `e07` of stream fw4axi and `e03`, `e05` of stream fw4int; the rows next

@@ -3,7 +3,7 @@
 D. A. Tsiamitros, G. K. Papagiannis, D. P. Labridis and P. S. Dokopoulos,
 "Earth return path impedances of underground cables for the two-layer earth
 case", *IEEE Trans. Power Delivery* 20(3), 2005, 2174-2181. Table I (p. 2177)
-lists six measured soils. Figures 7 and 8 (p. 2178) show how far the magnitude
+lists six soils. Figures 7 and 8 (p. 2178) show how far the magnitude
 of an impedance per metre moves when the lower layer takes its own resistivity
 instead of that of the upper layer; the values below were read from the curves
 to about half a percentage point.
@@ -11,8 +11,11 @@ to about half a percentage point.
 The article does not say which impedance each figure shows. The mutual impedance
 of the two outer cables, 0.5 m apart, meets every point of figure 7 within 0.4
 percentage points; for neighbouring cables, 0.25 m apart, the changes would be
-up to 1.7 points smaller. Figure 8 fits the self impedance of the conductor of
-the top cable with its internal impedance.
+up to 1.7 points smaller. Figure 8 fits the self impedance of one cable with the
+radius of its conductor; with the outer radius, 48.4 mm, the changes would be up
+to 1 point larger. The depth of the cable and the internal impedance of the
+conductor move the values by 0.2 points at most, so the figure does not tell
+them. Taken here: the top cable, with the internal impedance.
 """
 
 from __future__ import annotations
@@ -128,7 +131,7 @@ def _printed_integral(
     depths: tuple[float, float],
     distance: float,
 ) -> complex:
-    """Eqs. (8) and (A.16) as printed, without displacement currents, in ohm/m.
+    """Eqs. (8) and (A.16) without their displacement currents, in ohm/m.
 
     Eq. (8), p. 2176, holds for two cables in the upper layer, Eq. (A.16),
     p. 2180, for one cable in each layer. The article has no equation for two

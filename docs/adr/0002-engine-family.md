@@ -318,8 +318,8 @@ amendments no longer described the code. Decisions of release 2026.11:
    `image_nlayer`'s routing is done by `image`. The complex-image fit
    (`fit_complex_images`) stays available as an analysis function and
    reports convergence only when its maximum error meets the tolerance
-   (10.49). The rationale for not implementing Stefanesco's $n \ge 3$
-   series stands.
+   (10.49). The rationale for not implementing a series of real images for
+   three or more layers stands.
 2. **One point-matching scheme.** `mom` is collocation with pulse basis,
    delta testing and a point-source near field — not Galerkin (10.31) —
    and `mom_sommerfeld` shares that discretisation; agreement between the

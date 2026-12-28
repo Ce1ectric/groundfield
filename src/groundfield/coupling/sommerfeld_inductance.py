@@ -2772,7 +2772,7 @@ def per_metre_mutual_impedance(
     its radius (or GMR). The $\\lambda$ quadrature is the one of the segment
     pairs (finding 10.36) with four times the nodes. For a homogeneous earth
     this is Carson's (overhead) and Pollaczek's (buried) impedance; it agrees
-    with Carson to 2e-9 and with the two-layer Pollaczek integral of
+    with Carson to 2e-9 and with the two-layer integral of
     :mod:`groundfield.references.pollaczek` to 5e-8 of the impedance
     (0.1 … 300 m). Against an independent integral (audit W3B-08: composite
     Gauss, checked against mpmath to 2e-15; one to four layers, 50 Hz and
@@ -2819,8 +2819,8 @@ def per_metre_mutual_impedance(
     # The segment-pair policy with four times the nodes (1024 in the log
     # region since audit W3B-01, 256 before; at least 256 panels): a
     # reference, 8e-6 off with the pair grid at x = 0.1 m, within 1e-8 of
-    # Carson and of the two-layer Pollaczek integral
-    # (groundfield.references.pollaczek) with this one.
+    # Carson and of the two-layer integral of
+    # groundfield.references.pollaczek with this one.
     p_ref = math.sqrt(omega * MU_0 / earth.rhos[plan.ref_layer - 1])
     lb, lm, rm, gt = _grid_params(
         z_sum=plan.decay, rho_max=x, p_ref=p_ref, scales=plan.scales(omega, earth)

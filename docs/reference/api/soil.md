@@ -284,8 +284,8 @@ integral `coupling.sommerfeld_inductance.per_metre_mutual_impedance`, any
 number of layers, against the formula with the equivalent depth; the
 integral is within 6e-8 of the earth-return correction of an independent
 reference integral up to 300 m and 7e-7 at 1 km for buried pairs, 4e-8
-overhead, audit W3B-08, and agrees with Carson and the two-layer Pollaczek
-integral). Over the 39
+overhead, audit W3B-08, and agrees with Carson and the two-layer integral of
+`references.pollaczek`). Over the 39
 soils of the AP1 grid ($\rho_1$ = 30 … 1000, $\rho_2$ = 30 … 200 Ω·m,
 $h_1$ = 5 / 10 / 30 m), 50 Hz … 1 kHz and separations of 0.1 … 1000 m, the
 earth-return correction (Carson's quantity, relative to the perfectly

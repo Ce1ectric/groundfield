@@ -708,10 +708,11 @@ releases.
   and the $K_0$ head and agrees with an independent boundary-value
   solution to $10^{-7}$ (`tests/test_pollaczek_layered.py`).
 - **Sunde's integrals for two layers:** the part per length and the part of
-  the ends (Eqs. (4.25) and (4.26), both points at the surface) against
-  the kernels of the earth models from 50 Hz to 100 kHz, to 13 and 8 digits,
-  and two parallel wires of 30 and 100 m on homogeneous soil against Eq. (4.71),
-  within $10^{-5}$ (`tests/test_sunde_benchmark.py`).
+  the ends (Eqs. (4.25) and (4.26) without displacement currents, both points
+  at the surface) against the kernels of the earth models from 50 Hz to
+  100 kHz, to 13 and 8 digits; and two pairs of parallel wires at 1 kHz on
+  homogeneous soil of 100 Ω·m (30 m long and 3 m apart, 100 m long and 50 m
+  apart) against Eq. (4.71), within $10^{-5}$ (`tests/test_sunde_benchmark.py`).
 - **Engine level:** `compare_engines` compares complex impedances at
   every frequency, so a reactance mismatch between earth models cannot
   pass as consistent (benchmark B13 row `image_vs_mom`).
