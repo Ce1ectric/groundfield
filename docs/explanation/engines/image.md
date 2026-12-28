@@ -232,9 +232,12 @@ Two effects make up the accuracy of `image`, and they differ in size:
   0.9 % above the thin-wire solution.
 - **Field quantities next to the electrode** (touch, step and mesh
   voltages within a few metres of a grid corner or a star tip) can be off
-  by about ten per cent next to a grid corner and by tens of per cent next
-  to a star tip, with the step voltage **under**-estimated — the
-  non-conservative direction for a safety assessment.
+  by tens of per cent. At grid corners without a rod the touch voltage
+  reads 5 … 18 % high 1 m outside and 15 … 48 % high above the corner, the
+  step voltage from there outwards 11 … 29 % **low**, the non-conservative
+  direction for a safety assessment (grids of 20 to 105 m;
+  [published networks](../published-networks.md)). Beyond a star tip the
+  table below has +9 % and −23 %.
 
 The generated tables below give the measured values; the kernel check at
 their end compares both kernels with the exact uniform-current

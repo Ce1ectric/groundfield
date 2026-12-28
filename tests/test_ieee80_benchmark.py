@@ -203,6 +203,34 @@ def test_annex_b_voltages(example) -> None:
         assert thinner["step"] == pytest.approx(case["step"], rel=bound)
 
 
+@pytest.mark.parametrize(
+    ("example", "corner", "outwards", "touch", "step"),
+    [
+        ("B-1", (0, 0), (-1, -1), 0.325, -0.194),
+        ("B-4", (35, 105), (1, 1), 0.480, -0.291),
+    ],
+)
+def test_image_above_a_corner_without_a_rod(
+    example, corner, outwards, touch, step
+) -> None:
+    """``image`` against ``mom``: touch voltage too high, step voltage too low.
+
+    One current per wire leaves out that the current crowds at the corner. The step
+    voltage errs to the unsafe side. No other corner of the twelve grids is as far off
+    as that of B-4.
+    """
+    world = printed.annex_b_world(example)
+    image, mom = (_solve(world, backend, 1.75) for backend in ("image", "mom"))
+    ratio = printed.touch_voltage(image, [corner]) / printed.touch_voltage(
+        mom, [corner]
+    )
+    assert ratio[0] - 1.0 == pytest.approx(touch, abs=0.005)
+    ratio = printed.step_voltage(image, corner, outwards) / printed.step_voltage(
+        mom, corner, outwards
+    )
+    assert ratio - 1.0 == pytest.approx(step, abs=0.005)
+
+
 @pytest.mark.parametrize("rods_to_interface", [False, True])
 def test_annex_b5_grid_in_two_layers(rods_to_interface) -> None:
     """Example B-5: the printed values belong to rods that end at the interface.
@@ -396,8 +424,8 @@ def test_annex_h_grid_with_uniform_wire_currents(grid) -> None:
 
     The touch voltage over the centre of a mesh is 5 to 8 % too high. Over a corner
     without a rod the touch voltage is up to 29 % too high and the step voltage 14 %
-    too low, over the corner of the fence conductor of grid 4 62 % and 36 %. The step
-    voltages err to the unsafe side.
+    too low, over the corner of the fence conductor of grid 4 62 % and 36 %. These two
+    step voltages err to the unsafe side; those of grids 2, 3 and 5 are 4 to 8 % high.
     """
     backend = "image" if grid in (1, 2) else "image_2layer"
     solved = printed.annex_h_results(

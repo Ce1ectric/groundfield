@@ -211,7 +211,7 @@ an electrode is one equipotential body (a 300 m strip in 100 Ω·m reads 18 % to
 
 | Do not use it for | Error | Signal | Instead |
 |---|---|---|---|
-| touch, step and mesh voltages within 5 m of grids, stars, strip ends, open polylines, bonded clusters | grid corner +5.2 % / −11 %, star tip +9.2 % / −23 % (touch / step) | `UniformCurrentFieldWarning` | `mom` |
+| touch, step and mesh voltages within 5 m of grids, stars, strip ends, open polylines, bonded clusters | corner of a 20 m grid +5.2 % / −11 %, of 70 m grids up to +18 % / −29 %, star tip +9.2 % / −23 % (touch 1 m outside / step) | `UniformCurrentFieldWarning` | `mom` |
 | potentials near passive rings and strips | surface potential −73 … +17 % (ring), −90 … +62 % (strip), touch voltage up to twice the true value | `UniformCurrentFieldWarning`, `diagnose()` `passive` | `mom` |
 | touch voltage at a ring or closed polyline near a bare PEN or another electrode, and at a long foundation over a resistive layer | −5 … −67 %, between two rings down to −124 % | `UniformCurrentFieldWarning` | `mom` |
 | impedances of stars with many arms | +3.5 % (4 arms), +10.5 % (8 arms) | none | `mom` |

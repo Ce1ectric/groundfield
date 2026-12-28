@@ -2,8 +2,9 @@
 
 The article solves a ring of 10 m radius, 1 m deep, with a wire radius of 5 mm in ten
 soils of three or four layers, and once more in a two-layer soil that replaces each of
-them (*Electric Power Systems Research* 37, 67-78, Tables 1 to 6). These are the only
-printed values the tests have for ``mom_sommerfeld`` and ``fem`` in more than two layers.
+them (*Electric Power Systems Research* 37, 67-78, Tables 1 to 6). The tests have no
+other published values for ``mom_sommerfeld`` in more than two layers; for ``fem`` there
+are also the rods of :mod:`tests.benchmarks.test_published_networks`.
 
 The article takes the potential at the upper edge of the wire, groundfield the mean
 around it. That explains the differences of up to -0.03 % in the resistance.
@@ -19,7 +20,8 @@ import groundfield as gf
 from groundfield.solver import ExperimentalBackendWarning
 
 #: Tables 1 and 2 (p. 72): resistivities of the layers in Ω·m, resistance in Ω that the
-#: article calls exact. The layers are 5, 15 and 20 m thick.
+#: article calls exact. The first layer is 5 m thick, the second 15 m and, in the soils
+#: of four layers, the third 20 m.
 MULTI_LAYER = {
     "A": ((50, 500, 50, 500), 3.2026),
     "B": ((500, 50, 500, 50), 11.6948),
@@ -65,7 +67,7 @@ FITTED = {
 }
 
 
-def _solve(soil, backend: str, segment_length: float) -> gf.FieldResult:
+def _solve(soil, backend: str, segment_length: float, **options) -> gf.FieldResult:
     """Solution of the ring at direct current, fed with 1 A."""
     world = gf.create_world(soil=soil)
     gf.create_electrode(
@@ -78,7 +80,7 @@ def _solve(soil, backend: str, segment_length: float) -> gf.FieldResult:
     )
     gf.create_source(world, attached_to="ring", magnitude=1.0)
     engine = gf.create_engine(
-        backend=backend, segment_length=segment_length, frequencies=[0.0]
+        backend=backend, segment_length=segment_length, frequencies=[0.0], **options
     )
     return world.solve(engine)
 
@@ -91,8 +93,6 @@ def _resistance(result: gf.FieldResult) -> float:
 @pytest.mark.parametrize("case", list(MULTI_LAYER))
 def test_ring_in_three_and_four_layers(case, backend) -> None:
     """Both engines lie 0.009 to 0.032 % below the ten printed resistances."""
-    if backend == "fem":
-        pytest.importorskip("skfem")
     rhos, printed = MULTI_LAYER[case]
     upper = zip(rhos[:-1], (5.0, 15.0, 20.0), strict=False)
     layers = [gf.SoilLayer(rho=rho, h=h) for rho, h in upper]
@@ -127,5 +127,6 @@ def test_ring_in_the_fitted_two_layer_soil(case) -> None:
     """
     rho_1, rho_2, h_1, printed = FITTED[case]
     soil = gf.TwoLayerSoil(rho_1=rho_1, rho_2=rho_2, h_1=h_1)
-    solved = _resistance(_solve(soil, "image_2layer", 0.5))
+    # Case C (|K| = 0.958) needs more image terms than the default of 300.
+    solved = _resistance(_solve(soil, "image_2layer", 0.5, image_max_terms=400))
     assert solved == pytest.approx(printed, rel=2.5e-3 if case == "E" else 5e-4)

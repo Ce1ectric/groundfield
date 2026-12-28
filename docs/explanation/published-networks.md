@@ -9,17 +9,17 @@ covers closed forms and comparisons between the engines.
 
 | Case | Reference | Difference (+: groundfield reads higher) |
 |---|---|---|
-| [Six grids](#ieee-std-80-2013-annex-h-six-grids) | CDEGS and WinIGS in IEEE Std 80, Annex H | `mom`: 25 … 29 of 34 values between the two programs, the others up to 2.2 % outside, one 4.4 … 5.2 % |
-| [Soil measurements](#soil-measurements) | IEEE Std 80, Annex H; IEEE Std 81 | four probes: `mom` within 0.2 % or the last printed digit, 0.8 % at the smallest distance; driven rod: `image_2layer` within 0.7 % after one fitted offset, 5.8 % without it; apparent resistivity: `image_2layer` within 0.1 % |
-| [Worked examples of grids](#ieee-std-80-2013-annex-b-the-worked-examples) | EPRI program in IEEE Std 80, Annex B | resistance: B-1 to B-4 `image` −0.1 … −0.5 %, `mom` −0.8 … −1.2 %; B-6 +3 … +4 %; B-5 −15 … −16 %, its printed data and results do not fit together; touch voltage: `mom` −6 … −10 % |
-| [Potentials over model grids](#ieee-std-80-2013-annex-g-a-measurement-in-an-electrolytic-tank) | a measurement, in IEEE Std 80, Annex G | `mom`: −3.4 … +3.2 percentage points |
+| [Six grids](#ieee-std-80-2013-annex-h-six-grids) | CDEGS and WinIGS in IEEE Std 80, Annex H | `mom`: 25 … 29 of 34 values between the two programs or at most 0.2 % outside, the others up to 2.2 % outside, one 4.4 … 5.2 % |
+| [Soil measurements](#soil-measurements) | IEEE Std 80, Annex H; IEEE Std 81 | four probes: `mom` within 0.2 % or the last printed digit, 0.8 % at the smallest distance; driven rod: `image_2layer` within 0.7 % after one fitted offset, 5.8 % without it; apparent resistivity: `image_2layer` within 0.1 %; place of the potential probe: `image_2layer` within 1 percentage point, 1.8 for the outermost curve |
+| [Worked examples of grids](#ieee-std-80-2013-annex-b-the-worked-examples) | EPRI program in IEEE Std 80, Annex B | resistance: B-1 to B-4 `image` −0.1 … −0.5 %, `mom` −0.8 … −1.2 %; B-6 +3 … +4 %; B-5 −15 … −16 %, its printed data and results do not fit together; touch voltage: `mom` −6 … −10 %, B-5 −12 % |
+| [Potentials over model grids](#ieee-std-80-2013-annex-g-a-measurement-in-an-electrolytic-tank) | a measurement, in IEEE Std 80, Annex G | `mom`: −3.4 … +3.2 percentage points in four of five grids, the fifth is left out |
 | [Ring in up to four layers](#a-ring-in-two-three-and-four-layers) | Mombello et al. (1996) | `mom_sommerfeld` and `fem`: −0.03 … −0.01 % |
 | [Rod through three layers](#a-rod-through-three-layers) | finite volumes, program `Earthing_System` | `fem`: +0.03 … +0.07 % |
 | [Long horizontal conductor](#en-505222022-figures-j4-and-j5-a-long-horizontal-conductor) | curves of EN 50522, Annex J | `mom`: +3 … +13.5 % |
 | [Reduction factor](#reduction-factor-of-cable-sheaths-and-earth-wires) of cable sheaths and earth wires | examples of IEC 60909-3; a figure of Oeding and Oswald | `mom` with the earth model `"carson_series"`: within 0.04 %; within the reading accuracy of 0.01 |
 | [Cables near a fault](#cables-near-a-fault) | Küchler (2024) | earth model `"sommerfeld"`: −0.4 … +0.7 % |
 | [Earth return of short lines](#earth-return-of-short-lines) | approximation of Meyer (1984), in Oeding and Oswald | earth model `"sommerfeld"`: reactance −0.5 … 0 %, resistance +1 … +9 % |
-| [Several rods, rod in concrete](#two-rules-of-the-ieee-standards-for-rods) | rules of IEEE Std 142 and IEEE Std 80 | `mom`: −6 … 0 %; −0.9 … 0 % |
+| [Several rods, rod in concrete](#two-rules-of-the-ieee-standards-for-rods) | rules of IEEE Std 142 and IEEE Std 80 | `mom`: rods on the sides of a square −6 … 0 %, in one line −17 … −5 %; rod in concrete −0.9 … 0 % |
 | [Skin effect](#skin-effect-of-a-round-conductor) | CIGRE Technical Brochure 880 | `resistance_model="skin"`: within 0.02 % |
 | [Earthed lines over layered soil](#earthed-lines-over-layered-soil) | empymod | `image_2layer`: within 2 % |
 
@@ -27,9 +27,10 @@ What the cases say about the choice of an engine:
 
 - **Resistance of a grid.** The default `image` is enough. In the twelve grids of IEEE
   Std 80 below it lies 0.4 … 0.9 % above `mom`.
-- **Touch and step voltages.** Take `mom`. At the corner of a grid `image` can read a touch
-  voltage a quarter too high and a step voltage 15 % too low, at the corner of a fence
-  conductor 67 % too high and 39 % too low.
+- **Touch and step voltages.** Take `mom`. Above a corner without a rod `image` reads the
+  touch voltage 26 … 48 % too high and the step voltage 16 … 29 % too low (grids 1 and 5,
+  examples B-1 and B-4), above the corner of a fence conductor 67 % too high and 39 % too
+  low.
 - **Rods.** Two references assume a current that is even along the rod: Table H.3 and
   Eq. (63) of IEEE Std 80. `image` and `image_2layer` do the same and fit them better than
   `mom`. That is no sign of a higher accuracy.
@@ -41,10 +42,11 @@ What the cases say about the choice of an engine:
 The comparisons run as tests: `tests/test_*_benchmark.py`, `tests/test_skin_effect.py`
 and `tests/benchmarks/test_published_networks.py`. They hold the inputs and segment
 lengths that the text does not name. Some numbers come from further runs of the same models
-and have no test: other segment lengths and diameters, a cable of 20 km and the points of
-the EN 50522 curves that the table does not list. Electrodes alone are solved at direct
-current. The numbers of the standards, the textbook, the article and the dissertation are
-those printed in the editions listed [below](#literature).
+and have no test, for example those for other segment lengths and diameters, rods in one
+line, the fifth grid of Annex G, a cable of 20 km and the points of the EN 50522 curves that
+the table does not list. Electrodes alone are solved at direct current. The numbers of the
+standards, the textbook, the article and the dissertation are those printed in the editions
+listed [below](#literature).
 
 ## Mathematical and physical context
 
@@ -105,12 +107,14 @@ state: at 0.55 m instead of 0.5 m it is 38.3 V, and the touch voltage there 50.9
 51.1 V).
 
 The image family spreads the current of a wire evenly over it. It finds $R_g$ 0.4 … 0.9 %
-and T1 above the centre of a mesh 4 … 8 % higher than `mom`. Over a corner without a rod
+and T1 above the centre of a mesh 4 … 8 % higher than `mom`. Above a corner without a rod
 it is further off, in both directions. In grid 1 it gives 190 V instead of 150 V for T2,
-but 77 V instead of 91 V for S1, which is the unsafe side. In grid 5 its largest touch
-voltage lies over the one corner without a rod, 167 V instead of 132 V. Over the corner of
-the fence conductor of grid 4 the touch voltage is 83 V instead of 50 V and the step
-voltage 24 V instead of 40 V. Use `mom` for touch and step voltages
+but 77 V instead of 91 V for S1, which is the unsafe side. The largest differences are those
+of example B-4 [below](#ieee-std-80-2013-annex-b-the-worked-examples), +48 % and −29 %
+above its one corner without a rod. In grid 5 the largest touch voltage of `image_2layer`
+lies above such a corner as well, 167 V instead of 132 V. Above the corner of the fence
+conductor of grid 4 the touch voltage is 83 V instead of 50 V and the step voltage 24 V
+instead of 40 V. Use `mom` for touch and step voltages
 ([engines](engines/index.md#decision-path)).
 
 Further inputs that are missing or unclear in the standard: the conductor is copper of the
@@ -118,7 +122,7 @@ American size 2/0 without a diameter; the comparison takes the stranded one of A
 10.5 mm. With the solid one, 9.3 mm, T1 would be 1.0 … 1.5 % higher. The rods are named
 5/8 in (nominal); the comparison takes 14.22 mm, the diameter behind the resistivities the
 standard prints for its driven rod. The distance of the fence posts is printed as 3.28 m
-and as 10 ft; 3.05 m is taken, and 3.28 m would move no value by more than 0.5 %. The step
+and as 10 ft; 3.05 m is taken, and 3.28 m would move no value by more than 0.7 %. The step
 voltages of grid 6 are left out, because text and figure of the standard define them
 differently.
 
@@ -134,11 +138,12 @@ of 6.096 m, once with 300 Ω·m over 100 Ω·m and once with 100 Ω·m over 300 
   1.3 cm. The probes are 0.30 m long in this comparison. With the 0.15 m of the text the
   reading at the smallest distance would be a quarter higher.
 - **A driven rod** (Table H.3), 0.3 … 46 m long. `image_2layer` gives all 26 readings
-  within 0.7 % after subtracting $\rho_2/(2\pi \cdot 115\,\text{m})$, at most 5.7 % of the
-  reading. An offset of this form belongs to auxiliary electrodes at a finite distance.
-  The standard states no distance; the 115 m are fitted, and 100 … 127 m do as well. The
-  readings are calculated: for rods in the top layer they are those of a current that is
-  even along the rod, within 0.4 %. `mom` solves for the current and lies up to 2.2 % lower.
+  within 0.7 % after subtracting $\rho_2/(2\pi \cdot 115\,\text{m})$, where $\rho_2$ is the
+  resistivity of the lower layer. This is at most 5.7 % of the reading. An offset of this
+  form belongs to auxiliary electrodes at a finite distance. The standard states no
+  distance; the 115 m are fitted, and 100 … 127 m do as well. The readings are calculated:
+  for rods in the top layer they are those of a current that is even along the rod, within
+  0.4 %. `mom` solves for the current and lies up to 2.2 % lower.
 
 IEEE Std 81-2012 adds two cases over two layers:
 
@@ -152,10 +157,11 @@ IEEE Std 81-2012 adds two cases over two layers:
   are small against $D$. Over two layers the right place $x$ follows from
   $g(D - x) = g(x) + g(D)$, where $g(s)$ is the surface potential per ampere at the
   distance $s$ from a small electrode. For
-  $K = (\rho_2 - \rho_1)/(\rho_2 + \rho_1)$ between −0.8 and +0.8 it moves
-  between 53 and 79 % of $D$, depending on the depth of the layer. `image_2layer`
-  and the printed curves agree within one percentage point; for the outermost curve,
-  $K = 0.95$, `image_2layer` gives 88.5 % where the figure reads 86.7 %.
+  $K = (\rho_2 - \rho_1)/(\rho_2 + \rho_1)$ ($\rho_1$ upper, $\rho_2$ lower layer)
+  between −0.8 and +0.8 it moves between 53 and 79 % of $D$, depending on the depth of
+  the layer. `image_2layer` and the printed curves agree within one percentage point; for
+  the outermost curve, $K = 0.95$, `image_2layer` gives 88.5 % where the figure reads
+  86.7 %.
 
 ## IEEE Std 80-2013, Annex B: the worked examples
 
@@ -195,11 +201,12 @@ this reading, and CDEGS and WinIGS do not either: with 60 % of the radii of wire
 
 **B-5** has rods of 9.144 m that pass a layer interface 4.572 m below the surface. With
 these data `mom` gives 1.139 Ω, 16 % below the printed 1.353 Ω, and an independent
-thin-wire program written for the tests (`tests/benchmarks/thin_wire.py`) 1.140 Ω. If the
-rods end just above the interface, they give 1.358 and 1.359 Ω, and the touch voltage in
-the corner mesh follows with 49.4 % of the potential rise against 49.66 %, both with the
-printed diameters. The printed values therefore look like those of rods that stop at the
-interface. The figure of the standard for this example shows a third value, about 53 %.
+thin-wire program written for the tests (`tests/benchmarks/thin_wire.py`) 1.140 Ω. The
+touch voltage in the corner mesh is 43.7 % of the potential rise against the printed
+49.66 %. If the rods end just above the interface, the two programs give 1.358 and 1.359 Ω,
+and the touch voltage follows with 49.4 %, both with the printed diameters. The printed
+values therefore look like those of rods that stop at the interface. The figure of the
+standard for this example shows a third value, about 53 %.
 
 **B-6** is a coarse reference. The figure for this example shows surface potentials up to
 0.8 % above the potential of the grid, which no soil has. A program that spreads the current
@@ -248,19 +255,20 @@ meshes in percent of the potential of the grid.
 | 64 | from the corner along the diagonal | 80, 87, 88, 89 | 78.5, 86.4, 89.1, 90.1 |
 
 `mom` differs from the 22 values of these four grids by −3.4 … +3.2 percentage points, in
-the grid with 64 meshes by −1.7 … +1.1, `image` by −4.1 … +3.2. A fifth grid (Figure G.7),
-one quarter of which has 16 meshes, is left out, because the figures of the standard do not
-agree on one of its wires; with or without it `mom` reads up to 5 points less. The grids are
-solved at the scale 115 : 1 (13.8 m, wire of 23 mm). groundfield takes no wire in the plane
-of the surface; the wires lie 11.5 mm deep and have half the radius (5.75 mm), which gives
-the same potential.
+the grid with 64 meshes by −1.7 … +1.1, `image` by −4.1 … +3.2. A fifth grid, one quarter
+of which has 16 meshes, is left out, because the standard draws it in two ways: Figure G.8
+shows a wire between its two lower quarters, Figure G.7 does not. With or without this wire
+`mom` reads up to 5 points less. The grids are solved at the scale 115 : 1 (13.8 m, wire of
+23 mm). groundfield takes no wire in the plane of the surface; the wires lie 11.5 mm deep
+and have half the radius (5.75 mm), which gives the same potential.
 
 ## A ring in two, three and four layers
 
 Mombello et al. (1996) solve a ring of 10 m radius, 1 m deep, with a wire radius of 5 mm,
-in ten soils of three or four layers. The layers above the lowest one are 5, 15 and 20 m
-thick. `mom_sommerfeld` with segments of 0.25 m and the axisymmetric `fem` model find all
-ten resistances 0.01 … 0.03 % below the printed ones. Four of the ten:
+in ten soils of three or four layers. The first layer is 5 m thick, the second 15 m and,
+in the soils of four layers, the third 20 m. `mom_sommerfeld` with segments of 0.25 m and
+the axisymmetric `fem` model find all ten resistances 0.01 … 0.03 % below the printed ones.
+Four of the ten:
 
 | Layers in Ω·m | Article | `mom_sommerfeld` | `fem` |
 |---|---|---|---|
@@ -323,7 +331,7 @@ in its middle, a conductor of the length at which a curve ends would lie 21 … 
 
 The standard also names the length beyond which a longer conductor no longer helps,
 from 0.7 km in 50 Ω·m to 10.3 km in 10 000 Ω·m. `mom` confirms it: at that length the
-impedance is within 0.6 % of its flat minimum, which lies 10 … 20 % further on. With twice
+impedance is within 0.6 % of its flat minimum, which lies about 10 % further on. With twice
 the length it is about 5 % higher again.
 
 The conductor is modelled as described in the entry "Long electrodes are equipotential" of
@@ -374,7 +382,7 @@ assumed height of 40 m the same solve gives:
 | Distance in m | 5 | 10 | 15 | 20 | 30 |
 |---|---|---|---|---|---|
 | Figure 16.13, read to 0.01 | 0.56 | 0.61 | 0.645 | 0.67 | 0.70 |
-| `mom` | 0.556 | 0.612 | 0.645 | 0.669 | 0.703 |
+| `mom` | 0.556 | 0.612 | 0.645 | 0.669 | 0.702 |
 
 A steel earth wire is possible as well, although the solver has no permeability. As long
 as the wire is insulated from the soil, its radius $a$ sets only the inductance; the radius
@@ -409,7 +417,7 @@ conductor (NAYY-J 4×150); taken here: 0.206 Ω/km and 6.9 mm radius.
 
 The earth model matters here. The values in the table belong to the default
 `"sommerfeld"`, which knows the ends and the angle of the conductors. `"carson_series"`
-gives up to 2.9 % more, `"perfect_mirror"` up to 23 % more.
+gives up to 3.1 % more, `"perfect_mirror"` up to 23 % more.
 
 An earthing impedance $R + \mathrm j\omega L$ is a voltage source of 0 V between the node
 and remote earth, with `internal_resistance_ohm` and `internal_inductance_h`.
@@ -474,7 +482,7 @@ between direct current and 50 Hz or 1 kHz within 2 %. What the older setting
   Commercial Power Systems*. Table 4-6, page 168, with the rule on page 165.
 - EN 50522:2022. *Earthing of power installations exceeding 1 kV a.c.* Annex J, Figures
   J.4 and J.5 (pages 60 and 61 of DIN EN 50522:2023-10).
-- IEC 60228. *Conductors of insulated cables*. 95 mm² of plain copper, class 2: 0.193 Ω/km
+- IEC 60228:2023. *Conductors of insulated cables*. 95 mm² of plain copper, class 2: 0.193 Ω/km
   at 20 °C (Table 4, page 17 of DIN EN IEC 60228:2024-12).
 - IEC 60909-3:2009. *Short-circuit currents in three-phase AC systems — Part 3: Currents
   during two separate simultaneous line-to-earth short circuits and partial
@@ -495,7 +503,8 @@ between direct current and 50 Hz or 1 kHz within 2 %. What the older setting
 - CIGRE Technical Brochure 880 (2022). *Power cable rating examples for calculation tool
   verification*. Working Group B1.56.
 - Koch, W. (1950). Erdungsmaßnahmen für Höchstspannungsanlagen mit geerdetem Sternpunkt.
-  *Elektrotechnische Zeitschrift* 71, 89–91 (as quoted in IEEE Std 80-2013).
+  *Elektrotechnische Zeitschrift* 71, 89–91 (entry after Oeding and Oswald, page 1088; the
+  measurement as reported in IEEE Std 80-2013, Annex G).
 - EPRI TR-100622 (1992). *Substation Grounding Programs*, volumes 1 to 5 (as quoted in IEEE
   Std 80-2013).
 - *Earthing_System*, open-source program for earthing systems (GPL-3.0). Values of its test

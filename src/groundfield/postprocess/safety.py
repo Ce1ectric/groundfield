@@ -93,8 +93,9 @@ Validity envelope
   2 m outside it: 20 m × 20 m grid with 4 × 4 meshes at the corner, touch
   +5 %, step −8 % (non-conservative; the step from the point above the
   corner 1 m outwards is −11 %; one current per grid, up to then, gave
-  +20 % / −21 % / −28 %); 4-arm star (5 m arms) beyond a tip touch +8 %,
-  step −10 %; 10 m strip beyond its end step −8 %; single rings, rods and
+  +20 % / −21 % / −28 %; corners without a rod of the 70 m grids of IEEE
+  Std 80 up to +18 % / −22 % / −29 %); 4-arm star (5 m arms) beyond a tip
+  touch +8 %, step −10 %; 10 m strip beyond its end step −8 %; single rings, rods and
   closed squares within 1 % (long closed rectangles, and squares of more than
   about 10 m side over a resistive layer, not: up to −38 %, see
   :class:`UniformCurrentFieldWarning`). A bonded cluster of a foundation
@@ -817,8 +818,8 @@ def touch_voltage_envelope(
     corners and arm tips). Equally spaced directions hit the rounded
     corners only by chance, and the touch voltage is largest there: the
     corners of a 60 m × 40 m grid lie at 33.7° from its centre, between
-    the 30° and 45° rays of the default 24, and that envelope read 12 …
-    28 % low in two-layer soil (case study E03). With ``corners=True``
+    the 30° and 45° rays of the default 24, and that envelope read 11 …
+    27 % low in two-layer soil (case study E03). With ``corners=True``
     (the default) the feet also stand on the arc around every corner of
     the convex hull of the wires, nine per corner. The maximum of
     :math:`|U_{vT}|` is the conservative envelope used in safety
@@ -1557,11 +1558,9 @@ def permissible_touch_voltage_en50522(t_clear_s: float) -> float:
     returned 85 V; v0.15.0 returned 85 V and rejected ``math.inf``.
 
     Review pass 10 (10.42) checked the anchors against the standard
-    text: they are the published values. A secondary reproduction quoted
-    in the review (716 / 654 / 537 / 220 / 117 / 96 / 86 / 85 V) does not
-    match EN 50522:2022. Compare the value with :func:`touch_voltage`,
-    :func:`touch_voltage_at_part` or :func:`touch_voltage_envelope`
-    (or, with additional resistances, use
+    text: they are the published values. Compare the value with
+    :func:`touch_voltage`, :func:`touch_voltage_at_part` or
+    :func:`touch_voltage_envelope` (or, with additional resistances, use
     :func:`permissible_prospective_touch_voltage_en50522`).
     """
     # math.isnan rejects text (TypeError) before float() could parse it.

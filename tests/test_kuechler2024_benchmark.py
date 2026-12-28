@@ -10,7 +10,8 @@ All cases: soil of 100 Ω·m, 1500 m of medium-voltage cable to node 1, low-volt
 NAYY-J 4x150, and an earthing resistance with an inductance in series at every node.
 The angle is the one between the medium-voltage cable and a strand of the low-voltage
 network, 0° if the strand runs back beside the cable. Not stated there and assumed here:
-0.206 Ω/km and 6.9 mm radius for the PEN conductor.
+0.206 Ω/km and 6.9 mm radius for the PEN conductor, and a depth of 0.8 m for all cables
+(0.6 to 1.2 m change the potentials by less than 0.01 %).
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ import pytest
 
 import groundfield as gf
 
-# The short rod of the network is coarser than the segments; it does not matter here.
+# The rod of 2 cm is shorter than a segment; it does not matter here.
 pytestmark = pytest.mark.filterwarnings("ignore:resolution")
 
 AREA = 150e-6
@@ -61,7 +62,7 @@ def _network(strands, spans, length, at_node_1, elsewhere) -> gf.World:
     gf.create_junction(world, name="S", position=(-1500.0, 0.0, depth))
     gf.create_junction(world, name="N1", position=(0.0, 0.0, depth))
     gf.create_conductor(world, start="S", end="N1", **CABLE)
-    # The solver needs an electrode: a rod of 2 cm, 1.4 kΩ beside the 2 Ω of node 1.
+    # The solver needs an electrode: a rod of 2 cm, 1.05 kΩ beside the 2 Ω of node 1.
     gf.create_electrode(
         world,
         "rod",

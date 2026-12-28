@@ -11,9 +11,9 @@ which the standard evaluates its voltages.
   (:data:`ROD_B`). Neither does it say where the program evaluates the voltages of
   examples 1 to 4.
 * **Annex G** (pp. 188-193): potentials over model grids in an electrolytic tank, which
-  Koch published in 1950. The four regular grids are used. The fifth one (Figure G.7),
-  of which one quarter has 16 meshes, is left out: Figures G.7 and G.8 do not agree on
-  one of its wires.
+  Koch published in 1950. The four regular grids are used. The fifth one, of which one
+  quarter has 16 meshes, is left out: Figure G.8 draws a wire between its two lower
+  quarters, Figure G.7 does not.
 * **Annex H** (pp. 195-208): two soil measurements and six grids with the results
   of CDEGS and WinIGS. Its conductor is "2/0" copper and its rods are
   "5/8 in (nominal)" without a diameter. 10.5 mm is the stranded 2/0 conductor of

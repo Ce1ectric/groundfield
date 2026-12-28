@@ -138,8 +138,11 @@ solve.
     **How large:** impedances of rods and rings within about 1 % of the
     per-segment `mom` solution, grids +0.4 … +0.9 %, stars +1.8 %
     (3 arms) … +10.5 % (8 arms of 10 m). Touch voltage 1 m outside the corner
-    of a 20 m × 20 m grid +5.2 %, step voltage from the corner outwards −11 %;
-    above the corner itself, in the grids of IEEE Std 80, up to +26 % and −15 %
+    of a 20 m × 20 m grid +5.2 %, step voltage from the corner outwards −11 %. In the
+    grids of IEEE Std 80 with sides of 61 … 105 m it is more at a corner without a rod:
+    touch voltage above the corner +26 … +48 % and 1 m outside +10 … +18 %, step voltage
+    from the corner outwards −16 … −29 %, the unsafe side; at a corner with a rod
+    −19 … +20 %, −4 … +8 % and −6 … +13 %
     ([published networks](../explanation/published-networks.md#ieee-std-80-2013-annex-h-six-grids)).
     Touch / step voltage beyond a tip of a star with four
     arms of 5 m +7.5 % / −10 %, between two of its arms touch −19 % and step
@@ -1193,7 +1196,7 @@ those at layer interfaces under [soil layers](#soil-layers).
   corner feet; there the equally spaced directions apply. Up to the final
   documentation pass of 2026.11.0 the directions alone were sampled, and
   they miss the corners of a non-square grid: a 60 m × 40 m grid read
-  12 … 28 % low (case study E03; `corners=False` reproduces it). With the
+  11 … 27 % low (case study E03; `corners=False` reproduces it). With the
   corner feet every probed outline (rectangles from 1 cm to 10 km, rotated,
   L- and U-shaped outlines, stars, at the origin and at projected
   coordinates) lies within 0.001 % of dense sampling. It
