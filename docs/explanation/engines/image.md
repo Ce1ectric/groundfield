@@ -272,8 +272,9 @@ strip, open polyline or bonded multi-electrode cluster, or where the uneven
 current of a ring or closed polyline (other wires near it, a passive ring, a long
 foundation) changes a voltage of the call by an estimated 5 % or more of the
 largest one. For a safety assessment of such geometries solve
-with `mom` (or compare both); for impedances, rho-f samples and far-field
-potentials the image family is the right tool.
+with `mom` (or compare both), and also for the impedance of a star or of an
+electrode beside a wire without a source; for other impedances, rho-f samples
+and far-field potentials the image family is the right tool.
 
 <!-- generated:begin image -->
 Generated from the benchmark run measured on 2026-12-27 with groundfield 2026.12.0 (Python 3.12.16, NumPy 2.4.4, SciPy 1.17.1, numba installed: yes; Darwin arm64); bounds from `tests/benchmarks/tolerances.py`. Details and all cases: [Validation and benchmarks](../validation.md).

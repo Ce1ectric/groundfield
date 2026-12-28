@@ -1,17 +1,22 @@
 ---
 title: Roadmap
-description: Planned and possible work on groundfield and the items left open by 2026.11.0.
+description: Planned, proposed and possible work on groundfield and the items left open by 2026.11.0.
 ---
 
 # Roadmap
 
 This page collects work that is planned or possible. The first section lists
 what is scheduled for the release after 2026.12.0, the second what is planned
-after that; everything below is not scheduled. Up to 0.15.0 the roadmap was
-the last section of the changelog; it moved here in 2026.11.0, when the
-release notes were condensed (see the [changelog](changelog.md)). Ideas that a
-review pass recorded as *roadmap candidates* stay on the page of that pass in
-the [audit history](audit/index.md).
+after that. Nothing in the other sections is scheduled: the
+[proposals of December 2026](#proposed-in-december-2026), the items
+[left open by 2026.11.0](#left-open-by-2026110), the
+[performance work](#performance-work-from-the-hardware-benchmark-2026-11-28) and the
+[older items](#status-of-the-roadmap-items-carried-in-the-changelog) of the
+changelog. Up to 0.15.0 the roadmap was the last section of the changelog; it
+moved here in 2026.11.0, when the release notes were condensed (see the
+[changelog](changelog.md)). Ideas that a review pass recorded as *roadmap
+candidates* stay on the page of that pass in the
+[audit history](audit/index.md).
 
 ## Scheduled for the next release
 
@@ -78,28 +83,305 @@ kernel in `mom` and `mom_sommerfeld`, and the
 
 ## Planned after that
 
-Not tied to a release, in this order:
+These steps follow the three that came with 2026.12.0, in this order and not tied to a
+release. None has begun; so far there are only trials outside the package. The author has
+agreed to step 2, which need not wait for step 1, but not yet to steps 1 and 3: step 1
+changes existing results, and step 3 is the largest of the three.
 
-1. **A soil model from measurements.** Fit a layered soil to Wenner and
-   Schlumberger sounding curves, with a link to `groundmeas`. The uncertainty
-   of the soil model usually exceeds the error of the solvers.
-2. **Conductors in any layer of an `n`-layer soil.** Potentials and touch
-   voltages for three layers and more, with conductors in every layer.
+### 1. Several currents along each straight wire (image family)
+
+In `image`, the default engine, and in `image_2layer` every straight wire of an electrode
+has one leakage current per unit length, the same over its whole length (user decisions Q30
+and Q44), while the real current into the soil crowds to corners, tips and ends. Most
+impedances are still right, but not those of stars, nor that of an electrode beside a wire
+without a source, for example a pipe. Touch and step voltages next to corners, tips and
+ends are not right either: in the grids of IEEE Std 80 the step voltage at a corner without
+a rod comes out 16 … 29 % too low, which is the unsafe side
+([known limitations](reference/known-limitations.md#current-ansatz-and-source-kernels)).
+
+With several currents along each wire `image` could be used for nearly all of these, if the
+pieces are short beside other electrodes too (*What is left* below). Until then take
+`backend="mom"` for them. The step changes existing results and so needs a decision of the
+author: the resistance of the 70 m grids of IEEE Std 80 falls by 0.4 … 0.6 %, that of a star
+with eight arms by 9 %.
+
+A trial cut every wire into seven pieces, each with a current of its own. From the middle
+of the wire towards both ends, each piece is a third as long as the one before it. The
+table gives the deviation from `mom` on the same segments.
+
+| Case | Quantity | One current per wire | Seven per wire |
+|---|---|---|---|
+| grid B-1 of IEEE Std 80: 70 m × 70 m, no rods | step voltage from the corner outwards | −20 % | −0.3 % |
+| the same grid | touch voltage above the corner | +34 % | +1.2 % |
+| the same grid | touch voltage above the centre of a corner mesh | +18 % | +0.7 % |
+| the same grid | touch voltage above the centre of a mesh in the middle of the grid | −20 % | +0.9 % |
+| stars with 3, 4 and 8 arms of 10 m, 0.8 m deep in 100 Ω·m | resistance | +1.8, +3.5 and +10.2 % | +0.1, +0.1 and +0.4 % |
+| ring of 3 m radius, 1 m from the near end of a strip of 50 m without a source, in 100 and in 30 over 1000 Ω·m ($h_1$ = 2 m) | resistance of the ring | +2.4 and +12 % | +0.1 and +0.3 % |
+| the same ring, 1 m from the middle of the strip, which runs past it | resistance of the ring | +4.9 and +14 % | +2.1 and +3.2 % |
+| strip of 50 m without a source that begins 1 m from a fed rod of 3 m and leads away from it, in 100 Ω·m | potential of the surface 1 m beyond the far end of the strip | −43 % | −1.2 % |
+
+- **Values for the tests.** The six grids of IEEE Std 80-2013, Annex H, each with the
+  results of two programs. With segments of 1 m, 33 of the 34 values of `mom` lie between
+  the two or at most 2 % outside; the voltages of `image` are further off
+  ([published networks](explanation/published-networks.md#ieee-std-80-2013-annex-h-six-grids)).
+- **Independent check.** For grid B-1 a separately written program confirms the trial:
+  against its own converged solution the step voltage at the corner is 19 % too low with one
+  current per wire and 0.6 % too low with seven. The other cases were compared with `mom`
+  only.
+- **Fewer pieces.** In grid B-1 five pieces leave up to 4 %. Three are not enough: at the
+  corner the step voltage stays 14 % too low and the touch voltage 20 % too high.
+- **What is left.** The trial has short pieces only at the ends of a wire, but they are
+  needed beside other electrodes too. Where the strip runs past the ring, the resistance of
+  the ring stays 2.1 and 3.2 % too high. With a further cut at the point nearest to the ring,
+  and seven pieces on either side of it, 0.3 and 0.6 % are left. Rings have no ends: between
+  two joined rings 1 m apart, in 100 Ω·m, the touch voltage stays 8 … 21 % too low,
+  depending on where the trial cuts them, and 1 % with the cuts at the nearest points. So
+  the step needs a rule for the cuts and more currents than the trial. Inside five of the
+  six grids of Annex H the touch voltage still reads 2 … 3 % too high, above the centre of
+  the star with eight arms 9 % too low. With pieces that differ by a factor of two instead
+  of three it is 3 % for the star, but then 2 … 3 % are left at the corner of grid B-1.
+- **Cost.** A network of 80 houses with foundations of 2 × 2 meshes, the default of the
+  generators (9 626 segments, one thread), takes about 17 s instead of 10 s, with `mom` 20 s
+  and twice the memory; its impedance falls by 0.07 %. With 200 houses of one square of wire
+  each (16 026 segments) it takes 98 … 114 s instead of 39 s, and 2.4 GB instead of 0.4 GB.
+  Nearly all of the extra time goes into one dense product that grows with the number of
+  currents. *The excitation product as a sparse sum* [below](#every-machine) removes it: in
+  a test the 200 houses then took 28 … 33 s with seven currents. That item, a decision too,
+  should therefore come first.
+- **Not tried yet: bare conductors.** Each of their pieces carries one even current as well.
+  Above a bare PEN conductor in pieces of 5 m that leaves a grid of 10 m × 10 m in
+  100 Ω·m, the touch voltage 1 m outside the grid reads 13 % too low, and still 7 % with
+  seven currents along each wire of the grid. With pieces of 1 m it is 5 % and 0.4 %.
+
+### 2. A soil model from measurements
+
+Today the layers of the soil have to be given; groundfield cannot derive them from
+soundings. This step fits a layered soil to Wenner and Schlumberger sounding curves, and it
+should also read them from `groundmeas`, the sister package for measurements. The
+uncertainty of the soil model usually exceeds the error of the solvers. One uniform
+resistivity in place of two layers, for example, misses the resistance of a grid by −28 and
++61 % in the two cases of IEEE Std 80-2013, Table E.1 (page 170).
+
+Values for the tests:
+
+- **IEEE Std 81-2012, Table 3 (page 18):** two calculated curves of 13 readings each, 300 over
+  100 Ω·m and 100 over 300 Ω·m with a top layer of 6.1 m. A least-squares fit gives both
+  soils back within 0.02 %. So far the tests only go from the soil to the readings.
+- **IEEE Std 80-2013, Table H.2 (page 197):** the models that the graphical method of the
+  standard and four programs derive from such readings. One program is far off: 84 over
+  238 Ω·m with a top layer of 2.5 m instead of 100 over 300 Ω·m with 6.1 m.
+- **Chang and Lee (2006), Table I:** soundings measured at three sites. The probes were
+  2.4 m long at distances of 5 … 10 m, so the fit has to allow for their length.
+
+Annex B of IEEE Std 81 (pages 50 to 52) describes a gradient method with all derivatives. The
+open-source programs pyGIMLi (Apache-2.0) and SimPEG (MIT) evaluate soundings too and can
+serve as a second reference.
+
+### 3. Conductors in any layer of an `n`-layer soil
+
+This step allows electrodes and bare conductors in every layer of a soil with three or more
+layers, and it adds the potential of the surface there, and with it touch and step voltages.
+Today `mom_sommerfeld` takes them in the top layer only. Above a thin second layer they must
+not lie close to the second interface either, because the images in the deeper interfaces are
+still point sources. The 3-D `fem` takes them in any layer, but for a grid of 20 m × 20 m it
+needs a coarser mesh than its default, half a minute to two minutes and up to 2.5 GB. Neither
+gives the potential of the surface in such soil
+([known limitations](reference/known-limitations.md#soil-layers)).
+
+Values for the tests:
+
+- **Dawalibi et al. (1994), Tables 2 and 3:** 48 resistances of grids in soils of three and
+  six layers, 40 of them below the top layer; Zou et al. (2015) print 28 values for the same
+  grids. The 3-D `fem` meets the 40 within −0.3 … +0.6 %
+  ([published networks](explanation/published-networks.md#electrodes-in-two-to-eight-layers)),
+  a small separate program with a kernel for `n` layers all 48 within 1 %.
+- **Mombello et al. (1996):** potential of the surface above the centre and above the wire of
+  a ring, in ten soils of three and four layers. For these soils the paper prints potentials
+  from finite elements only. They are up to 0.9 % off a separate calculation, probably
+  because their zero of potential is only about 5 km away. The test therefore has to take
+  the values of that calculation.
+
+## Proposed in December 2026
+
+The comparison of the solvers with other programs, standards and publications also led to
+the proposals below. None of them is scheduled, and their order is no ranking. *A decision*
+marks those that change the results of existing models. The items under
+[Only if a study needs it](#only-if-a-study-needs-it) are no more than ideas.
+
+### Solvers
+
+- **A faster frequency sweep in `mom`.** With inductive conductors `mom` solves a dense
+  complex system at every frequency. In a network of 30 houses with an inductive PEN
+  conductor in 100 Ω·m (2 426 segments, 11 frequencies, one thread) these solves take 10 of
+  22 s, over two layers about a fifth of the whole time; `image` needs 10.5 s in 100 Ω·m.
+  One factorisation for all frequencies made these solves 17 times as fast in a trial with
+  2026.11.0. It is no longer enough, because since 2026.12.0 the soil matrix changes with
+  the frequency ([leakage part](explanation/earth-return.md#the-leakage-part-at-frequency)).
+  Two ways are left, and both worked in a first check on this network. An iterative solver
+  (GMRES), with the factorised matrix for direct current as its preconditioner, needs 6 … 18
+  steps per frequency up to 1 kHz and about a fifth of the time of the direct solves, with
+  the same result. Or neighbouring segments share a node in the change of the matrix, as
+  they do today beyond 3 000 positions
+  ([ADR-0017](adr/0017-soil-kernel-at-frequency.md)), so that each frequency needs only a
+  small system (a decision): with 100 nodes the impedance at 1 kHz moves by up to 0.02 % in
+  30 over 1000 Ω·m, where leaving the change out would move it by 12 … 26 %. *Peak memory of
+  `mom`* [below](#every-machine) changes the same solve, so the two belong together.
+- **A voltage drop along grids and long electrodes** (a decision, if it becomes the
+  default). Every electrode is one equipotential body. The impedance of a grid of
+  100 m × 100 m with 4 × 4 meshes in 100 Ω·m, fed at a corner, therefore comes out 7 % too
+  low at 50 Hz and 20 % at 1 kHz with the resistivity of steel, and lower still with its
+  permeability ([known limitations](reference/known-limitations.md#earth-return-and-conductors)).
+  Today such a grid has to be built from bare conductors. Grids, strips and stars could get
+  the longitudinal impedance of their wires, with a relative permeability for steel. Values
+  for the tests: Zhang et al. (2015), Tables II, III, V and VI (pages 5118 to 5121), grids of
+  100 … 500 m of steel, copper-clad steel and copper. In the steel grids that are fed at one
+  corner, in 100 Ω·m, the voltage between this corner and the opposite one is 15 … 69 % of
+  the potential of the fed corner. The paper does not state the frequency, and three of its
+  values (the ratios 0.950 and 0.988, the touch voltage 569.3 V) do not fit the others.
+- **A series resistance that counts without a cross section** (a decision). A conductor
+  without a `cross_section` is an ideal bond, so its `lumped_series_resistance_ohm` has no
+  effect; `InertConfigurationWarning` says so. If the resistance counted, models that set it
+  today would give other results.
+- **The default place of the potential probe** (a decision). `MeasurementProbeConfig` puts
+  the probe at 60 m, `MeasurementInjectionConfig` the auxiliary electrode at 200 m, so the
+  probe stands at 30 % of the distance instead of 62 %. The resistance of a small electrode
+  then reads 0.23 Ω per 100 Ω·m too low; with the probe at 124 m it would read 0.0015 Ω per
+  100 Ω·m too high
+  ([measurement](explanation/sources-and-measurement.md#the-fall-of-potential-measurement)).
+- **Bare conductors that rise to the surface at a flat angle.** `mom` and `mom_sommerfeld`
+  refuse a bare conductor that ends at $z = 0$ if it is longer than about depth ×
+  `Engine.segment_length` / wire radius. From a depth of 0.8 m, with the default segments of
+  0.5 m and a wire radius of 5 mm, the limit is about 80 m. Today it helps to end the
+  conductor one wire radius below the surface, or to take a longer `segment_length`, at most
+  as long as the pieces of the conductor (`discretize_segment_length`). The solver could make
+  the last segment longer by itself, up to the length of the last piece.
+- **Long conductors side by side with the earth model `sommerfeld`.** Two cables 1 m apart
+  take about 1 s per frequency if they are 1 km long and 4 s if they are 5 km long (one
+  thread). At 1 km four fifths of the time goes into the spectral integrals of each cable
+  with itself and of the two with each other. Conductors farther apart than half the length
+  of the longer one take these integrals from a table. A table for close conductors as well,
+  or a quicker quadrature, could save most of the time; neither has been tried.
+
+### Comparison with measurements and other programs
+
+- **A measured medium-voltage network.** Küchler (2024), Annex H (pages 183 to 186): a fault
+  in a 20 kV cable network with a measured earth potential rise of 9.90, 1.71, 1.61 and
+  0.42 V at 50, 150, 250 and 350 Hz. The model of the dissertation reads 11 … 18 % less, so
+  a comparison can be expected to come within about 20 % of the measurement, not closer. So
+  far the tests hold only the calculated networks of the dissertation
+  ([published networks](explanation/published-networks.md#cables-near-a-fault)). The angle of
+  the conductor current between nodes 2 and 3 at 350 Hz has to be 75°, not 115° as printed.
+  Annex I (pages 187 to 193) holds a second measurement, 75 … 975 Hz.
+- **Smaller published cases.** Cafaro et al. (2017), page 5215, in 100 Ω·m: a square ring of
+  10 m × 10 m with 5.2 Ω and a rod of 1 m with 72.1 Ω (`mom` in a first run: 5.215 and
+  73.3 Ω). Thapar et al. (1990), Table I (page 133): five groups of four rods, measured on a
+  model in water; a first recalculation reads 10 … 19 % lower, and the reason is open. Kostic
+  and Shirkoohi (1993), Table II (page 1085): four concrete foundations in two-layer soil,
+  calculated there. In two other cases of that paper groundfield reads 5 % lower and 2 %
+  higher.
+- **Other programs as a second reference.** NGSolve (LGPL-2.1) for the 3-D `fem` and
+  `Earthing_System` (GPL-3.0) for electrodes in three and four layers, each through a script
+  outside the package. GetDP (GPL) and Elmer (GPL and LGPL) could check the 3-D `fem` in the
+  same way. groundfield takes no dependency under these licences, so the repository would
+  hold fixed values only. `Earthing_System` itself has not been run yet; the present
+  comparison takes values from its tests.
+
+### For `groundinsight`
+
+These printed cases are about networks of lines and earthing systems, not about the field.
+They could become tests of `groundinsight`, the sister package that calculates such
+networks.
+
+??? note "Eleven printed cases"
+
+    | Source | Case | Printed result | Note |
+    |---|---|---|---|
+    | IEC 60909-3:2009, Annex B (pages 32 to 41 of DIN EN 60909-3:2010-08) | 132 kV line with an earth wire, earth fault in the station, at a distant tower and at the tenth tower | earth potential rise of 0.972 kV in the station, 1.912 kV at the distant tower and 5.571 kV at the tenth | Eq. (1), page 8, prints "=" in place of "+" |
+    | Oeding and Oswald (2016), pages 801 to 804 | 220 kV network with three stations, faults at the towers near one of them | earth potential rise of up to 8.8 kV at a tower and 4.7 kV in the station | Table 16.5 prints 0.98 kV for station A with the fault in B; its data give 1.40 kV |
+    | Oeding and Oswald (2016), Table 9.7 (page 292) | overhead lines of 110 … 380 kV with one and two circuits | zero-sequence impedances in Ω/km | the values with the steel earth wire St 50 follow only with its direct-current resistance, 3.0 Ω/km; the footnote gives 4.5 Ω/km |
+    | Oeding and Oswald (2016), pages 814 and 815 | three single-core cables of 110 kV, earth fault fed from one side | 12.63 kA in the sheaths, 2.83 kA in the earth | – |
+    | IEEE Std 80-2013, Table H.11 (page 206) | current split of a distribution substation | split factor 0.50 and 0.49 from two programs | the reactive power of the load is cut off in print |
+    | IEEE Std 80-2013, Table H.12 (page 208) | current split of a transmission substation with four overhead lines | split factor 0.33 and 0.34 from two programs | the table does not say whether these two values are for a fault on the 230 kV or on the 115 kV side; the total current fits the 230 kV side |
+    | Campoccia et al. (2008), pages 1767 and 1768 | cable sheath that joins 20 substations, each earthed with 5 or with 20 Ω | input impedance of 1.420 and 2.657 Ω | soil and frequency are not printed; 100 Ω·m and 50 Hz give these values |
+    | Geis-Schroer et al. (2021), pages 24 to 27 | German low-voltage network (TN-C-S) with 19 nodes, base case | 81 A in the PEN conductor behind the busbar, 10 A through the earthing of the transformer | Tables 9 and 10 differ in the order of phases b and c; a recalculation agrees with Table 10 |
+    | Lindinger (2012), Table 4-16 (page 134) | PEN conductor with ten earth electrodes in the potential funnel of a station at 1000 V | potential of the PEN conductor at each electrode, 794 V at the last | a recalculation gives 963 V at the first electrode, 953 V is printed; the other values agree within 1 V |
+    | Wang et al. (2022), pages 2534 and 2535 | earthing grid of a substation: alone, with earth wires, and the whole system | 0.873 Ω, 0.690 + j0.034 Ω and 0.396 + j0.087 Ω | the radius of the conductors is missing, and the rods are only drawn |
+    | Horton et al. (2011), page 4 | line with three phases and a neutral conductor, 60 Hz, 100 Ω·m | self and mutual impedances after Carson in Ω per mile | a recalculation agrees within 0.0003 Ω per mile |
+
+### Only if a study needs it
+
+- **`fem` with elements of higher order.** NGSolve with such elements handled layer contrasts
+  of up to 1000 and took about half the memory, but was no faster. The 3-D `fem` is tested up
+  to about 300 and does not converge at 1000; the other way to raise this limit is *A 3-D
+  `fem` preconditioner for high layer contrast* [below](#left-open-by-2026110).
+- **Import of electrodes from DXF drawings.** Today their coordinates have to be given in
+  Python.
+- **A vertical boundary between two soils.** Today all layers are horizontal.
+- **A compressed matrix (H-matrix) for `mom`.** In a trial in uniform soil it was solved
+  faster than the full matrix from about 3 000 segments on, not counting the time to compute
+  its entries. It would serve what is left of *Scaling the integral solvers* in the
+  [status table](#status-of-the-roadmap-items-carried-in-the-changelog).
+
+### Upkeep
+
+- **A pillow release without the security flaw CVE-2026-137940.** pillow is the image library
+  that matplotlib needs. Its latest version in December 2026, 13.0.0, has the flaw;
+  groundfield does not use the module concerned (`ImageMath`). The supply-chain check, which
+  blocks nothing, stays red until a fixed version is out and `poetry.lock` is updated.
+- **IEC 60479-1:2018.** `postprocess.safety` cites this edition, as EN 50522 does. The numbers
+  in the module were compared with EN 50522 and with the edition of 2005; the comparison with
+  the text of 2018 is still to be done.
+- **Presets of the effective resistivity** (a decision). The presets of
+  `effective_resistivity` come from networks calculated with groundfield 0.14.0. Release
+  2026.11.0 changed such networks by up to 13.6 % in the input impedance, and 2026.12.0
+  changed those with inductive conductors again. The presets should be derived anew once the
+  networks have been calculated again
+  ([known limitations](reference/known-limitations.md#soil-layers)).
+
+??? note "Sources"
+
+    Sources that are listed under
+    [Published earthing networks](explanation/published-networks.md#literature) are not
+    repeated here.
+
+    - Cafaro, G., Colella, P., Montegiglio, P., Pons, E., Tommasini, R., Torelli, F., &
+      Valtorta, G. (2017). Ground resistance of buried metallic parts in urban areas: an
+      extensive measurement campaign. *IEEE Transactions on Industry Applications* 53(6),
+      5209–5216.
+    - Campoccia, A., Mineo, L., & Zizzo, G. (2008). A method to evaluate voltages to earth
+      during an earth fault in an HV network in a system of interconnected earth electrodes of
+      MV/LV substations. *IEEE Transactions on Power Delivery* 23(4), 1763–1772.
+    - Chang, C.-N., & Lee, C.-H. (2006). Computation of ground resistances and assessment of
+      ground grid safety at 161/23.9-kV indoor-type substation. *IEEE Transactions on Power
+      Delivery* 21(3), 1250–1260.
+    - Geis-Schroer, J., Hubschneider, S., Held, L., Gielnik, F., Armbruster, M., Suriyah, M., &
+      Leibfried, T. (2021). Modeling of German low voltage cables with ground return path.
+      *Energies* 14(5), 1265.
+    - Horton, R., Sunderman, W. G., Arritt, R. F., & Dugan, R. C. (2011). Effect of line
+      modeling methods on neutral-to-earth voltage analysis of multi-grounded distribution
+      feeders. *IEEE/PES Power Systems Conference and Exposition*.
+    - Kostic, M. B., & Shirkoohi, G. H. (1993). Numerical analysis of a class of foundation
+      grounding systems surrounded by two-layer soil. *IEEE Transactions on Power Delivery*
+      8(3), 1080–1087.
+    - Lindinger, M. J. (2012). *Nachweis globaler Erdungssysteme durch Messung und Berechnung
+      von verteilten Erdungsanlagen*. Dissertation, TU Graz.
+    - Thapar, B., Ferrer, O., & Blank, D. A. (1990). Ground resistance of concrete foundations
+      in substation yards. *IEEE Transactions on Power Delivery* 5(1), 130–136.
+    - Wang, X., Yong, J., & Xu, W. (2022). An online method for monitoring substation grounding
+      grid impedances — Part II: verifications and applications. *IEEE Transactions on Power
+      Delivery* 37(4), 2533–2542.
+    - Zhang, B., He, J., & Jiang, Y. (2015). Safety performance of large grounding grid with
+      fault current injected from multiple grounding points. *IEEE Transactions on Industry
+      Applications* 51(6), 5116–5122.
 
 ## Left open by 2026.11.0
 
 The work of release 2026.11.0 left these items open on purpose. Where an item
 limits a result, the reference documentation states the limit.
 
-- **A current that varies along each wire in the image family.** Since user
-  decision Q30 every straight wire of an electrode carries one uniform
-  current per unit length. The arms of a star carry equal currents by
-  symmetry, so the split left a star alone as it was: +1.8 % (3 arms),
-  +3.5 % (4), +10.5 % (8 arms of 10 m) above one current per segment in
-  100 Ω·m, +12.6 % in 1000 over 100 Ω·m — the current crowds to the tips.
-  Grids are within +0.36 … +0.70 %. A current varying along each wire
-  (linear or per sub-piece, as `mom` solves it) would close the gap; until
-  then `backend="mom"` gives the per-segment solution.
+- **A current that varies along each wire in the image family** is now
+  [step 1](#1-several-currents-along-each-straight-wire-image-family) of the
+  planned work.
 - **Group rule for wide groups.** A group of about 180° is served by one main to its
   far-end building; a street-row rule or a minimum of two groups for buildings
   around the substation would serve it better (a decision).
@@ -237,8 +519,11 @@ times are of one process unless stated.
 
 ??? note "How it was measured"
 
-    Default engine settings (line kernel), seed 0, the public API; the
-    stations ran the AP1 catalogue pipeline unchanged. The time split comes
+    Default engine settings (line kernel; `mom` had only the point kernel
+    then, so the share of its LU, 70 % below, is
+    [smaller today](explanation/performance.md#the-line-kernel-in-mom)),
+    seed 0, the public API; the stations ran the AP1 catalogue
+    pipeline unchanged. The time split comes
     from two profilers (sampling and call timers) and from native sampling;
     the dense-BLAS share also from exchanging Accelerate for OpenBLAS of
     the same numpy and scipy versions (both within 10 points). Scaling was
@@ -284,7 +569,8 @@ times are of one process unless stated.
   so results move by round-off (about 1e-15, as the series accumulation of
   10.58 did): a decision. Expected, an estimate: the BLAS share in one
   process (the 200-house network from 41 s to 10 … 12 s), more in parallel
-  runs.
+  runs. [Step 1](#1-several-currents-along-each-straight-wire-image-family) of the
+  planned work multiplies the number of owners and needs this item first.
 - **A notice when the compiled kernels are missing.** Without numba (extra
   `fast`) the 30-house two-layer network took 3.77 × as long, an AP1
   station 2.69 ×, the 80-house network with rods through $h_1$ 2.16 ×, the
@@ -356,10 +642,12 @@ times are of one process unless stated.
 - **A memory estimate per solve.** `expected_segments` predicts $N$ but not
   the memory. The measured rules, the image family at most about 1.1 GB per
   process because of the 1 GiB matrix budget, `mom` 0.2 GB + 39 bytes ·
-  $N^2$ and the 3-D `fem` 3.3 … 4 GB for the AP1 station (about 2.9 GB per
-  million nodes), could become a peak-memory estimate in
-  `expected_segments` and `diagnose`, and `sweep(n_jobs=-1)` could cap the
-  workers by the free memory instead of running into swap.
+  $N^2$ (about twice as much with inductive conductors, see the
+  [memory model](explanation/performance.md#memory-model)) and the 3-D
+  `fem` 3.3 … 4 GB for the AP1 station (about 2.9 GB per million nodes),
+  could become a peak-memory estimate in `expected_segments` and
+  `diagnose`, and `sweep(n_jobs=-1)` could cap the workers by the free
+  memory instead of running into swap.
 
 ### Apple silicon
 
@@ -475,7 +763,7 @@ These items concern Macs with Apple silicon, the platform of the benchmark.
 | TN-Ortsnetz topology generator | implemented in 0.7.0; service drops keep the shortest connection (user decision Q42), cabinets per building group (user decisions Q22, Q35) |
 | Penetration depth for multilayer soil | done in 2026.11.0: `penetration_depth` (complex depth and equivalent resistivity of any layered soil) |
 | Export of `BusType` and `BranchType` into groundinsight databases | `BusType`: `save_bustype_to_db`; `BranchType` open |
-| Import of measurement geometries from groundmeas | open |
+| Import of measurement geometries from groundmeas | open; [step 2](#2-a-soil-model-from-measurements) of the planned work reads soundings from it, not geometries |
 | Reference-case library for AP1 | open |
 | Notebook suite | the tutorials T01–T10 cover the main workflows (2026.11.0) |
 

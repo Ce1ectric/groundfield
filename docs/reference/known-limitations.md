@@ -131,14 +131,16 @@ solve.
   `image_2layer` assume a uniform current per unit length on each straight
   wire of an electrode (and soil layer): a full wire line of a grid, an arm
   of a star, a straight run of a polyline; rods, strips and rings are one
-  wire. Impedances are close to the per-segment `mom` solution; surface
+  wire. Most impedances are close to the per-segment `mom` solution; surface
   potentials next to grid corners, star tips, strip ends and bonded
   multi-electrode clusters are not, because the real current crowds there.
 
     **How large:** impedances of rods and rings within about 1 % of the
     per-segment `mom` solution, grids +0.4 … +0.9 %, stars +1.8 %
-    (3 arms) … +10.5 % (8 arms of 10 m). Touch voltage 1 m outside the corner
-    of a 20 m × 20 m grid +5.2 %, step voltage from the corner outwards −11 %. In the
+    (3 arms) … +10.5 % (8 arms of 10 m), a ring beside a wire without a source
+    up to +8.2 % in 100 Ω·m and +21 % in 30 / 1000 Ω·m (entry *Passive wires*
+    below). Touch voltage 1 m outside the corner of a 20 m × 20 m grid +5.2 %,
+    step voltage from the corner outwards −11 %. In the
     grids of IEEE Std 80 with sides of 61 … 105 m it is more at a corner without a rod:
     touch voltage above the corner +26 … +48 % and 1 m outside +10 … +18 %, step voltage
     from the corner outwards −16 … −29 %, the unsafe side; at a corner with a rod
@@ -166,8 +168,9 @@ solve.
     **Instead:** for field values near such geometries solve with
     `backend="mom"` (or compare both); the safety functions warn with
     [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning).
-    For impedances, rho-f samples and far-field potentials the image family
-    is the right tool.
+    Take `mom` also for the impedance of a star and of an electrode beside a wire
+    without a source. For other impedances, rho-f samples and far-field
+    potentials the image family is the right tool.
 
     ??? note "Details and audit trail"
 
@@ -364,7 +367,8 @@ solve.
     **How large** (0.5 … 5 m beside a station ring of 3 m radius, 100,
     1000 / 30, 30 / 1000 and 300 / 50 Ω·m with $h_1$ = 2 and 5 m): its own
     potential is right within 3 % (ring of 5 m radius) and 11 % (strip of
-    50 m). The potentials at the surface are not:
+    50 m that leads away from the station ring). The potentials at the surface
+    are not:
 
     | Passive wire | Surface potential (rings: 1 m outside) | Touch voltage at its far side |
     |---|---|---|
@@ -376,9 +380,20 @@ solve.
     The surface potential is too low on the far side, so the touch voltage
     there is too high (the safe side). Rods stay within 0.8 %.
 
-    **Instead:** `backend="mom"` for transferred potentials: its potentials of
-    the wire and of the surface and its touch voltages were within 1.2 % in all
-    24 cases of the table's soils and distances (0.5 m segments). `diagnose()`
+    Above a strip that runs past the station ring the surface potential goes down
+    to −63 % in 100 Ω·m and −96 % in all soils, and the touch voltage at its far
+    end up to +36 and +113 %.
+
+    The impedance of the station ring beside the passive wire is too high, most
+    of all over a resistive lower layer: beside the strip that leads away from it
+    by up to 3.1 % in 100 Ω·m and 13.4 % in 30 / 1000 Ω·m, beside one that runs
+    past it by up to 8.2 and 21 %, beside the second ring by up to 4.0 and 6.9 %.
+    The solve does not warn of it.
+
+    **Instead:** `backend="mom"` for this impedance and for transferred
+    potentials: its potentials of the wire and of the surface and its touch
+    voltages were within 1.2 % in all 24 cases of the table's soils and
+    distances (0.5 m segments). `diagnose()`
     lists such electrodes under `passive`; the safety functions warn with
     [`UniformCurrentFieldWarning`](warnings.md#uniformcurrentfieldwarning) near
     a strip, and near a ring from an estimated 5 % of the largest voltage on.
